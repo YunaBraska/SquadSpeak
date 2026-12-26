@@ -3962,6 +3962,10 @@
             <translation>Айырбас</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Әр ойыншы кездейсоқ таңдалған бір картаны айырбастайды.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Шам</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Азық азайып барады. Сыртта бізді не күтіп тұр?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Сандар мен таңбаларды ата</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Жарық жыпылықтауын қайтала</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Қозғал, көзде және қарсыласты белгілеу үшін түрт</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Алғаш оқ атқанда қорғанысың жойылады</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Аймақ бос емес</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Оралған күзетшілер</translation>
         </message>
         <message>
             <source>All guards in use</source>

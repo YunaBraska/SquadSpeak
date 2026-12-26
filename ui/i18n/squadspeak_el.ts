@@ -3962,6 +3962,10 @@
             <translation>Ανταλλαγή</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Κάθε παίκτης ανταλλάσσει ένα τυχαίο φύλλο.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Φανάρι</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Το φαγητό τελειώνει. Τι μας περιμένει έξω;</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Πες τους αριθμούς και τα σύμβολα</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Επανάλαβε τις λάμψεις</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Κινήσου, στόχευσε και πάτησε για να σημαδέψεις αντίπαλο</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Η πρώτη σου βολή τερματίζει την προστασία</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Κατειλημμένη περιοχή</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Φρουροί που επέστρεψαν</translation>
         </message>
         <message>
             <source>All guards in use</source>

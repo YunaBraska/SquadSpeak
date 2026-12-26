@@ -3962,6 +3962,10 @@
             <translation>Trao đổi</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mỗi người chơi đổi một lá bài được chọn ngẫu nhiên.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Đèn</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Sắp hết thức ăn rồi. Điều gì đang chờ chúng ta bên ngoài?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Đọc các số và ký hiệu</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Lặp lại các nháy sáng</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Di chuyển, ngắm rồi chạm để đánh dấu đối thủ</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Phát bắn đầu tiên sẽ kết thúc bảo vệ</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Vùng đã có chủ</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Lính gác trở về</translation>
         </message>
         <message>
             <source>All guards in use</source>

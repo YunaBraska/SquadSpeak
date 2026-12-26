@@ -52,6 +52,7 @@ ArcadeBoard {
         (d.mission!==1 || !d.used?.[2]) && d.food>0 && (d.mission!==2 || d.items?.length<3)
     readonly property bool returnHome: field && mine && ((count>=3 && !canFinishTask) || d.food<=1 ||
         (d.focus<0 && !canFinishTask) || d.items?.length>=3 || (d.mission===2 && !missionDone && hasCrate))
+    readonly property string goal: qsTr("Bring three clues home")
     readonly property string mission: Info.echoMission(d.mission)
     readonly property string instruction: {
         if(exhausted) return qsTranslate("GamePane","Defeat")
@@ -64,7 +65,7 @@ ArcadeBoard {
                     qsTr("Build a room in the bunker")][d.mission]
         if(bunker && count>=3) return qsTr("Sector %1").arg(d.sector+1)+" →"
         if(field && sites[0]?.lost) return "× "+labels[0]+"  →  ⌂ "+qsTr("Bunker")
-        return qsTr("Bring three clues home")
+        return goal
     }
     readonly property bool nextSector: field && mine && !returnHome && !!sites[0]?.used
     readonly property bool protectedMove: field && (lastSite===3 || (lastSite<0 && assisted(0)))
@@ -156,8 +157,9 @@ ArcadeBoard {
             font.bold: true; font.pixelSize: 12
         }
         ArcadeAvatar {
-            objectName: "echoOwner"
+            objectName: strip.rooms ? "" : "echoOwner"
             visible: !strip.rooms && root.seat>=0
+            planning: visible && !root.mine
             pane: root.pane; seat:root.seat
             Layout.preferredWidth: root.width<340?22:30; Layout.preferredHeight:Layout.preferredWidth
         }
@@ -667,34 +669,44 @@ ArcadeBoard {
             Layout.row:1; Layout.column:expedition.sideHud ? 1 : 0
             Layout.fillWidth:true; Layout.preferredHeight:root.compact?36:44
             Layout.leftMargin:5; Layout.rightMargin:5
+            // The final puzzle requires both objectives. Only the acting explorer gets the tap prompt.
             color:root.missionDone?"#1c4139":"#193441"; radius:8
             Text {
                 id: missionTitle
                 objectName:"echoMission"
-                anchors.left:parent.left; anchors.leftMargin:6; y:root.compact?1:3
-                width:parent.width-12-(bonus.visible?bonus.width+6:0); horizontalAlignment:Text.AlignHCenter
-                text:(root.missionDone?"✓ ":["SOS  ","✚  ","▣  ","⚙  "][root.d.mission]||"")+root.mission
+                anchors.left:parent.left; anchors.leftMargin:6
+                y: root.firstStep && !root.mine ? (parent.height-height)/2 : root.compact?1:3
+                width:parent.width-12-(bonus.visible ? (root.firstStep ? bonus.width : bonus.contentWidth)+6 : 0)
+                horizontalAlignment:Text.AlignHCenter
+                text:root.firstStep ? root.goal :
+                     (root.missionDone?"✓ ":["SOS  ","✚  ","▣  ","⚙  "][root.d.mission]||"")+root.mission
                 color:root.missionDone?"#acffd4":"#ffe1a0"; font.bold:true
                 font.pixelSize:root.compact?13:15; fontSizeMode:Text.Fit; minimumPixelSize:10
             }
             Text {
                 id:bonus
                 objectName:"echoBonus"
-                visible:root.bunker || (root.field && root.count>0)
+                visible:root.bunker || root.firstStep || (root.field && root.count>0)
                 anchors.right:parent.right; anchors.rightMargin:7
-                anchors.verticalCenter:missionTitle.verticalCenter
-                text:Info.echoBonus(root.d)
+                anchors.verticalCenter: root.firstStep ? parent.verticalCenter : missionTitle.verticalCenter
+                text:root.firstStep ? root.mission : Info.echoBonus(root.d)
                 color:text.startsWith("★")?"#ffdb7c":"#cae3e3"
-                width:Math.min(parent.width*.4,implicitWidth+2)
-                horizontalAlignment:Text.AlignRight
+                width:parent.width*(root.firstStep ? .31 : .4)
+                height:root.firstStep ? parent.height-4 : font.pixelSize+3
+                horizontalAlignment:root.firstStep ? Text.AlignHCenter : Text.AlignRight
+                verticalAlignment:Text.AlignVCenter
+                wrapMode:root.firstStep ? Text.WordWrap : Text.NoWrap
                 font.pixelSize:root.compact?12:14; font.bold:true
-                fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
+                fontSizeMode:Text.Fit; minimumPixelSize:9
+                elide:root.firstStep ? Text.ElideNone : Text.ElideRight
             }
             Text {
                 objectName:"echoNextAction"
-                visible: !feedback.visible
-                anchors.top:missionTitle.bottom; anchors.horizontalCenter:parent.horizontalCenter
-                width:parent.width-12; horizontalAlignment:Text.AlignHCenter
+                visible: !feedback.visible && (!root.firstStep || root.mine)
+                anchors.top:missionTitle.bottom
+                anchors.horizontalCenter:root.firstStep ? missionTitle.horizontalCenter : parent.horizontalCenter
+                width:root.firstStep ? missionTitle.width : parent.width-12
+                horizontalAlignment:Text.AlignHCenter
                 text:root.instruction; elide:Text.ElideRight
                 font.pixelSize:root.compact?12:13; fontSizeMode:Text.Fit; minimumPixelSize:9
                 color:"#daf2f4"
@@ -857,9 +869,12 @@ ArcadeBoard {
                 anchors.verticalCenterOffset: root.compact?0:Math.min(16,(scene.height-height)/2-43)
                 SceneCanvas {
                     id: terrain
+                    // The repair and final choice still take place in the shelter.
+                    // Move the existing texture instead of rendering a second map.
+                    parent: briefing.visible ? shelterBackdrop : map
                     readonly property int shadowStep: {
                         const sun=atmosphere.sunlight
-                        return root.field ? Math.round(-5*(sun.light>.5 ? sun.x : sun.moonX)) : 0
+                        return root.field ? Math.round(-5*sun.direction) : 0
                     }
                     onShadowStepChanged: if (visible) requestPaint()
                     anchors.fill: parent
@@ -1470,8 +1485,27 @@ ArcadeBoard {
     Rectangle {
         anchors.fill: parent
         visible: root.finale || root.panelOpen
-        color: "#14282c"
+        color: "#102328"
         z: 5
+        clip:true
+        Item {
+            id:shelterBackdrop
+            anchors.centerIn:parent
+            // In portrait, scale the dim scenery instead of rasterizing the wide
+            // off-screen wings at device resolution. Controls stay native size.
+            width:Math.max(1,Math.min(960,parent.width,parent.height*1.6))
+            height:width*680/1100
+            scale:Math.max(1,parent.width/width,parent.height/height)
+        }
+        Rectangle {
+            anchors.fill:parent
+            gradient:Gradient {
+                GradientStop { position:0; color:"#60102328" }
+                GradientStop { position:.32; color:"#da0a2026" }
+                GradientStop { position:.63; color:"#c20a2026" }
+                GradientStop { position:1; color:"#66102328" }
+            }
+        }
         Flickable {
             id: briefing
             anchors.fill: parent
@@ -1494,7 +1528,7 @@ ArcadeBoard {
                 }
                 Loader {
                     Layout.fillWidth:true
-                    Layout.preferredHeight:Math.max(238,Math.min(root.height-96,375))
+                    Layout.preferredHeight:root.game.mode==="radio" && !root.mine ? 174 : Math.max(238,Math.min(root.height-96,375))
                     visible:root.panelOpen; active:visible
                     sourceComponent: EchoPuzzle {
                         panel: root.d.panel || []
@@ -1502,7 +1536,10 @@ ArcadeBoard {
                         seed: root.d.seed||0
                         mine: root.mine
                         motion: true
-                        onFeedback: (name)=>root.cue(name)
+                        onFeedback: name => {
+                            if (radio) root.pane.dismissActionNotice()
+                            root.cue(name)
+                        }
                         onSolved: (tiles)=>root.play({op:"solve",tiles:tiles})
                     }
                 }

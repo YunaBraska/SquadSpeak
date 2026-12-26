@@ -1,9 +1,54 @@
 import QtQuick
+import "ArcadeInfo.js" as Info
 import Squad.Scene 1.0
 
 // Fixed internal coordinates keep bevels, lighting and silhouettes consistent at any zoom.
 SceneCanvas {
     id: token
+    // Match the portrait ring inside the team rim. A rounded foot identifies
+    // your own fighters even when the two colours look similar.
+    component PieceBase: Rectangle {
+        required property bool own
+        required property int side
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height * .80
+        width: parent.width * (side >= 0 ? .94 : .76)
+        height: parent.height * (side >= 0 ? .20 : .17)
+        radius: own ? height / 2 : Math.min(2, height * .22)
+        border.color: side >= 0 ? Info.color(side) : Qt.darker(color, 1.4)
+        border.width: side >= 0 ? Math.min(1.6, height * .24) : 1
+    }
+    // One static strip. Empty outlines keep their place when a life is lost.
+    component Hearts: SceneCanvas {
+        required property int remaining
+        required property int slots
+        required property int size
+        required property color tint
+        implicitWidth: slots * size
+        implicitHeight: size
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTranslate("ArcadePane","Lives")+" "+remaining+"/"+slots
+        onRemainingChanged: requestPaint()
+        onTintChanged: requestPaint()
+        onPaint: {
+            const c=getContext("2d")
+            c.reset()
+            c.scale(width/(slots*16),height/16)
+            c.fillStyle=c.strokeStyle=tint
+            c.lineWidth=1.5
+            c.lineJoin="round"
+            for(let i=0;i<slots;i++) {
+                c.beginPath()
+                c.moveTo(8,14)
+                c.bezierCurveTo(-2,6,4,-1,8,5)
+                c.bezierCurveTo(12,-1,18,6,8,14)
+                c.closePath()
+                if(i<remaining)c.fill()
+                c.stroke()
+                c.translate(16,0)
+            }
+        }
+    }
     // Both lane games use the same three counters. The smaller figure is
     // always an opponent, even while choosing a unit before the first fight.
     component Advantage: Row {

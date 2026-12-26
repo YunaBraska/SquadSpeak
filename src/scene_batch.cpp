@@ -183,14 +183,15 @@ public:
     }
     Q_INVOKABLE void travel(SceneFrames* scene, const QPointF& to, double at, int ms, bool ease) {
         target = to;
-        if (!scene || !at || ms <= 0 || target == position) { finish(); return; }
-        // Preserve the last real leg at rest. Snaps, idle ticks and camera
-        // changes must not turn a unit back toward its spawn.
+        if (!scene || ms <= 0 || target == position) { finish(); return; }
+        // An off-camera step still changes facing. Initial placement has
+        // zero duration, so it never supplies a direction from the origin.
         const auto direction = target - position;
         if (direction != facing) {
             facing = direction;
             emit headingChanged();
         }
+        if (!at) { finish(); return; }
         origin = position;
         start = at;
         duration = ms;

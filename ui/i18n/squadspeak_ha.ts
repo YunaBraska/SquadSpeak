@@ -3962,6 +3962,10 @@
             <translation>Musaya</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kowane ɗan wasa yana musanya kati ɗaya da aka zaɓa ba tare da tsari ba.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fitila</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Abinci na ƙarewa. Me ke jiranmu a waje?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Faɗi lambobi da alamomin</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Maimaita walƙiyar hasken</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Motsa, yi nufi, ka taɓa don yi wa abokin gaba alama</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Harbinka na farko zai kawo ƙarshen kariyarka</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>An mamaye yankin</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Masu gadin da suka dawo</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -48,6 +48,8 @@ All portraits use the same centered, aspect-preserving renderer. Circular backgr
 
 In the office, On also keeps walking and seated transitions visible for local and remote participants when the system requests reduced motion. System follows the accessibility setting. Off holds the portrait and body still. The system preference continues to control background movement, tilt and decorative effects. Walking changes presentation only. The shared scene clock interpolates confirmed destinations without transmitting animation frames.
 
+The shared portrait renderer requests bundled sheets through the Qt Quick `image://portraits/` provider. Each engine decodes up to two sheets in parallel so a lobby does not wait behind other images. Hiding a portrait releases the canvas image. Cancelled jobs skip pending decodes and still signal completion to Qt.
+
 ## Atlas contract
 
 `ui/AvatarAtlas.js` is the single source for bundled atlas geometry and timing. `VoiceAvatar.qml` consumes it for both rectangular and circular rendering:

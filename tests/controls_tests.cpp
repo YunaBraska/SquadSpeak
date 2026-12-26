@@ -7,6 +7,7 @@
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
 #include "office_image.hpp"
+#include "portrait_image.hpp"
 #include "channel_game.hpp"
 #include "voice_join.hpp"
 #include "chat_content.hpp"
@@ -82,9 +83,30 @@ void failOnQuickTestStartupWarning(QtMsgType type, const QMessageLogContext& con
 }
 }
 
+// Some Android backends return physical pixels without a device pixel ratio.
+// Use the actual window extent for one pixel or a whole contrast measurement.
+struct WindowPixels {
+    Q_GADGET
+public:
+    QSize logical;
+    QImage image;
+
+    Q_INVOKABLE QColor pixel(qreal x, qreal y) const {
+        if (logical.isEmpty() || image.isNull()) return {};
+        const QPoint point(qFloor(x * image.width() / logical.width()),
+                           qFloor(y * image.height() / logical.height()));
+        return image.rect().contains(point) ? image.pixelColor(point) : QColor{};
+    }
+};
+
 class AudioFixtures final : public QObject {
     Q_OBJECT
     QTemporaryDir folder_;
+#ifdef Q_OS_ANDROID
+    const QDir portraits_{QStringLiteral(":/ui/avatars")};
+#else
+    const QDir portraits_{QFileInfo(QString::fromUtf8(__FILE__)).dir().filePath("../ui/avatars")};
+#endif
     qint64 now_ = 1700000000000;
     std::unique_ptr<VoiceSession> session_;
     std::unique_ptr<License> license_;
@@ -592,20 +614,21 @@ public slots:
         }
         return accepted;
     }
+    WindowPixels windowPixels(QQuickWindow* window) {
+        if (!window) return {};
+        return {window->size(), window->grabWindow()};
+    }
     QColor renderedColor(QObject* object, qreal x, qreal y) {
         auto* item = qobject_cast<QQuickItem*>(object);
         if (!item || !item->window()) return {};
-        const auto logicalWidth = item->window()->width();
         const auto position = item->mapToScene(QPointF(x, y));
-        const auto image = item->window()->grabWindow();
-        const auto point = (position * (qreal(image.width()) / logicalWidth)).toPoint();
-        return image.rect().contains(point) ? image.pixelColor(point) : QColor{};
+        return windowPixels(item->window()).pixel(position.x(), position.y());
     }
     bool portraitHasDetail(QObject* object, bool grayscale = false) {
         return portraitsHaveDetail({object}, grayscale);
     }
     QVariantMap avatarFrameDefects(const QUrl& source, const QVariantList& crops) {
-        const QImage image(source.isLocalFile() ? source.toLocalFile() : ":" + source.path());
+        const QImage image(portraits_.filePath(source.fileName()));
         if (image.isNull() || crops.isEmpty()) return {{"valid", false}};
         int worstDetached = 0, worstBoundary = 0;
         for (const auto& crop : crops) {
@@ -641,6 +664,16 @@ public slots:
         return {{"valid", true}, {"boundaryPixels", worstBoundary}, {"detachedPixels", worstDetached}};
     }
     bool portraitsHaveDetail(const QList<QObject*>& objects, bool grayscale = false) {
+        // Initials also have strong contrast. Wait for the artwork before
+        // evaluating its detail or saving a gallery of animation frames.
+        for (auto* object : objects) {
+            if (!object) return false;
+            const auto* placeholder = object->findChild<QQuickItem*>("portraitFallback");
+            if (placeholder && placeholder->isVisible()) return false;
+        }
+        return portraitRegionsHaveContrast(objects, grayscale);
+    }
+    bool portraitRegionsHaveContrast(const QList<QObject*>& objects, bool grayscale = false) {
         if (objects.isEmpty()) return false;
         QQuickWindow* window = nullptr;
         QList<QRectF> areas;
@@ -760,12 +793,12 @@ public slots:
         return {};
     }
 
-    Q_INVOKABLE QVariantMap relayFrame(int ticks) const {
-        // A straight run into the carrier near the lower corner on a phone.
+    Q_INVOKABLE QVariantMap trailFrame(int ticks, const QString& mode) const {
+        // This seed includes a relay collision near the lower corner on a phone.
         ChannelGame match(128);
         const auto host=channel_->ownId();
-        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",16},{"teams",4},
-                                           {"duration",90},{"mode","baton"}})) return {};
+        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",16},{"teams",16},
+                                           {"duration",90},{"mode",mode}})) return {};
         const auto lobby=match.view(host);
         const auto id=lobby["id"].toString();
         if (!match.act(id,lobby["round"].toInt(),host,"Host","launch",{},1).accepted ||
@@ -822,6 +855,15 @@ public slots:
         return snapshots;
     }
 
+    Q_INVOKABLE bool interruptGuestConnection() {
+        // Drop the loopback transport. Both peers must recover through their normal socket handlers.
+        for (auto* socket : remoteChannel_->findChildren<QSslSocket*>()) {
+            if (socket->peerPort() != channel_->port() || !socket->peerAddress().isLoopback() || !socket->isEncrypted()) continue;
+            socket->abort();
+            return true;
+        }
+        return false;
+    }
     Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) {
@@ -829,6 +871,7 @@ public slots:
     }
     void qmlEngineAvailable(QQmlEngine* engine) {
         engine->addImageProvider("office", new OfficeImageProvider);
+        engine->addImageProvider("portraits", new PortraitImageProvider(portraits_));
         QDesktopServices::setUrlHandler("https", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("x-apple.systempreferences", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("app-settings", this, "captureOpenedUrl");

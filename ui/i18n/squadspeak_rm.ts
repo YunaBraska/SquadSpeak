@@ -3962,6 +3962,10 @@
             <translation>Barat</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mintga giugader baratta ina carta tschernida casualmain.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Laterna</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>La vivonda va a fin. Tge ans spetga ordaifer?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Di ils numers ed ils simbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeta ils sbrinzs da glisch</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Ta mova, mira e tutga per marcar il cunterpart</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Cun l’emprim culp perds ti la protecziun</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Regiun occupada</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guardians turnads</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -623,6 +623,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_settingsContainProfileAndAudioInTheChannelWindow
             DirectChannelControls::test_scrollLoadsOlderMessagesWithoutDownloadingThemAtOpen
             DirectChannelControls::test_scrollbarTracksLoadedMessagesWithoutResizing
+            DirectChannelControls::test_returnToLatestKeepsTheChatViewportStable
             DirectChannelControls::test_chatKeepsReadingPositionAcrossResize
             DirectChannelControls::test_wheelScrollsInsideOversizedMessage
             DirectChannelControls::test_touchScrollsChatAndReleasesPtt)
@@ -667,7 +668,12 @@ if(BUILD_TESTING)
                 # Notification contracts do not link the media or TLS libraries.
                 set_property(TARGET ${target} PROPERTY QT_ANDROID_EXTRA_LIBS "")
             endif()
-            if(NOT target STREQUAL "controls_tests")
+            if(target STREQUAL "controls_tests")
+                # 63 TLS joins plus orientation and keyboard changes take over
+                # three minutes on a two-core emulator with software rendering.
+                set(runner_timeout 240)
+            else()
+                set(runner_timeout 180)
                 set_property(TARGET ${target} PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
             endif()
             set(pre_test_adb)
@@ -682,11 +688,14 @@ if(BUILD_TESTING)
                 --adb "${SQUAD_ADB}" --package "app.squadspeak.${package_name}"
                 --log "${CMAKE_BINARY_DIR}/android-logs/${test_name}.log"
                 "${SQUAD_ANDROID_TEST_RUNNER}"
-                --path "${package}" --adb "${SQUAD_ADB}" --timeout 180
+                --path "${package}" --adb "${SQUAD_ADB}" --timeout ${runner_timeout}
                 --apk "${package}/${target}.apk" --show-logcat --skip-install-root ${pre_test_adb}
                 --make "\"${CMAKE_COMMAND}\" --build \"${CMAKE_BINARY_DIR}\" --target ${target}_make_apk"
                 -- ${ARGN})
+            # androidtestrunner forwards Qt variables from the host. Native taps
+            # require Android windows, even when desktop tests run offscreen.
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 300 RESOURCE_LOCK android_emulator
+                ENVIRONMENT_MODIFICATION "QT_QPA_PLATFORM=unset:"
                 FAIL_REGULAR_EXPRESSION "FAIL!|QFATAL|FORTIFY:|Fatal signal")
         endfunction()
         squad_add_android_test(notification_tests desktop_notifications)
@@ -702,6 +711,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_settingsContainProfileAndAudioInTheChannelWindow
             DirectChannelControls::test_scrollLoadsOlderMessagesWithoutDownloadingThemAtOpen
             DirectChannelControls::test_scrollbarTracksLoadedMessagesWithoutResizing
+            DirectChannelControls::test_returnToLatestKeepsTheChatViewportStable
             DirectChannelControls::test_chatKeepsReadingPositionAcrossResize
             DirectChannelControls::test_wheelScrollsInsideOversizedMessage
             DirectChannelControls::test_gameBoardVoiceJourney:compact

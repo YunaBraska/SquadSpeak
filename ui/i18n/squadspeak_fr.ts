@@ -3962,6 +3962,10 @@
             <translation>Échange</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Chaque joueur échange une carte choisie au hasard.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lanterne</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Les vivres s’épuisent. Que nous réserve le dehors ?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Annonce les numéros et les symboles</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Répétez les flashs</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Déplacez-vous, visez et touchez pour marquer un adversaire</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Le premier tir met fin à ta protection</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Région occupée</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Gardes récupérés</translation>
         </message>
         <message>
             <source>All guards in use</source>

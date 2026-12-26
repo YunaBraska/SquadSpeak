@@ -3962,6 +3962,10 @@
             <translation>Bytte</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hver spiller bytter ét tilfældigt kort.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lygte</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Maden slipper op. Hvad venter os udenfor?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sig tallene og symbolerne</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Gentag lysglimtene</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Bevæg dig, sigt og tryk for at markere en modstander</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Dit første skud ophæver beskyttelsen</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Området er optaget</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Vagter tilbage</translation>
         </message>
         <message>
             <source>All guards in use</source>

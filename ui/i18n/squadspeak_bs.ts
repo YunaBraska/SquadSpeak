@@ -3962,6 +3962,10 @@
             <translation>Razmjena</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Svaki igrač razmjenjuje po jednu nasumično odabranu kartu.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fenjer</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Hrana ponestaje. Šta nas čeka vani?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Izgovori brojeve i simbole</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ponovi bljeskove</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Kreći se, ciljaj i dodirni da označiš protivnika</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Prvim hicem gubiš zaštitu</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Područje zauzeto</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Vraćeni čuvari</translation>
         </message>
         <message>
             <source>All guards in use</source>

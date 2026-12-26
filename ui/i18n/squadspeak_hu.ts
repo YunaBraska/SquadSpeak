@@ -3962,6 +3962,10 @@
             <translation>Csere</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mindkét játékos egy véletlenszerűen kiválasztott lapot cserél.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lámpás</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Fogy az élelem. Mi vár ránk odakint?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Mondd be a számokat és a jeleket</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ismételd meg a villanásokat</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Mozogj, célozz és koppints az ellenfél megjelöléséhez</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Az első lövésed megszünteti a védelmet</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Foglalt terület</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Visszatérő őrök</translation>
         </message>
         <message>
             <source>All guards in use</source>

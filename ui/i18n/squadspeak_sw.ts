@@ -3962,6 +3962,10 @@
             <translation>Biashara</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kila mchezaji hubadilisha kadi moja iliyochaguliwa bila mpangilio.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Taa</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Chakula kinaisha. Ni nini kinachotusubiri nje?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Taja nambari na alama</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Rudia miali ya mwanga</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Sogea, lenga na gusa kumtia alama mpinzani</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ulinzi wako huisha unapofyatua risasi ya kwanza</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Eneo limekaliwa</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Walinzi waliorudi</translation>
         </message>
         <message>
             <source>All guards in use</source>

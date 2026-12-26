@@ -52,6 +52,11 @@ function playerColor(seat) { return inks[seat] || "#dededa" }
 // These modes score occupied cells and baton possession. Fruit only grows the tail.
 function trailFruitScores(mode) { return mode!=="territory" && mode!=="baton" }
 function rank(scores, total) { return 1+scores.filter(value=>value>total).length }
+function neonHoldTicks(mode) { return mode==="core" ? 35 : 30 }
+function neonSeconds(ticks) {
+    return (ticks>30 ? (ticks/10).toLocaleString(Qt.locale(),"f",1) : Math.ceil(ticks/10))+" s"
+}
+function neonProtection() { return qsTranslate("GameHelp","Your first shot ends protection") }
 function variantName(id,game) {
     switch (id) {
     case "loops": return qsTranslate("ArcadeInfo","Loop hunt")

@@ -3962,6 +3962,10 @@
             <translation>Schimb</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Fiecare jucător schimbă câte o carte aleasă la întâmplare.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Felinar</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Mâncarea e pe terminate. Ce ne așteaptă afară?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Spune numerele și simbolurile</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repetă licăririle</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Mișcă-te, țintește și atinge pentru a marca adversarul</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Primul foc de armă îți anulează protecția</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Regiune ocupată</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Gărzi recuperate</translation>
         </message>
         <message>
             <source>All guards in use</source>

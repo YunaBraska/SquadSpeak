@@ -3962,6 +3962,10 @@
             <translation>Tausch</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>All Spiller tauscht eng zoufälleg ausgewielte Kaart.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lanter</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>D’Iesse gëtt knapp. Wat erwaart eis dobaussen?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>So d&apos;Zuelen an d&apos;Symboler</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Widderhuel d’Liichtblëtzer</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Beweeg dech, viséier a tippt op de Géigner fir en ze markéieren</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Däin éischte Schoss beendegt de Schutz</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Gebitt besat</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Wiechter zeréck</translation>
         </message>
         <message>
             <source>All guards in use</source>

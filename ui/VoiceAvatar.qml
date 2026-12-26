@@ -62,7 +62,7 @@ Item {
     }
     readonly property int frame: column - clipRow.frames.slice(0, variant).reduce(function(sum, count) { return sum + count }, 0)
     readonly property string displayAvatar: session.avatars.includes(avatar) ? avatar : session.avatarFallback(avatar)
-    readonly property url atlasSource: Qt.resolvedUrl("avatars/" + (systemMessage ? (animated ? "system-animated" : "system") : displayAvatar) + ".png")
+    readonly property url atlasSource: "image://portraits/" + (systemMessage ? (animated ? "system-animated" : "system") : displayAvatar) + ".png"
     readonly property string stateLabel: [qsTr("Listening"), qsTr("Speaking"), qsTr("Muted"), qsTr("Deafened"), qsTr("Sleeping")][stateRow]
     implicitWidth: 48
     implicitHeight: 48
@@ -83,10 +83,15 @@ Item {
         border.color: root.speaking ? Theme.accent : "transparent"
         border.width: 2
     }
-    Glyph {
+    // Canvas artwork arrives after the first composite. Keep seats identifiable meanwhile.
+    Text {
         objectName: "portraitFallback"
-        anchors.centerIn: parent; width: Math.min(parent.width,parent.height) * 0.55; height: width
-        symbol: root.music ? "music" : "person"
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: root.circular ? root.height * 0.09 : 0
+        textFormat: Text.PlainText
+        text: !visible ? "" : root.music ? "♫" : (Array.from(root.name.trim().replace(/^#/, ""))[0] || "•")
+        font.pixelSize: Math.max(1, Math.floor(Math.min(parent.width, parent.height) * 0.48))
+        font.bold: true
         color: root.speaking ? Theme.accent : Theme.muted
         visible: !root.officeHead && (root.music || (root.framed && !circle.portraitReady))
         Accessible.ignored: true
@@ -99,33 +104,60 @@ Item {
         smooth: true
         visible: !root.music
         opacity: root.available ? 1 : 0.5
-        property url atlas: root.atlasSource
+        readonly property url requestedAtlas: root.atlasSource
+        readonly property url atlas: thumbnail.length ? thumbnail : requestedAtlas
         readonly property rect crop: Atlas.frameRect(root.atlasLayout, root.clipRow, root.column)
         property url loadedAtlas: ""
-        property bool portraitReady: false
+        property bool hasFrame: false
+        readonly property bool portraitReady: hasFrame && loadedAtlas === requestedAtlas
+        // Keep one thumbnail size across menus. Upgrade once if the portrait
+        // grows, without reloading on every step of a zoom or resize.
+        readonly property real pixels: Math.max(width,height) * pixelRatio
+        readonly property int tile: 64
+        property string thumbnail: ""
+        onPixelsChanged: if (thumbnail.length && pixels > tile) Qt.callLater(syncImage)
         function syncImage() {
-            const next = visible ? atlas : ""
+            const next = visible ? requestedAtlas : ""
             if (loadedAtlas.toString() !== next.toString()) {
-                portraitReady = false
-                if (loadedAtlas.toString().length > 0) unloadImage(loadedAtlas)
+                hasFrame = false
+                if (loadedAtlas.toString().length) unloadImage(loadedAtlas)
+                if (thumbnail.length) unloadImage(thumbnail)
+                thumbnail = ""
                 loadedAtlas = next
-                if (loadedAtlas.toString().length > 0) loadImage(loadedAtlas)
+                if (next && !root.systemMessage && !root.officeHead && pixels > 0 && pixels <= tile
+                        && root.atlasLayout.columns) {
+                    thumbnail = "image://portraits/thumb/" + root.displayAvatar + ".png"
+                    loadImage(thumbnail, Qt.size(root.atlasLayout.columns * tile, root.atlasLayout.rows.length * tile))
+                } else if (next) loadImage(loadedAtlas)
+            } else if (thumbnail.length && pixels > tile && !isImageLoading(loadedAtlas)) {
+                loadImage(loadedAtlas)
             }
             requestPaint()
         }
-        onAtlasChanged: syncImage()
-        onVisibleChanged: syncImage()
+        // Lobby changes may replace several sets of seats in one update.
+        // Load only the final faces. Hidden views still release them immediately.
+        onRequestedAtlasChanged: Qt.callLater(syncImage)
+        onVisibleChanged: {
+            if (visible) Qt.callLater(syncImage)
+            else syncImage()
+        }
         onCropChanged: requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         property real pixelRatio: Screen.devicePixelRatio
         onPixelRatioChanged: requestPaint()
-        onImageLoaded: requestPaint()
-        Component.onCompleted: syncImage()
+        onImageLoaded: {
+            if (thumbnail.length && isImageLoaded(loadedAtlas)) {
+                unloadImage(thumbnail)
+                thumbnail = ""
+            }
+            requestPaint()
+        }
+        Component.onCompleted: Qt.callLater(syncImage)
         onPaint: {
             const c = getContext("2d")
             c.reset()
-            if (!isImageLoaded(atlas)) return
+            if (loadedAtlas !== requestedAtlas || !isImageLoaded(atlas)) return
             if (root.officeHead) {
                 c.scale(width / 46, height / 43)
                 c.translate(23, 73)
@@ -139,7 +171,7 @@ Item {
                 c.quadraticCurveTo(-30, -70, -29, -83)
                 c.closePath(); c.clip()
                 c.drawImage(atlas, crop.x, crop.y, crop.width, crop.height, -23, -73, 46, 43)
-                if (!portraitReady) portraitReady = true
+                if (!hasFrame) hasFrame = true
                 return
             }
             if (root.circular) {
@@ -151,7 +183,8 @@ Item {
             const aspect = still ? 1 : crop.width / crop.height
             const w = Math.min(width, height * aspect), h = w / aspect
             const x = (width - w) / 2, y = (height - h) / 2
-            if (still) c.drawImage(atlas, x, y, w, h)
+            if (thumbnail.length) c.drawImage(atlas, root.column * tile, root.stateRow * tile, tile, tile, x, y, w, h)
+            else if (still) c.drawImage(atlas, x, y, w, h)
             else c.drawImage(atlas, crop.x, crop.y, crop.width, crop.height, x, y, w, h)
             if (!root.online) {
                 // Canvas reads a physical-pixel rectangle, even on scaled displays.
@@ -166,7 +199,7 @@ Item {
                 c.scale(1 / pixelRatio, 1 / pixelRatio)
                 c.putImageData(pixels, 0, 0, 0, 0, pixels.width, pixels.height)
             }
-            if (!portraitReady) portraitReady = true
+            if (!hasFrame) hasFrame = true
         }
     }
     Rectangle {

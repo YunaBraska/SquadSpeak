@@ -7,11 +7,13 @@ ArcadeBoard {
     readonly property alias camera: viewport
     readonly property alias effectRunning: board.effectRunning
     readonly property int presentedTurn: pane.players.findIndex(player=>pane.marksTurn(player,board))
-    // Reserve the excess space around a square map independently of zoom.
-    // Zooming must not resize the viewport and reset a manual camera.
+    // Keep the viewport fixed while zooming. Only the eight-seat board
+    // has corners with enough space for portraits in the overview.
     readonly property real portraitSize: Math.min(56,height/8,width/10)
     readonly property bool sideRanks: width>=height*.95
-    readonly property real gutter: board.columnsCount===23 ? portraitSize+8 : 0
+    readonly property real gutter: portraitSize+8
+    readonly property int teamSize: pane.players.length/2
+    readonly property bool byCamp: board.columnsCount===23 && !viewport.enlarged
     onTappedSeatChanged: {
         if (tappedSeat<0 || !viewport.enlarged) return
         const target=viewport.formationCenter(pane.players[tappedSeat]?.id,true)
@@ -65,7 +67,9 @@ ArcadeBoard {
             if (board.selected>=0) return tileCenter(board.selected)
             return formationCenter(board.identity) || Qt.point(.5,.5)
         }
-        startClose: board.settingUp && board.columnsCount>7 && mapWidth/board.columnsCount<32
+        // The eleven-column board still fits across a 320-point phone.
+        // Leave both flanks visible until the player chooses a closer view.
+        startClose: board.settingUp && board.columnsCount>7 && mapWidth/board.columnsCount<28
         onStartCloseChanged: if (visible && !manualView) frame(startClose)
         onVisibleChanged: if (visible && !manualView) frame(startClose)
         GameBoard {
@@ -78,7 +82,14 @@ ArcadeBoard {
             lightPulse:.84+.16*Math.sin(sky.phase(1900)*2*Math.PI)
             game: root.game; identity: root.pane.identity
             core: root.pane.core; trap: root.pane.trap
+            placementHint: settingUp ? root.pane.statusText : ""
             settingUp: root.pane.settingUp; selected: root.pane.selected; myTurn: root.pane.myTurn; choosing: root.pane.choosing
+            onFocusedTileChanged: {
+                if(!focusedTile || !viewport.enlarged)return
+                const p=focusedTile.mapToItem(viewport,0,0)
+                if(p.x<0 || p.y<0 || p.x+tileSize>viewport.width || p.y+tileSize>viewport.height)
+                    viewport.centerAt(viewport.tileCenter(focusedTile.cell))
+            }
             onCellPicked: cell=>root.pane.pick(cell,board)
             onElementPicked: kind=>root.pane.act("choose",{choice:kind})
             onPieceHeard: kind=>root.pane.feedback("piece-"+kind)
@@ -105,11 +116,11 @@ ArcadeBoard {
         }
     }
     Repeater {
-        model: root.gutter>0 && viewport.enlarged ? 2 : 0
+        model: root.byCamp ? 0 : 2
         Rectangle {
             required property int index
             readonly property bool local:index===root.pane.me.team
-            readonly property real length:4*(root.portraitSize+6)
+            readonly property real length:root.teamSize*(root.portraitSize+6)
             width: root.sideRanks ? 3 : length
             height: root.sideRanks ? length : 3
             x: root.sideRanks ? (local ? root.gutter-width : root.width-root.gutter) : (root.width-width)/2
@@ -123,10 +134,7 @@ ArcadeBoard {
             required property int index
             focusBoard:root; pane: root.pane; seat: index
             z:2
-            readonly property bool inMargin:root.gutter>0 && !byCamp
             readonly property bool localTeam:player.team===root.pane.me.team
-            // In the overview each pair fits the empty corner beside its two camps.
-            readonly property bool byCamp: board.columnsCount===23 && !viewport.enlarged
             readonly property point corner: {
                 const horizontal=index%4<2
                 const dx=(horizontal ? 2.1 : .86)*board.tileSize
@@ -136,18 +144,16 @@ ArcadeBoard {
             }
             // The host can already have advanced the turn while a move is still travelling.
             turnMarker:root.pane.marksTurn(root.pane.players[index],board)
-            width:byCamp ? Math.min(66,board.tileSize*1.6) : root.portraitSize
+            width:root.byCamp ? Math.min(66,board.tileSize*1.6) : root.portraitSize
             height:width
-            readonly property real slot: (Math.floor(index/2)-1.5)*(width+6)-width/2
+            readonly property real slot: (Math.floor(index/2)-(root.teamSize-1)/2)*(width+6)-width/2
             x: {
-                if(byCamp) return viewport.x+board.x-viewport.contentX+corner.x-width/2
-                if(inMargin) return root.sideRanks ? (localTeam ? 4 : root.width-width-4) : root.width/2+slot
-                return index%2 ? root.width-width-3 : 3
+                if(root.byCamp) return viewport.x+board.x-viewport.contentX+corner.x-width/2
+                return root.sideRanks ? (localTeam ? 4 : root.width-width-4) : root.width/2+slot
             }
             y: {
-                if (byCamp) return viewport.y+board.y-viewport.contentY+corner.y-height/2
-                if(inMargin) return root.sideRanks ? root.height/2+slot : (localTeam ? root.height-height-4 : 4)
-                return Math.floor(index/2)*(height+2)+3
+                if(root.byCamp) return viewport.y+board.y-viewport.contentY+corner.y-height/2
+                return root.sideRanks ? root.height/2+slot : (localTeam ? root.height-height-4 : 4)
             }
             opacity: highlighted || speaking || turnMarker ? 1 :
                 player.score===0 && (root.game.phase==="playing" || root.game.phase==="duel") ? .44 : mine ? 1 : .79

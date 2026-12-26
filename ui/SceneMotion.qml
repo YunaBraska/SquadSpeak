@@ -41,6 +41,21 @@ Item {
     function fraction(start,ms) {
         return start && travelActive ? Math.min(1,Math.max(0,(frameTime-start)/ms)) : 1
     }
+    // For effects created on demand. Share scene time with their actors and
+    // retire them when the board is hidden, including during preparation.
+    component Transient: Item {
+        required property SceneMotion clock
+        required property int duration
+        property int windup: 0
+        property double launched: 0
+        readonly property real progress: launched ? clock.fraction(launched+windup,duration) : 0
+        enabled: false
+        Component.onCompleted: {
+            launched=clock.animateFor(windup+duration)
+            if (!launched) destroy()
+        }
+        onProgressChanged: if (progress>=1) destroy()
+    }
     // Flames, sparks and downwind smoke use the existing ambient clock.
     component Blaze: Item {
         id:fire

@@ -15,18 +15,19 @@ Item {
     readonly property bool owner: game.owner===pane.identity
     readonly property bool waiting: game.phase==="waiting"
     readonly property bool cancelled: game.phase==="cancelled"
-    readonly property bool terminal: cancelled || game.phase==="finished"
+    readonly property bool terminal: game.phase==="finished" || (cancelled && (!game.reconnecting || game.connected))
+    readonly property bool reconnecting: !!game.reconnecting && !ended
     readonly property bool ended: terminal && (!visible || finalFrame)
     property bool finalFrame: false
     Timer { id: lastAction; interval: 1350; onTriggered: root.finishBoard() }
     onTerminalChanged: {
         finalFrame=false
         lastAction.stop()
-        if(terminal && visible && game.phase==="finished") lastAction.start()
+        if(terminal && visible && (game.phase==="finished" || game.reconnecting)) lastAction.start()
         else if(terminal) Qt.callLater(finishBoard)
     }
     function finishBoard() {
-        if (!terminal || finalFrame || lastAction.running || field.loadedBoard?.effectRunning) return
+        if (!terminal || finalFrame || lastAction.running || (!cancelled && field.loadedBoard?.effectRunning)) return
         finalFrame=true
         if (pane.pendingResultId===game.id && game.phase==="finished") {
             pane.pendingResultId=""
@@ -59,6 +60,7 @@ Item {
     readonly property bool party: ["word","draw"].includes(game.game)
     property int swapSlot: -1
     property int dragSlot: -1
+    readonly property int movingSeat: dragSlot>=0 ? dragSlot : swapSlot
     property point dragPoint: Qt.point(0,0)
     readonly property bool canSwap: owner && waiting && players.length>1 && game.teams>1 && game.teams<game.capacity
     onCanSwapChanged: if (!canSwap) { swapSlot=-1; dragSlot=-1 }
@@ -106,7 +108,7 @@ Item {
     property double lastBreach: 0
     property string lastSound: ""
     function feedback(kind, ambient = false, pan = 0) {
-        if (!visible || terminal || waiting) return
+        if (!visible || terminal || reconnecting || waiting) return
         const now = Date.now(), id = game.game
         const failure = kind==="game-trap" || kind==="game-extinguish"
         // A click must not swallow a hit. Throttle repeated hits across a volley.
@@ -194,6 +196,7 @@ Item {
         }
     }
     component LobbyButton: ActionButton {
+        onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
         hints:false
         background: ArcadeKey {
             control: parent
@@ -333,6 +336,7 @@ Item {
                         Layout.fillWidth: true
                         Label { text: qsTranslate("Channels","Language"); color: root.palette.windowText }
                         ChoiceBox {
+                            onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                             objectName: "arcadeLanguage"; enabled: root.owner
                             Layout.fillWidth: true; model: root.pane.voice.languages
                             textRole: "label"; valueRole: "code"
@@ -373,13 +377,21 @@ Item {
                         text:Info.variantName(variants.current,root.game.game)
                         color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
                     }
-                    RowLayout {
+                    GridLayout {
+                        id: times
                         objectName: "arcadeTimeLimit"
                         visible: !!root.game.duration
                         Layout.fillWidth: true
-                        spacing: 5
+                        columnSpacing: 5
+                        readonly property int choices: root.owner ? (root.game.durations?.length || 0) : 1
+                        TextMetrics { id: timeFont; font: timeLabel.font; text:"0:00" }
+                        readonly property real buttonWidth: Math.max(52,Math.ceil(timeFont.advanceWidth)+14)
+                        readonly property bool stacked: choices>1 &&
+                            timeLabel.implicitWidth+choices*(buttonWidth+columnSpacing)>width
+                        columns: choices+(stacked ? 0 : 1)
                         Label {
                             id: timeLabel
+                            Layout.columnSpan: times.stacked ? times.columns : 1
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             text: root.party ? qsTr("Time per round") : qsTr("Game time")
@@ -392,8 +404,10 @@ Item {
                                 required property int index
                                 readonly property int seconds: root.game.durations?.[index] || 0
                                 objectName: "arcadeDuration_"+seconds
-                                Layout.preferredWidth: Math.min(82,settings.width*.21)
-                                Layout.minimumWidth: 52
+                                Layout.fillWidth: times.stacked
+                                Layout.preferredWidth: times.stacked ? 1 : Math.min(82,settings.width*.21)
+                                Layout.minimumWidth: times.buttonWidth
+                                padding: 4
                                 flat: !primary
                                 text: Info.clock(seconds)
                                 primary: root.game.duration===seconds
@@ -421,7 +435,7 @@ Item {
                 Flickable {
                     id: lobbyScroll
                     objectName: "arcadeSlots"
-                    Layout.minimumHeight:Math.min(root.height*.24,root.grouped ? 88 : 50)
+                    Layout.minimumHeight: Math.min(root.height*.32, slots.seatHeight + (root.grouped ? slots.flagHeight+slots.spacing : 0))
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     contentHeight: slots.height+10
                     flickableDirection: Flickable.VerticalFlick
@@ -430,8 +444,10 @@ Item {
                         id: slots
                         spacing: 6
                         readonly property real widthLimit: Math.max(0,lobbyScroll.width-8)
-                        readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(140+spacing)))
-                        readonly property int groups: root.grouped ? root.game.teams||1 : Math.min(4,fit)
+                        // Only team play needs adjacent drop targets. Otherwise leave room for names.
+                        readonly property int seatWidth: root.grouped ? 140 : 4*Theme.touchTarget
+                        readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(seatWidth+spacing)))
+                        readonly property int groups: root.grouped ? root.game.teams||1 : Math.max(1,Math.min(4,fit,root.players.length))
                         // Neon can resize each team. Otherwise one drop target per team suffices.
                         readonly property bool moveVacancy: root.owner && root.teams && root.game.game==="neon"
                         readonly property var seatsByColumn: {
@@ -443,6 +459,10 @@ Item {
                         }
                         // Keep four teams in two balanced rows when only three columns fit.
                         columns: groups===4 && fit===3 ? 2 : Math.min(groups,fit)
+                        readonly property real groupWidth: (widthLimit-(columns-1)*spacing)/Math.max(1,columns)
+                        readonly property real flagHeight: root.canSwap ? Theme.touchTarget : 32
+                        readonly property real seatHeight: Math.max(root.game.capacity>=10 ? 46 : 49,
+                                                                   Math.min(78,Math.round(root.height*.083),groupWidth*.32))
                         Repeater {
                             id: groupRepeater
                             model: slots.groups
@@ -451,9 +471,15 @@ Item {
                                 required property int index
                                 readonly property var seats: slots.seatsByColumn[index] || []
                                 readonly property int occupied: seats.filter(s=>s<root.players.length).length
-                                width: (slots.widthLimit-(slots.columns-1)*slots.spacing)/slots.columns
-                                spacing: 6
+                                // Players precede vacancies in each team. A flag never displaces a person.
+                                readonly property int vacancy: root.movingSeat>=0 && root.game.sides[root.movingSeat]!==index
+                                    ? seats[occupied] ?? -1 : -1
+                                width: slots.groupWidth
+                                spacing: slots.spacing
                                 function slotAt(scenePoint) {
+                                    const point=group.mapFromItem(null,scenePoint.x,scenePoint.y)
+                                    if (point.x<0 || point.x>=width || point.y<0 || point.y>=height) return -1
+                                    if (point.y<flag.height+spacing) return vacancy
                                     for (let i=0;i<places.count;++i) {
                                         const p=places.itemAt(i)
                                         if (!p || !p.visible) continue
@@ -462,11 +488,33 @@ Item {
                                     }
                                     return -1
                                 }
-                                TeamLabel {
+                                Button {
+                                    id: flag
+                                    onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                                     objectName: "arcadeLobbyTeam_"+group.index
-                                    width: group.width; height: 32; visible: root.grouped
-                                    team: group.index
-                                    label: root.teamName(group.index)+"  "+group.occupied+"/"+group.seats.length
+                                    readonly property string label: root.teamName(group.index)+"  "+group.occupied+"/"+group.seats.length
+                                    width: group.width; height: slots.flagHeight
+                                    visible: root.grouped
+                                    enabled: group.vacancy>=0
+                                    Accessible.name: label
+                                    Accessible.role: enabled ? Accessible.Button : Accessible.StaticText
+                                    onClicked: root.chooseSlot(group.vacancy)
+                                    padding: 3
+                                    background: Rectangle {
+                                        visible: flag.enabled
+                                        radius: Theme.controlRadius
+                                        color: Qt.alpha(Info.color(group.index),flag.down || flag.hovered ? .33 : .18)
+                                        border.color: flag.visualFocus ? root.palette.highlight : Info.color(group.index)
+                                        border.width: flag.visualFocus ? 2 : 1
+                                    }
+                                    contentItem: TeamLabel {
+                                        team: group.index; label: flag.label
+                                        Glyph {
+                                            visible: flag.enabled; symbol: "plus"; color: root.palette.windowText
+                                            Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                                            Accessible.ignored: true
+                                        }
+                                    }
                                 }
                                 Repeater {
                                     id: places
@@ -474,15 +522,16 @@ Item {
                                            Math.min(group.seats.length,group.occupied+(root.canSwap ? 1 : 0))
                                     Button {
                                         id: place
+                                        onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                                         required property int index
                                         readonly property int seatId: group.seats[index] ?? -1
                                         objectName: "arcadeSlot_"+seatId
                                         readonly property var player: root.players[seatId]
                                         readonly property int side: root.grouped ? group.index : 0
                                         width: group?.width ?? 0
-                                        height: Math.max(root.game.capacity>=10?46:49, Math.min(78,Math.round(root.height*.083),width*.32))
-                                        readonly property bool destination: !player && (root.swapSlot>=0 || root.dragSlot>=0)
-                                            && root.game.sides[Math.max(root.swapSlot,root.dragSlot)]!==side
+                                        height: slots.seatHeight
+                                        readonly property bool destination: !player && group.vacancy>=0
+                                        readonly property bool selected: root.movingSeat===seatId
                                         enabled: player ? root.canSwap : destination || slots.moveVacancy
                                         onClicked: {
                                             if (player || root.swapSlot>=0) root.chooseSlot(seatId)
@@ -495,9 +544,10 @@ Item {
                                         padding: 4
                                         background: Rectangle {
                                             radius: Theme.controlRadius
-                                            color: place.hovered || place.down ? root.palette.button : place.mine ? Qt.alpha(root.grouped ? Info.color(place.side) : root.palette.highlight,.14) : "transparent"
-                                            border.width: root.swapSlot===place.seatId || root.dragSlot===place.seatId || place.destination || place.visualFocus ? 2 : 0
-                                            border.color: root.palette.highlight
+                                            color: place.selected ? Qt.alpha(root.palette.highlight,.25) :
+                                                   place.hovered || place.down ? root.palette.button : place.mine ? Qt.alpha(root.grouped ? Info.color(place.side) : root.palette.highlight,.14) : "transparent"
+                                            border.width: place.selected || place.destination || place.visualFocus ? 2 : 0
+                                            border.color: place.destination ? Info.color(place.side) : root.palette.highlight
                                             Rectangle {
                                                 width: root.grouped ? 3 : parent.width; height: root.grouped ? parent.height-6 : 1
                                                 y: root.grouped ? 3 : 0; radius: 1
@@ -540,7 +590,7 @@ Item {
                                                 team: root.grouped && (place.player || lobbyScroll.contentHeight>lobbyScroll.height) ? place.side : -1
                                                 nameSize: Math.min(18,Math.max(13,Math.round(place.width/14)))
                                             }
-                                            Label { visible: place.enabled; text: place.player ? "⇄" : place.destination ? "+" : "↻"; color: root.palette.windowText }
+                                            Label { visible: place.enabled; text: place.selected ? "✓" : place.player ? "⇄" : place.destination ? "+" : "↻"; color: root.palette.windowText }
                                         }
                                     }
                                 }
@@ -578,12 +628,13 @@ Item {
         id: field
         anchors.fill: parent
         clip: true
-        enabled: !root.terminal
+        enabled: !root.terminal && !root.reconnecting
         opacity: root.ended ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 670; easing.type: Easing.InOutQuad } }
         // Let the final move start its animation before releasing the board.
-        readonly property bool hasBoard: !root.waiting && !root.cancelled && root.seat>=0
-        Binding on active { delayed: true; value: field.hasBoard && (!root.ended || field.opacity>0) }
+        readonly property bool hasBoard: root.game.phase!=="waiting" && root.seat>=0 &&
+                                        (root.game.phase!=="cancelled" || !!root.game.reconnecting)
+        active: hasBoard && (!root.ended || opacity>0)
         readonly property var loadedBoard: item
         readonly property string title: active && hasBoard ? root.game.game || "" : ""
         objectName: status===Loader.Ready && title!=="elements" ? "board_"+title : ""
@@ -596,6 +647,27 @@ Item {
         // Select the board inside the game without focusing the whole window.
         focus: active
         onLoaded: (item as Item).focus = true
+    }
+    Loader {
+        anchors.fill: parent
+        active: root.reconnecting
+        sourceComponent: Rectangle {
+            objectName: "arcadeReconnecting"
+            color: Qt.alpha(root.palette.window,.64)
+            Accessible.role: Accessible.ProgressBar
+            Accessible.name: qsTranslate("LocalChannel", "Connection interrupted. Retrying.")
+            BusyIndicator {
+                anchors.centerIn: parent
+                width: 72; height: width
+                running: visible
+                palette.dark: root.pane.accent
+            }
+            Glyph {
+                anchors.centerIn: parent
+                symbol: "signal"
+                color: root.pane.ink
+            }
+        }
     }
     Loader {
         id: resultScreen
@@ -793,6 +865,9 @@ Item {
             }
             PlayButton {
                 objectName: "arcadeRematch"
+                // Only the creator starts a new match. Everyone else requests a seat.
+                enabled: root.terminal && root.game.connected!==false &&
+                         (!root.owner || root.pane.network.roomManagement(root.pane.hostId).games!==false)
                 primary: !root.replayRequested
                 glyph: root.replayRequested ? "check" : "arcade-clockwise"
                 text: root.replayRequested ? qsTranslate("GamePane","Waiting for the other player") : qsTr("Play again")

@@ -3962,6 +3962,10 @@
             <translation>Tukar</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Setiap pemain menukarkan satu kartu yang dipilih secara acak.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lentera</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Makanan menipis. Apa yang menanti di luar?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sebutkan angka dan simbolnya</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ulangi kilatan cahaya</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Bergerak, bidik, lalu ketuk untuk menandai lawan</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Tembakan pertamamu mengakhiri perlindungan</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Wilayah ditempati</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Penjaga yang kembali</translation>
         </message>
         <message>
             <source>All guards in use</source>

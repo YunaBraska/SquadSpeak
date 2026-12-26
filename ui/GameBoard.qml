@@ -15,6 +15,7 @@ Item {
     property int core: -1
     property int trap: -1
     property bool settingUp: false
+    property string placementHint
     property int selected: -1
     property bool myTurn: false
     property real lightPulse: 1
@@ -55,6 +56,20 @@ Item {
     }
     implicitWidth: 560; implicitHeight: width * cellCount / (columnsCount * columnsCount)
     LayoutMirroring.enabled: false; LayoutMirroring.childrenInherit: true
+    function focusNeighbor(index,dx,dy) {
+        const col=index%columnsCount, row=Math.floor(index/columnsCount)
+        for(let x=col+dx,y=row+dy; x>=0 && x<columnsCount && y>=0 && y*columnsCount<cellCount; x+=dx,y+=dy) {
+            const next=cells.itemAt(y*columnsCount+x)
+            if(!next)return false
+            if(next.enabled) {
+                next.forceActiveFocus(Qt.TabFocusReason)
+                return true
+            }
+            // Only our placed trap can be skipped. Never wrap rows or jump gaps.
+            if(!settingUp || next.cell!==trap)return false
+        }
+        return false
+    }
     function tile(cell) { return flipped ? cellCount - 1 - cell : cell }
     function point(cell) { const t = tile(cell); return Qt.point(t % columnsCount * tileSize, Math.floor(t / columnsCount) * tileSize) }
     component PieceArt: Image {
@@ -75,7 +90,9 @@ Item {
     onGameChanged: {
         const before = previous
         previous = game
-        if (!visible || before.id !== game.id || !before.board || !game.board) { travel.stop(); motion = ({}); return }
+        if (!visible || before.id !== game.id || !before.board || !game.board || game.round < before.round) {
+            travel.stop(); motion = ({}); return
+        }
         const battle = game.lastBattle || ({})
         let next = ({})
         if (battle.number && (battle.number !== before.lastBattle?.number || battle.effect !== before.lastBattle?.effect)) {
@@ -125,7 +142,7 @@ Item {
                     Scenery.paving(c,n,root.cellCount/n,false,false,root.game.board)
                     c.restore()
                 }
-                if(n===7)return
+                if(n<=7)return
                 c.fillStyle="#24142634"
                 c.beginPath()
                 if (n===23) {
@@ -168,7 +185,12 @@ Item {
             }
         }
     }
+    readonly property Item focusedTile: {
+        const item=Window.window?.activeFocusItem
+        return item?.parent===grid && item.visualFocus ? item : null
+    }
     Grid {
+        id:grid
         anchors.fill: parent; columns: root.columnsCount
         Repeater {
             id: cells
@@ -182,9 +204,11 @@ Item {
                 readonly property int seat: piece.owner ? (root.game.players||[]).findIndex(p=>p.id===piece.owner) : -1
                 readonly property color ink: Info.playerColor(seat)
                 readonly property bool candidate: root.settingUp && own && root.core < 0 && (root.trap < 0 || cell !== root.trap)
+                readonly property bool preview: candidate && (hovered || activeFocus)
                 readonly property string placement: root.trap < 0 ? "trap" : "core"
                 readonly property string kind: root.settingUp && own ? (cell === root.trap ? "trap" : cell === root.core ? "core"
-                    : candidate && (hovered || activeFocus) ? placement : "neutral") : piece.kind || ""
+                    : preview ? placement : "neutral")
+                    : fighting && own && root.game.choice ? root.game.choice : piece.kind || ""
                 readonly property bool fighting: root.game.phase === "duel" && (cell === root.duel.from || cell === root.duel.to)
                 // Only use what this client can see. A hidden enemy never gives
                 // away a trap or core through the absence of a highlight.
@@ -205,11 +229,32 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 140 } }
                 Accessible.name: String.fromCharCode(65 + cell % root.columnsCount) + (Math.floor(cell / root.columnsCount) + 1) + ": "
                     + (piece.owner ? ((root.game.players || []).find(p => p.id === piece.owner) || {}).name + ", " + root.label(kind) : qsTranslate("GamePane", "Empty"))
-                onClicked: root.cellPicked(cell)
-                Keys.onLeftPressed: if (index % root.columnsCount > 0) { const next = cells.itemAt(index - 1); if (next && next.enabled) next.forceActiveFocus() }
-                Keys.onRightPressed: if (index % root.columnsCount < root.columnsCount - 1) { const next = cells.itemAt(index + 1); if (next && next.enabled) next.forceActiveFocus() }
-                Keys.onUpPressed: { const next = cells.itemAt(index - root.columnsCount); if (next && next.enabled) next.forceActiveFocus() }
-                Keys.onDownPressed: { const next = cells.itemAt(index + root.columnsCount); if (next && next.enabled) next.forceActiveFocus() }
+                Accessible.selected: root.selected === cell
+                Accessible.description: candidate ? root.placementHint : root.legal(cell)
+                    ? (piece.owner ? qsTranslate("GameExample", "Enemy") : qsTranslate("Channels", "Move")) : ""
+                onClicked: {
+                    const placingTrap=visualFocus && candidate && root.trap<0
+                    root.cellPicked(cell)
+                    if(placingTrap && root.trap===cell) {
+                        // The trap has just disabled its button. Keep keyboard play on the board.
+                        if(root.focusNeighbor(index,1,0) || root.focusNeighbor(index,-1,0))return
+                        if(!root.focusNeighbor(index,0,1))root.focusNeighbor(index,0,-1)
+                    }
+                }
+                Keys.onEscapePressed: event => {
+                    event.accepted = root.selected >= 0
+                    if (event.accepted) root.cellPicked(root.selected)
+                }
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        event.accepted = true
+                        if (!event.isAutoRepeat) cellButton.click()
+                    }
+                }
+                Keys.onLeftPressed: root.focusNeighbor(index,-1,0)
+                Keys.onRightPressed: root.focusNeighbor(index,1,0)
+                Keys.onUpPressed: root.focusNeighbor(index,0,-1)
+                Keys.onDownPressed: root.focusNeighbor(index,0,1)
                 background: Rectangle {
                     readonly property bool darkTile: (Math.floor(cellButton.cell / root.columnsCount) + cellButton.cell % root.columnsCount) % 2 === 1
                     radius: root.inArcade ? Math.min(8,width*.12) : 0
@@ -217,22 +262,19 @@ Item {
                         Qt.alpha(Info.color(root.game.sides?.[cellButton.seat]??0),.48) : "transparent") :
                         darkTile ? (Theme.dark ? "#253e3e" : "#d8cfb4") : (Theme.dark ? "#34514b" : "#eee4c9")
                     border.color: cellButton.fighting ? (cellButton.cell===root.duel.to ? "#ff8e52" : "#fcdb63") :
-                        root.selected === cellButton.cell || cellButton.activeFocus || (cellButton.candidate && cellButton.hovered) ?
+                        root.selected === cellButton.cell || cellButton.activeFocus || cellButton.preview ?
                         (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "transparent" : Qt.rgba(0,0,0,.13)
-                    border.width: root.selected === cellButton.cell || cellButton.fighting || (cellButton.candidate && cellButton.hovered) ? 3 : 1
+                    border.width: root.selected === cellButton.cell || cellButton.fighting || cellButton.preview ? 3 : 1
                 }
                 contentItem: Loader {
                     active: !!cellButton.kind
                     sourceComponent: Item {
                         opacity: cellButton.hiddenForMotion ? 0 : root.highlightedSeat>=0 && cellButton.seat!==root.highlightedSeat ? .30 : 1
-                        Rectangle {
+                        ArcadeToken.PieceBase {
                             objectName: "gameTeam_" + cellButton.cell
-                            anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.80
-                            width: parent.width * (root.inArcade ? .94 : .76); height: parent.height * (root.inArcade ? .20 : .17)
-                            radius: cellButton.own ? height / 2 : Math.min(2,height*.22)
-                            color: root.inArcade ? cellButton.ink : cellButton.own ? root.selfColor : root.opponentColor
-                            border.color: root.inArcade ? Info.color(root.game.sides?.[cellButton.seat] ?? 0) : Qt.darker(color, 1.4)
-                            border.width: root.inArcade ? Math.min(1.6,height*.24) : 1
+                            own: cellButton.own
+                            side: root.inArcade ? root.game.sides?.[cellButton.seat] ?? 0 : -1
+                            color: root.inArcade ? cellButton.ink : own ? root.selfColor : root.opponentColor
                         }
                         Loader {
                             active:cellButton.lit
@@ -271,12 +313,29 @@ Item {
                                 return dir*(dx===0 ? (duelPath.to.y>duelPath.from.y?1:-1) : Math.sign(dx))*12
                             }
                             Behavior on rotation { NumberAnimation {duration: 195} }
-                            scale: root.selected===cellButton.cell ? 1.32 : cellButton.candidate && cellButton.hovered ? 1.12 : 1
+                            scale: root.selected===cellButton.cell ? 1.32 : cellButton.preview ? 1.12 : 1
                             Behavior on scale { NumberAnimation { duration: 100 } }
                         }
                     }
                 }
             }
+        }
+    }
+    // One foreground focus frame, including on the largest board.
+    Rectangle {
+        objectName:"gameKeyboardFocus"
+        readonly property Item tile:root.focusedTile
+        visible:!!tile
+        x:tile ? tile.x : 0
+        y:tile ? tile.y : 0
+        width:root.tileSize;height:width
+        color:"transparent"
+        radius:root.inArcade ? Math.min(8,width*.12) : 0
+        border.color:"#231d35";border.width:1
+        Rectangle {
+            anchors.fill:parent;anchors.margins:1
+            color:"transparent";radius:parent.radius
+            border.color:"#fff3a7";border.width:Math.max(1,Math.min(3,width*.06))
         }
     }
     // At most four destinations, even on the 23-by-23 board. Keep the
@@ -531,11 +590,10 @@ Item {
                     required property string modelData
                     objectName: "gameChoice_" + modelData
                     width: 50; height: 50; padding: 2; hoverEnabled: true
-                    enabled: root.choosing && !!root.game.connected && !root.game.choice && !root.effectRunning
+                    enabled: root.choosing && !!root.game.connected && !root.effectRunning
                     Accessible.name: root.label(modelData)
-                    opacity: root.game.choice && root.game.choice !== modelData ? 0.35 : 1
                     onClicked: { root.pieceHeard(modelData); root.elementPicked(modelData) }
-                    background: Rectangle { radius: 24; color: choiceButton.hovered || choiceButton.activeFocus || root.game.choice === choiceButton.modelData ? Theme.raised : "transparent"; border.color: choiceButton.activeFocus ? Theme.accent : "transparent" }
+                    background: Rectangle { radius: 24; color: choiceButton.hovered || choiceButton.activeFocus ? Theme.raised : "transparent"; border.color: choiceButton.activeFocus ? Theme.accent : "transparent" }
                     contentItem: PieceArt { source: root.art(choiceButton.modelData); sourceSize: Qt.size(128,128) }
                 }
             }

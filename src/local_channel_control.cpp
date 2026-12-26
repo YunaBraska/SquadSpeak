@@ -464,18 +464,23 @@ void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool office
                 if (const auto* local=ownChannel(chatHostId_)) rights.insert("members",local->roomAccess());
                 if (!rights.isEmpty()) management.insert(chatHostId_,rights);
             }
+            const bool mayJoin = canJoinGame();
+            const bool mayStart = mayJoin && canStartGame();
             const QVariantMap view{{"channels", savedChannels()},{"management",management},
                 {"supporter",session_.supporterEnabled()},
                 {"scopedMessages",scopedMessages()},{"recipients",recipients}, {"participants", participants()},
                 {"privateChats", privateChats()}, {"privateChat", privateChat()}, {"externalChat", externalChat()},
                 {"privateBlocked", privateBlocked()}, {"privateBlockedByMe", privateBlockedByMe()},
-                {"messages", messages()}, {"notices", notices()}, {"games", games()}, {"currentGame", currentGame()}, {"gameId", gameId()}, {"canStartGame", canStartGame()}, {"canStartArcade", canStartArcade()}, {"chatBot", chatBot()}, {"chatLifetimeDays", chatLifetimeDays()}, {"chatHostId", chatHostId_}, {"chatMembers", chatMembers()}, {"joinedHostId", joinedHostId_}, {"joined", joined()},
+                {"messages", messages()}, {"notices", notices()}, {"games", games()}, {"currentGame", currentGame()}, {"gameId", gameId()},
+                {"canStartGame", mayStart}, {"canStartArcade", mayStart}, {"chatBot", chatBot()}, {"chatLifetimeDays", chatLifetimeDays()}, {"chatHostId", chatHostId_}, {"chatMembers", chatMembers()}, {"joinedHostId", joinedHostId_}, {"joined", joined()},
                 {"chatReady", chatReady()}, {"chatPending", chatPending()},
                 {"chatOnlineIds", chatOnlineIds()}, {"chatPresenceKnown", chatPresenceKnown()}, {"receiveAudioBitrate", receiveAudioBitrate()},
                 {"historyLoading", historyLoading()}, {"hasOlderMessages", hasOlderMessages()}, {"hasNewerMessages", hasNewerMessages()}, {"muted", session_.muted()},
                 {"deafened", session_.deafened()}, {"name", session_.userName()}, {"avatar", VoiceSession::avatarFallback(session_.avatar())}, {"avatarId", session_.avatar()},
                 {"available", session_.available()}, {"pushToTalk", session_.pushToTalk()}, {"ownId", ownId()}};
             baseView = QJsonObject::fromVariantMap(view);
+            // Controllers infer joining from starting unless only invitations are allowed.
+            if (mayJoin && !mayStart) baseView.insert("canJoinGame", true);
         }
         auto filtered = baseView;
         QJsonArray available, compatible;
@@ -571,7 +576,8 @@ bool LocalChannel::applyRemoteView(const QByteArray& bytes) {
         for (const auto& name : available)
             if (!Arcade::protocols().contains(name.toString())) return false;
     }
-    if (view.contains("canStartGame") && !view.value("canStartGame").isBool()) return false;
+    for (const auto* key : {"canStartGame", "canJoinGame"})
+        if (view.contains(key) && !view.value(key).isBool()) return false;
     if (view.contains("currentGame")) {
         const auto game = view.value("currentGame").toObject();
         if (!view.value("currentGame").isObject() || (!game.isEmpty() && (!validGameState(game)

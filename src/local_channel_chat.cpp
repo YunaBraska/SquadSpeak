@@ -2,6 +2,7 @@
 #include "channel_wire.hpp"
 #include "chat_content.hpp"
 #include <utility>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -280,13 +281,8 @@ bool LocalChannel::hostChat(QSslSocket* socket, const QJsonObject& message, cons
 bool LocalChannel::clientChat(Client& c, const QJsonObject& message, const QByteArray& sealed) {
     try {
         QJsonObject payload;
-        const bool keyMessage = message.value("type") == "chatKey";
-        if (keyMessage) {
-            const auto key = QByteArray::fromBase64Encoding(message.value("key").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
-            const auto epoch = message.value("epoch").toString();
-            if (!key || key.decoded.size() != 32 || QUuid(epoch).isNull()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat key."));
-            c.chatKey = key.decoded; c.chatEpoch = epoch; payload = message;
-        } else {
+        if (message.value("type") == "chatKey") return applyChat(c, message, true);
+        {
             if (message.value("epoch") != c.chatEpoch) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Unexpected chat key change."));
             if (c.capabilities.contains("binary-chat") != !sealed.isEmpty())
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat data."));
@@ -323,7 +319,7 @@ bool LocalChannel::clientChat(Client& c, const QJsonObject& message, const QByte
             } catch (const std::exception&) { /* Ignore invalid peer data without interrupting voice. */ }
             return true;
         }
-        return applyChat(c, payload, keyMessage);
+        return applyChat(c, payload);
     } catch (const std::exception& error) {
         c.chatError = QString::fromUtf8(error.what());
         if (c.socket) c.socket->abort();
@@ -345,6 +341,16 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             if (!ChatHistory::validLifetime(qint64(days) * ChatHistory::lifetime)
                 || (payload.contains("lifetimeDays") && payload.value("lifetimeDays").toDouble() != days))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid channel message lifetime."));
+            const auto key = QByteArray::fromBase64Encoding(payload.value("key").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
+            const auto epoch = payload.value("epoch").toString();
+            if (!key || key.decoded.size() != 32 || QUuid(epoch).isNull()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat key."));
+            const bool rotated = !c.chatEpoch.isEmpty() && c.chatEpoch != epoch;
+            c.chatKey = key.decoded;
+            c.chatEpoch = epoch;
+            // Receipts precede the room update on this ordered connection. Only
+            // the unacknowledged head can have crossed it and been discarded.
+            if (rotated && !c.plays.isEmpty() && !sendChatCommand(c, c.plays.first()))
+                throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Message could not be sent."));
             c.messageLifetimeDays = days;
             emit hostsChanged();
             c.chatError.clear();
@@ -390,10 +396,19 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
                 !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(),
                            payload.value("invitation").toBool()))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
+            c.chatError = payload.value("error").toString().left(256);
             if (c.id == pendingGameHost_ && payload.value("request").toString() == pendingGameRequest_) {
                 pendingGameHost_.clear(); pendingGameRequest_.clear();
+                // A competing join may have filled the last seat since the invitation was drawn.
+                const int capacity = update.value("capacity").toInt();
+                if (!c.chatError.isEmpty() && update.value("phase") == "waiting" && capacity > 0
+                    && update.value("players").toArray().size() == capacity) {
+                    c.chatError = QStringLiteral("%1 %2/%2 · %3")
+                                      .arg(QCoreApplication::translate("ArcadePane", "Lobby"))
+                                      .arg(capacity)
+                                      .arg(QCoreApplication::translate("Channels", "Full"));
+                }
             }
-            c.chatError = payload.value("error").toString().left(256);
             if (!c.chatError.isEmpty()) c.plays.clear();
             if (frame && c.chatError.isEmpty()) {
                 emit gameUpdated();

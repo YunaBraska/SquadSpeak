@@ -11,11 +11,6 @@ function stroke(c,col,width,p) {
     for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
     c.strokeStyle=col;c.lineWidth=width;c.stroke()
 }
-function tintMix(hex,other,t) {
-    const a=parseInt(hex.slice(1),16),b=parseInt(other.slice(1),16)
-    const n=s=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t)
-    return "rgb("+n(16)+","+n(8)+","+n(0)+")"
-}
 function sea(c,w,h,seed,season) {
     if(w<=0 || h<=0)return
     const r=Landscape.randomFor(seed>>>0), winter=season===3
@@ -128,9 +123,9 @@ function chart(c,x,y,u,w,h,sectors,sideways,seed,season) {
     c.lineWidth=20;c.strokeStyle="#45122b44";c.stroke()
     const grass=["#486f65","#386963","#736854","#719198"][season%4]
     const wash=c.createLinearGradient(0,0,w*n*.4,h*n)
-    wash.addColorStop(0,tintMix(grass,"#193849",.26))
+    wash.addColorStop(0,Landscape.tintMix(grass,"#193849",.26))
     wash.addColorStop(.55,grass)
-    wash.addColorStop(1,tintMix(grass,"#193849",.39))
+    wash.addColorStop(1,Landscape.tintMix(grass,"#193849",.39))
     c.lineWidth=10;c.strokeStyle="rgba(88,201,193,.13)";c.stroke()
     c.lineWidth=5;c.strokeStyle="rgba(123,181,160,.23)";c.stroke()
     c.fillStyle=wash;c.fill()
@@ -169,7 +164,7 @@ function ship(c,x,y,u,kind,vertical,tint) {
     c.translate(x,y)
     if(vertical)c.rotate(Math.PI/2)
     c.scale(u/40,u/40)
-    const navy="#102439", light="#fff0c8", blue=tintMix(tint,"#163049",.54)
+    const navy="#102439", light="#fff0c8", blue=Landscape.tintMix(tint,"#163049",.54)
     // Hull class never changes when a captain refits a module. Leave clear water
     // between the bows of the catamaran, including at the scale of a dock key.
     function hull(points,deck,paint) {

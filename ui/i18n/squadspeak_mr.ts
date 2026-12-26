@@ -3962,6 +3962,10 @@
             <translation>देवाणघेवाण</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>प्रत्येक खेळाडू यादृच्छिकपणे निवडलेले एक पान बदलतो.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>कंदील</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>अन्न संपत आले आहे. बाहेर काय असेल?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>अंक आणि चिन्हे सांगा</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>प्रकाशाच्या चमका पुन्हा द्या</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>चला, निशाणा साधा आणि प्रतिस्पर्धी चिन्हांकित करण्यासाठी टॅप करा</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>पहिली गोळी झाडताच संरक्षण संपते</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>प्रदेश व्यापलेला आहे</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>परतलेले रक्षक</translation>
         </message>
         <message>
             <source>All guards in use</source>

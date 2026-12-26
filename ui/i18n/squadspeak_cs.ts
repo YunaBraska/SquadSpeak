@@ -3962,6 +3962,10 @@
             <translation>Výměna</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Každý hráč vymění jednu náhodnou kartu.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lucerna</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Dochází jídlo. Co nás čeká venku?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Řekni čísla a symboly</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Zopakuj záblesky</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Pohybuj se, miř a klepnutím označ soupeře</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>První výstřel ukončí ochranu</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Oblast je obsazená</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Vrácené stráže</translation>
         </message>
         <message>
             <source>All guards in use</source>

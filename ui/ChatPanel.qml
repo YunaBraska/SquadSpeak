@@ -135,9 +135,10 @@ Item {
         dismissedGames=Object.assign({},dismissedGames,{[hostId]:waiting.map(g=>g.id)})
     }
     readonly property var invitations: (current.games || []).filter(g => {
-        if (g.phase !== "waiting" || dismissedGames[hostId]?.includes(g.id)) return false
+        if (g.phase !== "waiting") return false
         const players = g.players || []
-        return players.length < g.capacity || players.some(p => p.id === current.ownId)
+        if (players.some(p => p.id === current.ownId)) return true
+        return players.length < g.capacity && !(studio && dismissedGames[hostId]?.includes(g.id))
     })
     readonly property bool showingEmptyContent: emptyContent !== null && !!current.chatReady && !current.historyLoading
         && !(current.messages || []).length && !invitations.length && !current.hasOlderMessages && !current.hasNewerMessages && !current.chatError
@@ -149,6 +150,7 @@ Item {
     signal gameRequested(string host, string id)
     property bool active: visible
     property bool readable: active
+    property Item historyActions: null
     property string readReceipt: ""
     readonly property bool remote: network.remoteMode
     readonly property var current: remote ? network.remoteView : network
@@ -412,7 +414,7 @@ Item {
             contentHeight: messageColumn.height
             flickableDirection: Flickable.VerticalFlick
             property alias rows: messageRows
-            readonly property bool compact: !root.studio && height < 300
+            readonly property bool compact: height < 300
             function scrollTo(y) {
                 cancelFlick()
                 contentY = Math.max(0, Math.min(y, contentHeight - height))
@@ -506,7 +508,7 @@ Item {
                             id: messageBody
                             objectName: "messageBody_" + messageRow.message.sequence
                             x: messageRow.own ? messageRow.width - width - 6 : 6
-                            y: history.compact && messageRow.localNotice ? 0 : 6
+                            y: history.compact && messageRow.localNotice && !root.studio ? 0 : 6
                             width: messageRow.width * (messageRow.message.game ? 1 : 0.88) - 12
                             layoutDirection: messageRow.own ? Qt.RightToLeft : Qt.LeftToRight
                             spacing: 8
@@ -573,11 +575,12 @@ Item {
                                     visible: active
                                     sourceComponent: GameCard {
                                         objectName: "gameCard_" + messageRow.message.game
-                                        compact:root.studio
-                                        inlineActions: history.compact
+                                        overlay: root.studio
+                                        folded: !participant && !!root.dismissedGames[root.hostId]?.includes(game.id)
+                                        inlineActions: history.compact || folded
                                         game: (root.current.games || []).find(g => g.id === messageRow.message.game) || ({})
                                         identity: root.current.ownId || ""
-                                        canJoin: !!root.current.canStartGame
+                                        canJoin: root.current.canJoinGame ?? !!root.current.canStartGame
                                         onActionRequested: (action, selection) => { root.sendError = root.network.gameAction(action, selection) ? "" : qsTranslate("GamePane", "Finish your current game first.") }
                                         onOpenRequested: root.gameRequested(root.hostId, game.id)
                                         onDismissRequested: root.dismissGame(game.id)
@@ -644,11 +647,26 @@ Item {
         }
         ActionButton {
             objectName: "latestMessages"
-            Layout.alignment: Qt.AlignHCenter
-            visible: !root.studio && !!root.current.hasNewerMessages
-            text: qsTr("Latest messages"); glyph: "down"; flat: true
+            // The scroll position controls this button. Reserving a layout row for
+            // it would change the viewport that determines its own visibility.
+            parent: root.historyActions || root
+            anchors.left: root.historyActions ? undefined : parent.left
+            anchors.leftMargin: 2
+            anchors.bottom: root.historyActions ? undefined : parent.bottom
+            anchors.bottomMargin: root.height - history.y - history.height + 4
+            visible: root.readable && history.visible && !root.studio &&
+                     (root.current.hasNewerMessages || history.contentY+history.height+1<history.contentHeight)
+            text: qsTr("Latest messages"); glyph: "down"; iconOnly: true
+            primary: !root.historyActions; flat: !primary
+            implicitWidth: Theme.touchTarget; implicitHeight: Theme.touchTarget
+            Layout.minimumHeight: Theme.touchTarget
+            Layout.minimumWidth: Theme.touchTarget
             enabled: !root.current.historyLoading
-            onClicked: { root.initialPage = true; root.network.refreshChat() }
+            onClicked: {
+                root.initialPage = true
+                if (root.current.hasNewerMessages) root.network.refreshChat()
+                else root.restoreLayout()
+            }
         }
     }
     ColumnLayout {
@@ -669,6 +687,8 @@ Item {
             Layout.fillWidth: true
             visible: (!root.remote && root.network.chatError.length > 0) || chatContent.error.length > 0 || root.sendError.length > 0
             text: root.sendError || chatContent.error || (root.remote ? root.network.controlStatus : root.network.chatError)
+            onTextChanged: if (this.text && root.readable && !root.studio)
+                Accessible.announce(this.text, Accessible.AnnouncementPoliteness.Polite)
             textFormat: Text.PlainText; wrapMode: Text.Wrap; color: root.palette.window.hslLightness<.5 ? "#ffacac" : Theme.danger; maximumLineCount: 2
         }
         ColumnLayout {

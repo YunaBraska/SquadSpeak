@@ -3962,6 +3962,10 @@
             <translation>Vaihto</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kumpikin pelaaja vaihtaa yhden satunnaisen kortin.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lyhty</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Ruoka loppuu pian. Mikä meitä odottaa ulkona?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sano numerot ja symbolit</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Toista valonvälähdykset</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Liiku, tähtää ja merkitse vastustaja napauttamalla</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ensimmäinen laukaus poistaa suojan</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Alue varattu</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Palanneet vartijat</translation>
         </message>
         <message>
             <source>All guards in use</source>

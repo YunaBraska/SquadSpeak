@@ -3962,6 +3962,10 @@
             <translation>Trade</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Each player go exchange one card wey di game pick anyhow.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lantern</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Food don dey finish. Wetin dey wait for us outside?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Talk di numbers and symbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeat di light flashes</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Move, aim and tap to mark opponent</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Your protection go end as you shoot the first time</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Dem don take dis area</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guards wey come back</translation>
         </message>
         <message>
             <source>All guards in use</source>

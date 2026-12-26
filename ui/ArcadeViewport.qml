@@ -12,6 +12,7 @@ Flickable {
     property point home: Qt.point(.5,.5)
     property real zoom: 1
     readonly property bool enlarged: zoom>1.001
+    readonly property bool pinching: pinchHandler.active
     readonly property real insetX: (contentWidth-mapWidth*zoom)/2
     readonly property real insetY: (contentHeight-mapHeight*zoom)/2
     contentWidth: Math.max(width,mapWidth*zoom)
@@ -107,10 +108,12 @@ Flickable {
         }
     }
 
-    function positionAt(x,y,animate=false) {
+    function positionAt(x,y,animate=false,focus=null) {
         travel.stop()
-        const left=Math.max(0,Math.min(contentWidth-width,x))
-        const top=Math.max(0,Math.min(contentHeight-height,y))
+        const left=Math.max(-leftMargin,Math.min(contentWidth-width+rightMargin,x))
+        const top=Math.max(-topMargin,Math.min(contentHeight-height+bottomMargin,y))
+        if (focus && manualView) manualCenter=focus
+        else rememberFocus(left,top)
         if (animate) {
             across.to=left; down.to=top
             travel.start()
@@ -131,56 +134,77 @@ Flickable {
     }
     onVisibleChanged: if(!visible) travel.stop()
     function centerAt(point) {
-        positionAt(insetX+point.x*mapWidth*zoom-width/2,insetY+point.y*mapHeight*zoom-height/2)
+        positionAt(insetX+point.x*mapWidth*zoom-width/2,insetY+point.y*mapHeight*zoom-height/2,false,point)
     }
     function frame(close) {
         cancelFlick()
         zoom=close ? detailZoom : 1
         centerAt(home)
     }
-    // A row of choices can appear or disappear between waves. Keep a manual
-    // view through height-only changes instead of jumping back to the home tile.
     property bool manualView: false
+    // Record a user's target before Flickable clamps its offsets on resize.
+    // Keep that target even if a wider viewport temporarily hits a map edge.
+    property point manualCenter: Qt.point(.5,.5)
+    function rememberFocus(left,top) {
+        if (manualView && enlarged && mapWidth>0 && mapHeight>0)
+            manualCenter=Qt.point((left+width/2-insetX)/(zoom*mapWidth),
+                                  (top+height/2-insetY)/(zoom*mapHeight))
+    }
+    function rotateFocus(counterclockwise) {
+        if (!manualView || !enlarged) return
+        const c=manualCenter
+        centerAt(counterclockwise ? Qt.point(c.y,1-c.x) : Qt.point(1-c.y,c.x))
+    }
+    function reframe() {
+        if (width<=0 || height<=0) return
+        if (!manualView) frame(startClose)
+        else if (enlarged) centerAt(manualCenter)
+    }
+    onManualViewChanged: if (manualView) rememberFocus(contentX,contentY)
     onDraggingChanged: if (dragging) { travel.stop(); manualView=true }
+    onMovementEnded: rememberFocus(contentX,contentY)
     function toggle() { manualView=true; frame(!enlarged) }
     Component.onCompleted: frame(startClose)
-    onWidthChanged: if (width>0 && height>0) { manualView=false; frame(startClose) }
-    property real previousHeight: 0
-    // Flickable clamps its offset before the resize handler runs. Only
-    // remember offsets produced at the settled size, never that clamp.
-    property real relativeY: 0
-    onContentYChanged: if (height>0 && height===previousHeight && mapHeight===height &&
-                           Math.abs(contentY-relativeY*height)>.5)
-        relativeY=contentY/height
-    onHeightChanged: {
-        if (width>0 && height>0) {
-            if (!manualView) frame(startClose)
-            // A fitted board shrinks with the chat drawer. Keep the same
-            // relative focus. Fixed-size maps keep their world coordinates.
-            else if (enlarged && mapHeight===height && previousHeight>0)
-                contentY=relativeY*height
-        }
-        previousHeight=height
-    }
+    onWidthChanged: reframe()
+    onHeightChanged: reframe()
+    onMapWidthChanged: if (manualView) reframe()
+    onMapHeightChanged: if (manualView) reframe()
 
     // Preserve the point under the fingers, including the margins of a fitted board.
-    function zoomAt(factor,x,y) {
+    function zoomAt(factor,x,y,dx=0,dy=0) {
         manualView=true
         const mx=(contentX+x-insetX)/zoom, my=(contentY+y-insetY)/zoom
         // Some boards reserve space for fixed controls when zoom starts.
         const pivotY=view.y+y
         cancelFlick()
         zoom=Math.max(1,Math.min(Math.max(3,detailZoom*1.35),zoom*factor))
-        positionAt(insetX+mx*zoom-x,insetY+my*zoom-pivotY+view.y)
+        positionAt(insetX+mx*zoom-x-dx,insetY+my*zoom-pivotY+view.y-dy)
+    }
+    component Pinch: PinchHandler {
+        target: null
+        signal transformed(real factor, real x, real y, real dx, real dy)
+        property point previous
+        property real previousScale: 1
+        onActiveChanged: if(active) {
+            previous=centroid.position
+            previousScale=1
+        }
+        // One transform per touch frame, including translation without a scale change.
+        onUpdated: if(active && activeScale>0) {
+            const p=centroid.position
+            const dx=p.x-previous.x,dy=p.y-previous.y
+            if(dx || dy || activeScale!==previousScale)
+                transformed(activeScale/previousScale,previous.x,previous.y,dx,dy)
+            previous=p
+            previousScale=activeScale
+        }
     }
     Item {
         parent: view
         anchors.fill: parent
-        PinchHandler {
-            target: null
-            onScaleChanged: delta=>{
-                if (active) view.zoomAt(delta,centroid.position.x,centroid.position.y)
-            }
+        Pinch {
+            id: pinchHandler
+            onTransformed:(factor,x,y,dx,dy)=>view.zoomAt(factor,x,y,dx,dy)
         }
         MouseArea {
             anchors.fill: parent

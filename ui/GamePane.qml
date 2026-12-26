@@ -54,7 +54,9 @@ Pane {
     property int selected: -1
     property int core: -1
     property int trap: -1
-    property string actionError: ""
+    Timer { id: rejectedOrder; interval: 3000 }
+    readonly property string actionError: rejectedOrder.running
+        ? qsTranslate("GamePane", "That game action is no longer available.") : ""
     property var pendingDeparture: null
     property var cancelledDeparture: null
     property bool dismissOnFinish: false
@@ -92,6 +94,32 @@ Pane {
         music: !!profile.music; provider: profile.provider || ""
     }
     readonly property var players: game.players || []
+    // Retain only the seat identities. Scores change every tick and should
+    // never reshuffle portraits. A substitute or a returning player can.
+    property var portraitOwners: []
+    onPlayersChanged: {
+        if (players.length !== portraitOwners.length ||
+            players.some((p,i) => (p.computer ? "" : p.id) !== portraitOwners[i]))
+            portraitOwners = players.map(p => p.computer ? "" : p.id)
+    }
+    readonly property var botPortraits: {
+        if (!portraitOwners.includes("")) return []
+        const catalog = voice.avatars
+        const taken = new Set()
+        for (const id of portraitOwners) {
+            if (!id) continue
+            const face = avatar(id)
+            taken.add(catalog.includes(face) ? face : voice.avatarFallback(face))
+        }
+        return portraitOwners.map((id,seat) => {
+            if (id) return ""
+            let index = (seat * 7 + 2) % catalog.length
+            while (taken.size < catalog.length && taken.has(catalog[index]))
+                index = (index + 1) % catalog.length
+            taken.add(catalog[index])
+            return catalog[index]
+        })
+    }
     readonly property int localSeat: players.findIndex(p => p.id === identity)
     readonly property var me: players[localSeat] || ({})
     readonly property bool participant: !!me.id
@@ -102,14 +130,14 @@ Pane {
     readonly property var attacker: (game.board || [])[duel.from] || ({})
     readonly property var defender: (game.board || [])[duel.to] || ({})
     readonly property var fighter: attacker.owner === identity ? attacker : defender.owner === identity ? defender : ({})
-    readonly property bool choosing: participant && needsChoice(identity)
+    readonly property bool choosing: participant && !game.choice && needsChoice(identity)
     readonly property var current: network.remoteMode ? network.remoteView : network
     readonly property var roster: (current.participants || []).concat(current.chatMembers || [])
     readonly property string statusText: !game.id ? qsTranslate("GamePane", "Game unavailable")
         : game.phase === "finished" ? qsTranslate("GameCard", "%1 wins!").arg(name(game.winner))
         : game.phase === "cancelled" ? qsTranslate("GameCard", "Game ended")
         : settingUp ? (trap < 0 ? qsTranslate("GamePane", "Place trap") : qsTranslate("GamePane", "Place core"))
-        : game.phase === "duel" ? (!choosing || game.choice ? qsTranslate("GamePane", "Waiting for the other player")
+        : game.phase === "duel" ? (!choosing ? qsTranslate("GamePane", "Waiting for the other player")
             : (game.lastBattle || {}).effect === "tie" ? qsTranslate("GamePane", "Same element. Choose again.") : qsTranslate("GamePane", "Choose an element"))
         : myTurn ? qsTranslate("GamePane", "Your turn") : game.phase === "playing" ? qsTranslate("GamePane", "%1's turn").arg(name(game.turn)) : qsTranslate("GamePane", "Waiting for the other player")
     implicitWidth: 320; implicitHeight: 0
@@ -130,16 +158,36 @@ Pane {
         return game.phase === "duel" && (piece.kind === "neutral"
             || (["fire", "water", "ice"].includes(piece.kind) && attacker.kind === defender.kind))
     }
+    function dismissActionNotice() {
+        rejectedOrder.stop()
+        actionNotice.dismissed = !!game.error
+    }
     function act(action, values) {
         const selection = Object.assign({id: gameId, round: game.round || 0}, values || {})
         const accepted = network.gameAction(action, selection, hostId, identity)
-        actionError = accepted ? "" : qsTranslate("GamePane", "That game action is no longer available.")
+        if (accepted) {
+            rejectedOrder.stop()
+            // Sending clears the channel error before the next reply. A repeated
+            // refusal must be distinguishable from the one already dismissed.
+            if (actionNotice.dismissed && game.error) refresh()
+        } else {
+            actionNotice.dismissed = false
+            rejectedOrder.restart()
+        }
         return accepted
     }
     function refresh() {
         if (!gameId) return
         const previous = game
-        game = network.gameView(hostId, gameId, identity)
+        const next = network.gameView(hostId, gameId, identity)
+        // The socket closes before the next host snapshot. Keep the existing
+        // board through the handshake, even if the room reconnects first.
+        if (next.phase === "cancelled" && next.reason === "disconnected" && next.arcade
+            && next.id === previous.id && current.joinedHostId === hostId
+            && (previous.reconnecting || (previous.phase === "playing" && !next.connected)))
+            next.reconnecting = true
+        game = next
+        if (previous.phase !== game.phase) rejectedOrder.stop()
         if (previous.arcade && !participant) { clearView(); closed(); return }
         if (game.arcade && previous.phase === "playing" && game.phase === "playing" && game.game !== "elements") return
         const known = Object.assign({}, gameMembers)
@@ -175,7 +223,8 @@ Pane {
         help.close()
         dismissOnFinish = false
         gameId = ""; game = ({}); gameMembers = ({})
-        selected = -1; core = -1; trap = -1; actionError = ""
+        rejectedOrder.stop()
+        selected = -1; core = -1; trap = -1
     }
     function openGame(host, id) {
         const actor = network.remoteMode ? network.remoteView.ownId : network.ownId
@@ -194,6 +243,7 @@ Pane {
             else { core = cell; feedback("piece-core"); if (!act("setup", {core: core, trap: trap})) core = -1 }
         } else if (myTurn) {
             if (piece.owner === identity && ["neutral", "fire", "water", "ice"].includes(piece.kind)) {
+                if (selected === cell) { selected = -1; return }
                 if (game.arcade && !(sourceBoard || board).canStep(identity,cell)) return
                 selected = cell; feedback("piece-" + piece.kind)
             } else if ((sourceBoard || board).legal(cell)) { act("move", {from: selected, to: cell}); selected = -1 }
@@ -395,6 +445,7 @@ Pane {
                 Layout.leftMargin:5; spacing:9
                 ArcadeAvatar {
                     id: actorIcon
+                    z:1
                     objectName:"arcadeTurnAvatar"
                     pane:root; seat:gameHeader.actor
                     turnMarker:actorRow.visible
@@ -405,8 +456,23 @@ Pane {
                     NumberAnimation {id:handover; target:actorIcon; property:"scale"; from:.72; to:1; duration:320; easing.type:Easing.OutBack}
                 }
                 TurnLabel {
+                    id: turnName
                     objectName:"arcadeTurnName"
-                    color:actorIcon.mine ? "#ffdc76" : root.ink
+                    color:actorIcon.mine ? "#25182d" : root.ink
+                    // Keep the text beside the portrait even when the name uses another script.
+                    horizontalAlignment:Text.AlignLeft
+                    leftPadding:5; rightPadding:5
+                    background: Item {
+                        Rectangle {
+                            objectName:"personalTurn"
+                            visible:actorIcon.mine
+                            anchors.verticalCenter:parent.verticalCenter
+                            anchors.left:parent.left; anchors.leftMargin:-22
+                            width:Math.min(turnName.width+22,turnName.paintedWidth+38)
+                            height:Math.min(parent.height,Math.max(28,turnName.paintedHeight+6))
+                            radius:height/2; color:"#ffdc76"
+                        }
+                    }
                     text:actorIcon.name
                     font.bold:true
                 }
@@ -448,7 +514,7 @@ Pane {
             id: arcade
             active: !!root.game.arcade
             focus: active
-            anchors { top: gameHeader.bottom; topMargin: 0; left: parent.left; right: parent.right; bottom: gameError.visible ? gameError.top : parent.bottom }
+            anchors { top: gameHeader.bottom; topMargin: 0; left: parent.left; right: parent.right; bottom: parent.bottom }
             sourceComponent: ArcadePane { pane: root }
         }
         Item {
@@ -513,13 +579,14 @@ Pane {
             visible: !root.game.arcade
             width: parent.width
             y: root.shortWide ? 0 : gameHeader.height + gamePlayers.height + 8
-            height: Math.max(0, parent.height - y - (gameError.visible ? gameError.implicitHeight + 4 : 0))
+            height: Math.max(0, parent.height - y)
             GameBoard {
                 id: board
                 objectName: "gameBoard"
                 anchors.centerIn: parent
                 width: Math.max(0, Math.min(parent.width - (root.shortWide ? 190 : 10), parent.height * 7 / 6 - 10)); height: width * 6 / 7
                 game: root.game.arcade ? ({}) : root.game; identity: root.identity; core: root.core; trap: root.trap
+                placementHint: settingUp ? root.statusText : ""
                 settingUp: root.settingUp; selected: root.selected; myTurn: root.myTurn; choosing: root.choosing
                 onCellPicked: cell => root.pick(cell)
                 onElementPicked: kind => root.act("choose", {choice: kind})
@@ -575,7 +642,25 @@ Pane {
             }
         }
         Label { objectName: "boardStatus"; visible: false; text: root.statusText }
-        Label { id: gameError; anchors.bottom: parent.bottom; width: parent.width; visible: !!root.actionError || !!root.game.error; text: root.actionError || root.game.error || ""; color: "#ffacac"; textFormat: Text.PlainText; wrapMode: Text.Wrap; Layout.fillWidth: true }
+        // Keep the board under the pointer when an order is refused.
+        Label {
+            id: actionNotice
+            objectName: "gameActionNotice"
+            property bool dismissed: false
+            onTextChanged: dismissed = false
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: gameHeader.height + 8
+            z: 12
+            width: Math.min(implicitWidth, Math.max(0, parent.width - 16))
+            padding: 8
+            text: root.actionError || root.game.error || ""
+            visible: text.length > 0 && !dismissed
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            color: "#fff1ea"
+            background: Rectangle { radius: 8; color: "#f04b2432" }
+        }
     }
     component GamePrompt: Dialog {
         id: prompt

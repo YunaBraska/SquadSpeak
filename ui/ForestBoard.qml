@@ -32,7 +32,8 @@ ArcadeBoard {
     component GateMark: Text {
         required property int lane
         objectName:"forestBanner_"+lane
-        text:["◆","●","▲","■"][lane]
+        readonly property string shape:["◆","●","▲","■"][lane]
+        text:shape
         color:Info.color(lane)
         font.pixelSize:13
         style:Text.Outline; styleColor:"#0b1c28"
@@ -401,6 +402,7 @@ ArcadeBoard {
     readonly property int side: Math.max(1, defenseState.width || 1)
     // Put the two opposing gates at the ends of the long axis in portrait.
     readonly property bool rotate: teams <= 2 && viewport.height > viewport.width
+    onRotateChanged: viewport.rotateFocus(rotate)
     function gateAngle(index) { return (teams<=2 ? 180 : 90)*index - (rotate ? 90 : 0) }
     function cellX(cell) { return rotate ? Math.floor(cell / side) : cell % side }
     function cellY(cell) { return rotate ? side - 1 - cell % side : Math.floor(cell / side) }
@@ -777,12 +779,19 @@ ArcadeBoard {
                     if (cell===undefined) return Qt.point(.5,.5)
                     return Qt.point((root.cellX(cell)+.5)/root.side,(root.cellY(cell)+.5)/root.side)
                 }
+                // The path starts at the outermost tile. Leave room for a
+                // blast and a full touch target, crediting any existing inset.
+                readonly property real verge: enlarged ? mapWidth*zoom/root.side : 0
+                leftMargin: Math.max(0,verge-insetX)
+                rightMargin: leftMargin
+                topMargin: Math.max(0,verge-insetY)
+                bottomMargin: topMargin
                 readonly property real crystalTiles: 2.35
                 detailZoom: {
                     // Frame the gate and the far edge of the crystal together
                     // when they fit without shrinking build targets below 27 px.
                     const span = Math.abs(home.x-.5)>Math.abs(home.y-.5) ? width : height
-                    const fit = (span-4)*2/(root.side+crystalTiles)
+                    const fit = (span-4)*2/(root.side+crystalTiles+2)
                     const tile = width>=640 ? 27 : Math.max(27,Math.min(36,fit))
                     return Math.max(1.4,tile*root.side/Math.max(1,mapWidth))
                 }
@@ -854,7 +863,8 @@ ArcadeBoard {
                 Accessible.role: Accessible.Table
                 Accessible.name: qsTr("Forest defense map")
                 Keys.onPressed: event => {
-                    const cell = root.cursorCell < 0 ? Math.floor(root.roads.length / 2) : root.cursorCell
+                    const cell = root.cursorCell>=0 ? root.cursorCell :
+                                 openingSpot.visible ? openingSpot.cell : Math.floor(root.roads.length / 2)
                     let x = root.cellX(cell), y = root.cellY(cell)
                     if (event.key === Qt.Key_Left && x > 0) --x
                     else if (event.key === Qt.Key_Right && x < root.side-1) ++x
@@ -1227,6 +1237,7 @@ ArcadeBoard {
                         required property int maxHp
                         required property int range
                         required property bool packed
+                        readonly property bool overview: root.teams>1 && board.tile<13
                         width: board.tile*(packed ? .96 : 1.35); height: width
                         x: Math.max(0,Math.min(board.width-width,(root.cellX(cell)+.5)*board.tile-width/2))
                         y: Math.max(0,Math.min(board.height-height,(root.cellY(cell)+.5)*board.tile-height*(packed ? .5 : .6)))
@@ -1234,7 +1245,9 @@ ArcadeBoard {
                         Rectangle {
                             objectName: "forestOwner_"+tower.cell
                             anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
-                            width: parent.width*.87; height: parent.height*.35; radius: height/2
+                            visible:!tower.overview || tower.owner===root.seat
+                            width: tower.overview ? parent.width : parent.width*.87
+                            height: tower.overview ? width : parent.height*.35; radius: height/2
                             color: Info.color(tower.owner % root.teams)
                             border.color: tower.owner===root.seat ? "#fff0ae" : "#162d42"
                             border.width: Math.max(tower.owner===root.seat?2:1.25,height*.20)
@@ -1243,13 +1256,12 @@ ArcadeBoard {
                         // varies the illumination without repainting tower canvases.
                         SceneCanvas {
                             id:towerLight
+                            visible:!tower.overview
                             anchors.centerIn:parent
-                            width:parent.width*1.42;height:width
+                            width:56;height:width;scale:tower.width*1.42/width
                             opacity:visible ? root.lightBreath : 0
                             readonly property string element:tower.towerKind
                             onElementChanged:requestPaint()
-                            onWidthChanged:requestPaint()
-                            onHeightChanged:requestPaint()
                             onPaint: {
                                 const c=getContext("2d");c.reset()
                                 Scenery.elementLight(c,element,width,height)
@@ -1267,7 +1279,10 @@ ArcadeBoard {
                             }
                         }
                         ArcadeToken {
-                            anchors.fill: parent; kind: tower.towerKind; level: tower.level
+                            visible:!tower.overview
+                            anchors.centerIn:parent; anchors.alignWhenCentered:false
+                            width:80;height:width;scale:tower.width/width
+                            kind: tower.towerKind; level: tower.level
                             readonly property var cards: root.boosts[tower.owner%root.teams] || []
                             readonly property int first: root.kinds.indexOf(kind)*6
                             poisoned: cards[first+4]>0
@@ -1280,11 +1295,18 @@ ArcadeBoard {
                             width:tower.width*.48;height:width
                             sourceComponent:SceneMotion.Blaze {sourceIndex:tower.unitId;clock:forestAtmosphere}
                         }
-                        Label {
-                            anchors.right: parent.right; anchors.bottom: parent.bottom
-                            visible: board.tile>=18
-                            text: "★"+tower.level; color: "#ffe38a"; style: Text.Outline; styleColor: "#32241c"
-                            font.bold: true; font.pixelSize: Math.max(8, board.tile*.30)
+                        GateMark {
+                            objectName:"forestTowerMark_"+tower.cell
+                            lane:tower.owner%root.teams
+                            visible:root.teams>1 || board.tile>=18
+                            color:root.teams>1 ? Info.color(lane) : "#ffe38a"
+                            text:(root.teams>1 ? shape : "★")+(board.tile>=18 ? tower.level : "")
+                            // Keep the text raster stable while pinching or using the wheel.
+                            font.pixelSize:16; font.bold:true
+                            scale:Math.min(tower.width/width, (tower.overview ? Math.min(14,tower.width) : Math.max(10,board.tile*.34))/16)
+                            anchors.centerIn:parent
+                            anchors.horizontalCenterOffset:tower.overview ? 0 : (tower.width-width*scale)/2
+                            anchors.verticalCenterOffset:tower.overview ? 0 : (tower.height-height*scale)/2
                         }
                         UnitHealth {
                             objectName: "forestHealth_"+tower.cell
@@ -1815,6 +1837,64 @@ ArcadeBoard {
                                 color: "#fff8de"; textFormat: Text.PlainText
                             }
                         }
+                    }
+                }
+                // One optional opening move on the first bend. Keep it anchored to
+                // the route while the camera moves. Every other legal tile still works.
+                Item {
+                    id: openingSpot
+                    objectName: "forestFirstTower"
+                    readonly property int cell: {
+                        if(!root.building || root.built || !root.canAct || root.seat<0 ||
+                           root.defenseState.wave || root.shownGold<root.cost("frost"))return -1
+                        // Wait for the opening layout and allied bot placements.
+                        // Otherwise the hint can move a row during the first tap.
+                        if(root.opacity<1 || root.game.players.some((p,i)=>p.computer && !root.ready[i]))return -1
+                        const path=root.defenseState.paths?.[2*root.team]
+                        if(!path || !root.roads.length)return -1
+                        const n=root.side, gate=path[0]
+                        const gateX=root.cellX(gate), gateY=root.cellY(gate)
+                        // A landscape phone can show fewer than six rows. Keep
+                        // the hint in the initial crop, independent of later pans.
+                        const span=(size,axis)=>size/board.tile*(axis===0 || axis===n-1 ? 1 : .5)
+                        const across=span(viewport.width,gateX), down=span(viewport.height,gateY)
+                        let best=-1, score=-Infinity
+                        for(let i=1;i<Math.min(9,path.length);++i) {
+                            for(const shift of [1,-1,n,-n]) {
+                                const at=path[i]+shift, x=at%n, y=Math.floor(at/n)
+                                if(x<1 || y<1 || x>=n-1 || y>=n-1 ||
+                                   Math.abs(x-path[i]%n)>1 || !root.canPlace(at))continue
+                                const distance=Math.hypot(x-gate%n,y-Math.floor(gate/n))
+                                if(distance<1.4 || distance>6 || Math.abs(root.cellX(at)-gateX)+1>across ||
+                                   Math.abs(root.cellY(at)-gateY)+1>down)continue
+                                const reach=[1,-1,n,-n,n+1,n-1,1-n,-1-n].filter(d=>root.roads[at+d]).length
+                                const value=reach-Math.abs(distance-4)*.25-(distance<2.8?8:0)
+                                if(value>score) { score=value;best=at }
+                            }
+                        }
+                        return best
+                    }
+                    x: (root.cellX(cell)+.5)*board.tile-width/2
+                    y: (root.cellY(cell)+.5)*board.tile-height/2
+                    width: Math.min(42,board.tile);height:width
+                    visible: cell>=0 && root.selectedCell<0 && root.cursorCell<0 &&
+                             x>=viewport.contentX-board.x && x+width<=viewport.contentX-board.x+viewport.width &&
+                             y>=viewport.contentY-board.y && y+height<=viewport.contentY-board.y+viewport.height
+                    z: 6
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Build tower")
+                    Accessible.onPressAction: if(visible)root.selectCell(cell)
+                    Rectangle {
+                        anchors.centerIn:parent
+                        width:parent.width*(visible ? 1.3+.22*forestAtmosphere.pulse(1500) : 1)
+                        height:width;radius:width/2
+                        color:"#44ffe088";border.width:1.5;border.color:"#b0fff4c0"
+                    }
+                    Rectangle {
+                        anchors.fill:parent;radius:width/2
+                        border.color:"#ffde86";border.width:2;color:"#112c30"
+                        Glyph { anchors.centerIn:parent;width:parent.width*.65;height:width
+                            symbol:"hammer";color:"#ffdf95";Accessible.ignored:true }
                     }
                 }
                 MouseArea {

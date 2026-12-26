@@ -3962,6 +3962,10 @@
             <translation>Intercanvi</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Cada jugador intercanvia una carta a l’atzar.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fanal</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>S’acaba el menjar. Què ens espera fora?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Digues els números i els símbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeteix els flaixos</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Mou-te, apunta i toca per marcar rivals</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>El primer tret posa fi a la protecció</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Regió ocupada</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guardians recuperats</translation>
         </message>
         <message>
             <source>All guards in use</source>

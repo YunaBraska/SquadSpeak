@@ -3962,6 +3962,10 @@
             <translation>交易</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>双方各交换一张随机选中的牌。</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>提灯</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>食物快吃完了。外面有什么在等着我们？</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>说出数字和符号</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>重复闪光顺序</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>移动、瞄准并点击标记对手</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>首次开火后保护结束</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>区域已被占领</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>收回的守卫</translation>
         </message>
         <message>
             <source>All guards in use</source>

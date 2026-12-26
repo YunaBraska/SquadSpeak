@@ -3962,6 +3962,10 @@
             <translation>మార్పిడి</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>ప్రతి ఆటగాడు యాదృచ్ఛికంగా ఎంచుకున్న ఒక కార్డును మార్చుకుంటారు.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>దీపం</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>ఆహారం అయిపోతోంది. బయట ఏముంది?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>అంకెలు, గుర్తులు చెప్పండి</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>కాంతి మెరుపులను పునరావృతం చేయండి</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>కదులు, గురిపెట్టి ప్రత్యర్థిని గుర్తించడానికి తాకు</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>మొదటి షాట్‌తో మీ రక్షణ ముగుస్తుంది</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>ప్రాంతం ఆక్రమించబడింది</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>తిరిగి వచ్చిన కాపలాదారులు</translation>
         </message>
         <message>
             <source>All guards in use</source>

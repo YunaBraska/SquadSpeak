@@ -7,7 +7,7 @@ import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
-    readonly property alias camera: lootZoom
+    readonly property var camera: offering ? null : lootZoom
     readonly property real speakerTop: lootZoom.y + lootZoom.parent.y
     property var picks: []
     property int card: -1
@@ -51,6 +51,21 @@ ArcadeBoard {
     readonly property var labels: Info.lootLabels()
     readonly property var hints: Info.lootHints()
     readonly property bool offering: drafting && hand.length>0 && !!d.life?.[seat]
+    // The offer and both travelling cards use the same backs. Neither face is public.
+    component TradeBack: Rectangle {
+        required property int index
+        height:width*1.4
+        radius:width*.15
+        color:index ? "#365467" : "#643768"
+        border.width:width<15 ? 1 : 2
+        border.color:"#ffde95"
+        Accessible.ignored:true
+        Text {
+            anchors.centerIn:parent
+            text:"?";font.bold:true;font.pixelSize:parent.width
+            color:"#fff1cc";Accessible.ignored:true
+        }
+    }
     component ActionCard: LootCard {
         required property int index
         objectName: "lootCard_"+index
@@ -91,6 +106,12 @@ ArcadeBoard {
         lastEffect=key
     }
     onVisibleChanged: if(!visible){flight.stop();progress=1}
+    Keys.onEscapePressed: event=>{
+        if(!targetsChest) { event.accepted=false;return }
+        const selected=handCards.itemAt(card)
+        card=-1
+        selected?.forceActiveFocus(Qt.TabFocusReason)
+    }
     function choose(i) {
         if (drafting) {
             if(picks.includes(i)) picks=picks.filter(k=>k!==i)
@@ -143,6 +164,7 @@ ArcadeBoard {
             }
             Text {
                 objectName: "lootOpening"
+                visible: !root.canTrade
                 readonly property bool offscreen: (root.hit || root.gold) && lootZoom.outsideEdge(effectLayer.tx,effectLayer.ty)>=0
                 color: offscreen && impact.visible ? impact.color : "#fff1cc"
                 font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
@@ -154,7 +176,6 @@ ArcadeBoard {
                                 (root.d.life||[]).filter(v=>v>0).length :
                       root.placing ? qsTr("Place a trap") : root.refilling ? "" :
                       root.suggesting ? root.labels[11]+" → ?" :
-                      root.canTrade ? root.game.players[root.d.merchant].name+" ⇄" :
                       root.d.briber!==undefined && root.d.briber!==root.d.turn ? root.labels[10]+" · "+(root.game.players[root.d.turn]?.name||"") :
                       ""
                 Accessible.name: waiting ? qsTranslate("GamePane","Waiting for the other player")+" "+text :
@@ -178,12 +199,19 @@ ArcadeBoard {
                     Accessible.name: root.labels[5]+" "+text
                 }
             }
-            ActionButton { hints:false
-                objectName:"acceptLootTrade"
-                visible: root.canTrade; text:"⇄  "+root.labels[7]
-                Accessible.description: root.hints[7]
-                primary: true
-                onClicked: root.play({op:"trade"})
+            Item {
+                visible: root.canTrade
+                Layout.fillWidth: true; Layout.minimumWidth: 0
+                implicitHeight: root.statusHeight
+                ActionButton {
+                    objectName:"acceptLootTrade"
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth,parent.width); height:parent.height
+                    text: root.canTrade ? root.labels[7]+"  ⇄  "+root.game.players[root.d.merchant].name : ""
+                    Accessible.description: qsTr("Each player swaps one random card.")
+                    primary: true; hints:false
+                    onClicked: root.play({op:"trade"})
+                }
             }
             ArcadeToken { visible: !root.drafting; kind:"chest"; Layout.preferredWidth:22; Layout.preferredHeight:22 }
             Text {
@@ -215,6 +243,7 @@ ArcadeBoard {
         }
         ArcadeViewport {
             id: lootZoom
+            enabled: !root.offering
             gameId: "loot"
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
             detailZoom: Math.max(2,46/Math.max(12,chests.edge))
@@ -289,6 +318,7 @@ ArcadeBoard {
                 model: (root.game.players||[]).length
                 Item {
                     id: guest
+                    visible: !root.offering
                     objectName: "lootGuest_"+index
                     required property int index
                     readonly property int place: (index-root.seat+root.game.capacity+Math.floor((table.bankSize-1)/2))%root.game.capacity
@@ -331,23 +361,8 @@ ArcadeBoard {
                         ArcadeAvatar {
                             anchors.fill: parent; anchors.margins: parent.border.width
                             pane: root.pane; seat: guest.index; turnMarker: guest.activeTurn
-                            planning: root.offering || root.placing
+                            planning: root.placing
                             confirmed: root.d.stage!=="open" && guest.life>0 && !!root.d.ready?.[guest.index]
-                        }
-                        Item {
-                            objectName:"lootOffer_"+guest.index
-                            visible:guest.merchant
-                            x:-4; y:parent.height-height; width:24; height:20
-                            Repeater {
-                                model:parent.visible ? 2 : 0
-                                Rectangle {
-                                    required property int index
-                                    width:13; height:18; radius:3; x:index*9
-                                    rotation:index?13:-13
-                                    color:index?"#73388a":"#135874";border.color:"#ffdf85";border.width:1.5
-                                    Text { anchors.centerIn:parent; text:index?"›":"‹";font.bold:true;color:"#fff3ba" }
-                                }
-                            }
                         }
                     }
                     Text {
@@ -372,13 +387,29 @@ ArcadeBoard {
                         id: stats
                         scale: Math.min(1,playerName.width/Math.max(1,width))
                         y: playerName.y+playerName.height; anchors.horizontalCenter: playerName.horizontalCenter; spacing: table.compact ? 1 : 3
-                        Text { color:"#ff8290"; font.pixelSize:11; text:table.compact ? "♥"+guest.displayLife : "♥".repeat(Math.min(5,guest.displayLife)) }
+                        ArcadeToken.Hearts {
+                            objectName: "lootHearts_"+guest.index
+                            size: table.compact ? 9 : 11; tint: "#ff8290"
+                            slots: 2; remaining: guest.displayLife
+                        }
                         ArcadeToken { width:table.compact ? 11 : 13; height:width; kind:"chest" }
                         Text {
                             objectName: "lootScore_"+guest.index
                             color:"#ffda7a"; font.bold:true; font.pixelSize:11
                             readonly property int total: root.game.players?.[guest.index]?.score||0
                             text: root.gold && !root.delivered && root.d.victim===guest.index ? Math.max(0,total-1) : total
+                        }
+                        Item {
+                            objectName:"lootOffer_"+guest.index
+                            visible:guest.merchant
+                            width:22;height:13
+                            Repeater {
+                                model:parent.visible ? 2 : 0
+                                TradeBack {
+                                    width:10;x:index*10+1
+                                    rotation:index?10:-10
+                                }
+                            }
                         }
                     }
                     TapHandler {
@@ -508,7 +539,8 @@ ArcadeBoard {
                         Behavior on opacity { NumberAnimation {duration: 370} }
                         enabled: stateCode>=0 && !sealedBox && (root.placing || root.suggesting ||
                                  (root.moving && (root.card<0 || root.eligible(index,root.selectedKind))))
-                        Accessible.name: qsTr("Chest %1").arg(index+1)
+                        Accessible.name: (enabled && root.targetsChest ? root.labels[root.selectedKind]+" · " : "")+
+                                         qsTr("Chest %1").arg(index+1)
                         Accessible.description: [stateCode<0 ? "✓" : stateCode===2 ? qsTr("Trap") : stateCode===1 ? qsTr("Safe") : "",
                             sealedBox ? root.labels[9] : "", markedBox ? root.labels[6]+" · "+root.game.players[author].name : "",
                             advised ? root.labels[11] : "", neighbour ? root.labels[8] : "",
@@ -636,18 +668,15 @@ ArcadeBoard {
                     readonly property real sy: giver ? giver.portrait.y : height/2
                     Repeater {
                         model:exchange.visible ? 2 : 0
-                        Rectangle {
-                            required property int index
+                        TradeBack {
                             readonly property real u:index ? 1-exchange.t : exchange.t
                             readonly property real arc:(index ? -1 : 1)*Math.sin(Math.PI*u)*.13
                             readonly property real dx:effectLayer.tx-exchange.sx
                             readonly property real dy:effectLayer.ty-exchange.sy
-                            width:Math.min(32,table.size*.85);height:width*1.4;radius:4
+                            width:Math.min(32,table.size*.85)
                             x:exchange.sx+dx*u-dy*arc-width/2
                             y:exchange.sy+dy*u+dx*arc-height/2
                             rotation:arc*120
-                            color:index ? "#365467" : "#643768";border.width:2;border.color:"#ffde95"
-                            Text {anchors.centerIn:parent;text:"★";color:"#ffe8a6";font.pixelSize:parent.width*.65}
                         }
                     }
                 }
@@ -770,6 +799,7 @@ ArcadeBoard {
                 columns: root.lowLandscape ? 1 : Math.max(1,root.hand.length)
                 x: Math.max(0,(rack.width-width)/2); spacing: 5; y: 6
                 Repeater {
+                    id: handCards
                     model: rack.visible ? root.hand.length : 0
                     ActionCard {
                         width: root.lowLandscape ? rack.width-4 : Math.min((rack.width-12)/3,Math.max(96,height*.76))
@@ -783,26 +813,26 @@ ArcadeBoard {
         id: draft
         objectName: "lootDraft"
         visible: root.offering
-        anchors.fill: parent; radius: 12
+        anchors.fill: parent
         color: "#ba100921"
         Flickable {
             id: deal
             anchors.fill: parent; clip: true
-            // A second row leaves no room for the explanation on short boards.
-            readonly property bool shortDeal: height<390 && width>=300
+            // Compare both deals with the heading and the explanation already reserved.
+            readonly property real cardSpace: height-16-headingBox.height-draftHint.height-2*stack.spacing
             contentHeight: stack.height+16
             boundsBehavior: Flickable.StopAtBounds
             onVisibleChanged: if (visible) contentY=0
             ScrollIndicator.vertical: ScrollIndicator {}
             Column {
                 id: stack
-                width: deal.width; spacing: deal.shortDeal ? 8 : 13
+                width: deal.width; spacing: deal.height<390 ? 8 : 13
                 y: Math.max(8,(deal.height-height)/2)
-                Rectangle {
+                Item {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(parent.width-18,Math.max(235,heading.implicitWidth+52))
-                    height: heading.height+30; radius: 11
-                    color: "#f71f102d"; border.color: "#b4925a"
+                    id: headingBox
+                    width: parent.width-18
+                    height: heading.height+32
                     Text {
                         id: heading
                         y: 5; anchors.horizontalCenter: parent.horizontalCenter
@@ -817,9 +847,15 @@ ArcadeBoard {
                             model: 3
                             Rectangle {
                                 required property int index
-                                width: 10; height: width; rotation: 45; radius: 1
-                                color: index<root.picks.length ? "#ffe676" : "#462142"
-                                border.color: "#ffcf74"; border.width: 1.5
+                                readonly property bool chosen: index<root.picks.length
+                                width: 13; height: 18; radius: 3
+                                color: chosen ? "#ffe676" : "#321933"
+                                border.color: "#ffcf74"
+                                Text {
+                                    visible: parent.chosen
+                                    anchors.centerIn: parent
+                                    text: "✓"; font.pixelSize: 11; font.bold: true; color: "#321933"
+                                }
                             }
                         }
                     }
@@ -827,21 +863,25 @@ ArcadeBoard {
                 Grid {
                     id: offer
                     anchors.horizontalCenter: parent.horizontalCenter
-                    columns: deal.shortDeal || (deal.width>deal.height*1.65 && deal.width>552) ? 6 : 3
-                    spacing: deal.shortDeal ? Math.min(6,(deal.width-6*44)/7) : Math.min(14,deal.width*.024)
+                    readonly property real aspect: 1.52
+                    readonly property real rowGap: Math.max(0,Math.min(6,(deal.width-6*44)/7))
+                    readonly property real gridGap: Math.min(14,deal.width*.024)
+                    readonly property real oneRow: Math.min((deal.width-rowGap*7)/6,deal.cardSpace/aspect)
+                    readonly property real twoRows: Math.min((deal.width-gridGap*4)/3,(deal.cardSpace-gridGap)/(2*aspect))
+                    columns: deal.width>=300 && (twoRows<44 || oneRow>=twoRows) ? 6 : 3
+                    spacing: columns===6 ? rowGap : gridGap
                     readonly property bool icons: edge<68
-                    readonly property real edge: Math.floor(Math.min(169,
-                        (deal.width-spacing*(columns+1))/columns,
-                        Math.max(44,(deal.height-150)/(columns===6 ? 1 : 2)/1.52)))
+                    readonly property int edge: Math.max(44,Math.min(169,Math.floor(columns===6 ? oneRow : twoRows)))
                     Repeater {
                         model: draft.visible ? root.hand.length : 0
                         ActionCard {
                             symbolOnly: offer.icons
-                            width: offer.edge; height: Math.round(width*1.52)
+                            width: offer.edge; height: Math.round(width*offer.aspect)
                         }
                     }
                 }
                 Text {
+                    id: draftHint
                     objectName: "lootDraftHint"
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width-20; height: 40

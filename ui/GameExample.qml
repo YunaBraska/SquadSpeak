@@ -31,7 +31,8 @@ ColumnLayout {
         id: scene
         visible: !example.pieces && !example.cards
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.round(width*120/340)
+        readonly property bool radio: example.gameId==="echo" && example.variant==="radio"
+        Layout.preferredHeight: radio ? 174 : Math.round(width*120/340)
         clip: true
         LayoutMirroring.enabled: false
         LayoutMirroring.childrenInherit: true
@@ -62,6 +63,7 @@ ColumnLayout {
         }
         SceneCanvas {
             id: drawing
+            visible:!scene.radio
             anchors.fill: parent
             readonly property string game: example.gameId
             onGameChanged: requestPaint()
@@ -252,18 +254,57 @@ ColumnLayout {
                     }
                     break
                 }
-                case "neon":
-                    box(0,0,340,120,"#18132e")
-                    for(let x=-100;x<510;x+=38)line([170+(x-170)*.1,50,x,120],"#3b306a",1)
-                    for(let y of [56,66,82,109])line([0,y,340,y],"#3b306a",1)
-                    for(let x of [58,170,282]) {
-                        dot(x,60,35,"#3d3365"); dot(x,60,32,ink)
+                case "neon": {
+                    // Reuse the radar symbols. The left marker identifies the mission,
+                    // the right column separates a normal point from the extra award.
+                    const mode=variant||"classic", classic=mode==="classic", rescue=mode==="rescue"
+                    const cyan="#76ecff", violet="#a792ff"
+                    box(0,0,340,120,"#11122d")
+                    Scenery.glow(c,69,55,120,87,"#6e54fc",.53)
+                    for(let i=0;i<12;i++){
+                        const y=25+(i*31)%45
+                        box(i*10,y,9,83-y,ink)
+                        line([10*i,y,i*10+8,y],violet,1)
+                        for(let j=y+5;j<79;j+=9)box(i*10+2,j,2,3,"#5576b5")
                     }
-                    line([64,40,47,63,66,60,53,80],gold,6)
-                    dot(170,60,20,coral); dot(170,60,17,ink); dot(170,60,6,coral)
-                    for(let i=0;i<4;i++){c.save();c.translate(170,60);c.rotate(i*Math.PI/2);line([0,13,0,26],paper,3);c.restore()}
-                    line([267,60,297,60],mint,9);line([282,45,282,75],mint,9)
+                    for(let x=-100;x<510;x+=56)line([63,79,x,120],"#423a80",1)
+                    for(let y of [83,90,103])line([0,y,340,y],"#423a80",1)
+                    c.save();c.translate(62,90);c.scale(1,.24)
+                    dot(0,0,48,cyan);dot(0,0,45,ink);dot(0,0,32,violet);dot(0,0,30,ink)
+                    c.restore()
+                    Scenery.glow(c,62,54,49,56,cyan,.41)
+                    dot(62,51,34,cyan);dot(62,51,32,ink)
+                    Info.mark(c,classic?"fire":mode,62,51,46,classic||rescue?coral:cyan)
+                    const y=mode==="core"?60:33
+                    function award(y,points) {
+                        arrow(207,y,237,mint)
+                        badge(272,y,50,"+"+points,gold)
+                        Info.mark(c,"bounty",308,y,21,gold)
+                    }
+                    if(classic||rescue) {
+                        Info.mark(c,classic?"impact":"rescue",158,y,31,mint)
+                        if(classic) {
+                            Info.mark(c,"rescue",158,86,31,coral)
+                            line([140,102,175,69],coral,3)
+                        } else {
+                            Info.mark(c,"rescue",136,86,28,mint)
+                            line([158,86,168,86],paper,3);line([163,81,163,91],paper,3)
+                            dot(186,78,6,paper);line([178,94,180,88,192,88,194,94],paper,4)
+                        }
+                        award(86,2)
+                    } else {
+                        badge(158,y,78,Info.neonSeconds(Info.neonHoldTicks(mode)),paper)
+                        if(mode==="escort") {
+                            Info.mark(c,"baton",158,86,31,cyan)
+                            award(86,3)
+                        } else if(mode==="control") {
+                            Info.mark(c,"clockwise",158,86,29,cyan)
+                            badge(222,86,65,"18 s",paper)
+                        }
+                    }
+                    award(y,1)
                     break
+                }
                 case "draw": case "word":
                     box(18,15,144,90,paper)
                     if(game==="draw") {
@@ -288,6 +329,18 @@ ColumnLayout {
                     dot(264,60,42,"#315b5e"); dot(264,60,35,ink)
                     line([246,61,260,74,285,46],mint,7)
                     break
+                }
+            }
+        }
+        Loader {
+            anchors.fill:parent
+            active:scene.radio
+            sourceComponent: Rectangle {
+                color:"#14313b"; radius:Theme.controlRadius
+                EchoPuzzle {
+                    anchors.fill:parent; anchors.margins:4
+                    panel:[3,0,1,2,3]
+                    seed:0; radio:true; mine:false; motion:false
                 }
             }
         }
@@ -406,17 +459,71 @@ ColumnLayout {
             }
         }
     }
-    // The same elemental cycle applies to both board games.
-    RowLayout {
+    // A single, local move uses the same legal destinations and impact sequence
+    // as a match. Only the two revealed fighters are part of the example.
+    GridLayout {
+        columns:2
         visible:example.pieces || example.gameId==="relic"
         Layout.fillWidth:true
-        ElementsIcon {
-            objectName:"gameHelpElements"
+        columnSpacing:example.pieces ? 14 : 6
+        Loader {
+            id: exercise
+            active:example.pieces
+            visible:active
+            Layout.preferredWidth:Math.max(132,Math.min(186,example.width*.49))
+            Layout.preferredHeight:Layout.preferredWidth
+            Layout.rowSpan:2
+            sourceComponent:GameBoard {
+                objectName:"elementsPractice"
+                identity:"a"
+                property int destination:-1
+                myTurn:destination<0
+                game: {
+                    const [attack,defence,effect]=[
+                        ["water","fire","extinguish"],["fire","ice","melt"],["ice","water","freeze"]
+                    ][Math.max(0,example.selected-3)]
+                    const board=[{},{owner:"b",kind:defence},{},{},{},{},{},{},{}]
+                    board[destination<0 ? 4 : destination]={owner:identity,kind:attack}
+                    return {
+                        id:"example-"+attack,width:3,arcade:true,connected:true,phase:"playing",
+                        players:[{id:identity,team:0,name:qsTranslate("Channels","Move")},{id:"b",team:1,name:qsTr("Enemy")}],
+                        sides:[0,1],board:board,turn:destination<0 ? identity : "",round:destination<0 ? 1 : 2,
+                        lastBattle:destination===1 ? {number:1,from:4,to:1,attacker:identity,defender:"b",
+                            attack:attack,defence:defence,winner:identity,effect:effect} : {}
+                    }
+                }
+                onCellPicked: cell => {
+                    if(cell===4) selected=selected<0 ? cell : -1
+                    else if(legal(cell)) {
+                        selected=-1
+                        destination=cell
+                    }
+                }
+            }
+        }
+        Item {
+            Layout.alignment:Qt.AlignHCenter
             Layout.preferredWidth:78; Layout.preferredHeight:78
+            ElementsIcon {
+                objectName:"gameHelpElements"
+                anchors.fill:parent
+                visible:!reset.visible
+            }
+            ActionButton {
+                id:reset
+                objectName:"elementsPracticeReset"
+                anchors.centerIn:parent
+                width:54; height:54
+                visible:!!exercise.item && !exercise.item.myTurn && !exercise.item.effectRunning
+                text:qsTranslate("ArcadePane","Play again")
+                glyph:"arcade-clockwise"; iconOnly:true; hints:false; primary:true
+                onClicked:exercise.item.destination=-1
+            }
         }
         Label {
             Layout.fillWidth:true; Layout.minimumWidth:0
             text:qsTranslate("GamePane","Water beats Fire. Fire beats Ice. Ice beats Water.")
+            horizontalAlignment:example.pieces ? Text.AlignHCenter : Text.AlignLeft
             wrapMode:Text.Wrap; color:Theme.text; font.pixelSize:Theme.fontSize(14)
         }
     }
@@ -461,6 +568,8 @@ ColumnLayout {
                 Accessible.name:example.elements.label(modelData)
                 onClicked: {
                     example.selected=example.selected===index ? -1 : index
+                    exercise.item.destination=-1
+                    exercise.item.selected=example.selected>=3 ? 4 : -1
                     example.pieceHeard(modelData)
                 }
                 background:Rectangle {

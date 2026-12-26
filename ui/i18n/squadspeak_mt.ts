@@ -3962,6 +3962,10 @@
             <translation>Tpartit</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kull plejer jiskambja karta waħda magħżula bix-xorti.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fanal</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>L-ikel wasal biex jispiċċa. X’hemm jistenniena barra?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Għid in-numri u s-simboli</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Irrepeti l-fwawar</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Iċċaqlaq, immira u tektek biex timmarka avversarju</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>L-ewwel tir tiegħek itemm il-protezzjoni</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Reġjun okkupat</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Gwardji li rritornaw</translation>
         </message>
         <message>
             <source>All guards in use</source>

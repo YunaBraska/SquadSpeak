@@ -56,10 +56,15 @@ ArcadeBoard {
     property int approaching: 0
     // A unit keeps its delegate as neighbours leave. Only motion is interpolated locally.
     onRowsChanged: {
-        let i=0, fronts=0, held=0, filled=0
+        let i=0, fronts=0, held=0, filled=0, marked=0
         const flank=[0,0,0,0,0,0], queued=[0,0,0], hits=[]
         function fallen() {
             const victim=pieces.get(i)
+            const actor=fighters.itemAt(i)
+            if (actor?.visible && scenery.travelActive && d.units && victim.distance>=141)
+                defeat.createObject(field,{uid:victim.uid,kind:victim.kind,owner:victim.owner,
+                    foot:Qt.point(actor.x/field.width,actor.y/field.height),width:actor.extent,z:actor.z,
+                    course:Qt.point(actor.pos.dx,actor.pos.dy)})
             hits.push([victim.lane,1-victim.owner%2,true,victim.kind])
             pieces.remove(i)
         }
@@ -69,13 +74,18 @@ ArcadeBoard {
             if(row[4]>141) fronts|=1<<file
             if(row[4]===180) held|=1<<file
             if(row[1]%2===side && ++queued[row[2]]>=limits.laneLimit) filled|=1<<row[2]
+            // The first local fighter on each lane carries the pointer.
+            // Keep the ownership ring on every reserve, including behind allies.
+            const pointer=row[1]===seat && !(marked & (1<<row[2]))
+            if (pointer) marked|=1<<row[2]
             if(i===pieces.count) {
                 effects.restart()
-                pieces.append({uid:row[0],flank:flank[file],owner:row[1],lane:row[2],kind:row[3],distance:row[4],hp:row[5]})
+                pieces.append({uid:row[0],pointer:pointer,flank:flank[file],owner:row[1],lane:row[2],kind:row[3],distance:row[4],hp:row[5]})
                 started=true
                 if(row[1]===seat) cue("game-choose")
             } else {
                 const unit=pieces.get(i)
+                if(unit.pointer!==pointer) pieces.setProperty(i,"pointer",pointer)
                 if(unit.distance!==row[4]) pieces.setProperty(i,"distance",row[4])
                 if(unit.hp!==row[5]) {
                     hits.push([row[2],1-row[1]%2,false,row[3]])
@@ -206,8 +216,8 @@ ArcadeBoard {
             onSeedChanged: requestPaint()
             // Quantise the sky only. Movement and the shared scene clock never repaint the map.
             readonly property string skyKey:scenery.season+"/"+scenery.festival+"/"+
-                Math.round((scenery.sunlight.light<.35 ? scenery.sunlight.moonX : scenery.sunlight.x)*20)+
-                "/"+Math.round(scenery.sunlight.light*10)
+                Math.round(scenery.sunlight.direction*20)+
+                "/"+Math.round(scenery.sunlight.light*20)
             onSkyKeyChanged:requestPaint()
             onVisibleChanged: if (visible) requestPaint()
             onPaint: if(visible && width>1 && height>1) Field.paint(getContext("2d"),field.width*density,height,seed,root.side,root.crossing,links,root.ground,scenery.season,scenery.sunlight,scenery.festival,width)
@@ -361,7 +371,25 @@ ArcadeBoard {
                 }
                 Connections {
                     target: root
-                    function onHit(lane: int, side: int, fatal: bool) { if(fatal && lane===beacon.index) beacon.burst(true) }
+                    function onHit(lane: int, side: int, fatal: bool) {
+                        if (lane!==beacon.index) return
+                        if (fatal) beacon.burst(true)
+                        // Both strikes are resolved together. Light the contact once.
+                        if (contact.progress>=1) contact.start=scenery.animateFor(440)
+                    }
+                }
+                ArcadeBurst {
+                    id: contact
+                    objectName: "stormContact_"+beacon.index
+                    // Use the fighters' clock even when all three lanes clash.
+                    property double start: 0
+                    progress: scenery.fraction(start,440)
+                    parent: field
+                    z: field.height+2
+                    width: Math.max(34,Math.min(96,field.unit*54)); height: width
+                    x: beacon.pos.x-width/2
+                    y: beacon.pos.y-height*.9
+                    ink: "#ffcc67"
                 }
                 onControlChanged: if(control>=0 && root.started) burst(false)
                 onGoldChanged: if(gold && root.started) burst(false)
@@ -453,13 +481,45 @@ ArcadeBoard {
                 }
             }
         }
+        // Keep only the defeated fighter's pose. Let it fall off its side
+        // of the deck while the next rank advances through the middle.
+        Component {
+            id: defeat
+            SceneMotion.Transient {
+                id: casualty
+                required property int uid
+                required property int kind
+                required property int owner
+                required property point foot
+                required property point course
+                objectName: "stormFall_"+uid
+                clock: scenery; duration: 540
+                height: width
+                readonly property real outward: owner%2===root.side ? -1 : 1
+                readonly property real fall: 1-(1-progress)*(1-progress)
+                x: foot.x*field.width-width/2+outward*width*fall*.58
+                y: foot.y*field.height-height+height*progress*(progress-.52)
+                transformOrigin: Item.Bottom
+                rotation: outward*62*fall
+                scale: 1-.32*fall*fall
+                opacity: root.emphasis(owner)*Math.min(1,(1-progress)*2)
+                ArcadeFigure {
+                    anchors.fill: parent
+                    kind: casualty.kind; ink: root.colors[casualty.owner%2]
+                    styleName: "storm"; course: casualty.course; zoom: bridges.zoom
+                    clock: scenery; frame: 9
+                }
+            }
+        }
         Repeater {
+            id: fighters
             model: pieces
             Item {
                 id: actor
                 required property int lane
                 required property int uid
                 required property int flank
+                required property bool pointer
                 required property int kind
                 required property int distance
                 required property int hp
@@ -509,6 +569,7 @@ ArcadeBoard {
                         ? (actor.progress-141)/39 : 0
                     health: actor.hp / actor.life
                     selected: actor.owner === root.seat
+                    showMarker: actor.pointer
                     shield: actor.hp > actor.life
                     transformOrigin:Item.Bottom
                     rotation:(mirrored?-1:1)*9*actor.parry

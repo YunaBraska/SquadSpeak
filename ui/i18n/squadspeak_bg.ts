@@ -3962,6 +3962,10 @@
             <translation>Размяна</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Всеки играч разменя по една случайна карта.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Фенер</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Храната свършва. Какво ни чака навън?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Кажи номерата и символите</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Повтори проблясъците</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Движи се, прицели се и натисни, за да маркираш враг</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Първият ти изстрел прекратява защитата</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Зоната е заета</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Върнати пазачи</translation>
         </message>
         <message>
             <source>All guards in use</source>

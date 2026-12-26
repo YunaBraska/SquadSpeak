@@ -3962,6 +3962,10 @@
             <translation>Обмен</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Каждый игрок обменивает одну случайную карту.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Фонарь</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Еда заканчивается. Что нас ждёт снаружи?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Назови номера и символы</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Повтори вспышки</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Двигайся, целься и нажимай, чтобы отметить врага</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Первый выстрел снимает защиту</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Область занята</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Вернувшиеся стражи</translation>
         </message>
         <message>
             <source>All guards in use</source>

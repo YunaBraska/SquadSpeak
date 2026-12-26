@@ -3962,6 +3962,10 @@
             <translation>Shkëmbim</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Secili lojtar shkëmben një letër të zgjedhur rastësisht.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fener</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Ushqimi po mbaron. Çfarë na pret jashtë?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Thuaj numrat dhe simbolet</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Përsërit ndezjet</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Lëviz, syno dhe prek për të shënuar kundërshtarin</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Mbrojtja mbaron kur qëllon për herë të parë</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Zona e zënë</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Rojet e kthyera</translation>
         </message>
         <message>
             <source>All guards in use</source>

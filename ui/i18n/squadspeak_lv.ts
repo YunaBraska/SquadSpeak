@@ -3962,6 +3962,10 @@
             <translation>Maiņa</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Katrs spēlētājs apmaina vienu nejauši izvēlētu kārti.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lukturis</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Pārtika izsīkst. Kas mūs gaida ārā?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Nosauc skaitļus un simbolus</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Atkārto gaismas zibšņus</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Kusties, tēmē un pieskaries, lai atzīmētu pretinieku</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ar pirmo šāvienu tu zaudē aizsardzību</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Apgabals aizņemts</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Atgriezušies sargi</translation>
         </message>
         <message>
             <source>All guards in use</source>

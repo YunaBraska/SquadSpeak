@@ -64,6 +64,60 @@ TestCase {
         verify(Scenery.solar(1439,360,1080).moonX < midnight.moonX)
         verify(Scenery.solar(1,360,1080).moonX > midnight.moonX)
     }
+    Component {
+        id: windowView
+        SceneCanvas {
+            width:104;height:50
+            property int minute:720
+            property int drawn:-1
+            onMinuteChanged:requestPaint()
+            onPaint:{
+                const c=getContext("2d"), sun=Scenery.solar(minute,360,1080)
+                c.reset()
+                StudioArt.horizon(c,sun,1,1,12)
+                drawn=minute
+            }
+        }
+    }
+    function test_noSkyCutWhenTheSunCrossesTheHorizon() {
+        const window=createTemporaryObject(windowView,testCase)
+        function render(minute) {
+            window.minute=minute
+            tryCompare(window,"drawn",minute)
+            window.Window.window.update()
+            verify(waitForRendering(window))
+            return grabImage(window)
+        }
+        function change(a,b) {
+            let delta=0
+            for(let x=0;x<a.width;x+=2)for(let y=0;y<a.height;y+=2)
+                delta+=Math.abs(a.red(x,y)-b.red(x,y))+Math.abs(a.green(x,y)-b.green(x,y))
+            return delta
+        }
+        const span=change(render(0),render(720))
+        verify(span>0)
+        for(const minute of [360,1080]) {
+            const cut=change(render(minute-1),render(minute+1))
+            verify(cut<span/6,"Two twilight minutes changed "+Math.round(cut*100/span)+"% of the day/night difference")
+        }
+    }
+    function test_moonStaysOnItsRisingEdgeAtSunset() {
+        for(const [rise,set] of [[360,1080],[280,1160],[420,1000]]) {
+            const before=Scenery.solar(set-1,rise,set),after=Scenery.solar(set+1,rise,set)
+            verify(Math.abs(after.moonX-before.moonX)<.01,"The moon jumped across the horizon")
+        }
+    }
+    function test_lightDirectionIsContinuousThroughMidnightAndTwilight() {
+        for(const [rise,set] of [[360,1080],[280,1160],[420,1000]]) {
+            let prev=Scenery.solar(1439,rise,set)
+            for(let minute=0;minute<1440;++minute) {
+                const sun=Scenery.solar(minute,rise,set)
+                verify(Math.abs(prev.direction-sun.direction)<.05,"Light jumped at minute "+minute)
+                verify(Math.abs(prev.elevation-sun.elevation)<.01)
+                prev=sun
+            }
+        }
+    }
     function test_localWeatherIsSharedWithinAThreeHourPeriod() {
         const first=Date.UTC(2026,1,4,3,7), last=Date.UTC(2026,1,4,5,59)
         const sky=Scenery.climate(Scenery.seedFor("home","sky"),first,true)

@@ -3313,7 +3313,9 @@ PanelWindow {
                 spacing: root.splitChat ? 1 : 6
                 RowLayout {
                     id: panelBar
-                    visible: root.splitChat
+                    // A landscape keyboard can leave less than three touch targets.
+                    // Give the composer priority over the drawer grip and actions.
+                    visible: root.splitChat && (!root.compactInput || root.sidebarHosts)
                     Layout.fillWidth: true; spacing: 0
                     Label {
                         visible: gamePane.visible && root.docked && !root.sidebarHosts
@@ -3348,6 +3350,7 @@ PanelWindow {
                             onReleased: mouse => { if(start-mapToItem(panes,0,mouse.y).y<90) root.openPanel("") }
                         }
                     }
+                    RowLayout { id: historyButtons; spacing: 0 }
                     StudioButton {
                         objectName: "panelBuild"
                         visible: root.panelOpen && root.docked && root.studioSelected && !!chat.studioView?.canDismantle
@@ -3622,6 +3625,23 @@ PanelWindow {
                             id: invitationSlot
                             z: 2; anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.min(430,parent.width); height: Math.min(120,parent.height*.35)
+                            Label {
+                                id: officeStatus
+                                objectName: "officeStatus"
+                                Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
+                                Layout.topMargin: 6
+                                Layout.maximumWidth: Math.max(0,invitationSlot.width-12)
+                                visible: !!text
+                                text: chat.studio && !root.remote ? root.network.chatError : ""
+                                onTextChanged: if (officeStatus.text)
+                                    Accessible.announce(officeStatus.text, Accessible.AnnouncementPoliteness.Polite)
+                                padding: 10
+                                textFormat: Text.PlainText; wrapMode: Text.Wrap
+                                maximumLineCount: 2; elide: Text.ElideRight
+                                font.pixelSize: Theme.fontSize(14); font.bold: true
+                                color: palette.windowText
+                                background: Rectangle { radius: Theme.controlRadius; color: officeStatus.palette.window }
+                            }
                         }
                         Layout.fillWidth: true; Layout.fillHeight: true
                     }
@@ -3792,6 +3812,7 @@ PanelWindow {
                         palette: root.gamePalette
                         showAddresses: root.showAddresses
                         objectName: "chatPanel"
+                        historyActions: root.splitChat ? historyButtons : null
                         atHome:root.atHome
                         onJoinToPlay:if(root.atHome)root.joinHost(root.inspectedHost)
                         office: root.office
@@ -3874,7 +3895,7 @@ PanelWindow {
         // Space for the grip, composer, unread message and invitation actions.
         readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
                                                             : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
-        height: root.building ? Math.min(324,panes.height*.55,Math.max(252,panes.height*.44)) :
+        height: root.building ? Math.min(324,panes.height*.58,Math.max(286,panes.height*.44)) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(panes.height, Math.max(minimumHeight, Math.min(panes.height * root.drawerFraction,
                     panes.height - (root.studioSelected && !showInvitation ? 160 : 0))))
@@ -3919,11 +3940,10 @@ PanelWindow {
                     if(!visible || !width || !height)return
                     const c=getContext("2d"), now=new Date(), time=now.getHours()*60+now.getMinutes()
                     const sky=Scenery.climate(seed,now.getTime(),false)
-                    const phase=(time-sky.rise)/(sky.set-sky.rise)
                     const light=Scenery.solar(time,sky.rise,sky.set)
                     const h=height,w=width
                     c.reset()
-                    RoomArt.valley(c,w,h,phase,sky.season,sky.weather,seed,.5+.5*light.moonX)
+                    RoomArt.valley(c,w,h,light,sky.season,sky.weather,seed)
                     const s=Math.min(1.35,w/440,h/200)
                     for(const x of [w*.12,w*.88]) {
                         c.fillStyle="#65395460";c.fillRect(x-2,0,4,h)

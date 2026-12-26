@@ -3962,6 +3962,10 @@
             <translation>Փոխանակում</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Յուրաքանչյուր խաղացող փոխանակում է պատահականորեն ընտրված մեկ քարտ։</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Լապտեր</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Սնունդը վերջանում է։ Ի՞նչ է մեզ սպասում դրսում։</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Ասա թվերն ու նշանները</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Կրկնիր լույսի բռնկումները</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Շարժվիր, նշան բռնիր և հպվիր՝ հակառակորդին նշելու համար</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Առաջին կրակոցով կորցնում ես պաշտպանությունը</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Տարածքը զբաղված է</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Վերադարձած պահակներ</translation>
         </message>
         <message>
             <source>All guards in use</source>

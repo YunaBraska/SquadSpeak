@@ -3962,6 +3962,10 @@
             <translation>مبادلة</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>يتبادل اللاعبان بطاقتين، واحدة عشوائية من كل لاعب.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>فانوس</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>الطعام ينفد. ماذا ينتظرنا في الخارج؟</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>قل الأرقام والرموز</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>كرر الومضات</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>تحرك وصوّب والمس لتمييز الخصم</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>تنتهي حمايتك عند إطلاق أول طلقة</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>المنطقة مشغولة</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>عودة الحراس</translation>
         </message>
         <message>
             <source>All guards in use</source>

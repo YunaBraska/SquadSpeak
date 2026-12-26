@@ -3962,6 +3962,10 @@
             <translation>Ruil</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Beide spelers wisselen elk één willekeurige kaart uit.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lantaarn</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Het eten raakt op. Wat wacht ons buiten?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Noem de nummers en symbolen</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Herhaal de lichtflitsen</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Beweeg, richt en tik om een tegenstander te markeren</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Je eerste schot beëindigt je bescherming</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Gebied bezet</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Teruggekeerde wachters</translation>
         </message>
         <message>
             <source>All guards in use</source>

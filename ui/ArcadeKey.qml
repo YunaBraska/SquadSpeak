@@ -11,7 +11,10 @@ Rectangle {
     property bool selected: false
     property bool filled: false
     readonly property bool lit: control.enabled && (selected || control.hovered)
-    readonly property color pigment: !control.enabled ? Qt.tint(surface, "#32101d2a") : filled ? ink : Qt.tint(surface,Qt.alpha(ink,selected ? .21 : lit ? .13 : 0))
+    // Submitted orders keep their dark label while input is locked.
+    readonly property color pigment: filled ? (control.enabled ? ink : Qt.tint(ink, "#40101d2a"))
+        : !control.enabled ? Qt.tint(surface, "#32101d2a")
+        : Qt.tint(surface, Qt.alpha(ink, selected ? .21 : lit ? .13 : 0))
     // Keep the hit area fixed while the cap moves into the board.
     scale: control.down ? .95 : 1
     Behavior on scale { NumberAnimation { duration: 85; easing.type: Easing.OutQuad } }

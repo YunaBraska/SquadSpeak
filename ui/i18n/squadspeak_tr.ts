@@ -3962,6 +3962,10 @@
             <translation>Takas</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Her oyuncu rastgele seçilen bir kartını takas eder.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fener</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Yiyecek tükeniyor. Dışarıda bizi ne bekliyor?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sayıları ve simgeleri söyle</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Işıkları tekrarla</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Hareket et, nişan al ve rakibi işaretlemek için dokun</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>İlk atışın korumayı kaldırır</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Bölge dolu</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Geri dönen muhafızlar</translation>
         </message>
         <message>
             <source>All guards in use</source>

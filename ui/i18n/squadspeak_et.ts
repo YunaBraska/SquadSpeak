@@ -3962,6 +3962,10 @@
             <translation>Vahetus</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kumbki mängija vahetab ühe juhusliku kaardi.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Latern</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Toit saab otsa. Mis meid väljas ootab?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Ütle numbrid ja sümbolid</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Korda valgussähvatusi</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Liigu, sihi ja puuduta vastase märkimiseks</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Esimene lask lõpetab kaitse</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Ala on hõivatud</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Naasnud valvurid</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -76,6 +76,7 @@ class LocalChannel final : public QObject {
     Q_PROPERTY(QStringList arcadeGames READ arcadeGames NOTIFY chatChanged)
     Q_PROPERTY(QVariantMap arcadeRules READ arcadeRules CONSTANT)
     Q_PROPERTY(bool canStartArcade READ canStartArcade NOTIFY chatChanged)
+    Q_PROPERTY(bool canJoinGame READ canJoinGame NOTIFY chatChanged)
     Q_PROPERTY(bool canStartGame READ canStartGame NOTIFY chatChanged)
     Q_PROPERTY(QVariantList chatMembers READ chatMembers NOTIFY participantsChanged)
     Q_PROPERTY(QStringList chatOnlineIds READ chatOnlineIds NOTIFY participantsChanged)
@@ -244,6 +245,7 @@ public:
     [[nodiscard]] QVariantMap arcadeRules() const;
     Q_INVOKABLE QString wordGuessKey(const QString& upper) const { return Arcade::Party::wordKey(upper); }
     [[nodiscard]] bool canStartArcade() const;
+    [[nodiscard]] bool canJoinGame() const;
     [[nodiscard]] bool canStartGame() const;
     [[nodiscard]] QVariantMap currentGame() const;
     Q_INVOKABLE QVariantMap gameView(const QString& host, const QString& id, const QString& identity = {}) const;

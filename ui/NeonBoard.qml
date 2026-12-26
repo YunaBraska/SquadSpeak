@@ -25,6 +25,13 @@ ArcadeBoard {
     property bool hasBearing: false
     property bool lifeLost: false
     readonly property var wards:d.wards||[]
+    readonly property bool guarded: wards.includes(viewer)
+    // The status badge, the pilot in the arena and the aiming point share a silhouette.
+    function shieldPath(c,x,y,r) {
+        c.beginPath()
+        c.moveTo(x,y-r*1.1);c.lineTo(x+r,y-r*.6);c.lineTo(x+r,y+r*.35)
+        c.lineTo(x,y+r*1.1);c.lineTo(x-r,y+r*.35);c.lineTo(x-r,y-r*.6);c.closePath()
+    }
     property int previousCharge: 8
     property int previousShield: 0
     property var visiblePilots: []
@@ -88,13 +95,16 @@ ArcadeBoard {
             refreshMove=3;dirty=false
         }
     }
-    function releaseControls() {
+    function releaseControls(notify=true) {
         const wasMoving=strafe||forward||Object.values(pressed).some(Boolean)
-        pressed={};turnAxis=0;strafe=0;forward=0;fireHeld=false
-        if(wasMoving && alive)sendWalk()
+        pressed={};turnAxis=0;strafe=0;forward=0;fireHeld=false;dirty=false
+        field.aimSource=null
+        movePad.steering=false
+        if(notify && wasMoving && alive)sendWalk()
     }
     function key(k,down) {
         if(![Qt.Key_W,Qt.Key_A,Qt.Key_S,Qt.Key_D,Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right,Qt.Key_Space].includes(k))return false
+        if(!down && !pressed[k])return true
         const keys=Object.assign({},pressed)
         keys[k]=down?1:0;pressed=keys;dirty=true
         if(down && k===Qt.Key_Space)pulse()
@@ -164,7 +174,9 @@ ArcadeBoard {
         if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
         if(previousLives && p[4]<previousLives) {
             cue("game-trap",false,hasBearing ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
-            if(!p[4])releaseControls()
+            // The host already stopped movement. Cancel the gesture, not a tap
+            // or a new direction at the next spawn.
+            releaseControls(false)
         }
         else if(previousShield>p[3])cue("game-mist",false,hasBearing ? Math.sin(hitDirection) : 0)
         else if(p[10]>previousHits)cue("game-bolt")
@@ -205,11 +217,30 @@ ArcadeBoard {
         height: width+root.objectiveHeight; padding: 0
         Accessible.name: checked ? qsTranslate("GamePane","Fit to screen") : qsTranslate("GamePane","Zoom in")
         background: null
+        Accessible.description: mission.visible ? Info.variantName(root.game.mode,"neon")+" · "+mission.text : ""
         readonly property real radius: width/2
         readonly property real span: checked ? root.d.map?.length || 1 : 24
         readonly property real unit: width/span
         readonly property real leftCell: checked ? 0 : (root.eye[0]||0)-span/2
         readonly property real topCell: checked ? 0 : (root.eye[1]||0)-span/2
+        Text {
+            id: mission
+            objectName: "neonMissionStatus"
+            visible: root.objective.length>0
+            x: 21; y: radar.width; width: radar.width-x-2; height: 22; z: 1
+            color: "#ecfbff"; font.pixelSize: 14; font.bold: true
+            verticalAlignment: Text.AlignVCenter
+            minimumPixelSize: 9; fontSizeMode: Text.Fit
+            readonly property int hold: Info.neonHoldTicks(root.game.mode)
+            text: {
+                if(!visible)return ""
+                const [, ,owner,ticks]=root.objective
+                if(root.game.mode==="rescue")
+                    return root.pilots.some((p,i)=>root.ally(i) && p[4]===0) ? "+2" : "+1"
+                const sign=owner<0 ? "" : root.ally(owner) ? "✓ " : "! "
+                return sign+Info.neonSeconds(ticks<0 ? -ticks : hold-ticks)
+            }
+        }
         function refresh() {
             if (!motion.exposed) return
             maze.requestPaint()
@@ -317,10 +348,9 @@ ArcadeBoard {
                         c.restore()
                     }
                     c.fillStyle="#de061126";c.fillRect(0,m,m,25)
-                    c.fillStyle=team;c.font="bold 14px sans-serif"
                     Info.mark(c,root.game.mode,12,m+12,16,team)
-                    c.fillText(markGoal[2]===root.seat?"✓":"★ "+(root.game.players[root.seat]?.score||0),24,m+17)
-                    c.fillRect(0,m+22,m*Math.max(0,markGoal[3])/(root.game.mode==="core"?35:30),3)
+                    c.fillStyle=team
+                    if(markGoal[3]>0)c.fillRect(0,m+22,m*markGoal[3]/mission.hold,3)
                 }
                 for(let i=0;i<blips.length;++i) {
                     const mark=blips[i]
@@ -519,40 +549,39 @@ ArcadeBoard {
             if(face>=0)facade(width)
             projection={p,a,cos,sin,step,depth,focal}
         }
+        property Item aimSource: null
+        property point previous: Qt.point(0,0)
+        property real travel: 0
+        function beginAim(source,point) {
+            root.forceActiveFocus()
+            aimSource=source;previous=Qt.point(point.x,point.y);travel=0
+        }
+        function dragAim(source,point,scale) {
+            if(aimSource!==source)return
+            const dx=point.x-previous.x,dy=point.y-previous.y
+            root.rotate(dx*scale)
+            // A vertical swipe is still a drag, even though it doesn't turn the camera.
+            travel+=Math.hypot(dx,dy);previous=Qt.point(point.x,point.y)
+        }
+        function finishAim(source,point) {
+            if(aimSource!==source)return
+            aimSource=null
+            if(point && travel+Math.hypot(point.x-previous.x,point.y-previous.y)<7)root.pulse()
+        }
         MouseArea {
             id:mouseAim;anchors.fill: parent
             cursorShape: root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
-            property point previous: Qt.point(0,0)
-            property real dragged: 0
-            onPressed: mouse=>{root.forceActiveFocus();previous=Qt.point(mouse.x,mouse.y);dragged=0}
-            onPositionChanged: mouse=>{
-                if(pressed){
-                    const dx=mouse.x-previous.x,dy=mouse.y-previous.y
-                    if(root.activeFocus)root.rotate(dx*.0053)
-                    // Vertical movement does not turn the pilot, but is still a drag.
-                    dragged+=Math.hypot(dx,dy)
-                }
-                previous=Qt.point(mouse.x,mouse.y)
-            }
-            onReleased: mouse=>{
-                if(dragged+Math.hypot(mouse.x-previous.x,mouse.y-previous.y)<7)root.pulse()
-            }
+            onPressed: mouse=>field.beginAim(mouseAim,mouse)
+            onPositionChanged: mouse=>{if(pressed)field.dragAim(mouseAim,mouse,.0053)}
+            onReleased: mouse=>field.finishAim(mouseAim,mouse)
+            onCanceled: field.finishAim(mouseAim,null)
         }
         MultiPointTouchArea {
-            anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
-            property point previous:Qt.point(0,0)
-            property real travel:0
-            onPressed: points=>{
-                root.forceActiveFocus();previous=Qt.point(points[0].x,points[0].y);travel=0
-            }
-            onUpdated: points=>{
-                const dx=points[0].x-previous.x,dy=points[0].y-previous.y
-                root.rotate(dx*Math.PI*1.6/Math.max(220,field.width))
-                travel+=Math.hypot(dx,dy);previous=Qt.point(points[0].x,points[0].y)
-            }
-            onReleased: points=>{
-                if(points.length && travel+Math.hypot(points[0].x-previous.x,points[0].y-previous.y)<7)root.pulse()
-            }
+            id:touchAim;anchors.fill:parent;mouseEnabled:false;maximumTouchPoints:1
+            onPressed: points=>field.beginAim(touchAim,points[0])
+            onUpdated: points=>field.dragAim(touchAim,points[0],Math.PI*1.6/Math.max(220,field.width))
+            onReleased: points=>field.finishAim(touchAim,points[0])
+            onCanceled: field.finishAim(touchAim,null)
         }
         HoverHandler {
             acceptedDevices:PointerDevice.Mouse | PointerDevice.TouchPad
@@ -666,8 +695,7 @@ ArcadeBoard {
                     c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
                     if(root.wards.includes(t.idx)) {
                         c.strokeStyle="#affaff";c.fillStyle="#365ce9ff";c.lineWidth=3
-                        c.beginPath();c.moveTo(0,-54);c.lineTo(48,-29);c.lineTo(48,20)
-                        c.lineTo(0,51);c.lineTo(-48,20);c.lineTo(-48,-29);c.closePath();c.fill();c.stroke()
+                        root.shieldPath(c,0,0,48);c.fill();c.stroke()
                     }
                     // Distance, not x+y: a north-east run must still take steps.
                     const last=steps[t.idx]
@@ -731,6 +759,8 @@ ArcadeBoard {
         width:40;height:40;x:Math.round(root.width*.5-20);y:Math.round(root.height*.51-20)
         readonly property int cooldown:root.eye[6]||0
         readonly property int charge:!root.eye[5]?0:cooldown?2:1
+        readonly property bool protectedAim: root.guarded && charge===1
+        onProtectedAimChanged:requestPaint()
         onChargeChanged:requestPaint()
         onCooldownChanged:if(charge===2)requestPaint()
         onPaint:{
@@ -742,13 +772,18 @@ ArcadeBoard {
                 c.strokeStyle=ink;c.lineWidth=2;c.stroke()
             }
             c.save();c.translate(width*.5,height*.5)
-            c.beginPath()
-            for(let i=0;i<4;i++){
-                c.rotate(Math.PI*.5)
-                if(empty){c.moveTo(4,4);c.lineTo(10,10)}
-                else {const r=ready?9:13;c.moveTo(r*Math.cos(.28),r*Math.sin(.28));c.arc(0,0,r,.28,1.29)}
+            if (protectedAim) {
+                root.shieldPath(c,0,0,12)
+                trace("#77f6ff")
+            } else {
+                c.beginPath()
+                for(let i=0;i<4;i++){
+                    c.rotate(Math.PI*.5)
+                    if(empty){c.moveTo(4,4);c.lineTo(10,10)}
+                    else {const r=ready?9:13;c.moveTo(r*Math.cos(.28),r*Math.sin(.28));c.arc(0,0,r,.28,1.29)}
+                }
+                trace(empty?"#ff8b89":ready?"white":"#ffcb71")
             }
-            trace(empty?"#ff8b89":ready?"white":"#ffcb71")
             if(!empty && !ready) {
                 c.beginPath();c.arc(0,0,16,-Math.PI*.5,Math.PI*(1.5-.4*cooldown))
                 trace("#fff6ca")
@@ -760,12 +795,48 @@ ArcadeBoard {
             c.restore()
         }
     }
+    // Mark only contacts in the last rendered view. A life can be lost to a
+    // teammate, so personal hit credit stays on the confirmed reticle alone.
+    Component {
+        id: contactLoss
+        SceneMotion.Transient {
+            id: loss
+            clock:motion; duration:880
+            required property int pilot
+            required property int remaining
+            required property point at
+            objectName:"neonContactLoss_"+pilot
+            readonly property var current: root.visiblePilots[pilot]
+            readonly property bool showPortrait: !current || Math.hypot(current[0]-at.x,current[1]-at.y)>48
+            width:showPortrait?72:46; height:showPortrait?30:24; z:4
+            x:Math.min(root.width-width-3,Math.max(3,at.x-width/2))
+            y:Math.max(3,Math.min(reticle.y-height-9,at.y-height-29)-progress*16)
+            opacity:Math.min(1,(1-progress)*3)
+            Rectangle { anchors.fill:parent; radius:height/2; color:"#ee14162e"; border.color:"#ff8d97" }
+            ArcadeAvatar {
+                visible:loss.showPortrait
+                pane:root.pane; seat:loss.pilot; width:24; height:24; x:3; y:3
+                objectName:"neonLostPortrait_"+seat
+            }
+            ArcadeToken.Hearts {
+                anchors.right:parent.right; anchors.rightMargin:5; anchors.verticalCenter:parent.verticalCenter
+                size:18; slots:2; remaining:loss.remaining; tint:"#ff8d97"
+            }
+        }
+    }
     Repeater {
         model: root.game.capacity||0
         ArcadeAvatar {
             required property int index
             id: portrait
             readonly property var badge: root.visiblePilots[index]
+            property int lastLives: -1
+            readonly property int lives: root.pilots[index]?.[4] ?? -1
+            onLivesChanged: {
+                if (badge && lives>=0 && lives<lastLives && motion.exposed && root.alive && !root.ally(index))
+                    contactLoss.createObject(root,{pilot:index,remaining:lives,at:Qt.point(badge[0],badge[1])})
+                lastLives=lives
+            }
             pane: root.pane; seat: index
             visible: !!badge && badge[1]>height && (root.pilots[index]?.[0]??-1)>=0
             x: (badge?.[0]||0)-width/2; y: (badge?.[1]||0)-height
@@ -954,7 +1025,11 @@ ArcadeBoard {
                 width: parent.width; spacing: 5
                 ArcadeAvatar { pane: root.pane; seat: root.viewer; width: 30; height: width }
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
-                Text { text: "♥".repeat(Math.max(0,root.eye[4]||0)); color: "#ff7d98"; y: 5; font.pixelSize: 15 }
+                ArcadeToken.Hearts {
+                    objectName: "neonHearts"
+                    y: 8; size: 14; tint: "#ff7d98"
+                    slots: 2; remaining: Math.max(0,root.eye[4]||0)
+                }
                 Text {
                     objectName:"neonLifeLoss"
                     visible:hurt.running && root.lifeLost && root.viewer===root.seat
@@ -963,13 +1038,14 @@ ArcadeBoard {
                 }
                 SceneCanvas {
                     objectName:"neonSpawnGuard"
-                    visible:root.wards.includes(root.viewer)
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: Info.neonProtection()
+                    visible:root.guarded
                     width:22;height:24;y:3
                     onVisibleChanged:if(visible)requestPaint()
                     onPaint:{
                         const c=getContext("2d");c.reset()
-                        c.beginPath();c.moveTo(11,2);c.lineTo(20,6);c.lineTo(20,13)
-                        c.lineTo(11,22);c.lineTo(2,13);c.lineTo(2,6);c.closePath()
+                        root.shieldPath(c,11,12,9)
                         c.fillStyle="#41547f";c.fill();c.lineWidth=2;c.strokeStyle="#a5ffff";c.stroke()
                         c.beginPath();c.moveTo(11,5);c.lineTo(11,18);c.stroke()
                     }
@@ -1033,7 +1109,10 @@ ArcadeBoard {
         z:3;width: Math.max(60,Math.min(104,root.width*.27,root.height*.34));height:width;radius:width/2
         color:"#b0162747";border.color:"#d2dffc"
         Accessible.name:qsTranslate("Channels","Move")
+        property bool steering:false
         function steer(x,y,immediate) {
+            if(immediate)steering=true
+            else if(!steering)return
             const dx=x*2/width-1,dy=1-y*2/height
             const length=Math.hypot(dx,dy),factor=length<.12?0:Math.min(1,length)/length
             const sx=dx*factor,sy=dy*factor
@@ -1041,7 +1120,10 @@ ArcadeBoard {
             root.strafe=sx;root.forward=sy;root.dirty=true
             if(immediate)root.sendWalk()
         }
-        function stop(){root.strafe=0;root.forward=0;root.dirty=true;root.sendWalk()}
+        function stop() {
+            if(!steering)return
+            steering=false;root.strafe=0;root.forward=0;root.dirty=true;root.sendWalk()
+        }
         Repeater {
             model:4
             Text {
@@ -1150,7 +1232,8 @@ ArcadeBoard {
             remaining:(root.me[6]||0)/5
             implicitWidth:58;implicitHeight:58
             Accessible.name:qsTranslate("ArcadePane","Pulses")
-            Accessible.description:boost.visible ? qsTranslate("ArcadePane","Damage")+" "+boost.text : ""
+            Accessible.description:[root.wards.includes(root.seat) ? Info.neonProtection() : "",
+                                    boost.visible ? qsTranslate("ArcadePane","Damage")+" "+boost.text : ""].filter(Boolean).join(" · ")
             Text {
                 id:boost; objectName:"neonDamagePickup"
                 anchors.right:parent.right; anchors.bottom:parent.top; anchors.bottomMargin:4
@@ -1161,10 +1244,9 @@ ArcadeBoard {
             }
             enabled:root.alive
             opacity:root.me[5]?1:.64
-            onPressed:{root.fireHeld=true;root.pulse()}
+            onPressed:{root.forceActiveFocus();root.fireHeld=true;root.pulse()}
             onReleased:root.fireHeld=false
             onCanceled:root.fireHeld=false
-            onClicked:{root.pulse();root.forceActiveFocus()}
         }
         PadButton {
             id:spectator

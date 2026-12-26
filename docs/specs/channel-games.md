@@ -85,8 +85,10 @@ preserves baseline chat for clients without games under SS-165.
 Use the arcade cabinet in the office. New gardens include one. Builders can select a floor tile and place one from **Interactive furniture**. Choosing a game invites the channel immediately. A lobby stays open until its creator starts it. In team games, the host can drag a friend to an open seat or select the friend and then the seat. Choose four seats and two teams to play together against two bots. Participants keep an **Open** card in chat while the lobby waits, including
 when it fills immediately after a rematch. Others see **Join** while seats are available.
 A rematch has its own invitation and match ID. Starting or cancelling the lobby removes its card.
-A guest may dismiss a waiting invitation locally. Other participants and
-the room history are unaffected. A fresh invitation remains visible.
+Closing an invitation hides its office banner for that guest. A compact entry in room chat
+keeps **Join** available until the lobby fills or closes. If someone else takes the last seat,
+the guest sees the occupancy. A free seat makes the invitation actionable again.
+Other guests are unaffected. A new lobby gets a fresh banner.
 Only the creator changes seat count, team options, mode, time or deck language in the lobby.
 The three times are directly selectable. Guests see the selected time. The
 middle value is the default, and a rematch keeps the previous selection.
@@ -129,7 +131,10 @@ Stopping or restarting the channel host clears all matches. There is no host mig
 Select **ⓘ** beside the game title in the lobby or during play for an illustrated
 guide in the app language. Longer guides show the goal and first steps together.
 Select **More** for advanced rules. Tap a card in Schatzschlaf or a piece in Elements to
-see its effect. These are local examples. The match clock keeps running.
+see its effect. On the Elements practice board, select the glowing fighter and
+pick a dot to move or the crossed swords to attack. Choose Water, Fire or Ice
+to try each matchup. Arrow keys move focus and Enter selects a square.
+These examples stay on the device. The match clock keeps running.
 
 The channel owner can also open Radio from the game header. Closing it returns
 to the same match. Stars are stored locally per hosted channel and put matching
@@ -474,14 +479,14 @@ ends in a draw.
 
 In classic Neon Tag, squads start together and duelists have cover between
 their starting positions. The last surviving squad wins. Otherwise the team
-with the most points wins at the time limit or when a team reaches four
-points per seat in the match, with a minimum target of twelve. Tied leaders
-draw. Bots use the same weapon cooldown, cells and repairs as people.
+with the most points among surviving squads wins at the time limit or
+when a squad reaches four points per seat in the match, with a minimum
+target of twelve. A hit scores one point, with one more for taking a life.
+Tied leaders draw. Bots use the same weapon cooldown, cells and repairs as people.
 Starting positions face an open lane and have a reachable energy cell.
 The same line of sight and range of just under 25 cells apply to spotting
-and firing. A pilot returning after a hit that costs a life gets two seconds
-of protection. Bots wait for their own protection or a target's hit flash
-to end before taking aim again. The host prefers unoccupied pads away from the last fight,
+and firing. Bots wait out a target's hit flash before shooting again.
+The host prefers unoccupied pads away from the last fight,
 especially those screened from opponents by walls. Losing a life clears
 old live radar contacts. Other squads must spot the pilot again.
 The north-up radar follows the current pilot within a 12-cell radius.
@@ -500,7 +505,14 @@ view until a life is lost, then keeps the bearing at impact. A pulse needs
 both a line of sight to the target and a clear path along the aim ray.
 Respawning clears the old sighting before any view can reveal the new
 position. The optional `wards` list names only visible pilots under temporary
-spawn protection. A shield in the HUD marks the viewer's own protection.
+spawn protection. The shield beside the hearts also outlines the aim point while
+protected. The centre dot stays visible as the weapon returns to its normal sight.
+For people and bots, protection ends after 20 ticks (two seconds) or when
+the host accepts their first shot, even on a miss. Movement, aiming and
+rejected shots leave the protection intact. A revived pilot must aim again.
+The reticle confirms your own hits. When a visible opponent loses a life,
+hearts briefly show the remaining lives at the last place you saw that
+pilot. A teammate can cause that loss. The cue never follows a hidden respawn.
 The optional `repair` seat is visible to the acting pilot only. It points to
 the weakest reachable squadmate (including yourself) when repair is ready.
 The host checks current cover, range and shield levels again on use.
@@ -541,6 +553,8 @@ Damage rolls can favour the counter but cannot erase its advantage.
 Terrain, armour and support from connected islands can alter that outcome.
 Each side can queue five units per bridge. Only the leading units fight or
 claim points. Tied simultaneous strikes can remove both leaders.
+Each defeated leader falls away from its side of the deck while the next
+fighter advances. The departing pose cannot fight or claim the island.
 
 Players can spread their forces across bridges without a personal unit cap.
 The player sees their own remaining supply discount until they use it.
@@ -814,12 +828,21 @@ acknowledgement. Two sequences of the same length may have different ink.
   previous caption. Flipbook switches between two canvases. Readers
   alternate the frames locally unless reduced motion is enabled.
 - Neon Tag also offers a core to hold, an escort route, rotating control
-  points and rescue markers. In these modes the objective scores instead
-  of hits. The radar and the bots use the same squad sightings. People
+  points and rescue markers. Hits give no points in these modes. Carrying
+  the core earns a point every 3.5 seconds. A hit drops it. Uncontested
+  escort and control both earn a point every three seconds. Opposition or
+  leaving the zone resets the hold. Only the escort earns three extra points
+  for arrival. The control point moves every 18 seconds. A rescue marker
+  pays one point plus one if it revives a teammate. Both moving markers must
+  choose a different site on their next placement.
+  The radar and the bots use the same squad sightings. People
   and bots share movement speed and a five-tick firing cooldown. Bot
   difficulty changes reaction time and aim. A healthy bot can use its
   repair on a nearby injured teammate. A supporting pilot can escort a
-  friendly carrier. Last sightings expire once per team after five seconds.
+  friendly carrier. In escort one bot follows the marker while squadmates
+  cover the lane ahead and behind. If the lead pilot falls, the next bot
+  moves in. At a control point the squad defends inside the capture radius.
+  Last sightings expire once per team after five seconds.
 
 **Play again** lets the same creator open a new lobby with the last settings.
 A guest may opt in before or after this happens. Only a waiting invitation
@@ -847,6 +870,8 @@ footprint on an open destination that would score. The board and turn
 indicator hand over together on landing. A delivery then updates the
 team's tally and the progress toward two relics.
 
+The base of each fighter matches its player's portrait ring. The rim shows
+the team colour. Your own pieces have rounded bases, as in Elements.
 Footprints show the distance. A blue diamond on the destination shows the
 total mana cost, including a change of element. Each element choice shows
 the opponent it defeats. Outlined gold diamonds preview the transformation
@@ -888,6 +913,11 @@ formats do not have their own revisions or decoders.
 The picker, invitations, remote controls and host admission use the same
 negotiated set. Clients ignore unknown identifiers. A join with a known
 match UUID but no matching identifier fails without exposing the board.
+The room chat stays available. Every registered title is exercised through
+a room connection with matching and newer revisions, plus the preceding
+revision when one exists. Lobby and player objects may carry optional keys.
+The same applies to populated game data within its size budget. Required
+fields and team assignments still have to validate.
 
 The host validates actions and serializes lobby changes. It sends full views
 at launch and termination. During play it compares each participant's view

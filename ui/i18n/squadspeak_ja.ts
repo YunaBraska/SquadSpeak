@@ -3962,6 +3962,10 @@
             <translation>交換</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>お互いにランダムに選ばれたカードを1枚ずつ交換します。</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>ランタン</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>食料が尽きそうだ。外では何が待っている？</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>番号と記号を伝えよう</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>光の点滅を順番どおりに繰り返す</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>移動して狙い、タップして敵に印を付ける</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>最初の射撃で保護が解除されます</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>占領済み</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>戻る守衛</translation>
         </message>
         <message>
             <source>All guards in use</source>

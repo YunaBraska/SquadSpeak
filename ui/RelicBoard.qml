@@ -148,7 +148,7 @@ ArcadeBoard {
         }
         SceneMotion.Change {
             value:root.d.mana?.[root.seat]??-1
-            x:energy.x+energy.width+4; anchors.verticalCenter:parent.verticalCenter
+            anchors.left:energy.right; anchors.leftMargin:4; anchors.verticalCenter:parent.verticalCenter
             font.pixelSize:13
         }
         Text {
@@ -160,7 +160,8 @@ ArcadeBoard {
     Row {
         id: goal
         objectName: "relicGoal"
-        x:(root.width-width+forecast.width)/2
+        anchors.horizontalCenter:status.horizontalCenter
+        anchors.horizontalCenterOffset:forecast.visible ? (forecast.width+6)/2 : 0
         anchors.verticalCenter:status.verticalCenter
         spacing:3
         Accessible.role: Accessible.Graphic
@@ -169,7 +170,7 @@ ArcadeBoard {
         Text {
             objectName:"relicProgress"
             anchors.verticalCenter: parent.verticalCenter
-            text: (root.scores[root.side]||0)+"/2 →"
+            text: (root.scores[root.side]||0)+(goal.effectiveLayoutDirection===Qt.RightToLeft ? "/2 ←" : "/2 →")
             color: "#ffedb9"; font.bold: true; font.pixelSize: 13
         }
         Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: "home"; color: Info.color(root.side); description: goal.Accessible.name }
@@ -187,7 +188,8 @@ ArcadeBoard {
                 spacing:4
                 Text {
                     anchors.verticalCenter:parent.verticalCenter
-                    text:"›"; color:"#ffe0a2"; visible:cardSlot.index>0; font.bold:true
+                    text:forecast.effectiveLayoutDirection===Qt.RightToLeft ? "‹" : "›"
+                    color:"#ffe0a2"; visible:cardSlot.index>0; font.bold:true
                 }
                 Rectangle {
                     id: cardFace
@@ -448,17 +450,11 @@ ArcadeBoard {
                         y:-sole.elevation; x:parent.width*.59; width:parent.width*.46; height:width
                         sourceComponent: ArcadeToken {kind:"relic"}
                     }
-                    Rectangle {
-                        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width*.76; height: Math.max(5,root.edge*.14); radius: height/2
+                    ArcadeToken.PieceBase {
+                        objectName: "relicBase"
+                        own: token.own
+                        side: token.side
                         color: Info.playerColor(token.player)
-                        border.width: token.own ? 1 : 0; border.color: "white"
-                        Rectangle {
-                            visible: root.paired
-                            anchors.centerIn: parent; rotation: 45
-                            width: parent.height*1.25; height: width; radius: 1
-                            color: Info.color(token.side); border.color: "#162035"
-                        }
                     }
                     Loader {
                         active: !!token.target && !token.target.pass

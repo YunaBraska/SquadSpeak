@@ -3962,6 +3962,10 @@
             <translation>Mainai</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kiekvienas žaidėjas mainosi viena atsitiktinai parinkta korta.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Žibintas</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Maistas baigiasi. Kas mūsų laukia lauke?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Pasakyk skaičius ir simbolius</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Pakartok šviesos blyksnius</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Judėk, taikykis ir bakstelėk, kad pažymėtum priešininką</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Pirmas tavo šūvis panaikina apsaugą</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Sritis užimta</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Sugrįžę sargai</translation>
         </message>
         <message>
             <source>All guards in use</source>

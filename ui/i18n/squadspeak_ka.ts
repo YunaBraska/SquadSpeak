@@ -3962,6 +3962,10 @@
             <translation>გაცვლა</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>თითოეული მოთამაშე ცვლის ერთ შემთხვევით შერჩეულ ბარათს.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>ფარანი</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>საკვები ილევა. რა გველის გარეთ?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>თქვი რიცხვები და სიმბოლოები</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>გაიმეორე სინათლის ციმციმი</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>იმოძრავე, დაუმიზნე და მეტოქის მოსანიშნად შეეხე</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>პირველი გასროლისას დაცვას კარგავ</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>არე დაკავებულია</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>დაბრუნებული მცველები</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -3962,6 +3962,10 @@
             <translation>تبادلہ</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>ہر کھلاڑی اتفاقی طور پر منتخب کیا گیا ایک پتّا بدلتا ہے۔</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>لالٹین</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>کھانا ختم ہو رہا ہے۔ باہر ہمارا کیا انتظار کر رہا ہے؟</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>اعداد اور نشان بتائیں</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>روشنی کی چمکیں دہراؤ</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>چلو، نشانہ لگاؤ اور حریف کو نشان زد کرنے کے لیے ٹیپ کرو</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>پہلی گولی چلاتے ہی آپ کا تحفظ ختم ہو جاتا ہے</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>علاقہ زیر قبضہ ہے</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>واپس آنے والے پہرے دار</translation>
         </message>
         <message>
             <source>All guards in use</source>

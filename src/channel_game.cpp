@@ -1,5 +1,6 @@
 #include "channel_game.hpp"
 #include "display_name.hpp"
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSet>
@@ -144,7 +145,9 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
     auto player = std::find_if(players_.begin(), players_.end(), [&](const Player& p) { return p.id == sender; });
     if (arcade_) {
         if (phase_ == "waiting" && action != "leave") {
-            if (round != round_) return {};
+            // Joining claims a free seat in this lobby, never a particular seat
+            // from the invitation. Edits and launch must match the current layout.
+            if (round != round_ && !(action == "join" && round > 0 && round < round_)) return {};
             return lobby(sender, name, action, selection);
         }
         if (action == "join" || action == "computer" || player == players_.end()) return {};
@@ -152,7 +155,12 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
             (round == player->serial ||
              (streaming() && round > 0 && round < player->serial && player->serial - round <= 16)) &&
             arcade_->game != "elements") {
-            if (!arcade_->act(int(player - players_.begin()), selection)) return {};
+            if (!arcade_->act(int(player - players_.begin()), selection)) {
+                // A code can be retried on this turn. Never reveal which symbol failed.
+                if (arcade_->game == "echo" && arcade_->mode == "radio" && selection["op"] == "solve")
+                    return {false, false, QStringLiteral("×  %1  ↻").arg(QCoreApplication::translate("ArcadeInfo", "Radio code"))};
+                return {};
+            }
             ++player->serial;
             finishArcade();
             return {true, true};

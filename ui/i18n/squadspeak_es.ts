@@ -3962,6 +3962,10 @@
             <translation>Trueque</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Cada jugador intercambia una carta al azar.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Linterna</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>La comida se acaba. ¿Qué nos espera fuera?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Di los números y los símbolos</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repite los destellos</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Muévete, apunta y toca para marcar a un rival</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Tu primer disparo acaba con la protección</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Región ocupada</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guardianes recuperados</translation>
         </message>
         <message>
             <source>All guards in use</source>

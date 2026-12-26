@@ -344,9 +344,13 @@ bool LocalChannel::canStartArcade() const {
 }
 
 bool LocalChannel::canStartGame() const {
+    const auto* c = chatClient();
+    return c && c->management.value("games",true).toBool() && canJoinGame();
+}
+
+bool LocalChannel::canJoinGame() const {
     if (!pendingDoor_.isEmpty()) return false;
     const auto* c = chatClient();
-    if (c && !c->management.value("games",true).toBool()) return false;
     if (!c || !chatReady() || !c->accepted || !c->voice || c->id != joinedHostId_ || c->external() || !c->privatePeer.isEmpty()
         || !c->capabilities.contains("channel-games")) return false;
     const auto active = currentGame();
@@ -504,40 +508,36 @@ bool LocalChannel::hostGameAction(QSslSocket* socket, const QJsonObject& command
     const auto round = command.value("round").toInt(-1);
     const auto action = command.value("action").toString();
     const auto request = command.value("request").toString();
-    bool accepted = false, changed = false;
+    ChannelGame::Result result;
+    const bool entering = action == "start" || action == "join";
     if (QJsonDocument(command).toJson(QJsonDocument::Compact).size() <= 512
         && command.value("id").isString() && (id.isEmpty() || !QUuid(id).isNull())
         && round >= 0 && command.value("round").toDouble(-1) == round
         && command.value("action").isString() && action.size() <= 16
         && (!command.contains("request") || command.value("request").isString())
-        && (request.isEmpty() || !QUuid(request).isNull())) {
-        const bool entering = action == "start" || action == "join";
-        const bool elsewhere = entering && occupiedGame(peer->id);
+        && (request.isEmpty() || !QUuid(request).isNull())
+        && !(entering && occupiedGame(peer->id))) {
         auto selection = command;
         for (const auto* key : {"id", "round", "kind", "action", "request"}) selection.remove(key);
-        if (elsewhere) {
-            accepted = false;
-        } else if (action == "start") {
+        if (action == "start") {
             ChannelGame game;
-            accepted = roomPermission(peer->id,"games") && id.isEmpty() && round == 0 && (selection.isEmpty() ||
+            result.accepted = roomPermission(peer->id,"games") && id.isEmpty() && round == 0 && (selection.isEmpty() ||
                 peer->capabilities.contains(Arcade::protocols().value(selection.value("game").toString()))) &&
                        game.start(peer->id, peer->name, now, clock_(), selection);
-            if (accepted) { id = game.view(peer->id).value("id").toString(); hostGames_.insert(id, game); changed = true; }
+            if (result.accepted) { id = game.view(peer->id).value("id").toString(); hostGames_.insert(id, game); result.changed = true; }
         } else if (auto game = hostGames_.find(id);
                    game != hostGames_.end() && peer->capabilities.contains(game->protocol())) {
             if (action == "play") {
                 if (selection.size() != 1 || !selection.value("input").isObject()) return false;
                 selection = selection.value("input").toObject();
             }
-            const auto result = game->act(id, round, peer->id, peer->name, action, selection, now);
-            accepted = result.accepted;
-            changed = result.changed;
+            result = game->act(id, round, peer->id, peer->name, action, selection, now);
         }
     }
     // Continuous controls are sampled together at the next simulation tick.
     // Avoid sending a full board to every peer on every mouse move.
-    if (changed && action == "play" && hostGames_.contains(id) && hostGames_[id].streaming()) return true;
-    if (changed) {
+    if (result.changed && action == "play" && hostGames_.contains(id) && hostGames_[id].streaming()) return true;
+    if (result.changed) {
         if (action == "leave" && hostGames_.contains(id) && !hostGames_[id].contains(peer->id))
             peer->gameInvitations.insert(id); // Send the departing client one removal, no further frames.
         publishGame(id, socket, request);
@@ -550,8 +550,9 @@ bool LocalChannel::hostGameAction(QSslSocket* socket, const QJsonObject& command
                 state = game->view(peer->id);
             if (peer->lastGameView.value("id") == id) peer->lastGameView = state;
         }
+        if (!result.accepted && result.error.isEmpty()) result.error = tr("That game action is no longer available.");
         writeChat(socket, {{"kind", "game"}, {"now", std::max(history_->time(), clock_())},
-            {"state", state}, {"request", request}, {"error", accepted ? QString{} : tr("That game action is no longer available.")}});
+            {"state", state}, {"request", request}, {"error", result.error}});
     }
     return true;
 }

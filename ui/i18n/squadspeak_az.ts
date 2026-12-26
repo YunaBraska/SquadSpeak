@@ -3962,6 +3962,10 @@
             <translation>Mübadilə</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hər oyunçu təsadüfi seçilmiş bir kartı dəyişir.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Fənər</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Ərzaq tükənir. Çöldə bizi nə gözləyir?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Rəqəmləri və simvolları söylə</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>İşıq yanıb-sönmələrini təkrarla</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Hərəkət et, nişan al və rəqibi işarələmək üçün toxun</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>İlk atəşin qorumanı bitirir</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Ərazi tutulub</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Qayıdan keşikçilər</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -16,6 +16,10 @@ TestCase {
         return waitForRendering(item)
     }
     function clickAfterLayout(item) {
+        verifyClickTarget(item)
+        mouseClick(item)
+    }
+    function verifyClickTarget(item) {
         const win=item.Window.window
         verifyLayout(win)
         verify(waitForFrame(win.contentItem))
@@ -23,7 +27,6 @@ TestCase {
         // while rendering its first frame. Click only at the final bounds.
         verifyLayout(win)
         verify(item.visible && item.enabled && item.width>0 && item.height>0, item.objectName)
-        mouseClick(item)
     }
     function verifyLayout(target) {
         // Cocoa may withhold display updates on hosted runners. A software grab
@@ -695,10 +698,37 @@ TestCase {
         }
     }
 
+    function test_returnToLatestKeepsTheChatViewportStable() {
+        failOnWarning(/ChatPanel.qml:.*polish\(\) loop/)
+        view.width=391; view.height=640
+        verify(fixtures.startHost())
+        verify(fixtures.joinSavedVoice(channel.ownId),channel.status)
+        showVoiceChat(view)
+        tryVerify(()=>channel.chatReady && !channel.historyLoading)
+        verify(channel.sendChat("A line in the room\n\n".repeat(45)))
+        tryCompare(channel,"chatPending",false)
+        const panel=findChild(view,"chatPanel"), history=findChild(panel,"chatHistory")
+        const latest=findChild(view,"latestMessages")
+        view.requestActivate()
+        tryVerify(()=>panel.readable && history.contentHeight>history.height && !panel.updating && history.atYEnd)
+        verify(!latest.visible)
+        const before=history.height
+        mouseWheel(history,history.width/2,history.height/2,0,1200)
+        tryVerify(()=>latest.visible && !history.atYEnd)
+        verify(waitForPolish(view))
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/chat-reading.png"))
+        compare(history.height,before,"Jumping to the latest message must not cost a line of history")
+        clickAfterLayout(latest)
+        tryVerify(()=>!latest.visible && history.atYEnd)
+        compare(history.height,before)
+    }
+
     function test_participantPortraitsResizeWithoutSteps_data() {
         return [{tag: "single", count: 1, width: 391}, {tag: "group", count: 8, width: 743}]
     }
     function test_participantPortraitsResizeWithoutSteps(data) {
+        failOnWarning(/ChatPanel.qml:.*polish\(\) loop/)
         verify(fixtures.startHost())
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(data.count - 1))
@@ -1678,7 +1708,8 @@ TestCase {
         tryVerify(function() { return ownGame().phase === "duel" && otherGame().phase === "duel" })
         compare(ownGame().lastBattle.effect, "choose")
         compare(visualChild(board.contentItem, "gameCell_" + to).background.border.width, 3)
-        if (data.remoteHeight)
+        // iOS supplies two full-screen windows of the same size, regardless of the requested height.
+        if (data.remoteHeight && Qt.platform.os !== "ios")
             verify(findChild(remoteBoard, "gameBoard").width > ownBoard.width + 1,
                    "The two players exercise different board sizes")
         for (const pane of [board, remoteBoard]) {
@@ -1698,6 +1729,8 @@ TestCase {
         verify(fixtures.pressAccessible(visualChild(mover.contentItem, "gameChoice_fire")))
         tryVerify(function() { return mover.game.choice === "fire" })
         compare(responder.game.choice, "")
+        tryVerify(()=>!findChild(mover, "elementChoices").visible,3000,"Close the chooser when our choice is accepted")
+        verify(findChild(responder, "elementChoices").visible)
         verify(fixtures.pressAccessible(visualChild(responder.contentItem, "gameChoice_fire")))
         tryVerify(function() { return ownGame().round === 4 && otherGame().round === 4 })
         compare(ownGame().lastBattle.effect, "tie")
@@ -1981,6 +2014,30 @@ TestCase {
         tryCompare(submissions,"length",1)
         compare(submissions[0], row.panel[0]===5?[1,0,0,1]:row.panel.slice(1))
         verify(!tile(0).enabled)
+    }
+
+    function test_echoCrossingOnlyOffersStepsWithinReach() {
+        const panel=createTemporaryObject(echoPanel,view.contentItem,
+            {panel:[2,0,1,2,3],seed:42,mine:true,motion:true})
+        verify(panel && waitForPolish(view))
+        const tile=i=>visualChild(panel,"echoTile_"+i)
+        const submissions=[]
+        panel.solved.connect(v=>submissions.push(v.slice()))
+        for(let i=0;i<16;i++)
+            compare(tile(i).enabled,i===0 || i===8,"Two safe starting points")
+        tapControl(tile(0))
+        verify(tile(5).enabled)
+        verify(!tile(13).enabled,"A jump over three rows cannot be taken even if the landing is safe")
+        tapControl(tile(5))
+        // Changing an earlier step clears the tail and opens the other route.
+        mouseClick(tile(8))
+        verify(!tile(5).Accessible.checked && tile(13).enabled)
+        tapControl(tile(13))
+        tapControl(tile(10))
+        compare(submissions.length,0)
+        tapControl(tile(15))
+        tryCompare(submissions,"length",1)
+        compare(submissions[0],[2,3,2,3])
     }
 
     function test_echoExpeditionKeepsThePartyAndConsequencesReadable_data() {
@@ -2377,13 +2434,20 @@ TestCase {
         }
     }
 
-    function test_echoPartnersSolveTheMysteryAndRejoinFromTheGarden() {
+    function test_echoPartnersSolveTheMysteryAndRejoinFromTheGarden_data() {
+        return [{tag:"classic"},{tag:"radio",radio:true}]
+    }
+    function test_echoPartnersSolveTheMysteryAndRejoinFromTheGarden(row) {
         const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("echo")
         const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
         tryVerify(()=>!!invitation()?.visible)
         clickAfterLayout(findChild(invitation(),"gameJoin"))
         tryVerify(()=>host.players.length===2 && guest.visible)
         const panes=[host,guest], pick=(p,name)=>visualChild(p.contentItem,name)
+        if(row.radio) {
+            clickAfterLayout(hostControl("arcadeMode_radio"))
+            tryVerify(()=>panes.every(p=>p.game.mode==="radio"))
+        }
         function launch() {
             clickAfterLayout(hostControl("arcadeLaunch"))
             tryVerify(()=>panes.every(p=>p.game.phase==="playing" && p.game.data?.stage==="field"
@@ -2392,22 +2456,98 @@ TestCase {
         launch()
         tryCompare(pick(guest,"board_echo").item,"opacity",1)
         shot(controllerView,"echo-arrival")
+        shot(view,"echo-first-move")
+        for(const pane of panes) {
+            compare(pick(pane,"echoMission").text,qsTranslate("EchoBoard","Bring three clues home"))
+            const mission=pick(pane,"echoBonus")
+            verify(mission.visible && !mission.truncated && mission.text.includes(Info.echoMission(pane.game.data.mission)),
+                   "Both players need to know their other objective before setting out")
+            verify(mission.contentWidth<=mission.width+1 && mission.contentHeight<=mission.height+1,
+                   "The second objective must fit beside the first")
+            compare(pick(pane,"echoNextAction").visible,pane===host,
+                    "Only the player able to visit the archive should be told to tap it")
+        }
+        let equipped=false
         for(let step=0;step<40 && host.game.data.stage!=="puzzle";++step) {
             const seat=host.game.data.turn, before=panes[seat].game.round
             tryVerify(()=>panes.every(p=>pick(p,"turnRing_arcadeAvatar_"+seat)?.visible))
             for(const p of panes)verify(pick(p,"arcadeAvatar_"+seat).turnMarker)
+            if(!equipped && host.game.data.stage==="bunker") {
+                const partner=1-seat, p=panes[partner]
+                const owner=pick(p,"echoOwner")
+                tryVerify(()=>owner?.visible && owner.mine)
+                verify(findChild(owner,"decisionLight_"+partner)?.visible,"Both explorers can equip while one chooses the route")
+                verify(!owner.turnMarker)
+                const original=host.game.data.gear
+                const next=(original[partner]+1)%4
+                clickAfterLayout(pick(p,"echoGear_"+next))
+                tryVerify(()=>panes.every(q=>q.game.data.gear[partner]===next))
+                compare(host.game.data.turn,seat)
+                compare(host.game.data.gear[seat],original[seat])
+                shot(partner ? controllerView : view,"echo-partner")
+                equipped=true
+            }
             takeExpeditionTurn(panes[seat])
             // Only the acting seat's command counter advances. The expedition is shared.
             tryVerify(()=>panes[seat].game.round!==before)
             tryVerify(()=>host.game.data.turn===guest.game.data.turn &&
                        host.game.data.rooms.length===guest.game.data.rooms.length)
-            compare(host.game.data,guest.game.data)
+            if(!row.radio || host.game.data.stage!=="puzzle") compare(host.game.data,guest.game.data)
+            if(step===0)for(const pane of panes)
+                verify(pick(pane,"echoMission").text.includes(Info.echoMission(pane.game.data.mission)),
+                       "Keep the mission and its progress visible after the opening move")
             if(host.game.data.stage==="field" && host.game.data.last.site>=0)
                 tryVerify(()=>panes.every(p=>pick(p,"echoVisitOutcome")?.visible),2000)
         }
+        verify(equipped)
         compare(host.game.data.stage,"puzzle")
         const solver=host.game.data.turn
-        solveEchoPanel(panes[solver])
+        if (row.radio) {
+            const operator=panes[solver], helper=panes[1-solver]
+            const signal=helper.game.data.panel.slice(1)
+            compare(operator.game.data.panel,[3,-1,-1,-1,-1])
+            verify(signal.length===4 && signal.every(n=>n>=0 && n<4))
+            const input=i=>pick(operator,"echoTile_"+i)
+            const solve=i=>clickAfterLayout(input(i))
+            const undo=()=>pick(operator,"echoRepeat")
+            const round=operator.game.round
+            tryVerify(()=>!!input(0)?.enabled)
+            verify(!pick(helper,"echoTile_0")?.visible,"The reader should not get a second keypad")
+            compare(pick(helper,"echoInstruction").text,qsTranslate("EchoBoard","Say the numbers and symbols"))
+            compare(pick(operator,"echoInstruction").text,qsTranslate("ArcadeInfo","Radio code"))
+            const signs=["◆","●","▲","■"]
+            for(let k=0;k<4;k++) {
+                const name="echoSymbol_"+k
+                compare(pick(helper,name).Accessible.name,(k+1)+" · "+signs[signal[k]])
+                compare(pick(operator,name).Accessible.name,String(k+1))
+            }
+            // A valid but incorrect radio code must leave both people in the same puzzle.
+            for(let k=0;k<4;k++) solve((signal[k]+1)%4)
+            tryVerify(()=>!!operator.game.error)
+            shot(solver?controllerView:view,"radio-miss")
+            const refusal=pick(operator,"gameActionNotice")
+            verify(refusal.visible && refusal.text.includes(qsTranslate("ArcadeInfo","Radio code")),
+                   "The operator needs a retry cue for the code, not an expired action")
+            verify(!pick(helper,"gameActionNotice").visible)
+            compare(operator.game.round,round)
+            compare(helper.game.data.panel.slice(1),signal)
+            tryVerify(()=>input(0).enabled)
+            solve(signal[0])
+            verify(!refusal.visible,"A retry must start with a clean keypad")
+            for(let k=1;k<4;k++) solve((signal[k]+1)%4)
+            tryVerify(()=>refusal.visible && input(0).enabled,5000,"A second wrong code must still signal a failed attempt")
+            solve(signal[0])
+            verify(!refusal.visible)
+            solve((signal[1]+1)%4)
+            shot(solver?controllerView:view,"radio-transmit")
+            shot(solver?view:controllerView,"radio-read")
+            verify(undo().visible && undo().enabled,"Correct a symbol without sending a wrong sequence")
+            compare(undo().Accessible.name,qsTranslate("Studio","Undo"))
+            verify(!pick(helper,"echoRepeat").visible)
+            clickAfterLayout(undo())
+            compare(operator.game.round,round)
+            for(const i of signal.slice(1)) solve(i)
+        } else solveEchoPanel(panes[solver])
         tryVerify(()=>panes.every(p=>p.game.data.stage==="final" && pick(p,"turnRing_arcadeAvatar_"+(1-solver))?.visible))
         const data=host.game.data
         const sources=data.clues.map(c=>Math.floor(c/3))
@@ -2840,6 +2980,28 @@ TestCase {
         tryVerify(()=>!!child("guard")?.visible)
     }
 
+    function test_frontierWallKeepsJoiningItsNeighbourAfterTheNextTurn_data() {
+        return [{tag:"east",edge:1},{tag:"south",edge:2}]
+    }
+    function test_frontierWallKeepsJoiningItsNeighbourAfterTheNextTurn(row) {
+        const {host,child}=launchFrontierDuel(390,760)
+        const d=host.game.data, cell=d.home+2-d.w
+        const to=cell+(row.edge===1 ? 1 : d.w)
+        verify(host.act("play",{input:{op:"build",kind:10,cell,to}}))
+        const wall=()=>child("frontier_site_"+cell)
+        tryVerify(()=>!!wall()?.visible && !!child("frontier_site_"+to)?.visible)
+        tryVerify(()=>wall().job===0,12000)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-wall-"+row.edge+".png"))
+        compare(wall().links,row.edge,"The fence must stay continuous while the two posts stand")
+        compare(child("frontier_site_"+to).links,row.edge<<2,"Both halves must meet at the boundary")
+        mouseClick(child("frontier_site_"+to))
+        tryVerify(()=>child("frontier_sell")?.enabled)
+        verify(fixtures.pressAccessible(child("frontier_sell")))
+        tryVerify(()=>!child("frontier_site_"+to))
+        compare(wall().links,0)
+    }
+
     function test_frontierSellingTheBarracksDoesNotReportAnAttack() {
         resizeGameWindow(840,740)
         const {host}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
@@ -2921,6 +3083,38 @@ TestCase {
         return {host,child,camera:child("arcadeViewport_frontier"),field:child("frontierWorld")}
     }
 
+    function test_frontierBattleFollowsBothFingersWhileZooming() {
+        const {child,camera,field}=launchFrontierDuel(390,760)
+        tapControl(child("frontier_statue"))
+        const x=Math.round(camera.width/2),y=Math.round(camera.height/2)
+        const middle=()=>field.mapToItem(camera,field.width/2,field.height/2)
+        tryVerify(()=>Math.abs(middle().x-x)<3)
+        const finger=touchEvent(camera)
+        const shift=(left,right)=> {
+            finger.move(0,camera,x+left,y).move(1,camera,x+right,y).commit()
+            verify(waitForFrame(view.contentItem))
+        }
+        finger.press(0,camera,x-36,y).press(1,camera,x+36,y).commit()
+        try {
+            for(let d=42;d<=66;d+=6)shift(-d,d)
+            verify(camera.enlarged)
+            const focus=field.mapFromItem(camera,x,y)
+            const start=camera.zoom
+            // The camera is well inside the world. The midpoint must follow the
+            // fingers even with no change in span or when already at maximum zoom.
+            for(let step=1;step<=5;step++)shift(-66+step*9,66+step*9)
+            fuzzyCompare(camera.zoom,start,.01)
+            fuzzyCompare(field.mapToItem(camera,focus).x,x+45,2,"Panning under a pinch")
+            for(let step=1;step<=4;step++)shift(-21,111-step*9)
+            verify(camera.zoom<start)
+            fuzzyCompare(field.mapToItem(camera,focus).x,x+27,2,"Dragging while zooming out")
+        } finally {
+            finger.release(0,camera,x-21,y).release(1,camera,x+75,y).commit()
+        }
+        wait(180)
+        fuzzyCompare(middle().x,x+27,4,"No late flick on release")
+    }
+
     function test_frontierCanPanHorizontallyImmediatelyAfterWheelZoom() {
         const {child,camera,field}=launchFrontierDuel(980,670)
         tapControl(child("frontier_statue"))
@@ -2934,9 +3128,52 @@ TestCase {
         mouseWheel(camera,x,y,-120,0)
         tryVerify(()=>middle()<before-3,750,"Sideways wheel movement pans the enlarged battlefield")
         compare(camera.zoom,zoom)
+        if (!view.touchControls) {
+            tryCompare(camera,"moving",false)
+            const focus=field.mapFromItem(camera,camera.width/2,camera.height/2)
+            const u=focus.x/field.width, v=focus.y/field.height
+            resizeGameWindow(752,620)
+            verify(waitForFrame(view.contentItem))
+            fuzzyCompare(camera.zoom,zoom,.001,"Resizing must not reset wheel zoom")
+            const target=field.mapToItem(camera,u*field.width,v*field.height)
+            fuzzyCompare(target.x,camera.width/2,2)
+            fuzzyCompare(target.y,camera.height/2,2)
+        }
     }
 
-    function test_frontierWheelCannotRetargetAPressedMarchAtTheMapEdge() {
+    function test_frontierLongMarchRemainsVisibleUntilTheSquadReturns() {
+        const {host,child}=launchFrontierDuel(390,760)
+        const mini=child("frontierOverview"), d=host.game.data
+        const destination=d.homes[1]
+        function send(cell) {
+            for(const name of ["frontier_army","frontier_group_0"]) {
+                tryVerify(()=>!!child(name)?.visible)
+                mouseClick(child(name))
+            }
+            const x=3+(cell%d.w+.5)*(mini.width-6)/d.w
+            const y=3+(Math.floor(cell/d.w)+.5)*(mini.height-6)/d.map.length
+            mouseClick(mini,x,y)
+            tryVerify(()=>host.game.data.units.some(u=>u[1]===0 && u[6]===cell))
+            return Qt.point(x,y)
+        }
+        const target=send(destination)
+        tryVerify(()=>!child("frontierMarchTrace").visible)
+        tryVerify(()=>!!child("frontierMarchPosition")?.visible,2000,
+                  "The minimap must still show the moving squad after the order cue ends")
+        const lead=child("frontierMarchPosition"),ring=child("frontierMarchDestination")
+        verify(ring.visible)
+        verify(Math.abs(ring.x+ring.width/2-target.x)<1 && Math.abs(ring.y+ring.height/2-target.y)<1)
+        const x=lead.x,y=lead.y
+        tryVerify(()=>lead.visible && Math.hypot(lead.x-x,lead.y-y)>1,7000)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-march-map.png"))
+        send(d.home)
+        tryVerify(()=>!lead.visible && !ring.visible,20000)
+    }
+
+    function test_frontierMarchKeepsTheTileChosenAtPress_data() {
+        return [{tag:"wheel"},{tag:"finger"},{tag:"minimap"}]
+    }
+    function test_frontierMarchKeepsTheTileChosenAtPress(row) {
         const {host,child,camera,field}=launchFrontierDuel(980,670)
         mouseClick(child("frontierOverview"),2,2)
         tryVerify(()=>field.mapToItem(camera,0,0).x<1 && camera.contentX<1 && camera.contentY<1)
@@ -2945,15 +3182,115 @@ TestCase {
             verify(fixtures.pressAccessible(child(name)))
         }
         tryVerify(()=>!!child("frontier_guard")?.visible)
-        // The sixth cell on the top edge stays dry, including on diagonal river maps.
+        // A rotated river can reach column four. The sixth cell stays dry.
+        // Tap its left edge to stay clear of the phone's minimap.
         const d=host.game.data, target=5
-        const p=field.mapToItem(camera,(target+.5)*field.width/d.w,.5*field.height/d.map.length)
-        verify(p.x<camera.width && p.y<camera.height)
-        mousePress(camera,p.x,p.y)
-        mouseWheel(camera,p.x,p.y,0,-360,Qt.LeftButton)
-        mouseRelease(camera,p.x,p.y)
+        const mini=child("frontierOverview")
+        if(row.tag==="minimap") {
+            const x=3+(target+.5)*(mini.width-6)/d.w,y=3+.5*(mini.height-6)/d.map.length
+            const finger=touchEvent(mini)
+            finger.press(0,mini,x,y).commit()
+            finger.move(0,mini,x+48,y).commit()
+            finger.release(0,mini,x+48,y).commit()
+            verify(child("frontier_guard")?.visible,"Dragging cancels the order, keeping the army selected")
+            finger.press(0,mini,x,y).commit()
+            finger.release(0,mini,x+4,y).commit()
+        } else {
+            const p=field.mapToItem(camera,(target+(row.tag==="wheel" ? .5 : 0))*field.width/d.w,.5*field.height/d.map.length)
+            verify(camera.contains(p) && !mini.contains(camera.mapToItem(mini,p.x,p.y)))
+            if(row.tag==="wheel") {
+                mousePress(camera,p.x,p.y)
+                mouseWheel(camera,p.x,p.y,0,-360,Qt.LeftButton)
+                mouseRelease(camera,p.x,p.y)
+            } else {
+                const finger=touchEvent(camera)
+                finger.press(0,camera,p.x+2,p.y).commit()
+                finger.release(0,camera,p.x-2,p.y).commit()
+            }
+        }
         tryVerify(()=>host.game.data.units.some(u=>u[1]===0 && u[6]===target),1400,
                   "Release sends the cell originally under the pointer")
+    }
+
+    function test_frontierAlliedForestsAreVisibleOnTheFirstOverview() {
+        resizeGameWindow(390,760)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        tapControl(child("arcadeZoom"))
+        tryVerify(()=>!!child("frontierSquad_0")?.visible)
+        verify(waitForFrame(view.contentItem))
+        const pixel=contentPixels()
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-allies.png"))
+        const field=child("frontierWorld"), data=host.game.data
+        const w=field.width/data.w, h=field.height/data.map.length
+        let forests=0
+        for(let i=2;i<data.homes.length;i+=2) {
+            const x=data.homes[i]%data.w, y=Math.floor(data.homes[i]/data.w)+3
+            let low=1, high=0
+            for(let col=x-2;col<=x+2;col++) {
+                if(!"FG".includes(data.map[y][col]))continue
+                const at=field.mapToItem(view.contentItem,(col+.5)*w,(y+.5)*h)
+                for(let dx=-1;dx<=1;dx++) {
+                    const c=pixel(at.x+dx,at.y)
+                    const light=(c.r+2*c.g+c.b)/4
+                    low=Math.min(low,light);high=Math.max(high,light)
+                }
+            }
+            if(high-low>.09)++forests
+        }
+        verify(forests>=3,"Allied forests must stand out from bare ground on the first overview, saw "+forests)
+    }
+
+    function test_frontierMapGroupsNearbyTroopsUntilZoomingIntoTheVillage() {
+        resizeGameWindow(320,640)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        const d=host.game.data
+        const pair=d.units.filter(u=>u[1]===0)
+        const rider=pair.find(u=>u[2]===2)[0]
+        const post=d.home+1-2*d.w
+        verify(host.act("play",{input:{op:"move",id:rider,kind:0,cell:post}}))
+        tryVerify(()=>host.game.data.units.some(u=>u[0]===rider && u[3]===10*(post%d.w)
+                                               && u[4]===10*Math.floor(post/d.w)),4000)
+        tapControl(child("arcadeZoom"))
+        tryVerify(()=>child("frontierSquad_0")?.text==="2",2500,
+                  "Troops two rows apart occupy less than one badge at phone map scale")
+        tapControl(child("frontierSquad_0"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        for(const u of pair) verify(child("frontier_unit_"+u[0]).visible)
+    }
+
+    function test_frontierDeliveriesLeaveSquadCountsClearAtMapScale() {
+        resizeGameWindow(390,760)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        const badge=child("frontierDelivery"), wood=child("frontierLumber")
+        tryVerify(()=>badge?.visible && wood?.visible,10000,"The village shows the first load of wood")
+        tapControl(child("arcadeZoom"))
+        tryVerify(()=>!!child("frontierSquad_0")?.visible)
+        verify(!wood.visible,"The first log must not fly across another squad when zooming out")
+        const gold=host.game.data.gold
+        tryVerify(()=>host.game.data.gold>gold,10000,"Gold keeps arriving at overview scale")
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-supplies.png"))
+        verify(!badge.visible,"A delivery must not cover the squad count")
+        verify(child("frontierResource_0").Accessible.name.endsWith(" "+host.game.data.gold))
+        const group=child("frontierSquad_0")
+        verify(group.visible)
+        for(const member of host.game.data.units.filter(u=>u[1]===0)) {
+            const dot=visualChild(child("frontier_unit_"+member[0]),"playerDot")
+            verify(!dot?.visible,"Individual markers must not obscure the count")
+        }
+        verify(group.Accessible.name.includes(host.players[0].name) && group.Accessible.name.includes(group.text))
+        verify(fixtures.pressAccessible(group),"Inspect the squad without a precise tap")
+        tryVerify(()=>!!child("frontierOverview")?.visible && badge.visible,10000,
+                  "Returning to the village shows local deliveries again")
     }
 
     function test_frontierRoutineDeliveriesLeaveTheSoundChannelFree() {
@@ -3052,6 +3389,33 @@ TestCase {
         tryVerify(()=>caption.text.includes(actor(rider).Accessible.name) && caption.text.includes("× 1"))
     }
 
+    function test_frontierKeepsTheLastMarchDirectionWhenTheCameraReturns() {
+        resizeGameWindow(390,760)
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>host.game.phase==="playing" && !!child("frontierOverview")?.visible)
+        const d=host.game.data, id=d.units.find(u=>u[1]===0 && u[2]===2)[0]
+        const rider=child("frontier_unit_"+id)
+        tryVerify(()=>rider.visible)
+        tapControl(child("frontier_statue"))
+        tryVerify(()=>!rider.visible)
+        // The mounted scout starts directly north of the infantry.
+        const cell=d.home+1+d.w
+        verify(host.act("play",{input:{op:"move",id,kind:0,cell}}))
+        tryVerify(()=>host.game.data.units.some(u=>u[0]===id && u[3]===10*(cell%d.w) &&
+                  u[4]===10*Math.floor(cell/d.w)),5000)
+        verify(!rider.visible)
+        const mini=child("frontierOverview")
+        mouseClick(mini,3+(cell%d.w+.5)*(mini.width-6)/d.w,
+                   3+(Math.floor(cell/d.w)+.5)*(mini.height-6)/d.map.length)
+        tryVerify(()=>rider.visible)
+        const actor=rider.children.find(item=>item instanceof ArcadeFigure)
+        verify(!actor.moving)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-return-direction.png"))
+        compare(actor.bearing,2,"A scout riding south off camera must still face south at rest")
+    }
+
     function test_frontierCrossingFightersRemainIndividuallyVisible() {
         resizeGameWindow(390,760)
         const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
@@ -3094,6 +3458,40 @@ TestCase {
         verify(waitForFrame(view.contentItem))
         compare(poses(),standing,"Returning from the overview must not make a stationary soldier walk")
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-return.png"))
+    }
+
+    function test_frontierDefenderRecoilsAfterTheBladeReachesTheVillage() {
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>!!child("frontierOverview")?.visible && guest.game.phase==="playing")
+        if(view.touchControls) {
+            controllerView.hide()
+            view.requestActivate()
+        }
+        const start=host.game.data
+        const guards=start.units.filter(u=>u[1]===0)
+        let hit
+        function observe() {
+            if(hit)return
+            const d=host.game.data
+            for(const u of d.units) {
+                if(!guards.some(g=>g[0]===u[0] && g[5]>u[5]))continue
+                const at=Math.round(u[3]/10)+d.w*Math.round(u[4]/10)
+                const blade=child("frontierMelee_"+at)
+                const fighter=child("frontier_unit_"+u[0])?.children.find(item=>item instanceof ArcadeFigure)
+                if(blade && fighter?.visible)hit={blade,fighter}
+            }
+        }
+        host.gameChanged.connect(observe)
+        try {
+            verify(guest.act("play",{input:{op:"move",kind:0,id:0,cell:start.home}}))
+            tryVerify(()=>!!hit,33000)
+        } finally { host.gameChanged.disconnect(observe) }
+        verify(hit.fighter.frame!==9,"The defender flinched during the attacker's wind-up")
+        tryVerify(()=>hit.fighter?.frame===9 && hit.blade?.visible,1200,
+                  "The recoil and the blade must be visible together")
     }
 
     function test_frontierUnderAttackCanBeLocatedWithoutOrderingTheArmy_data() {
@@ -3215,6 +3613,20 @@ TestCase {
         verify(fixtures.pressAccessible(child("arcadeLaunch")))
         tryVerify(()=>!!child("forestCard_0")?.visible)
         const camera=child("arcadeViewport_forest")
+        if (!view.touchControls) {
+            const map=child("forestCellPicker"), n=pane.game.data.width, gate=pane.game.data.paths[0][0]
+            const x=(gate%n+.5)/n, y=(Math.floor(gate/n)+.5)/n
+            const centre=()=>camera.height>camera.width ? map.mapToItem(camera,y*map.width,(1-x)*map.height)
+                                                      : map.mapToItem(camera,x*map.width,y*map.height)
+            tryVerify(()=>camera.contains(centre()))
+            const at=centre(), scale=camera.zoom
+            mouseWheel(camera,at.x,at.y,0,120)
+            tryVerify(()=>camera.zoom>scale)
+            orient(true)
+            tryVerify(()=>camera.contains(centre()),1000,"The gate follows the rotated path after manual zoom")
+            orient(false)
+            tryVerify(()=>camera.contains(centre()))
+        }
         if(camera.enlarged)verify(fixtures.pressAccessible(child("arcadeZoom")))
         tryVerify(()=>!camera.enlarged)
         const state=pane.game.data, n=state.width
@@ -3245,6 +3657,57 @@ TestCase {
         tryVerify(()=>tower().level>1)
     }
 
+    function test_forestFirstTowerCanBeBuiltFromTheOpeningView_data() {
+        return [{tag:"duel",seats:2,teams:2},{tag:"four-gates",seats:12,teams:4},
+                {tag:"landscape",seats:12,teams:4},{tag:"desktop",seats:12,teams:4,wide:true}]
+    }
+    function test_forestFirstTowerCanBeBuiltFromTheOpeningView(row) {
+        if(view.touchControls)orientChat(row.tag==="landscape")
+        else if(row.tag==="landscape")resizeGameWindow(640,320)
+        else if(row.wide)resizeGameWindow(1120,700)
+        else resizeGameWindow(360,720)
+        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:row.seats,teams:row.teams}))
+        const pane=findChild(view,"gamePane"), child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        clickAfterLayout(child("arcadeLaunch"))
+        tryVerify(()=>!!child("forestCard_0")?.visible && child("forestCard_0").enabled)
+        const spot=()=>child("forestFirstTower")
+        tryVerify(()=>!!spot()?.visible,1500)
+        const map=child("forestMap"), camera=child("arcadeViewport_forest")
+        const marker=spot(), state=pane.game.data, n=state.width
+        const local=marker.mapToItem(camera,0,0)
+        verify(local.x>=0 && local.y>=0 && local.x+marker.width<=camera.width && local.y+marker.height<=camera.height)
+        const at=marker.mapToItem(map,marker.width/2,marker.height/2)
+        const x=Math.floor(at.x*n/map.width), y=Math.floor(at.y*n/map.height)
+        const cell=row.teams===2 && camera.height>camera.width ? n-1-y+x*n : x+y*n
+        verify(!roadCells(state)[cell])
+        verify(state.paths[0].some(path=>Math.abs(path%n-cell%n)+Math.abs(Math.floor(path/n)-Math.floor(cell/n))===1))
+        if(imageDirectory.length) {
+            // Include the terrain and portraits, past the opening fade.
+            wait(800)
+            verify(fixtures.saveWindow(view,imageDirectory+"/first-tower-"+row.tag+".png"))
+        }
+        tryVerify(()=>pane.game.data.ready.slice(1).every(Boolean))
+        verify(waitForFrame(view.contentItem))
+        const settled=marker.mapToItem(map,marker.width/2,marker.height/2)
+        compare(Math.floor(settled.x*n/map.width),x)
+        compare(Math.floor(settled.y*n/map.height),y)
+        if(row.wide && !view.touchControls) {
+            map.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+        } else mouseClick(marker)
+        tryVerify(()=>!!child("forestBuild_frost")?.enabled)
+        verify(!spot()?.visible)
+        clickAfterLayout(child("forestBuild_frost"))
+        tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.owner===0 && t.kind==="frost"))
+        verify(!spot()?.visible)
+        clickAfterLayout(child("forestCard_0"))
+        tryVerify(()=>pane.game.data.phase==="fight")
+        verify(!spot()?.visible)
+    }
     function test_forestNeighbouringTowersKeepSeparateFootprintsUntilSold() {
         resizeGameWindow(390,760)
         verify(fixtures.startHost())
@@ -3280,14 +3743,37 @@ TestCase {
         verify(pane.act("play",{input:{op:"sell",id:next.id}}))
         tryVerify(()=>!tower(first+1))
         fuzzyCompare(a.width,solo,.1)
+        verify(waitForFrame(view.contentItem))
+        // Exercise the real wheel path. Magnification must not repaint the
+        // tower and its lighting just to display the same art at a new size.
+        const token=a.children.find(item=>item instanceof ArcadeToken)
+        verify(token?.visible)
+        let paints=0
+        const painted=()=>paints++
+        token.painted.connect(painted)
+        try {
+            const pt=a.mapToItem(camera,a.width/2,a.height/2)
+            const initial=camera.zoom
+            mouseWheel(camera,pt.x,pt.y,0,-120)
+            tryVerify(()=>camera.zoom<initial)
+            verify(waitForFrame(view.contentItem))
+            verify(a.visible && a.width<solo)
+            compare(paints,0,"Changing scale should reuse the existing texture")
+        } finally {token.painted.disconnect(painted)}
     }
 
-    function test_turnShowsBothPartsOfThePlayersNameAtLargeText() {
+    function test_turnShowsBothPartsOfThePlayersNameAtLargeText_data() {
+        return [{tag:"narrow",language:"en",name:"Quiet Otter"},
+                {tag:"arabicName",language:"de",name:"عمر علي"},
+                {tag:"arabicUI",language:"ar",name:"Quiet Otter"}]
+    }
+    function test_turnShowsBothPartsOfThePlayersNameAtLargeText(row) {
+        verify(session.setLanguage(row.language))
         if(view.touchControls)orientChat(false)
-        else resizeGameWindow(320,640)
+        else resizeGameWindow(row.tag==="narrow" ? 320 : 960,640)
         const original=session.userName
         try {
-            verify(session.setUserName("Quiet Otter"))
+            verify(session.setUserName(row.name))
             verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
             tryVerify(()=>channel.joined && channel.chatReady)
             view.chatExpanded=true
@@ -3297,11 +3783,18 @@ TestCase {
             verify(pane.act("launch"))
             tryVerify(()=>!!visualChild(pane.contentItem,"forestCard_0")?.visible)
             const who=visualChild(pane.contentItem,"arcadeTurnName")
-            tryCompare(who,"text","Quiet Otter")
+            tryCompare(who,"text",row.name)
             verify(session.setTextScale(200))
             verify(waitForFrame(view.contentItem))
             verify(who.visible && !who.truncated && who.paintedHeight<=who.height+1,
                    "A common two-word name must fit beside the turn marker")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/turn-"+row.tag+".png"))
+            const ribbon=visualChild(who,"personalTurn")
+            const left=who.effectiveHorizontalAlignment===Text.AlignRight ?
+                who.width-who.rightPadding-who.paintedWidth : who.leftPadding
+            const start=who.mapToItem(ribbon,left,who.height/2)
+            verify(start.x>=-1 && start.x+who.paintedWidth<=ribbon.width+1,
+                   "The name must stay on the ribbon regardless of writing direction")
         } finally {
             verify(session.setUserName(original))
         }
@@ -3397,6 +3890,36 @@ TestCase {
         verify(location.x<=0 && location.y>=0 && location.y<=cost.height,
                "First wave fits beside tower capacity, leaving the space below for the map")
     }
+    function test_forestTeamShapesStayOnTheTowersInOverview() {
+        resizeGameWindow(390,760)
+        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
+        tryVerify(()=>channel.joined && channel.chatReady)
+        view.chatExpanded=true
+        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:12,teams:4}))
+        const pane=findChild(view,"gamePane"), child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        verify(pane.act("launch"))
+        tryVerify(()=>child("forestCard_0")?.visible)
+        const camera=child("arcadeViewport_forest")
+        if(camera.enlarged)verify(fixtures.pressAccessible(child("arcadeZoom")))
+        tryVerify(()=>!camera.enlarged)
+        tryVerify(()=>new Set(pane.game.data.towers.map(t=>t.owner%4)).size===4)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/forest-overview-teams.png"))
+        for(const t of pane.game.data.towers) {
+            const team=t.owner%4
+            const crest=visualChild(child("forestTeam_"+team),"forestBanner_"+team)
+            verify(crest.visible)
+            const mark=child("forestTowerMark_"+t.cell)
+            verify(!!mark?.visible,"A tower needs its team shape even when the level does not fit")
+            verify(mark.text.includes(crest.text))
+            compare(mark.color,crest.color)
+            const tower=child("forestTower_"+t.cell)
+            const box=mark.mapToItem(tower,0,0,mark.width,mark.height)
+            verify(box.x>=-1 && box.x+box.width<=tower.width+1,"The badge must not cross into another tower")
+        }
+    }
+
     function test_arcadeForestInvalidCellsAndSelectedTowerStats() {
         resizeGameWindow(390,760)
         verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
@@ -4676,6 +5199,34 @@ TestCase {
         mouseClick(tabs)
         tryVerify(()=>tabs.checked && panel.visible,1500,"The chat tab must open the sidebar")
         verify(waitForPolish(view))
+        // A phone can keep the window at its native width despite the resize request.
+        // Exercise the same conversation with the handle the user actually sees.
+        function checkDrawer() {
+            const drawer=findChild(view,"sceneDrawer"), grip=findChild(view,"historyGrip")
+            tryVerify(()=>drawer.visible && grip.enabled && grip.visible && panel.readable && office.visible)
+            verify(!findChild(view,"channelResize").visible)
+            compare(draft.text,"Kaffee?")
+            const height=drawer.height
+            mouseDrag(grip,grip.width/2,grip.height/2,0,-92,Qt.LeftButton,Qt.NoModifier,100)
+            tryVerify(()=>drawer.height>height+55)
+            mouseClick(findChild(view,"panelHosts"))
+            tryVerify(()=>findChild(view,"channelsScroll").visible && !panel.readable && office.visible)
+            mouseClick(tabs)
+            tryVerify(()=>panel.readable && office.visible && drawer.height>height+55)
+            compare(draft.text,"Kaffee?")
+            verify(!findChild(view,"voiceActivity").visible)
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/studio-drawer.png"))
+            }
+        }
+        if(view.width<840) {
+            verify(Qt.platform.os==="ios" || Qt.platform.os==="android","The desktop test must run at the requested width")
+            verify(!view.docked)
+            draft.text="Kaffee?"
+            checkDrawer()
+            return
+        }
         verify(view.docked,"On desktop the first open should be on the left")
         const hammer=findChild(view,"panelBuild")
         verify(hammer.visible && !findChild(office,"studio_build").visible,"One build action in the open wide sidebar")
@@ -4711,9 +5262,13 @@ TestCase {
             verify(fixtures.saveWindow(view,imageDirectory+"/studio-sidebar.png"))
         }
         view.width=390
+        verify(waitForFrame(view.contentItem))
+        if(view.width>=840) {
+            verify(Qt.platform.os==="ios" || Qt.platform.os==="android")
+            mouseClick(findChild(view,"pinScenePanel"))
+        }
         tryVerify(()=>tabs.visible && !handle.visible && office.visible && panel.readable)
-        compare(draft.text,"Kaffee?")
-        verify(!findChild(view,"voiceActivity").visible)
+        checkDrawer()
     }
     function test_studioAudioUsesTheGameSpeakerStrip() {
         if (!deviceAudioTests) skip("Requires device audio")
@@ -4915,11 +5470,34 @@ TestCase {
         }
     }
 
+    function builderScreens(desktopRows) {
+        if(Qt.platform.os==="ios" || Qt.platform.os==="android")
+            return [{tag:"portrait",horizontal:false},{tag:"landscape",horizontal:true}]
+        return desktopRows
+    }
+    function sizeBuilder(row) {
+        if(row.horizontal!==undefined)orientChat(row.horizontal)
+        else resizeGameWindow(row.w,row.h)
+    }
+    function expectArcadePreview() {
+        // The delegate may be clickable before its Canvas has painted.
+        tryVerify(()=>{
+            const preview=visualChild(view.contentItem,"studioPick_36")?.contentItem
+            if(!preview?.visible || preview.width<10)return false
+            const pixel=contentPixels(), bounds=preview.mapToItem(view.contentItem,0,0,preview.width,preview.height)
+            let colored=0
+            for(let y=1;y<bounds.height;y+=2)for(let x=1;x<bounds.width;x+=2) {
+                const px=pixel(bounds.x+x,bounds.y+y)
+                if(Math.max(px.r,px.g,px.b)-Math.min(px.r,px.g,px.b)>.16)++colored
+            }
+            return colored>12
+        },2500,"The arcade cabinet preview must be painted in the palette")
+    }
     function test_gardenMakesItsActionsReachableFromOneBuilder_data() {
-        return [{tag:"phone",w:390,h:760},{tag:"desktop",w:1120,h:800}]
+        return builderScreens([{tag:"phone",w:390,h:760},{tag:"desktop",w:1120,h:800}])
     }
     function test_gardenMakesItsActionsReachableFromOneBuilder(row) {
-        resizeGameWindow(row.w,row.h)
+        sizeBuilder(row)
         verify(session.setLanguage("de"))
         const studio=openFreshOffice(), get=n=>visualChild(view.contentItem,n)
         const equipment=[36,46,51,87,89,7,9,97,0]
@@ -4931,7 +5509,8 @@ TestCase {
         tryVerify(()=>!!build()?.visible)
         clickAfterLayout(build())
         const dock=get("studioBuilderPanel")
-        tryVerify(()=>dock?.visible && dock.parent===get(row.w>900?"sceneSideSlot":"sceneDrawer"))
+        const aside=row.horizontal!==undefined?row.horizontal:row.w>900
+        tryVerify(()=>dock?.visible && dock.parent===get(aside?"sceneSideSlot":"sceneDrawer"))
         const panel=dock.parent
         verify(waitForFrame(view.contentItem))
         const floor=get("studioFloor")
@@ -4943,18 +5522,7 @@ TestCase {
         clickAfterLayout(category)
         for(const kind of equipment)verify(get("studioFurniture").model.includes(kind),String(kind))
         tryVerify(()=>!!get("studioPick_36")?.visible)
-        // The delegate may be clickable before its Canvas has painted.
-        tryVerify(()=>{
-            const preview=get("studioPick_36")?.contentItem
-            if(!preview?.visible || preview.width<10)return false
-            const pixel=contentPixels(), bounds=preview.mapToItem(view.contentItem,0,0,preview.width,preview.height)
-            let colored=0
-            for(let y=1;y<bounds.height;y+=2)for(let x=1;x<bounds.width;x+=2) {
-                const px=pixel(bounds.x+x,bounds.y+y)
-                if(Math.max(px.r,px.g,px.b)-Math.min(px.r,px.g,px.b)>.16)++colored
-            }
-            return colored>12
-        },2500,"The arcade cabinet preview must be painted in the palette")
+        expectArcadePreview()
         tryVerify(()=>Math.abs(get("studioScene").scale-studio.fit)<.01)
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/builder-"+row.tag+".png"))
@@ -5094,11 +5662,12 @@ TestCase {
         let studio=child("studio")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        function use(kind) {
-            const index=studio.room.items.findIndex(v=>v[2]===kind)
-            const item=child("studioUse_"+index)
-            verify(index>=0 && item?.visible && item.enabled,"Interactive item "+kind)
-            mouseClick(item)
+        function use(kind, x, y) {
+            const index=studio.room.items.findIndex(v=>v[2]===kind && (x===undefined || (v[0]===x && v[1]===y)))
+            verify(index>=0,"Placed item "+kind)
+            const item=()=>child("studioUse_"+index)
+            tryVerify(()=>item()?.visible && item().enabled && item().itemSpec[2]===kind,5000,"Interactive item "+kind)
+            clickAfterLayout(item())
         }
         tryVerify(()=>studio.room.items.some(v=>v[2]===46))
         verify(fixtures.setBotMusicState("Luna FM","playing",true))
@@ -5131,9 +5700,11 @@ TestCase {
         stations.close();tryCompare(stations,"visible",false)
         captureDisplay.active=false
         view.screen=captureDisplay
+        // The default garden also has a screen. Interact with the one we placed.
+        const hasScreen=()=>studio.room.items.some(v=>v[0]===2 && v[1]===3 && v[2]===7)
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[2,3,7,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===7))
-        use(7)
+        tryVerify(hasScreen)
+        use(7,2,3)
         const picker=findChild(view,"screenPicker")
         tryCompare(picker,"opened",true)
         verify(!view.screen.active)
@@ -5146,15 +5717,16 @@ TestCase {
         mouseClick(child("studioStopShare"))
         tryCompare(captureDisplay,"active",false)
         verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:2,y:3}))
-        tryVerify(()=>!studio.room.items.some(v=>v[2]===7))
+        tryVerify(()=>!hasScreen())
         systemAppearance.reducedMotion=true
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[11,4,33,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===33))
-        use(33)
+        tryVerify(()=>studio.room.items.some(v=>v[0]===11 && v[1]===4 && v[2]===33))
+        use(33,11,4)
         tryCompare(picker,"opened",true)
         compare(Math.abs(studio.me.x-11)+Math.abs(studio.me.y-4),1)
         verify(!view.screen.active)
         picker.close()
+        verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:11,y:4}))
     }
 
     function test_studioBaseGardenLimitsAndDemolition() {
@@ -5870,9 +6442,9 @@ TestCase {
             const cabinet=control(36), board=control(51), plant=control(2)
             const picker=findChild(view,"arcadePicker")
             mouseMove(view.contentItem,4,4)
+            tryVerify(()=>!!child("studioActionBadge_"+cabinet.objectName.slice(10))?.visible,
+                      2500,"An idle Arcade cabinet has a visible action symbol before touch")
             shot("idle")
-            const badge=child("studioActionBadge_"+cabinet.objectName.slice(10))
-            verify(!!badge && badge.visible,"An idle Arcade cabinet has a visible action symbol before touch")
             compare(cabinet.Accessible.name,"Arcade")
             verify(board.Accessible.name.length>0 && board.Accessible.name!==cabinet.Accessible.name)
             verify(!plant.enabled)
@@ -5934,17 +6506,60 @@ TestCase {
         } finally {restore()}
     }
 
+    function test_studioFaceAndDeviceRemainReachableAfterUse_data() {
+        return [{tag:"board",kind:51},{tag:"arcade",kind:36}]
+    }
+    function test_studioFaceAndDeviceRemainReachableAfterUse(row) {
+        resizeGameWindow(390,790)
+        const studio=openFreshOffice(), host=channel.ownId
+        const child=name=>visualChild(studio,name)
+        const restore=preserveTiles(studio,[[7,4,0],[7,5,0]])
+        try {
+            verify(channel.officeAction(host,{op:"place",room:0,item:[7,4,row.kind,3,0,0]}))
+            verify(channel.officeAction(host,{op:"move",room:0,x:7,y:5}))
+            const button=()=>child("studioUse_"+studio.room.items.findIndex(t=>t[0]===7 && t[1]===4 && t[2]===row.kind))
+            const actor=child("studioActor_"+host), own=child("studioPerson_"+host)
+            tryVerify(()=>!!button()?.visible && !actor.walking && studio.me.x===7 && studio.me.y===5 &&
+                          actor.y===72+5.5*48 && Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            verify(waitForFrame(view.contentItem))
+            const device=button()
+            const paper=()=>visualChild(view.contentItem,"studioPaper")
+            const picker=findChild(view,"arcadePicker")
+            function operate() {
+                clickAfterLayout(device)
+                if(row.kind===51) {
+                    tryVerify(()=>!!paper()?.visible,2500,"The board remains reachable above the face")
+                    clickAfterLayout(visualChild(view.contentItem,"studioPaperClose"))
+                    tryVerify(()=>!paper()?.visible)
+                } else {
+                    tryCompare(picker,"opened",true)
+                    picker.close()
+                    tryCompare(picker,"visible",false)
+                }
+            }
+            operate()
+            mouseMove(view.contentItem,4,4)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/front-"+row.tag+".png"))
+            mouseClick(own,own.width/2,12)
+            tryCompare(studio,"tool","look",1500)
+            clickAfterLayout(child("studioCloseTray"))
+            tryCompare(studio,"tool","")
+            operate()
+        } finally {restore()}
+    }
+
     function test_studioDenseDevicesKeepNearestHintAndTouchTarget() {
         resizeGameWindow(390,760)
         verify(session.setAvatarAnimation("on"))
         const studio=openFreshOffice(),host=channel.ownId
         const child=name=>visualChild(studio,name)
-        const restore=preserveTiles(studio,[[5,4,0],[6,4,0],[7,4,0]])
-        const index=x=>studio.room.items.findIndex(v=>v[0]===x && v[1]===4 && v[2]===36)
+        const restore=preserveTiles(studio,[[5,4,0],[6,4,0],[7,4,0],[8,4,0]])
+        const index=x=>studio.room.items.findIndex(v=>v[0]===x && v[1]===4 && v[2]===(x===8?51:36))
         const badge=x=>child("studioActionBadge_"+index(x))
         const cabinet=x=>child("studioUse_"+index(x))
         try {
-            for(const x of [5,6,7])verify(channel.officeAction(host,{op:"place",room:0,item:[x,4,36,3,0]}))
+            for(const x of [5,6,7,8])verify(channel.officeAction(host,{op:"place",room:0,item:[x,4,x===8?51:36,3,0]}))
             verify(channel.officeAction(host,{op:"move",room:0,x:7,y:6}))
             tryVerify(()=>studio.me.x===7 && studio.me.y===6 && [5,6,7].every(x=>cabinet(x)?.visible))
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
@@ -5952,6 +6567,7 @@ TestCase {
             mouseMove(view.contentItem,4,4)
             if(imageDirectory.length){verify(waitForFrame(view.contentItem));verify(fixtures.saveWindow(view,imageDirectory+"/studio-dense-idle.png"))}
             verify(badge(7).visible && !badge(5).visible && !badge(6).visible,"Only the nearest idle device in the dense group announces an action")
+            verify(badge(8)?.visible,"A whiteboard beside the cabinets has a different action and must keep its cue")
             verify(channel.decide(remoteChannel.ownId,true))
             verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
             tryVerify(()=>remoteChannel.chatReady && !!studio.people[remoteChannel.ownId])
@@ -6098,6 +6714,42 @@ TestCase {
         } finally {remoteChannel.leave()}
     }
 
+    function test_studioResidentsCanWalkPastWithoutMixingTheirNames() {
+        if (!view.touchControls) resizeGameWindow(390,760)
+        const studio=openFreshOffice(), host=channel.ownId, guest=remoteChannel.ownId
+        const restore=preserveTiles(studio,[[11,4,0]])
+        verify(channel.decide(guest,true))
+        verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
+        try {
+            // The destination display must only shift the label after the walk.
+            if(!studio.room.items.some(v=>v[0]===11 && v[1]===4 && v[2]===33))
+                verify(channel.officeAction(host,{op:"place",room:0,item:[11,4,33,2,0]}))
+            const resident=id=>visualChild(studio,"studioActor_"+id)
+            tryVerify(()=>remoteChannel.chatReady && !!resident(guest))
+            const move=(client,x)=>verify(client.officeAction(host,{op:"move",room:0,x,y:5}))
+            const player=resident(host), other=resident(guest)
+            move(channel,3);move(remoteChannel,7)
+            tryCompare(player,"x",210);tryCompare(other,"x",450)
+            tryCompare(player,"y",336);tryCompare(other,"y",336)
+            const a=visualChild(studio,"studioNameplate_"+host)
+            const b=visualChild(studio,"studioNameplate_"+guest)
+            move(channel,11)
+            let crossed=false,overlap=false
+            tryVerify(()=>{
+                const p=b.mapToItem(a,0,0)
+                if (p.x<a.width && p.x+b.width>0 && p.y<a.height && p.y+b.height>0) {
+                    if (!crossed && imageDirectory.length)
+                        verify(fixtures.saveWindow(view,imageDirectory+"/passing-names.png"))
+                    crossed=true
+                    if (b.opacity>.05 || b.enabled || studio.showsSpeaker(guest)) overlap=true
+                }
+                return player.x===690
+            },5000)
+            verify(crossed,"Walk across a second resident on the same row")
+            verify(!overlap,"Another name must not intercept or obscure your own while passing")
+            tryVerify(()=>b.enabled && b.opacity===1)
+        } finally {remoteChannel.leave();restore()}
+    }
     function test_studioExplicitAvatarMotionShowsEachWalkDespiteSystemReduction() {
         resizeGameWindow(1024,740)
         const previous=session.avatarAnimation
@@ -6532,11 +7184,18 @@ TestCase {
             }
             const clients=[channel,...guests]
             tryVerify(()=>clients.every(c=>Object.keys(c.office.people||{}).length===8),9000)
-            for (let i=0;i<8;i++) {
-                if (i===4) wait(1100) // Four edits per burst, below the server's edit rate limit.
-                verify(channel.officeAction(host,{op:"pet",room:0,slot:i,kind:i+1,before:0}))
+            for (let first=0;first<8;first+=4) {
+                // Start the next one-second edit window after the host has
+                // acknowledged the previous batch, not after queueing sends.
+                if (first) wait(1100)
+                for (let i=first;i<first+4;i++)
+                    verify(channel.officeAction(host,{op:"pet",room:0,slot:i,kind:i+1,before:0}))
+                tryVerify(()=>clients.every(c=>{
+                    const pets=c.office.pets
+                    for (let i=0;i<first+4;i++) if (pets?.[i]!==i+1) return false
+                    return true
+                }),5000,"All residents must see each pet before the next edits")
             }
-            tryVerify(()=>clients.every(c=>c.office.pets?.[7]===8))
             const rounds=6
             for (let step=0;step<rounds;step++) {
                 for (let i=0;i<clients.length;i++)
@@ -6556,6 +7215,8 @@ TestCase {
             const plates=clients.map(c=>visualChild(studio,"studioNameplate_"+c.ownId))
             for (const plate of plates) {
                 verify(plate.visible)
+                // These seven short guest names and the host fit in three rows.
+                verify(-plate.y-plate.height<=151,"Keep short labels within two rows of the avatar's head")
                 for (const other of plates) {
                     if (plate===other) continue
                     const pos=other.mapToItem(plate,0,0)
@@ -6750,6 +7411,14 @@ TestCase {
             mouseClick(target())
             tryVerify(()=>!!child("studioPaper")?.visible,2500,"The standing crowd must not intercept the board")
             mouseClick(child("studioPaperClose"))
+            tryVerify(()=>!child("studioPaper")?.visible)
+            verify(channel.officeAction(host,{op:"move",room:0,x,y:y+1}))
+            tryCompare(child("studioActor_"+host),"y",72+(y+1.5)*48)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/front-crowd.png"))
+            const own=child("studioPerson_"+host)
+            mouseClick(own,own.width/2,12)
+            tryCompare(studio,"tool","look",1500)
         } finally {restore()}
     }
     function test_studioWhiteboardZoomKeepsShapesAndTextInBoardCoordinates() {
@@ -6779,6 +7448,11 @@ TestCase {
             mouseClick(child("studioPaperUndo"))
             tryVerify(()=>!mark().length)
             mouseClick(child("studioFreehand"))
+            mouseClick(paper,paper.width/2,paper.height/2)
+            tryVerify(()=>!!mark().length,1500,"A pen tap leaves a persistent dot in the selected colour")
+            tryVerify(()=>fixtures.renderedColor(paper,paper.width/2,paper.height/2).g<.55)
+            mouseClick(child("studioPaperUndo"))
+            tryVerify(()=>!mark().length && fixtures.renderedColor(paper,paper.width/2,paper.height/2).g>.8)
             mouseClick(child("studioPen_0"))
             mouseDrag(paper,paper.width*.4,paper.height*.4,paper.width*.2,0,Qt.LeftButton,Qt.NoModifier,150)
             tryVerify(()=>mark().length>2)
@@ -6810,6 +7484,17 @@ TestCase {
             mouseDrag(camera,camera.width/2,camera.height/2,80,0,Qt.LeftButton,Qt.NoModifier,200)
             tryVerify(()=>camera.contentX<before)
             compare(ink().length,count)
+            if(!view.touchControls) {
+                tryCompare(camera,"moving",false)
+                const zoom=camera.zoom, focus=paper.mapFromItem(camera,camera.width/2,camera.height/2)
+                const u=focus.x/paper.width, v=focus.y/paper.height
+                resizeGameWindow(900,690)
+                verify(waitForFrame(view.contentItem))
+                fuzzyCompare(camera.zoom,zoom,.001,"A resized sheet keeps the chosen zoom")
+                const target=paper.mapToItem(camera,u*paper.width,v*paper.height)
+                fuzzyCompare(target.x,camera.width/2,2)
+                fuzzyCompare(target.y,camera.height/2,2)
+            }
             mouseClick(child("studioPaperZoom"))
             tryCompare(camera,"zoom",1)
             if(imageDirectory.length) {
@@ -6854,6 +7539,11 @@ TestCase {
             tryVerify(()=>remoteChannel.chatReady && remoteChannel.office.rooms?.[0]?.items?.some(it=>it[2]===51))
         }
         join()
+        mouseClick(paper,paper.width/2,paper.height/2)
+        tryVerify(()=>remoteChannel.office.rooms[0].ink?.length===2 && undo.enabled)
+        compare(remoteChannel.office.rooms[0].ink,paper.points)
+        clickAfterLayout(undo)
+        tryVerify(()=>!remoteChannel.office.rooms[0].ink?.length && !undo.enabled)
         // The guest has not lifted their pen. The wall and the open editor
         // both display the preview, but the history has no completed stroke.
         const ridge=[-95037,48099,72640,36181,95303]
@@ -7002,6 +7692,13 @@ TestCase {
         let studio=openFreshOffice()
         const child=name=>visualChild(view.contentItem,name)
         function press(name) {
+            if(name.startsWith("studioPaint_")) {
+                const palette=child("studioPalette")
+                const chip=child(name)
+                tryVerify(()=>chip?.visible && palette.width>0)
+                const x=chip.mapToItem(palette,chip.width/2,0).x
+                if(x<0 || x>=palette.width)mouseWheel(palette,18,18,0,x<0?1440:-1440)
+            }
             if(name.startsWith("studioPick_")) {
                 const grid=child("studioFurniture")
                 const index=grid.model.indexOf(Number(name.slice("studioPick_".length)))
@@ -7034,6 +7731,41 @@ TestCase {
         tryVerify(()=>!!child("studioApply"))
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
         return {studio,child,press,shot,pick,has}
+    }
+
+    function test_studioWalkKeepsWindowSkyCachedUntilTheClockChanges() {
+        let studio=openFreshOffice()
+        const room=studio.rooms.length
+        attachTestRoom(studio,"Wintergarten",13,3,6,[1,2,0,0])
+        openStudioRooms()
+        verify(fixtures.pressAccessible(visualChild(view.contentItem,"studioGo_"+room)))
+        studio=activeOffice(room)
+        keyClick(Qt.Key_0,Qt.ControlModifier)
+        const window=()=>visualChild(studio,"studioExterior_"+room)
+        tryVerify(()=>studio.active && !!window()?.visible)
+        const sky=visualChild(window(),"studioWindowSky")
+        verify(!!sky)
+        let lastMinute=-1, duplicates=0
+        function painted() {
+            if(lastMinute===studio.minutes)++duplicates
+            lastMinute=studio.minutes
+        }
+        // Let the room's weather fade in. Keep both samples inside its three-hour period.
+        tryVerify(()=>studio.weather===studio.climate[2] && studio.rainOpacity===1)
+        sky.painted.connect(painted)
+        try {
+            const minute=Math.floor(studio.stamp/60000)
+            studio.stamp=(minute+(minute%180>=178 ? -2 : 1))*60000
+            tryVerify(()=>lastMinute===studio.minutes)
+            for(const x of [3,5,7]) {
+                verify(channel.officeAction(studio.office.host,{op:"move",room,x,y:5}))
+                tryVerify(()=>studio.me.x===x && studio.me.y===5)
+                verify(waitForFrame(view.contentItem))
+            }
+            compare(duplicates,0,"Moving must not redraw the same minute of sky")
+            studio.stamp+=60000
+            tryVerify(()=>lastMinute===studio.minutes)
+        } finally {sky.painted.disconnect(painted)}
     }
 
     function test_studioGlassChoosesTheActualNeighborAndEachChannelHasItsRadio() {
@@ -7119,6 +7851,22 @@ TestCase {
         pick(6,2)
         press("studioRemember")
         tryVerify(()=>studio.office.groups?.[0]?.length===3)
+        const width=view.width, height=view.height
+        if(!view.touchControls)resizeGameWindow(320,568)
+        pick(5,2)
+        const erase=child("studioErase"), panel=child("studioBuilderPanel")
+        verify(waitForFrame(view.contentItem))
+        const catalogue=child("studioFurniture")
+        tryVerify(()=>{
+            const table=child("studioPick_0")
+            if(!table?.visible)return false
+            const y=table.mapToItem(catalogue,0,0).y
+            return y>=-.5 && y+table.height<=catalogue.height+.5
+        },2000,"The table selected in the room must be fully visible beside the saved sets")
+        shot("tools-with-group")
+        verify(erase.visible && erase.mapToItem(panel,0,erase.height).y<=panel.height+.5,
+               "Saved furniture groups must leave the editing actions reachable")
+        if(!view.touchControls)resizeGameWindow(width,height)
         const dest=[9,2,11,7].find(x=>!studio.room.items.some(v=>v[1]===2 && (v[0]===x || v[0]===x+1)))
         verify(dest!==undefined)
         pick(dest,2)
@@ -7159,7 +7907,8 @@ TestCase {
 
     function test_studioSuddenClockCorrectionFadesTheFloor() {
         const office=openFreshOffice(), shade=findChild(office,"studioFloorLight")
-        tryVerify(()=>office.entered && !!shade)
+        tryVerify(()=>office.entered && office.active && !!shade)
+        verify(waitForFrame(view.contentItem))
         const start=shade.opacity
         office.stamp=Math.floor(office.stamp/86400000)*86400000+(start>.2?12*3600000:0)
         tryVerify(()=>Math.abs(shade.opacity-start)>.03,3000)
@@ -7332,6 +8081,70 @@ TestCase {
             tryVerify(()=>!studio.room.walls?.includes("400"))
         }
     }
+    function test_studioBuilderKeepsTheSameGroundInViewOnRotation() {
+        const {studio,child,press,shot}=openStudioBuilder()
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,760)
+        const floor=child("studioFloor")
+        verify(waitForFrame(view.contentItem))
+        const target=floor.mapToItem(studio,4*60+30,5*48+24)
+        mouseWheel(studio,Math.round(target.x),Math.round(target.y),0,600)
+        const scene=child("studioScene")
+        tryVerify(()=>scene.scale>studio.fit*2)
+        const previous=scene.scale
+        const center=()=>floor.mapFromItem(studio,studio.frameWidth/2,studio.frameHeight/2)
+        const before=center()
+        if(view.touchControls)orientChat(true)
+        else resizeGameWindow(1280,920)
+        verify(waitForFrame(view.contentItem))
+        tryVerify(()=>Math.abs(scene.scale-previous)>.02)
+        verify(!child("studioCursor")?.visible)
+        fuzzyCompare(center().x,before.x,3,"Resizing should keep the same map column in the middle")
+        shot("rotated-zoom")
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,760)
+        tryVerify(()=>Math.abs(scene.scale-previous)<.02)
+        fuzzyCompare(center().x,before.x,3)
+        fuzzyCompare(center().y,before.y,3)
+        press("studioDone")
+    }
+    function test_studioBuilderKeepsTheTileUnderThePointer_data() {
+        return [{tag:"wheel"},{tag:"pinch"}]
+    }
+    function test_studioBuilderKeepsTheTileUnderThePointer(row) {
+        const {studio,child,press,shot}=openStudioBuilder()
+        if(!view.touchControls)resizeGameWindow(390,790)
+        const floor=child("studioFloor")
+        verify(waitForFrame(view.contentItem))
+        const point=()=>floor.mapToItem(studio,4*60+30,5*48+24)
+        const start=point(),zoom=child("studioScene").scale
+        const x=Math.round(start.x),y=Math.round(start.y)
+        verify(x>20 && x<studio.frameWidth-20 && y>=70 && y<studio.frameHeight-70)
+        if(row.tag==="wheel") {
+            mouseWheel(studio,x,y,0,360)
+        } else {
+            const finger=touchEvent(studio)
+            finger.press(0,studio,x,y-18).press(1,studio,x,y+18).commit()
+            try {
+                for(let d=26;d<=58;d+=8) {
+                    finger.move(0,studio,x,y-d).move(1,studio,x,y+d).commit()
+                    verify(waitForFrame(view.contentItem))
+                }
+            } finally { finger.release(0,studio,x,y-58).release(1,studio,x,y+58).commit() }
+        }
+        tryVerify(()=>child("studioScene").scale>zoom*1.1)
+        verify(!child("studioCursor")?.visible,"Zooming must not pick a tile")
+        fuzzyCompare(point().x,x,2,"Same column after zoom")
+        fuzzyCompare(point().y,y,2,"Same row after zoom")
+        mouseClick(studio,x,y)
+        tryVerify(()=>child("studioCursor")?.visible)
+        const cursor=child("studioCursor")
+        verify(cursor.contains(cursor.mapFromItem(studio,x,y)))
+        expectArcadePreview()
+        shot("zoom-"+row.tag)
+        press("studioDone")
+    }
+
     function test_studioBuildWardrobeFromTheFloor() {
         const {studio,child,press,shot,pick,has}=openStudioBuilder()
         const restore=preserveTiles(studio,[[4,5,0]])
@@ -7589,6 +8402,69 @@ TestCase {
         shot("house")
     }
 
+    function test_builderKeepsEditingToolsReachableWithFurnitureSelected_data() {
+        return builderScreens([{tag:"small",w:320,h:568},{tag:"phone",w:390,h:760},
+                {tag:"wide",w:1280,h:850},{tag:"landscape",w:760,h:390}])
+    }
+    function test_builderKeepsEditingToolsReachableWithFurnitureSelected(row) {
+        const {studio,child,press,shot,pick,has}=openStudioBuilder()
+        const restore=preserveTiles(studio,[[6,7,0],[6,7,2]])
+        try {
+            sizeBuilder(row)
+            tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            pick(6,7)
+            press("studioPick_72")
+            tryVerify(()=>has(6,7,72,0))
+            const panel=child("studioBuilderPanel")
+            const inside=item=>{
+                if(!item?.visible || item.width<1 || item.height<1)return false
+                const r=item.mapToItem(panel,0,0,item.width,item.height)
+                return r.x>=-.5 && r.y>=-.5 && r.right<=panel.width+.5 && r.bottom<=panel.height+.5
+            }
+            verify(waitForFrame(view.contentItem))
+            const table=child("studioPick_72")
+            const grid=child("studioFurniture")
+            tryVerify(()=>table && table.mapToItem(grid,0,0).y>=-.5 &&
+                           table.mapToItem(grid,0,table.height).y<=grid.height+.5,2000,"The selected desk must stay in the catalogue")
+            for(const name of ["studioErase","studioFinish","studioFurniture","studioDone"]) {
+                const item=child(name)
+                verify(inside(item),name+" must fit in the visible editor at "+view.width+" × "+view.height)
+            }
+            const paint=child("studioPaint_3")
+            verify(inside(paint) && paint.width>=44 && paint.height>=44,"A colour needs a finger-sized target")
+            tapControl(paint)
+            tryVerify(()=>has(6,7,72,0,3))
+            verify(paint.Accessible.checked)
+            const palette=child("studioPalette")
+            verify(!child("studioPaint_12"),"Do not offer outfit-only colours on furniture")
+            const last=child("studioPaint_11")
+            if(palette.interactive) {
+                mouseDrag(palette,palette.width-18,18,40-palette.width,0,Qt.LeftButton,Qt.NoModifier,150)
+                tryVerify(()=>palette.contentX>0 && !palette.moving)
+                mouseWheel(palette,24,18,0,-3600)
+            }
+            tryVerify(()=>inside(last),2000,"The final colour can be reached by scrolling")
+            tapControl(last)
+            tryVerify(()=>has(6,7,72,0,11))
+            verify(last.Accessible.checked && !paint.Accessible.checked)
+            const finish=child("studioFinish")
+            const material=()=>studio.room.items.find(it=>it[0]===6 && it[1]===7 && it[2]===72)?.[6]||0
+            const initial=material()
+            const before=finish.Accessible.name
+            tapControl(finish)
+            tryVerify(()=>material()===(initial+1)%4 && finish.Accessible.name!==before)
+            const sample=visualChild(finish,"studioFinishPreview")
+            verify(inside(sample),"Preview the selected material right on the tool")
+            shot("tools-"+row.tag)
+            tapControl(child("studioErase"))
+            tryVerify(()=>!has(6,7,72,0))
+            tapControl(child("studioUndo"))
+            tryVerify(()=>has(6,7,72,0,11))
+            tapControl(child("studioDone"))
+            tryVerify(()=>!studio.build && !panel.visible)
+        } finally {restore()}
+    }
+
     function test_studioAppliesEachSurfaceImmediately() {
         const {studio,child,press,shot,pick,has}=openStudioBuilder()
         verify(!child("studioApply").enabled)
@@ -7679,7 +8555,12 @@ TestCase {
         press("studio_build")
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         mouseClick(child("studioWall"),6*60+30,35)
-        press("studioPick_67")
+        tryVerify(()=>child("studioCategory_windows")?.Accessible.checked && child("studioPick_67")?.visible)
+        const pane=child("studioPick_67"),grid=child("studioFurniture")
+        verifyClickTarget(pane)
+        const center=pane.mapToItem(grid,pane.width/2,pane.height/2)
+        verify(grid.contains(center),"Panoramic window must be inside the scrollable shelf")
+        tapControl(pane)
         tryVerify(()=>child("studioWindow_6")?.modelData.kind===67)
         shot("panorama")
         press("studioDone")
@@ -7813,6 +8694,60 @@ TestCase {
         verify(routes().includes(15))
         tap(0); tap(1)
         tryVerify(()=>routes().includes(1) && routes().includes(15))
+    }
+
+    function test_islandGuestRoutesMatchTheirFleetOnBothScreens() {
+        const {host,guest}=joinArcadeFromChat({game:"islands",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const port=(p,i)=>visualChild(p.contentItem,"port_"+i)
+        for(const p of [host,guest]) {
+            tryVerify(()=>port(p,3)?.visible)
+            verify(waitForFrame(p.contentItem))
+            mouseClick(port(p,3))
+        }
+        for(const p of [host,guest]) {
+            tryVerify(()=>[0,2].every(i=>p.game.data.ports[i][4].includes(3)))
+            tryVerify(()=>!visualChild(p.contentItem,"islandRouteWake").visible)
+            verify(waitForFrame(p.contentItem))
+            const image=grabImage(p.contentItem)
+            const center=i=>port(p,i).mapToItem(p.contentItem,port(p,i).width/2,port(p,i).height/2)
+            // Sample the water on both sides of the arrow, allowing for the
+            // lane offset, antialiasing and the display's device pixel ratio.
+            for(const i of [0,2]) {
+                const a=center(i),b=center(3)
+                const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)
+                let matching=0
+                for(const t of [.34,.39,.61,.66]) {
+                    for(let k=-15;k<=15;k++) {
+                        const x=Math.round((a.x+dx*t-dy*k/len)*image.width/p.contentItem.width)
+                        const y=Math.round((a.y+dy*t+dx*k/len)*image.height/p.contentItem.height)
+                        const difference=image.red(x,y)-image.blue(x,y)
+                        if(i===2 ? difference>75 : difference < -95) { matching++; break }
+                    }
+                }
+                verify(matching>=2,"Both captains should see the fleet colour from port "+i)
+            }
+        }
+    }
+
+    function test_islandRejectedFourthRouteLeavesTheMapInPlaceAndFades() {
+        const {host,guest}=joinArcadeFromChat({game:"islands",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const map=()=>visualChild(guest.contentItem,"arcadeViewport_islands")
+        tryVerify(()=>!!map()?.visible)
+        verify(waitForFrame(guest.contentItem))
+        const size=Qt.size(map().width,map().height)
+        const route=to=>guest.act("play",{input:{op:"route",from:2,to:to}})
+        const third=guest.game.data.ports[2][5].find(i=>i>=4)
+        verify(route(1) && route(3) && route(third))
+        verify(!route(third===6?7:6))
+        verify(waitForFrame(guest.contentItem))
+        compare(Qt.size(map().width,map().height),size,"A failed order must not move any tap targets")
+        const warning=visualChild(guest.contentItem,"gameActionNotice")
+        verify(warning?.visible && warning.text.length>0)
+        if(imageDirectory.length)verify(fixtures.saveWindow(controllerView,imageDirectory+"/island-declined.png"))
+        tryVerify(()=>!warning.visible,4500)
+        compare(Qt.size(map().width,map().height),size)
     }
 
     function test_islandOverbookingDoesNotDropTheFollowingRemoval() {
@@ -7964,6 +8899,14 @@ TestCase {
         verify(fixtures.pressAccessible(child("port_0")))
         verify(fixtures.pressAccessible(goal))
         tryVerify(()=>!pane.game.data.ports[0][4].includes(1))
+        if (data.tag==="duel" && !view.touchControls) {
+            mouseWheel(map,point.x,point.y,0,360)
+            tryVerify(()=>map.enlarged)
+            resizeGameWindow(390,760)
+            verify(waitForFrame(view.contentItem))
+            tryVerify(()=>map.contains(goal.mapToItem(map,goal.width/2,goal.height/2)),
+                      1000,"Rotation keeps the magnified harbour in view")
+        }
     }
 
     function test_islandTapCreatesAndRemovesRoute() {
@@ -8012,6 +8955,9 @@ TestCase {
     function checkTreasureOffer(pane) {
         const draft=visualChild(pane.contentItem,"lootDraft")
         verify(draft && draft.visible,"Choose cards over the full table")
+        verify(!visualChild(pane.contentItem,"arcadeZoom")?.visible,"Zoom acts on the table, not the card picker")
+        for(let i=0;i<pane.players.length;++i)
+            verify(!visualChild(pane.contentItem,"lootGuest_"+i)?.visible,"Keep players and scores out of the card picker")
         for(let i=0;i<6;++i) {
             const card=visualChild(draft,"lootCard_"+i)
             const pos=card.mapToItem(draft,0,0)
@@ -8028,6 +8974,7 @@ TestCase {
         const seats=pane.players.map((_,i)=>rect(visualChild(table,"lootGuest_"+i)))
         const boxes=pane.game.data.boxes.map((_,i)=>rect(visualChild(table,"chest_"+i)))
         for(const [i,s] of seats.entries()) {
+            verify(visualChild(table,"lootGuest_"+i).visible,"Show all seats again after choosing cards")
             verify(boxes.every(b=>separateTargets(s,b)), "Seat "+i+" covers a chest at "+view.width+" × "+view.height)
             verify(s.left>=-1 && s.top>=-1 && s.right<=table.width+1 && s.bottom<=table.height+1,"Seat fits on table")
             verify(seats.slice(i+1).every(b=>separateTargets(s,b)),"Player controls do not overlap")
@@ -8108,6 +9055,8 @@ TestCase {
             const round=visualChild(host.contentItem,"treasureRound")
             verify(round?.visible && round.text===String(host.game.data.round),"Show the turn direction without a symbol font")
             verify(heart && heart.displayLife===life,"The heart breaks at impact")
+            const hearts=visualChild(host.contentItem,"lootHearts_0")
+            verify(hearts?.Accessible.name.endsWith(life+"/2"))
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-aim.png"))
@@ -8123,6 +9072,7 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-flight.png"))
             }
             tryVerify(()=>heart.displayLife===life-1,1600,"The impact removes the visible heart")
+            verify(hearts.Accessible.name.endsWith((life-1)+"/2"))
             compare(camera.zoom,zoom)
             verify(notice.text.includes("−1"),"A hit outside the viewport still shows the life loss")
             const rect=item=>item.mapToItem(heart.parent,Qt.rect(0,0,item.width,item.height))
@@ -8291,13 +9241,61 @@ TestCase {
         host.finishClose();guest.finishClose()
     }
 
+    function test_lootEscapeReturnsToTheCardWithoutSpendingIt() {
+        const {host,guest,actor,merchant}=dealLootCardToEitherPlayer(8)
+        const window=merchant ? controllerView : view
+        window.requestActivate()
+        tryCompare(window,"active",true)
+        const card=visualChild(actor.contentItem,"lootCard_0")
+        const chest=visualChild(actor.contentItem,"chest_4")
+        const opening=chest.Accessible.name
+        const hand=Array.from(actor.game.data.hand)
+        verify(waitForPolish(window))
+        verify(waitForFrame(window.contentItem))
+        verify(card.enabled && card.visible && card.text===Info.lootLabels()[8])
+        card.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(card,"activeFocus",true)
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>card.Accessible.checked)
+        chest.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(chest,"activeFocus",true)
+        const aimed=chest.Accessible.name
+        keyClick(Qt.Key_Escape)
+        tryVerify(()=>!card.Accessible.checked && card.activeFocus,900,
+                  "Escape returns to the selected card without opening a chest")
+        compare(Array.from(actor.game.data.hand),hand)
+        compare(chest.Accessible.name,opening)
+        verify(!actor.game.data.used && !actor.game.data.lantern)
+        verify(aimed.includes(Info.lootLabels()[8]) && aimed.includes(opening))
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>card.Accessible.checked)
+        chest.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>actor.game.data.lantern?.[0]===4)
+        verify(host.act("leave"))
+        if(guest.playing)verify(guest.act("leave"))
+    }
+
     function test_lootBluffNamesItsAuthorUntilTheChestOpens() {
         const {host,guest,panes,actor,merchant}=dealLootCardToEitherPlayer(6)
         const chest=pane=>visualChild(pane.contentItem,"chest_3")
         const author=actor.game.players[merchant].name
         const portrait="arcadeAvatar_"+merchant
-        clickAfterLayout(visualChild(actor.contentItem,"lootCard_0"))
-        clickAfterLayout(chest(actor))
+        const bluff=visualChild(actor.contentItem,"lootCard_0")
+        function tap(control) {
+            verifyClickTarget(control)
+            const x=control.width/2,y=control.height/2,finger=touchEvent(control)
+            finger.press(0,control,x,y).commit()
+            finger.release(0,control,x,y).commit()
+        }
+        tap(bluff)
+        tryVerify(()=>bluff.Accessible.checked)
+        tap(bluff)
+        tryVerify(()=>!bluff.Accessible.checked)
+        verify(panes.every(p=>!p.game.data.used && !p.game.data.flags?.[3]))
+        tap(bluff)
+        tryVerify(()=>bluff.Accessible.checked)
+        tap(chest(actor))
         tryVerify(()=>panes.every(p=>p.game.data.flags?.[3]===merchant+1 && !p.game.data.busy))
         for(const pane of panes) {
             verify(visualChild(chest(pane),portrait)?.visible)
@@ -8314,7 +9312,10 @@ TestCase {
         host.finishClose(); guest.finishClose()
     }
 
-    function test_lootTradeByMerchantAvatar() {
+    function test_lootTradeByMerchantAvatar_data() {
+        return [{tag:"portrait",w:320,h:600},{tag:"landscape",w:568,h:320,button:true}]
+    }
+    function test_lootTradeByMerchantAvatar(row) {
         const {host,guest,panes,actor,receiver,merchant}=dealLootCardToEitherPlayer(7)
         const tradeIndex=Array.from(actor.game.data.hand).indexOf(7)
         verify(tradeIndex>=0)
@@ -8339,14 +9340,28 @@ TestCase {
             compare(coins(),1)
         } finally { gameFeedback.target=null }
         tryVerify(()=>receiver.game.data.turn===1-merchant && receiver.game.data.merchant===merchant && !receiver.game.data.busy)
-        verify(visualChild(receiver.contentItem,"lootOffer_"+merchant)?.visible,
-               "The receiver can see which portrait accepts a trade")
+        const window=merchant===0 ? controllerView : view
+        window.width=row.w;window.height=row.h
+        verify(waitForPolish(window))
+        const offer=visualChild(receiver.contentItem,"lootOffer_"+merchant)
+        verify(offer?.visible,"The receiver can see which portrait accepts a trade")
         const beforeActor=JSON.stringify(Array.from(actor.game.data.hand).sort())
         const beforeReceiver=JSON.stringify(Array.from(receiver.game.data.hand).sort())
         const table=visualChild(receiver.contentItem,"lootTable")
         const avatar=visualChild(table,"arcadeAvatar_"+merchant)
         verify(avatar && avatar.visible,"The merchant's avatar is visible on the table")
-        mouseClick(avatar)
+        const accept=visualChild(receiver.contentItem,"acceptLootTrade")
+        verify(waitForFrame(window.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(window,imageDirectory+"/loot-trade-"+row.tag+".png"))
+        const rect=item=>item.mapToItem(table,Qt.rect(0,0,item.width,item.height))
+        const before=rect(visualChild(table,"chest_2"))
+        verify(rect(accept).bottom<=.5,"The trade action must stay above the play area")
+        verify(separateTargets(rect(offer),rect(avatar)),
+               "The blind swap must leave the merchant's face clear")
+        verify(accept.Accessible.name.includes(receiver.game.players[merchant].name))
+        verify(accept.Accessible.description.length && accept.Accessible.description!==Info.lootHints()[7],"Receiving and offering are different actions")
+        if(row.button)verify(fixtures.pressAccessible(accept))
+        else mouseClick(avatar)
         tryVerify(()=>receiver.game.data.effect==="card7" && receiver.game.data.merchant===undefined)
         for(const pane of panes) {
             tryVerify(()=>!!visualChild(pane.contentItem,"lootExchange")?.visible)
@@ -8354,6 +9369,8 @@ TestCase {
             compare(pane.game.data.target,merchant)
             compare(pane.game.data.victim,1-merchant)
         }
+        verify(waitForPolish(window))
+        compare(rect(visualChild(table,"chest_2")),before,"Accepting the swap must not move the chests")
         tryVerify(()=>JSON.stringify(Array.from(actor.game.data.hand).sort())!==beforeActor &&
                       JSON.stringify(Array.from(receiver.game.data.hand).sort())!==beforeReceiver)
         verify(host.act("leave"))
@@ -8416,9 +9433,23 @@ TestCase {
         for(let wave=1;wave<=8;++wave) {
             tryVerify(()=>panes.every((p,i)=>state(i).wave===wave && !state(i).resolving),6500)
             const sonar=wave===2 && !row.draw
-            order(1,wave===1?2:sonar?1:0,wave===1?ships[1][0]:ships[0][wave-2])
+            const kind=wave===1 ? 2 : sonar ? 1 : 0
+            order(1,kind,wave===1?ships[1][0]:ships[0][wave-2])
             tryVerify(()=>state(1).orders.length===1)
             compare(state(0).orders.length,0)
+            if (wave <= 3) {
+                // Check the label against the painted key after the order is locked.
+                const key = pick(1, "convoyKind_" + kind)
+                tryVerify(() => key.checked && !key.enabled)
+                verify(waitForFrame(key))
+                const content = controllerView.contentItem
+                const frame = grabImage(content)
+                const label = key.contentItem.children.find(item => item.text === key.text)
+                const under = key.mapToItem(content, key.width*.10, key.height*.70)
+                const pixel = frame.pixel(Math.round(under.x*frame.width/content.width),
+                                          Math.round(under.y*frame.height/content.height))
+                verifyTextContrast(label.color, pixel, "Committed " + key.text)
+            }
             order(0,0,ships[1][Math.max(0,wave-2)])
             tryVerify(()=>panes.every((p,i)=>state(i).resolving && state(i).wave===wave))
             for(const i of [0,1]) {
@@ -8433,6 +9464,22 @@ TestCase {
                 photo(controllerView,"shield")
                 compare(state(1).stats[1][4],1)
                 compare(state(1).stats[1][0],7)
+                if(!row.draw) {
+                    // Drop the transport after the shield has fired, before the next order.
+                    const seat=guest.localSeat
+                    verify(state(1).resolving)
+                    verify(fixtures.interruptGuestConnection())
+                    tryVerify(()=>!remoteChannel.chatReady && !!pick(1,"arcadeReconnecting")?.visible)
+                    verify(!pick(1,"arcadeResults")?.visible)
+                    photo(controllerView,"reconnecting")
+                    tryVerify(()=>remoteChannel.chatReady && guest.game.id===id && guest.playing
+                        && !pick(1,"arcadeReconnecting")?.visible,12000)
+                    compare(guest.localSeat,seat)
+                    compare(state(1).stats[seat][4],1)
+                    compare(state(1).stats[seat][0],7)
+                    compare(state(1).fleets[0].length,0)
+                    photo(controllerView,"reconnected")
+                }
             }
             if(wave===3) {
                 tryVerify(()=>!!pick(0,"convoyAward_0")?.visible)
@@ -8619,7 +9666,8 @@ TestCase {
         function press(name){
             const item=child(name)
             verify(item && item.visible && item.enabled,name)
-            mouseClick(item)
+            if(row.narrow)tapControl(item)
+            else mouseClick(item)
         }
         function shot(name){
             if(!imageDirectory.length)return
@@ -8663,6 +9711,19 @@ TestCase {
         tryVerify(()=>camera && !camera.enlarged,1200,"All captains are visible before aiming")
         let water=pane.game.data.water[1]
         let field=child("convoySea_1")
+        if(row.tag==="duel" && !view.touchControls) {
+            // Tap the captain above the water, never spend a turn to zoom.
+            mouseClick(field,field.width/2,-7)
+            tryVerify(()=>camera.enlarged)
+            resizeGameWindow(960,530)
+            verify(waitForFrame(view.contentItem))
+            const centre=field.mapToItem(camera,field.width/2,field.height/2)
+            verify(camera.contains(centre),"The chosen captain stays visible as the strait rotates")
+            mouseClick(field,field.width/2,-7/camera.zoom)
+            tryVerify(()=>!camera.enlarged && !pane.game.data.resolving)
+            resizeGameWindow(390,760)
+            verify(waitForFrame(view.contentItem))
+        }
         let p=30
         while(p<80 && !(water[Math.floor(p/9)] & (1<<(p%9))))++p
         function target(){
@@ -8682,10 +9743,18 @@ TestCase {
                 return
             }
             tryVerify(()=>!camera.moving && !pane.game.data.resolving)
-            const x=field.width*(p%9+.5)/9,y=field.height*(Math.floor(p/9)+.5)/9
+            // In a twelve-player overview a fingertip can drift across a cell
+            // boundary without turning the tap into a pan.
+            const drift=row.tag==="twelve" && pane.game.data.wave===1
+            const x=drift ? field.width*(p%9+1)/9-2 : field.width*(p%9+.5)/9
+            const y=field.height*(Math.floor(p/9)+.5)/9
             const coordinate=String.fromCharCode(65+p%9)+(Math.floor(p/9)+1)
-            mouseMove(field,x,y)
-            mousePress(field,x,y)
+            const finger=row.narrow ? touchEvent(field) : null
+            if(finger)finger.press(0,field,x,y).commit()
+            else {
+                mouseMove(field,x,y)
+                mousePress(field,x,y)
+            }
             try {
                 verify(waitForFrame(view.contentItem))
                 verify(!pane.game.data.resolving,"Pressing previews the order without committing")
@@ -8704,7 +9773,8 @@ TestCase {
                 }
                 shot(pane.game.data.wave===1?"sonar":"aim")
             } finally {
-                mouseRelease(field,x,y)
+                if(finger)finger.release(0,field,drift?x+4:x,y).commit()
+                else mouseRelease(field,x,y)
             }
             tryVerify(()=>pane.game.data.resolving)
         }
@@ -8730,6 +9800,21 @@ TestCase {
             finger.release(0,field,x+60,y).commit()
             tryVerify(()=>!child("convoyReticle").visible)
             verify(!pane.game.data.resolving,"Dragging cancels the preview without spending sonar")
+
+            // Anchor one thumb on an enemy cell and spread the other. The first
+            // finger stays still, so its release must not issue an order.
+            const screen=view.contentItem, origin=field.mapToItem(screen,x,y)
+            const a=origin.x, b=origin.y
+            finger.press(0,screen,a,b).commit()
+            finger.stationary(0).press(1,screen,a+34,b).commit()
+            for(let d=42;d<=102;d+=12) {
+                finger.stationary(0).move(1,screen,a+d,b).commit()
+                verify(waitForFrame(view.contentItem))
+            }
+            finger.stationary(0).release(1,screen,a+102,b).commit()
+            finger.release(0,screen,a,b).commit()
+            verify(camera.enlarged,"Two fingers zoom into the enemy sea")
+            verify(!pane.game.data.resolving,"Lifting the last thumb must not spend sonar")
         }
         target()
         tryVerify(()=>pane.game.data.wave===2,11000)
@@ -8753,11 +9838,12 @@ TestCase {
         shot("sea")
         if (row.size===12 && row.narrow) {
             const touch=field.mapToItem(view.contentItem,field.width*(p%9+.5)/9,field.height*(Math.floor(p/9)+.5)/9)
-            mousePress(view.contentItem,touch.x,touch.y)
+            const finger=touchEvent(view.contentItem)
+            finger.press(0,view.contentItem,touch.x,touch.y).commit()
             try {
                 tryVerify(()=>camera.enlarged && field.width*camera.zoom>camera.width*.70,1100)
             } finally {
-                mouseRelease(view.contentItem,touch.x,touch.y)
+                finger.release(0,view.contentItem,touch.x,touch.y).commit()
             }
             verify(!pane.game.data.resolving,"Releasing a long press must not fire")
             compare(pane.game.data.wave,2,"Inspecting a basin must not fire")
@@ -8861,6 +9947,10 @@ TestCase {
         mouseRelease(space)
         tryVerify(()=>field.ready && !ghost.visible)
         compare(field.direction,orientation)
+        mouseClick(space)
+        verify(waitForFrame(view.contentItem))
+        compare(host.game.data.moves,0,"Tapping the preview again must not spend a guard or end the turn")
+        verify(field.ready && space.Accessible.selected,"Keep the tile selected for the guard decision")
         const timing=visualChild(field,"funkenGuardRule")
         verify(timing?.visible && timing.text.length>0, "Show when a guard can be placed")
         const keep=visualChild(field,"funkenGuard_0")
@@ -8868,16 +9958,32 @@ TestCase {
         verify(fixtures.pressAccessible(keep))
         compare(field.preview.guard,0)
         compare(field.preview.points,0)
+        const place=visualChild(field,"funkenPlace")
+        const confirmsMove=()=>showsText(place.contentItem,qsTranslate("Channels","Confirm"))
+        verify(confirmsMove(),"Distinguish choosing a guard from committing the tile")
+        verify(place.Accessible.name.includes(keep.caption))
+        verify(!timing.text.includes("⌛"),"Do not forecast another choice's deferred points")
+        const reserve=visualChild(field,"funkenStock")
+        compare(reserve.text,"5/5")
+        const alternative=field.frontier.find(cell=>cell!==free)
+        verify(fixtures.pressAccessible(visualChild(field,"funkenCell_"+alternative)))
+        compare(field.preview.guard,0,"Trying another site must not spend a reserved guard")
+        verify(fixtures.pressAccessible(space))
+        compare(field.preview.guard,0)
         if(imageDirectory.length) {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/funken-keep.png"))
         }
         verify(fixtures.pressAccessible(visualChild(field,"funkenGuard_1")))
         compare(field.preview.guard,1)
+        verify(confirmsMove())
+        verify(!place.Accessible.name.includes(keep.caption))
         const held=field.preview.deferred[1]
         verify(held>0 || field.preview.points>0)
         if(held) {
             compare(field.preview.points,0)
+            compare(reserve.text,"5 → 4/5")
+            verify(timing.text.includes("⌛") && timing.text.includes(String(held)))
             verify(visualChild(field,"funkenGuard_1").text.includes("⌛"))
         }
         gameFeedback.target=host;gameFeedback.clear()
@@ -8969,6 +10075,12 @@ TestCase {
                 if(k>=0 && field.preview.allowed===3) {
                     press("funkenGuard_2")
                     compare(field.preview.guard,2)
+                    const rotate=visualChild(field,"funkenRotate")
+                    if(rotate.visible && rotate.enabled) {
+                        press("funkenRotate")
+                        compare(field.preview.guard,2,"Turning a tile must keep the village or farm selected")
+                        verify(visualChild(field,"funkenGuard_2").highlighted)
+                    }
                     split=true
                     if(imageDirectory.length){
                         verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
@@ -8987,6 +10099,13 @@ TestCase {
             compare(points,field.preview.choices[field.preview.guard])
             const reserve=field.stock+field.preview.returned-Number(!!field.preview.guard)
             verify(Number.isInteger(reserve) && reserve>=0 && reserve<=5)
+            const stock=visualChild(field,"funkenStock")
+            compare(stock.text,(reserve===field.stock?"":field.stock+" → ")+reserve+"/5")
+            const rotate=visualChild(field,"funkenRotate")
+            if(rotate.visible) {
+                const unique=new Set([0,1,2,3].filter(a=>field.rotations(cell)&(1<<a)).map(a=>field.rotated(a)))
+                compare(rotate.enabled,unique.size>1,"Only offer rotations that change the tile")
+            }
             const gain=visualChild(host.contentItem,"funkenGain_0")
             verify(gain.mapToItem(field,0,0).y>=field.camera.y,"Score changes leave the standings clear")
             const district=field.preview
@@ -9028,6 +10147,10 @@ TestCase {
         verify(host.act("leave"))
     }
 
+    function groveShowsTile(viewport,item) {
+        const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
+        return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
+    }
     function openFullGrove() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
@@ -9049,26 +10172,114 @@ TestCase {
         const zoom=child("arcadeZoom")
         verify(viewport && zoom && field)
         tryVerify(()=>viewport.enlarged && viewport.zoom*field.unit>=42)
-        return {host,child,field,viewport,zoom}
+        const inside=item=>groveShowsTile(viewport,item)
+        const clippedSpace=()=>field.frontier.map(cell=>child("funkenCell_"+cell)).find(item=>!inside(item))
+        return {host,child,field,viewport,zoom,inside,clippedSpace}
+    }
+    function test_arcadeFunkenKeepsTheProposedTileInViewAcrossChatAndRotation() {
+        if(view.touchControls)orientChat(false)
+        const {host,field,child,inside}=openFullGrove()
+        const split=field.offers.findIndex((tile,i)=>tile[1] && child("funkenPiece_"+i)?.enabled)
+        if(split>0)tapControl(child("funkenPiece_"+split))
+        const spaces=field.frontier.map(i=>child("funkenCell_"+i)).filter(inside)
+        verify(spaces.length>0)
+        const lower=spaces.reduce((a,b)=>a.y>b.y?a:b)
+        const x=lower.modelData%field.n,y=Math.floor(lower.modelData/field.n)
+        const neighbours=field.tiles.filter(t=>Math.abs(t[0]-x)+Math.abs(t[1]-y)===1)
+                          .map(t=>child("funkenInspectCell_"+(t[0]+t[1]*field.n)))
+        const connected=()=>neighbours.some(inside)
+        tapControl(lower)
+        const preview=child("funkenPreview")
+        const aligned=()=>field.selected===lower.modelData && inside(preview)
+                         && lower.contains(preview.mapToItem(lower,preview.width/2,preview.height/2))
+        tryVerify(()=>field.ready && aligned())
+        const chat=findChild(view,"panelChat")
+        mouseClick(chat)
+        tryVerify(()=>findChild(view,"chatPanel").visible)
+        tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
+        tryVerify(()=>{
+            const panel=findChild(view,"chatPanel")
+            const cell=preview.mapToItem(panel,Qt.rect(0,0,preview.width,preview.height))
+            return aligned() && (cell.x>=panel.width || cell.x+cell.width<=0 || cell.y+cell.height<=0 || cell.y>=panel.height)
+        },1500,"The proposal must not slide under chat")
+        tryVerify(connected,1000,"Keep a neighbouring landscape visible beside the proposal")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-chat.png"))
+        if(!view.touchControls) {
+            resizeGameWindow(1280,760)
+            const panel=findChild(view,"chatPanel")
+            tryVerify(()=>panel.visible && panel.height>view.height*.7 && aligned(),
+                      1500,"Keep the proposal visible when chat docks beside the board")
+            verify(neighbours.some(inside))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-docked.png"))
+        }
+        mouseClick(chat)
+        tryVerify(()=>!findChild(view,"chatPanel").visible)
+        if(view.touchControls)orientChat(true)
+        else resizeGameWindow(844,390)
+        tryVerify(aligned,1500,"Keep the selected cell in the rotated map")
+        tryVerify(connected,1000,"Show where the new land connects in landscape")
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-rotated.png"))
+        for(let i=0;i<(field.card[1]?3:2);++i) {
+            const caption=visualChild(child("funkenGuard_"+i),"funkenGuardCaption")
+            verify(!caption.truncated,caption.text+" must fit within "+caption.width+" × "+caption.height)
+        }
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,680)
+        tryVerify(aligned,1500,"Keep the selected cell in the narrow map")
+        compare(host.game.data.moves,0)
+        tapControl(child("funkenPiece_"+field.choice))
+        tryVerify(()=>!field.ready)
+        tapControl(lower)
+        tryVerify(()=>field.ready && aligned())
+        tapControl(child("funkenPlace"))
+        tryVerify(()=>host.game.data.moves>0)
     }
     function test_arcadeFunkenAccessibleSelectionRevealsClippedLand() {
-        const {host,child,field,viewport}=openFullGrove()
-        const inside=item=>{
-            const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
-            return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
-        }
+        const {host,child,field,inside,clippedSpace}=openFullGrove()
         const plots=field.tiles.map(row=>child("funkenInspectCell_"+(row[0]+row[1]*field.n)))
         const plot=plots.find(item=>!inside(item))
         verify(!!plot)
         verify(fixtures.pressAccessible(plot))
         tryVerify(()=>inside(plot),1200,"Reveal all edges of the inspected plot")
         verify(fixtures.pressAccessible(child("funkenInspectClose")))
-        const space=field.frontier.map(cell=>child("funkenCell_"+cell)).find(item=>!inside(item))
+        const space=clippedSpace()
         verify(!!space)
         verify(fixtures.pressAccessible(space))
         tryVerify(()=>inside(space),1200,"Reveal the placement before confirming")
         compare(host.game.data.moves,0)
         verify(host.act("leave"))
+    }
+
+    function test_arcadeFunkenPlayersCanRetractAPreviewBeforeConfirming() {
+        const {host,child,field,inside,clippedSpace}=openFullGrove()
+        const corner=clippedSpace()
+        verify(!!corner)
+        corner.forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>inside(corner),1200,"Keyboard navigation should reveal the tile before placing it")
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>child("funkenPlace")?.visible)
+        tryVerify(()=>child("funkenGuard_"+field.preview.guard)?.activeFocus)
+        keyClick(Qt.Key_Escape)
+        tryVerify(()=>corner.activeFocus)
+        tryVerify(()=>!child("funkenPlace").visible)
+        compare(host.game.data.moves,0)
+        tapControl(corner)
+        tryVerify(()=>child("funkenPlace")?.visible)
+        const card=child("funkenPiece_0")
+        compare(card.Accessible.name,qsTranslate("Channels","Cancel"))
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/funken-cancel.png"))
+        }
+        tapControl(card)
+        tryVerify(()=>!child("funkenPlace").visible)
+        compare(host.game.data.moves,0)
+        compare(field.stock,5)
+        tapControl(corner)
+        tryVerify(()=>child("funkenPlace")?.visible)
+        tapControl(child("funkenPlace"))
+        tryVerify(()=>host.game.data.moves>0)
     }
 
     function test_arcadeFunkenEightSeatsCompeteAndRematch() {
@@ -9158,6 +10369,52 @@ TestCase {
         compare(host.players.length,1)
     }
 
+    function test_arcadeShelfKeepsTheWholeChoiceInView_data() {
+        return [{tag:"two",width:320,height:568,columns:2},{tag:"three",width:880,height:480,columns:3}]
+    }
+    function test_arcadeShelfKeepsTheWholeChoiceInView(row) {
+        resizeGameWindow(row.width,row.height)
+        openFreshOffice()
+        openGardenArcade()
+        const popup=findChild(view,"arcadePicker")
+        const shelf=visualChild(popup.contentItem,"arcadeShelf")
+        const game=i=>visualChild(shelf,"pick_"+popup.choices[i])
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/picker-"+row.tag+".png"))
+        for(const [i,id] of popup.choices.entries()) {
+            const info=visualChild(shelf,"arcadeFormat_"+id)
+            const banner=game(i).contentItem
+            verify(info.visible && info.mapToItem(banner,0,0).x>=3 &&
+                   info.mapToItem(banner,info.width,0).x<=banner.width-3,id+" shows the entire player count and timer")
+        }
+        if(view.touchControls)return
+        const first=game(0)
+        tryVerify(()=>first.mapToItem(shelf,0,0).y>=0,600,"Opening the arcade always reveals the first row")
+        keyClick(Qt.Key_Right)
+        tryCompare(game(1),"activeFocus",true,600)
+        keyClick(Qt.Key_Down)
+        tryCompare(game(1+row.columns),"activeFocus",true,600)
+        keyClick(Qt.Key_Left)
+        keyClick(Qt.Key_Up)
+        tryCompare(first,"activeFocus",true,600)
+        keyClick(Qt.Key_End)
+        const last=game(popup.choices.length-1)
+        tryVerify(()=>last.activeFocus && last.mapToItem(shelf,0,last.height).y<=shelf.height+1)
+        keyClick(Qt.Key_Right)
+        verify(last.activeFocus && !channel.games.length,"Browsing must not wrap or send an invitation")
+        keyClick(Qt.Key_Escape)
+        tryCompare(popup,"visible",false)
+        openGardenArcade()
+        tryVerify(()=>first.mapToItem(shelf,0,0).y>=0 && !channel.games.length,600)
+        keyClick(Qt.Key_End)
+        tryCompare(last,"activeFocus",true)
+        keyClick(Qt.Key_Return)
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>!popup.visible && pane.visible && pane.game.phase==="waiting")
+        compare(pane.game.game,popup.choices[popup.choices.length-1])
+        compare(channel.games.length,1)
+    }
+
     function test_arcadePickerAlwaysOffersAtLeastTwoSeats() {
         for(const [id,rule] of Object.entries(channel.arcadeRules)) {
             compare(rule.sizes[0],2,id)
@@ -9165,17 +10422,30 @@ TestCase {
         }
     }
 
-    function test_arcadeFriendsCanTakeAnOpenPlaceAndLaunchTogether() {
-        resizeGameWindow(390,760)
+    function test_arcadeFriendsCanTakeAnOpenPlaceAndLaunchTogether_data() {
+        return [{tag:"seat",width:390},{tag:"flag",width:320}]
+    }
+    function test_arcadeFriendsCanTakeAnOpenPlaceAndLaunchTogether(data) {
+        resizeGameWindow(data.width,760)
         const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:4,teams:2})
         const seat=i=>visualChild(host.contentItem,"arcadeSlot_"+i)
         const together=pane=>pane.players.length>=2 && pane.players.filter(p=>!p.computer).every(p=>p.team===0)
         verify(!!seat(2)?.visible,"Host can see an open place on the first team")
+        const target=team=>data.tag==="flag" ? visualChild(host.contentItem,"arcadeLobbyTeam_"+team) : seat(2)
         verify(fixtures.pressAccessible(seat(1)))
-        verify(fixtures.pressAccessible(seat(2)))
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/friends-target-"+data.tag+".png"))
+        if(data.tag==="flag") {
+            const flag=target(0)
+            verify(flag.enabled && flag.height>=44)
+            verify(!target(1).enabled,"The source team is not a destination")
+            const touch=touchEvent(flag)
+            touch.press(0,flag,flag.width/2,flag.height/2).commit()
+            touch.release(0,flag,flag.width/2,flag.height/2).commit()
+        } else verify(fixtures.pressAccessible(target(0)))
         tryVerify(()=>together(host) && together(guest))
         verify(waitForPolish(view))
-        const from=seat(1), goal=seat(2).mapToItem(from,seat(2).width/2,seat(2).height/2)
+        const from=seat(1), goal=target(1).mapToItem(from,target(1).width/2,target(1).height/2)
         mouseDrag(from,from.width/2,from.height/2,goal.x-from.width/2,goal.y-from.height/2,Qt.LeftButton)
         tryVerify(()=>!together(host) && !together(guest))
         verify(waitForPolish(view))
@@ -9183,7 +10453,7 @@ TestCase {
         mouseDrag(next,next.width/2,next.height/2,to.x-next.width/2,to.y-next.height/2,Qt.LeftButton)
         tryVerify(()=>together(host) && together(guest))
         verify(waitForFrame(view.contentItem))
-        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/friends.png"))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/friends"+(data.tag==="flag"?"-flag":"")+".png"))
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"arcadeLaunch")))
         for(const pane of [host,guest]) {
             tryVerify(()=>pane.game.phase==="playing" && pane.players.length===4)
@@ -9420,9 +10690,76 @@ TestCase {
         return {host,guest,word,answer,submit}
     }
 
+    function test_wordHelperKeepsPrivateClueDuringOpponentsChance_data() {
+        return [{tag:"pair",capacity:4,teams:2},{tag:"full",capacity:16,teams:4}]
+    }
+    function test_wordHelperKeepsPrivateClueDuringOpponentsChance(row) {
+        resizeGameWindow(390,760)
+        controllerView.width=390
+        controllerView.height=760
+        verify(session.setUserName("Nimble Capybara"))
+        verify(remoteSession.setUserName("Dreamy Gnome"))
+        const {host,guest}=joinArcadeFromChat({game:"word",capacity:row.capacity,teams:row.teams,mode:"hints",language:"en"})
+        const child=(pane,key)=>visualChild(pane.contentItem,key)
+        if(host.game.sides[0]!==host.game.sides[1])
+            verify(host.act("team",{slot:1,with:row.teams}))
+        tryVerify(()=>host.game.sides[0]===host.game.sides[1] && guest.game.sides[0]===guest.game.sides[1])
+        verify(host.act("launch"))
+        tryVerify(()=>guest.game.data?.phase===1 && guest.game.data?.helper && host.game.data?.turn===0,8000)
+        const clue=child(guest,"partyAnswer")
+        const submit=child(guest,"partySubmit")
+        tryVerify(()=>!!clue?.visible && !!submit?.visible)
+        verify(clue.placeholderText.includes(Info.variantName("hints")))
+        verify(clue.placeholderText.includes(host.players[0].name))
+        const myLight=()=>visualChild(clue.parent,"decisionLight_"+guest.localSeat)
+        tryVerify(()=>!!myLight()?.visible)
+        verify(!child(host,"partyClueReceipt")?.visible)
+        clue.text=guest.game.data.mask
+        verify(!submit.enabled,"The answer must never be accepted as a clue")
+        clue.text=""
+        const capture=(win,name)=>{
+            if(!imageDirectory.length)return
+            verify(waitForFrame(win.contentItem))
+            verify(fixtures.saveWindow(win,imageDirectory+"/word-"+name+"-"+row.tag+".png"))
+        }
+        if(imageDirectory.length) {
+            for(const seat of [guest.localSeat,guest.game.data.turn,guest.game.data.author])
+                tryVerify(()=>visualChild(child(guest,"arcadeAvatar_"+seat),"avatarCanvas")?.portraitReady)
+        }
+        capture(controllerView,"helper")
+        const hint=["SUMMER","WINTER","SPRING"].find(s=>!guest.game.data.mask.includes(s) && !s.includes(guest.game.data.mask))
+        clue.text=hint
+        verify(submit.enabled)
+        child(host,"partyAnswer").text="ZZZZZZZZZ"
+        verify(fixtures.pressAccessible(child(host,"partySubmit")))
+        tryVerify(()=>guest.game.data.turn!==0 && !clue.visible,2000)
+        verify(!submit.enabled)
+        tryVerify(()=>guest.game.data.turn===0 && clue.visible,8500)
+        compare(clue.text,hint,"A temporary chance for the other team must not discard a clue")
+        verify(fixtures.pressAccessible(submit))
+        tryVerify(()=>!clue.visible && host.game.data.hints?.includes(hint.toUpperCase()))
+        compare(guest.game.data.hints.length,0)
+        tryVerify(()=>!!child(guest,"partyClueReceipt")?.visible)
+        verify(!myLight()?.visible)
+        const received=child(host,"partyClues")
+        tryVerify(()=>received?.visible && received.text===hint)
+        verify(!child(guest,"partyClues")?.visible)
+        capture(view,"reader")
+        capture(controllerView,"sent")
+    }
+
     function test_wordGuessSurvivesChatAndRotation() {
         orientCompactGame(false)
+        verify(session.setUserName("Nimble Capybara"))
+        verify(remoteSession.setUserName("Dreamy Gnome"))
         const {host,guest,word,answer,submit}=openWordGuess()
+        verify(waitForPolish(view))
+        for (const [index,name] of ["Dreamy Gnome","Nimble Capybara"].entries()) {
+            const label=visualChild(host.contentItem,"partyRoleName_"+index)
+            verify(label?.visible && label.text.includes(name))
+            verify(!label.truncated && label.paintedWidth<=label.width+1,
+                   "Keep the full name of the sender and guesser visible: "+name)
+        }
         answer.text=word
         const chat=findChild(view,"panelChat"),drawer=findChild(view,"sceneDrawer")
         const panel=findChild(view,"chatPanel")
@@ -9536,11 +10873,27 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/word-letter"+suffix))
         }
+        const attempts = visualChild(host.contentItem,"wordAttempts")
+        function verifyHearts(left) {
+            const bar = visualChild(attempts,"wordHearts")
+            verify(!!bar?.visible, "Show one separated heart for each guess")
+            tryVerify(() => bar.Accessible.name.endsWith(left+"/6"))
+            verify(waitForFrame(bar))
+            const unit = bar.width/6
+            // Compare the icon to its gap on the paper, including at fractional DPI.
+            const gap = luminance(fixtures.renderedColor(bar,5*unit,bar.height/2))
+            const last = luminance(fixtures.renderedColor(bar,5.5*unit,bar.height/2))
+            const contrast = (gap+.05)/(last+.05)
+            if (left===6) verify(contrast >= 3, "The last heart must stand out from the gap: "+contrast)
+            else verify(contrast < 1.5, "The spent heart must show the paper through its centre")
+        }
+        verifyHearts(6)
         const wrong=Array.from("XYZQABCDEFGHIJKLMNOPQRSTUVWXYZ").find(c=>!word.includes(c))
         verify(!!wrong)
         send(wrong)
         tryVerify(()=>host.game.data.effect==="miss" && feedback.visible)
         compare(feedback.kind,"miss");compare(host.game.data.mistakes,1)
+        verifyHearts(5)
         answer.text=wrong.toLowerCase()
         verify(!submit.enabled,"A repeated letter must not be sent as another guess")
         answer.text=wrong.toLowerCase()+"\u0301"
@@ -9571,6 +10924,20 @@ TestCase {
         host.finishClose();guest.finishClose()
     }
 
+    function leaveArcadeFromTheBoard(pane) {
+        const inPlay=pane.playing
+        mouseClick(visualChild(pane.contentItem,"gameLeave"))
+        if(inPlay) {
+            const prompt=findChild(pane,"gameDepartureConfirmation")
+            tryCompare(prompt,"opened",true)
+            verify(waitForPolish(prompt.contentItem))
+            verify(waitForFrame(pane.contentItem))
+            const leave=prompt.standardButton(Dialog.Ok)
+            verify(leave.visible && leave.width>=44 && leave.height>=44)
+            mouseClick(leave)
+            tryCompare(prompt,"opened",false)
+        }
+    }
     function openArcadeDuelFromGarden(gameId) {
         verify(session.setLanguage("de"))
         if (Qt.platform.os !== "ios" && Qt.platform.os !== "android") {
@@ -9592,6 +10959,9 @@ TestCase {
         const chat=findChild(view,"chatPanel"), draft=findChild(chat,"chatDraft")
         mouseClick(findChild(view,"panelChat"))
         tryVerify(()=>chat.visible && draft.visible)
+        draft.text="Spielen wir zusammen?"
+        clickAfterLayout(findChild(chat,"sendChat"))
+        tryVerify(()=>!draft.text && remoteChannel.messages.some(m=>m.text==="Spielen wir zusammen?"))
         draft.text="Bis gleich im Garten."
         function shot(window,label) {
             const drawer=findChild(window,"sceneDrawer")
@@ -9628,21 +10998,7 @@ TestCase {
         }
         compare(host.game.capacity,2)
         function leaveGame() {
-            function close(pane) {
-                const inPlay=pane.playing
-                mouseClick(visualChild(pane.contentItem,"gameLeave"))
-                if(inPlay) {
-                    const prompt=findChild(pane,"gameDepartureConfirmation")
-                    tryCompare(prompt,"opened",true)
-                    verify(waitForPolish(prompt.contentItem))
-                    verify(waitForFrame(pane.contentItem))
-                    const leave=prompt.standardButton(Dialog.Ok)
-                    verify(leave.visible && leave.width>=44 && leave.height>=44)
-                    mouseClick(leave)
-                    tryCompare(prompt,"opened",false)
-                }
-            }
-            close(host)
+            leaveArcadeFromTheBoard(host)
             tryVerify(()=>view.studioSelected && !!office()?.visible && !host.visible)
             mouseClick(findChild(view,"panelChat"))
             tryVerify(()=>chat.visible && draft.visible)
@@ -9652,11 +11008,65 @@ TestCase {
             tryVerify(()=>!!actor()?.visible && actor().opacity===1)
             shot(view,"return")
             if(guest.playing)tryVerify(()=>guest.game.players[0].computer && guest.game.owner===remoteChannel.ownId)
-            close(guest)
+            leaveArcadeFromTheBoard(guest)
             tryVerify(()=>controllerView.studioSelected && !guest.visible)
         }
         return {host,guest,hostControl,id,shot,leaveGame}
     }
+    function test_roomGuestsWithoutStartRightsCanAcceptAnInvitation_data() {
+        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+    }
+    function test_roomGuestsWithoutStartRightsCanAcceptAnInvitation(row) {
+        verify(session.setLanguage("de"))
+        verify(fixtures.startHost())
+        const room=channel.ownId, friend=remoteChannel.ownId
+        verify(channel.decide(friend,true))
+        verify(channel.manageRoom(room,"grant:games",friend))
+        verify(fixtures.joinSavedVoice(room), channel.status)
+        tryCompare(channel,"chatReady",true)
+        compare(channel.chatHostId,room)
+        tryVerify(()=>channel.canStartGame)
+        if (!view.touchControls) {
+            controllerView.width=row.game==="storm" ? 320 : row.game==="elements" ? 1120 : 390
+            controllerView.height=row.game==="storm" ? 390 : 760
+        }
+        verify(remoteChannel.join(room,"127.0.0.1",channel.servicePort))
+        view.chatExpanded=true
+        controllerView.show();controllerView.chatExpanded=true
+        tryVerify(()=>remoteChannel.canStartGame)
+        const request={id:"",round:0,game:row.game,capacity:2,teams:row.game==="echo"?1:2}
+        verify(channel.gameAction("start",request))
+        const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
+        tryVerify(()=>host.visible && host.game.phase==="waiting")
+        const id=host.game.id
+        const join=()=>{
+            const card=visualChild(controllerView.contentItem,"gameCard_"+id)
+            return card && visualChild(card,"gameJoin")
+        }
+        tryVerify(()=>join()?.visible && join().enabled)
+        verify(channel.manageRoom(room,"deny:games",friend))
+        tryVerify(()=>!remoteChannel.canStartGame)
+        verify(!remoteChannel.gameAction("start",request))
+        verify(waitForFrame(controllerView.contentItem))
+        verify(join()?.enabled,"Withdrawing permission to create a game must not lock an existing invitation")
+        const card=visualChild(controllerView.contentItem,"gameCard_"+id)
+        const history=findChild(controllerView,"chatHistory")
+        const top=()=>card.mapToItem(history,0,0).y
+        tryVerify(()=>top()>=0 && top()+card.height<=history.height+1, 1500,
+                  "An invitation must fit from its banner through the join and close controls")
+        if (imageDirectory.length && ["cloud","storm","elements"].includes(row.game))
+            verify(fixtures.saveWindow(controllerView,imageDirectory+"/invited-"+row.game+".png"))
+        clickAfterLayout(join())
+        tryVerify(()=>guest.visible && guest.game.id===id && host.players.length===2)
+        clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
+        tryVerify(()=>[host,guest].every(p=>p.game.id===id && ["preparing","playing"].includes(p.game.phase)))
+        leaveArcadeFromTheBoard(guest)
+        tryVerify(()=>!guest.visible && controllerView.studioSelected && remoteChannel.canJoinGame)
+        leaveArcadeFromTheBoard(host)
+        tryVerify(()=>!host.visible && view.studioSelected && channel.canStartGame)
+        verify(channel.manageRoom(room,"grant:games",friend))
+    }
+
     function joinDuelFromGarden(game) {
         const trip=openArcadeDuelFromGarden(game)
         const {host,guest,id}=trip
@@ -9666,6 +11076,80 @@ TestCase {
         clickAfterLayout(findChild(invitation(),"gameJoin"))
         tryVerify(()=>host.players.length===2 && guest.visible)
         return Object.assign(trip,{panes})
+    }
+
+    function verifyElementsTeamsOutsideMap(pane,map) {
+        const portraits=pane.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
+        tryVerify(()=>portraits.every(a=>a?.visible && visualChild(a,"portraitFallback")?.visible===false),
+                  3000,"All seats need their own portrait")
+        tryVerify(()=>portraits.every((avatar,i)=>{
+            const box=avatar.mapToItem(map,Qt.rect(0,0,avatar.width,avatar.height))
+            const mine=pane.players[i].team===pane.me.team
+            return map.parent.width>map.parent.height ? (mine ? box.right<=0 : box.left>=map.width)
+                                                      : (mine ? box.top>=map.height : box.bottom<=0)
+        }),1400,"Keep the local team below the map in portrait and on the left in landscape")
+    }
+    function test_elementsBothTeamsStayClearOfThePlayableCells_data() {
+        return [{tag:"duel",seats:2},{tag:"four",seats:4}]
+    }
+    function test_elementsBothTeamsStayClearOfThePlayableCells(row) {
+        resizeGameWindow(320,568)
+        verify(session.setTextScale(125))
+        const {host}=joinArcadeFromChat({game:"elements",capacity:row.seats,teams:2})
+        const item=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>host.game.phase==="preparing" && !!item("arcadeViewport_elements")?.visible)
+        const map=item("arcadeViewport_elements")
+        tryVerify(()=>host.players.length===row.seats)
+        const check=()=>verifyElementsTeamsOutsideMap(host,map)
+        check()
+        if(map.width>=320 && map.height>=320)
+            verify(map.contentWidth<=map.width+1 && map.contentHeight<=map.height+1,
+                   "At 320 points a duel or four-player board fits without clipping either flank")
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/elements-team-"+row.seats+".png"))
+        tapControl(item("arcadeZoom"))
+        check()
+        if(Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            resizeGameWindow(620,360)
+            check()
+        }
+    }
+
+    function test_elementsKeyboardCanPlaceTheCoreOnEitherSideOfTheTrap() {
+        const {host,guest,hostControl,shot}=joinDuelFromGarden("elements")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        const cell=i=>visualChild(host.contentItem,"gameCell_"+i)
+        tryVerify(()=>host.game.phase==="preparing" && cell(38)?.enabled)
+        const camera=visualChild(host.contentItem,"arcadeViewport_elements")
+        verify(fixtures.pressAccessible(hostControl("arcadeZoom")))
+        tryVerify(()=>camera.enlarged)
+        cell(38).forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>cell(38).activeFocus)
+        for(let i=39;i<=41;i++)keyClick(Qt.Key_Right)
+        tryVerify(()=>cell(41).activeFocus)
+        const edge=cell(41).mapToItem(camera,cell(41).width,0)
+        verify(edge.x<=camera.width+1,"The keyboard focus escaped the zoomed board")
+        keyClick(Qt.Key_Right)
+        verify(cell(41).activeFocus)
+        for(let i=40;i>=38;i--)keyClick(Qt.Key_Left)
+        compare(cell(38).Accessible.description,qsTranslate("GamePane","Place trap"))
+        keyClick(Qt.Key_Return)
+        tryCompare(host,"trap",38)
+        tryVerify(()=>cell(39).activeFocus || cell(37).activeFocus)
+        const right=cell(39).activeFocus
+        keyClick(right ? Qt.Key_Left : Qt.Key_Right)
+        const target=right ? 37 : 39
+        tryVerify(()=>cell(target).activeFocus)
+        compare(cell(target).Accessible.description,qsTranslate("GamePane","Place core"))
+        const cursor=visualChild(host.contentItem,"gameKeyboardFocus")
+        tryVerify(()=>!!cursor?.visible && cursor.tile===cell(target))
+        shot(view,"elements-keys")
+        keyClick(Qt.Key_Return)
+        tryVerify(()=>host.game.setup && host.game.core===target && host.game.trap===38)
+        tryVerify(()=>guest.game.players[0].ready)
+        verify(!guest.game.setup)
+        for(const i of [38,target])verify(!["trap","core"].includes(guest.game.board[i].kind))
     }
 
     function test_elementsBothPlayersSeeTheAttackerUntilLandingAndCanReplay() {
@@ -9699,6 +11183,7 @@ TestCase {
                 const actor=widget(current,"arcadeTurnAvatar")
                 tryVerify(()=>label?.visible && label.text===actor.name && actor.seat===seat)
                 compare(actor.Accessible.name,current.statusText,"Keep spoken turn cues for screen readers")
+                compare(!!widget(current,"personalTurn")?.visible,current===p,"Distinguish my turn by shape as well as color")
                 const source=square(seat,from)
                 tryVerify(()=>widget(current,"fighterGlow_"+source)?.visible,1200,
                           "The active fighter must light up on both boards")
@@ -9713,6 +11198,27 @@ TestCase {
                 clickAfterLayout(cell(seat,square(seat,36)))
                 compare(p.selected,-1,"A blocked fighter must not enter an empty targeting mode")
                 shot(p.Window.window,"elements-ready")
+            }
+            if(stage==="advance") {
+                const unit=cell(seat,square(seat,from))
+                tapControl(unit)
+                compare(p.selected,square(seat,from))
+                tapControl(unit)
+                compare(p.selected,-1,"Tap the same fighter to see all available moves again")
+                compare(p.game.round,round)
+                if(!view.touchControls) {
+                    const window=p.Window.window
+                    window.requestActivate()
+                    tryCompare(window,"active",true)
+                    unit.forceActiveFocus(Qt.TabFocusReason)
+                    tryVerify(()=>unit.activeFocus)
+                    keyClick(Qt.Key_Return)
+                    tryCompare(p,"selected",square(seat,from),750)
+                    keyClick(Qt.Key_Escape)
+                    compare(p.selected,-1)
+                    verify(unit.activeFocus)
+                    compare(p.game.round,round)
+                }
             }
             if(stage==="ambush")shot(p.Window.window,"elements-turn")
             clickAfterLayout(cell(seat,square(seat,from)))
@@ -9750,6 +11256,15 @@ TestCase {
         clickAfterLayout(widget(panes[first],"gameChoice_water"))
         tryVerify(()=>panes[first].game.choice==="water")
         compare(panes[other].game.choice,"")
+        const attacker=square(first,21)
+        tryVerify(()=>!widget(panes[first],"elementChoices")?.visible)
+        verify(!widget(panes[first],"fighterGlow_"+attacker)?.visible)
+        compare(cell(first,attacker).kind,"water","Show the committed element on the local fighter")
+        verify(cell(other,attacker).kind!=="water","Keep an unopposed choice private")
+        verify(widget(panes[other],"elementChoices").visible)
+        tryVerify(()=>panes.every(p=>!widget(p,"arcadeAvatar_"+first).turnMarker && widget(p,"arcadeAvatar_"+other).turnMarker))
+        shot(panes[first].Window.window,"elements-locked")
+        shot(panes[other].Window.window,"elements-answer")
         for (const p of panes)verify(!widget(p,"battleLoss")?.visible)
         clickAfterLayout(widget(panes[other],"gameChoice_fire"))
         tryVerify(()=>panes.every(p=>p.game.lastBattle?.effect==="extinguish"))
@@ -9809,14 +11324,34 @@ TestCase {
             systemAppearance.reducedMotion=reduced
             const seat=turn%2, player=panes[seat], field=boards[seat]
             const previous=host.players.map(v=>v.score)
-            const choice=()=>field.frontier[Math.floor(field.frontier.length/2)]
-            tryVerify(()=>field.frontier.length>0 && widget(player,"funkenCell_"+choice())?.enabled)
-            pressArcadeControl(player,"funkenCell_"+choice())
+            // Fill the gaps between the castles first to finish districts early.
+            tryVerify(()=>field.frontier.length>0 && field.mine)
+            const distance=cell=>Math.abs(cell%field.n-(field.n>>1))+Math.abs(Math.floor(cell/field.n)-(field.n>>1))
+            const site=field.frontier.reduce((a,b)=>distance(a)<=distance(b)?a:b)
+            pressArcadeControl(player,"funkenCell_"+site)
             const place=widget(player,"funkenPlace")
             tryVerify(()=>place.visible && place.enabled)
+            tryVerify(()=>groveShowsTile(field.camera,widget(player,"funkenCell_"+site)),900,"Show the whole proposed tile")
+            verify(!widget(player,"funkenLastTile")?.visible,"The new proposal takes priority")
             if(turn===1)shot(controllerView,"grove-preview")
+            const other=1-seat, payout=widget(player,"funkenPayout_"+other)
+            const guards=field.atlas.free[other]
+            const promised=payout?.visible ? payout.points : 0
+            const recovered=payout?.visible ? payout.recovered : 0
+            const standing=field.tiles.map((t,i)=>t[6]?i:-1).filter(i=>i>=0)
+            const marked=standing.filter(i=>widget(player,"funkenRelease_"+i)?.visible)
+            if(promised || recovered) {
+                verify(payout.width<=payout.parent.width && payout.height>0)
+                verify(!widget(panes[other],"funkenPayout_"+other)?.visible,"A tentative placement is private")
+                if(recovered)shot(seat ? controllerView : view,"grove-closure")
+                if(turn+1===limit)shot(seat ? controllerView : view,"grove-final-choice")
+            }
             clickAfterLayout(place)
             tryVerify(()=>panes.every(p=>p.game.data.moves===turn+1))
+            compare(host.players[other].score-previous[other],promised,"Show the other player's award before committing")
+            compare(field.atlas.free[other]-guards,recovered,"Show even a minority owner's guard returning")
+            compare(marked,standing.filter(i=>!field.tiles[i][6]),"Light up exactly the guards that return")
+            if(turn+1<limit)verify(!payout?.visible)
             if(turn+1<limit) {
                 for(const [i,p] of panes.entries()) {
                     compare(climate[i].season,season)
@@ -9826,11 +11361,20 @@ TestCase {
                         if(reduced && Math.abs(tile.rotation)>0 && tile.y<0) sawLift[i]=true
                         sawLanding[i]=true
                         compare(widget(p,"arcadeTurnAvatar").seat,seat,"The builder keeps the turn until the tile lands")
+                        compare(!!widget(p,"personalTurn")?.visible,i===seat)
                         for(let s=0;s<2;s++)compare(widget(p,"funkenScore_"+s).text,String(previous[s]))
                     }
                 }
                 for(const p of panes) {
                     tryCompare(widget(p,"arcadeTurnAvatar"),"seat",1-seat)
+                    compare(!!widget(p,"personalTurn")?.visible,p===panes[1-seat])
+                    const plot=widget(p,"funkenInspectCell_"+site)
+                    tryVerify(()=>groveShowsTile(boards[p.localSeat].camera,plot),900,"Show the new tile on both screens at turn "+turn+" for seat "+p.localSeat)
+                    const marker=widget(p,"funkenLastTile")
+                    verify(marker?.visible && plot.contains(marker.mapToItem(plot,marker.width/2,marker.height/2)),
+                           "Keep the most recent tile marked after contact")
+                    if(turn===13 && p===guest)shot(controllerView,"grove-landed")
+                    if(recovered)verify(widget(p,"funkenReturn_"+other)?.visible,"Start the return before the next player can act")
                     for(let s=0;s<2;s++)tryCompare(widget(p,"funkenScore_"+s),"text",String(host.players[s].score))
                     compare(p.actionError,"")
                 }
@@ -9867,6 +11411,30 @@ TestCase {
         }
         launch()
         return Object.assign(trip,{tile,label,launch})
+    }
+
+    function test_relicForecastFitsBesideTheGoalInBothReadingDirections_data() {
+        return [{tag:"arabic",lang:"ar"},{tag:"german",lang:"de"}]
+    }
+    function test_relicForecastFitsBesideTheGoalInBothReadingDirections(row) {
+        resizeGameWindow(320,568)
+        verify(session.setLanguage(row.lang))
+        verify(session.setTextScale(125))
+        const {host}=joinArcadeFromChat({game:"relic",capacity:4,teams:2})
+        const item=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>!!item("relicNextCard")?.visible && host.game.phase==="playing")
+        verify(waitForFrame(view.contentItem))
+        const rect=name=>{
+            const button=item(name)
+            return button.mapToItem(host.contentItem,Qt.rect(0,0,button.width,button.height))
+        }
+        const current=rect("relicCurrentCard"), next=rect("relicNextCard"), goal=rect("relicGoal")
+        const sequence=row.lang==="ar" ? [goal,next,current] : [current,next,goal]
+        verify(sequence[0].left>=0 && sequence[2].right<=host.contentItem.width,
+               "Keep both cards and the delivery goal on screen")
+        verify(sequence[0].right<=sequence[1].left && sequence[1].right<=sequence[2].left)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/relic-cards-"+row.lang+".png"))
     }
 
     function test_relicElementPreviewShowsTheTargetBeforeTheAttack() {
@@ -10175,6 +11743,7 @@ TestCase {
                         verify(Math.hypot(tip.x-sight.width/2,tip.y-sight.height/2)>=20,
                                "Keep the centre clear for the next shot")
                     }
+                    verify(!hostControl("neonContactLoss_1"),"A shield hit must not cost a life")
                     shot(view,"neon-hit")
                     shot(controllerView,"neon-hit-received")
                 }
@@ -10183,8 +11752,25 @@ TestCase {
             if(life===2) {
                 const guard=visualChild(guest.contentItem,"neonSpawnGuard")
                 tryVerify(()=>!!guard?.visible)
+                const loss=hostControl("neonContactLoss_1")
+                verify(loss?.visible,"The visible opponent lost a life, not just another shield segment")
+                compare(loss.remaining,1)
+                const sight=hostControl("neonReticle")
+                verify(loss.mapToItem(sight,0,loss.height).y<0,"Keep the reticle free")
+                shot(view,"neon-contact-loss")
                 shot(controllerView,"neon-respawn")
-                tryVerify(()=>!guard.visible,3500)
+                tryVerify(()=>host.game.data.wards?.includes(1),900)
+                verify(guard.visible)
+                const fire=visualChild(guest.contentItem,"neonFire")
+                verify(fire.Accessible.description.includes(Info.neonProtection()))
+                clickAfterLayout(fire)
+                tryVerify(()=>rival()[11]===1 && me()[3]===2,900)
+                verify(!host.game.data.wards?.includes(1),"A hit cannot come from a protected shooter")
+                verify(!guard.visible,"The first accepted shot ends the guest's protection")
+                verify(!fire.Accessible.description.includes(Info.neonProtection()))
+                shot(controllerView,"neon-return-fire")
+                shot(view,"neon-return-hit")
+                tryVerify(()=>!hostControl("neonContactLoss_1"),1600)
             }
         }
         tryVerify(()=>host.game.phase==="finished" && guest.game.phase==="finished")
@@ -10235,7 +11821,62 @@ TestCase {
         compare(card.game.id,replayId)
         const join=findChild(card,"gameJoin")
         verify(join.visible && join.enabled)
+        const history=findChild(panel,"chatHistory")
+        const fits=()=>join.mapToItem(history,0,0).y>=0 && join.mapToItem(history,0,join.height).y<=history.height
+        tryVerify(()=>panel.readable && !panel.updating && !panel.targetSequence)
+        verify(waitForFrame(controllerView.contentItem))
+        if(!fits()) {
+            const latest=findChild(controllerView,"latestMessages")
+            tryVerify(()=>latest?.visible && latest.enabled,1500,"Jump from the first unread message to the rematch")
+            clickAfterLayout(latest)
+        }
+        tryVerify(fits,1500,"A visible invitation must include the complete Join button")
         return {panel,records,join,chatTab}
+    }
+
+    function test_sketchReaderKeepsDraftAcrossAnInterruptedStroke() {
+        const {host,guest,hostControl,id,shot,leaveGame}=joinDuelFromGarden("draw")
+        const read=name=>visualChild(controllerView.contentItem,name)
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>!!hostControl("secret_0")?.visible && hostControl("secret_0").enabled,8000)
+        const word=hostControl("secret_0").text
+        clickAfterLayout(hostControl("secret_0"))
+        tryVerify(()=>!!hostControl("drawingPaper")?.visible && !!read("partyAnswer")?.visible)
+        const paper=hostControl("drawingPaper")
+        const prompt=read("partyAnswer")
+        const guessing=()=>visualChild(prompt.parent,"decisionLight_"+guest.localSeat)?.visible
+        tryVerify(guessing,1500,"Keep the reader's action beside the input, outside the score strip")
+        prompt.text="Schaukel"
+        // Lose the reader halfway through one continuous line, after several batches.
+        const x=i=>paper.width*(.08+.84*i/204)
+        const y=i=>paper.height*(.5+.32*Math.sin(i*Math.PI/17))
+        mousePress(paper,x(0),y(0),Qt.LeftButton)
+        try {
+            for(let i=1;i<=204;++i) {
+                mouseMove(paper,x(i),y(i),5,Qt.LeftButton)
+                if(i!==80)continue
+                tryVerify(()=>guest.game.data.strokes.length>24)
+                verify(fixtures.interruptGuestConnection())
+                tryVerify(()=>!remoteChannel.chatReady)
+                tryVerify(()=>!!read("arcadeReconnecting")?.visible)
+                verify(!read("arcadeResults")?.visible)
+                shot(controllerView,"draw-link")
+            }
+        } finally {mouseRelease(paper,x(204),y(204),Qt.LeftButton)}
+        tryVerify(()=>remoteChannel.chatReady && guest.game.id===id && guest.playing && !!read("partyAnswer")?.visible,12000)
+        tryVerify(()=>paper.points.length>100 && guest.game.data.strokes.length===paper.points.length)
+        compare(read("drawingPaper").points,paper.points)
+        compare(paper.points.filter(v=>v<0).length,1)
+        compare(read("partyAnswer").text,"Schaukel")
+        verify(guessing())
+        verify(!guest.game.data.choices.length && !read("partyInstruction").visible)
+        verify(guest.game.data.mask.includes("_"))
+        shot(controllerView,"draw-restored")
+        read("partyAnswer").text=word
+        clickAfterLayout(read("partySubmit"))
+        tryVerify(()=>host.game.data.phase===2 && guest.game.data.phase===2)
+        verify(guest.players[guest.localSeat].score>0)
+        leaveGame()
     }
 
     function test_sketchPlayersTradeRolesAndRequestAReplayFromTheGarden_data() {
@@ -10249,6 +11890,9 @@ TestCase {
         tryVerify(()=>host.players.length===2 && guest.visible)
         shot(view,"draw-lobby")
         clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>guest.game.phase==="playing")
+        verify(channel.manageRoom(channel.ownId,"deny:games",remoteChannel.ownId))
+        tryVerify(()=>remoteChannel.roomManagement(channel.ownId).games===false)
         const desktop=Qt.platform.os!=="ios" && Qt.platform.os!=="android"
         const scores=[0,0]
         for(const [artist,reader] of [[host,guest],[guest,host]]) {
@@ -10265,6 +11909,20 @@ TestCase {
             verify(!input("partyInstruction").visible)
             verify(!pen("guessReward").visible && input("guessReward").visible)
             verify(reader.game.data.mask.includes("_"))
+            // The same host first draws, then guesses. Only a personal miss
+            // should compete with the sounds of drawing or a correct answer.
+            gameFeedback.target=host
+            gameFeedback.clear()
+            try {
+                answer.text="ZZZZZZZZ"
+                clickAfterLayout(input("partySubmit"))
+                for(const board of [pen,input]) {
+                    const miss=board("partyFeedback")
+                    tryVerify(()=>miss.visible && miss.kind==="miss" && miss.who===reader.localSeat)
+                }
+                const alerts=gameFeedback.signalArguments.filter(args=>args[0]==="game-trap")
+                compare(alerts.length,reader===host ? 1 : 0,"Only the reader hears their incorrect guess")
+            } finally { gameFeedback.target=null }
             answer.text=word
             mouseDrag(paper,paper.width*.2,paper.height*.75,paper.width*.3,-paper.height*.5,Qt.LeftButton)
             tryVerify(()=>reader.game.data.strokes.length>1 && paper.points.length===reader.game.data.strokes.length)
@@ -10313,6 +11971,7 @@ TestCase {
             clickAfterLayout(join)
         }
         tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id && guest.game.phase==="waiting")
+        verify(channel.manageRoom(channel.ownId,"grant:games",remoteChannel.ownId))
         shot(view,"draw-replay")
         clickAfterLayout(hostControl("arcadeLaunch"))
         tryVerify(()=>!!hostControl("secret_0")?.visible && guest.playing,8000)
@@ -10470,6 +12129,8 @@ TestCase {
             verify(waitForFrame(controllerView.contentItem))
         }
         const {panel,records,join,chatTab}=openReplayInvitation(guest,id,replayId)
+        const caption=findChild(findChild(panel,"gameCard_"+replayId),"gameInvitationTitle")
+        verify(caption.visible && !caption.truncated,"Identify the game before joining from a compact chat")
         const invitationIndex=records.findIndex(r=>r.game===replayId)
         const messageIndex=records.findIndex(r=>r.text==="Noch eine Runde?")
         verify(messageIndex>=0 && invitationIndex>messageIndex,"The replay invitation follows the latest message")
@@ -10535,6 +12196,29 @@ TestCase {
         tryVerify(()=>guest.game.phase==="cancelled")
         leaveGame()
     }
+    function test_roomPermissionsFollowTheCreatorThroughAReplay() {
+        verify(fixtures.startHost())
+        const room=channel.ownId, friend=remoteChannel.ownId
+        verify(channel.decide(friend,true))
+        verify(channel.manageRoom(room,"grant:games",friend))
+        verify(remoteChannel.join(room,"127.0.0.1",channel.servicePort))
+        controllerView.show()
+        tryVerify(()=>remoteChannel.canStartArcade)
+        verify(remoteChannel.gameAction("start",{id:"",round:0,game:"draw",capacity:2,teams:2}))
+        const pane=findChild(controllerView,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        const id=pane.game.id
+        verify(pane.act("leave"))
+        const replay=()=>visualChild(pane.contentItem,"arcadeRematch")
+        tryVerify(()=>pane.game.phase==="cancelled" && replay()?.visible && replay().enabled)
+        verify(channel.manageRoom(room,"deny:games",friend))
+        tryVerify(()=>!remoteChannel.canStartArcade && remoteChannel.canJoinGame)
+        tryVerify(()=>!replay().enabled)
+        verify(channel.manageRoom(room,"grant:games",friend))
+        tryVerify(()=>replay().enabled)
+        clickAfterLayout(replay())
+        tryVerify(()=>pane.game.phase==="waiting" && pane.game.rematchOf===id)
+    }
     function test_channelOwnerStopsOnlyPausedArcadeGame() {
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
@@ -10580,7 +12264,7 @@ TestCase {
     }
 
     function test_sketchRoundKeepsEarlierSolversWhenTheNextAnswersArriveLate_data() {
-        return [{tag:"latest",review:false},{tag:"reading",review:true},{tag:"swipe",review:true}]
+        return [{tag:"latest",review:false},{tag:"reading",review:true},{tag:"swipe",review:true},{tag:"hold",review:true}]
     }
 
     function test_sketchRoundKeepsEarlierSolversWhenTheNextAnswersArriveLate(data) {
@@ -10600,13 +12284,20 @@ TestCase {
             const finger=touchEvent(strip)
             const y=strip.height/2, x=i=>strip.width*(back ? .1+i*.1 : .9-i*.1)
             finger.press(0,strip,x(0),y).commit()
+            if(data.tag==="hold") {
+                wait(2350)
+                if(!strip.visible) {
+                    finger.release(0,strip,x(0),y).commit()
+                    fail("Do not remove the score under a resting finger")
+                }
+            }
             for(let i=1;i<=8;++i) finger.move(0,strip,x(i),y).commit()
             finger.release(0,strip,x(8),y).commit()
         }
         if(data.review) {
             verify(waitForFrame(pane.contentItem))
             tryVerify(()=>inView(child("partyGain_2")))
-            if(data.tag==="swipe") {
+            if(data.tag==="swipe" || data.tag==="hold") {
                 verify(!inView(child("partyGain_1")))
                 swipe(true)
             }
@@ -10704,7 +12395,82 @@ TestCase {
         verify(host.act("leave"))
     }
 
-    function test_sketchRelayKeepsCaptionUntilInkIsVisible() {
+    function test_sketchArtistCanSeeAndRefillTheLastDrop_data() {
+        return [{tag:"relay"},{tag:"flip"}]
+    }
+    function test_sketchArtistCanSeeAndRefillTheLastDrop(row) {
+        if(!view.touchControls)resizeGameWindow(row.tag==="relay"?320:568,row.tag==="relay"?600:320)
+        const [host,guest]=startSketchWithGuest(row.tag)
+        const pick=k=>visualChild(host.contentItem,k)
+        tryVerify(()=>!!pick("secret_0")?.visible)
+        clickAfterLayout(pick("secret_0"))
+        tryVerify(()=>!!pick("drawingPaper")?.visible)
+        const paper=pick("drawingPaper"), tank=pick("sketchInk"), clear=pick("clearDrawing")
+        verify(!!tank?.visible,"The artist sees the pen supply beside Clear")
+        verify(!visualChild(guest.contentItem,"sketchInk")?.visible)
+        const full=tank.Accessible.name
+        verify(full.includes("100%"))
+        verify(waitForFrame(view.contentItem))
+        const scale=visualChild(tank,"sketchInkScale")
+        verify(!!scale && scale.width>0)
+        const width=scale.width
+        const rules=channel.arcadeRules.draw
+        const limit=row.tag==="relay"?rules.relayLimit:rules.strokeLimit
+        // Leave the last dot to the real pen. The other screen sees only confirmed ink.
+        for(let i=0;i<limit-1;) {
+            const batch=[]
+            while(batch.length<rules.strokeBatch && i<limit-1) {
+                const x=35+(i%38)*9, y=40+Math.floor(i/38)*20
+                batch.push((i%38?1:-1)*(1+x+500*y))
+                ++i
+            }
+            verify(host.act("play",{input:{op:"ink",points:batch}}))
+        }
+        tryVerify(()=>guest.game.data.strokes?.length===limit-1)
+        tryVerify(()=>tank.Accessible.name.endsWith(" 1%"))
+        const tap=()=>{
+            verifyClickTarget(paper)
+            const mark=paper.mapToItem(view.contentItem,paper.width*.5,paper.height*.91)
+            verify(mark.y>0 && mark.y<view.height,"The last dot is on the visible page at "+mark)
+            mouseClick(paper,paper.width*.5,paper.height*.91)
+        }
+        tap()
+        tryCompare(tank.Accessible,"name",full.replace("100%","0%"))
+        tryVerify(()=>guest.game.data.strokes?.length===limit)
+        verify(waitForFrame(view.contentItem))
+        compare(scale.width,width,"The gauge must not resize as the counter loses digits")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/pen-empty-"+row.tag+".png"))
+        tap()
+        verify(clear.visible && clear.enabled)
+        clickAfterLayout(clear)
+        tryVerify(()=>guest.game.data.strokes?.length===0 && tank.Accessible.name===full)
+        tap()
+        tryVerify(()=>guest.game.data.strokes?.length===1)
+        verify(guest.game.data.strokes[0]<0)
+    }
+
+    function test_sketchTapsLeaveSeparateDotsAfterThePenHasFaded() {
+        const [host,guest]=startSketchWithGuest("relay")
+        const artist=key=>visualChild(host.contentItem,key)
+        tryVerify(()=>!!artist("secret_0")?.visible)
+        clickAfterLayout(artist("secret_0"))
+        const source=()=>artist("drawingPaper")
+        const copy=()=>visualChild(guest.contentItem,"drawingPaper")
+        tryVerify(()=>source()?.visible && copy()?.visible && source().width>100 && copy().width>100)
+        for(const x of [.35,.65])mouseClick(source(),x*source().width,source().height/2)
+        tryVerify(()=>guest.game.data.strokes?.length===2)
+        tryVerify(()=>visualChild(copy(),"sketchNib")?.opacity===0)
+        for(const paper of [source(),copy()]) {
+            const red=x=>fixtures.renderedColor(paper,paper.width*x,paper.height/2).r
+            tryVerify(()=>red(.35)<.55 && red(.65)<.55,1200,"Both people see both pen taps")
+            verify(red(.5)>.8,"Separate taps must not be joined")
+        }
+    }
+
+    function test_sketchRelayKeepsCaptionUntilInkIsVisible_data() {
+        return [{tag:"match",match:true},{tag:"reinterpretation",match:false}]
+    }
+    function test_sketchRelayKeepsCaptionUntilInkIsVisible(row) {
         const [host,guest]=startSketchWithGuest("relay")
         const field=name=>visualChild(guest.contentItem,name)
         tryVerify(()=>!!visualChild(host.contentItem,"secret_0")?.visible)
@@ -10712,6 +12478,8 @@ TestCase {
         tryVerify(()=>guest.game.data.phase===1 && !!field("partyAnswer")?.visible)
         const answer=field("partyAnswer"), submit=field("partySubmit")
         answer.text="Blaue Eule"
+        const captionTurn=()=>!!field("decisionLight_1")?.visible
+        verify(!captionTurn(),"Only the artist can act on blank paper")
         verify(!submit.enabled,"A relay needs ink before a caption can be sent")
         // Each client receives the round independently. Exercise the pen only
         // once the artist can touch it, even when the writer is a tick ahead.
@@ -10723,25 +12491,38 @@ TestCase {
         compare(answer.text,"Blaue Eule")
         verify(answer.acceptableInput,"A two-word caption is valid before submission")
         tryVerify(()=>submit.enabled,5000,"Ink unlocks submission without requiring another edit")
+        verify(captionTurn())
         verify(answer.height>=44 && submit.width>=44 && submit.height>=44)
         verify(fixtures.pressAccessible(visualChild(host.contentItem,"clearDrawing")))
         tryVerify(()=>!submit.enabled && !host.game.data.strokes.length)
+        verify(!captionTurn())
         mouseDrag(paper(),12,12,56,52,Qt.LeftButton)
         tryVerify(()=>submit.enabled)
+        const word=host.game.data.mask
+        if(row.match)answer.text=word
+        const caption=answer.text.toUpperCase()
+        const points=row.match ? 20 : 5
         systemAppearance.reducedMotion=true
         gameFeedback.target=guest
         gameFeedback.clear()
         try {
             verify(fixtures.pressAccessible(submit))
             tryVerify(()=>guest.game.data.phase===2 && !answer.text)
-            compare(guest.game.data.caption,"BLAUE EULE")
+            compare(guest.game.data.caption,caption)
             compare(guest.game.data.attempts[1],1)
             compare(gameFeedback.signalArguments.map(args=>args[0]),["piece-core"],
                     "A relay caption earns points, so the check mark must not play a miss")
             for(const pane of [guest,host]) {
                 tryVerify(()=>!!visualChild(pane.contentItem,"partyGain_0")?.visible)
-                compare(visualChild(pane.contentItem,"partyGain_0").text,"+5")
-                checkPartyAward(pane,1,5)
+                const solution=visualChild(pane.contentItem,"partyInstruction")
+                tryVerify(()=>solution.visible && solution.text===(row.match ? word : word+" → "+caption),
+                          1000,"Show a matching word once, and both versions only when they differ")
+                verify(!solution.truncated)
+                const sheet=visualChild(pane.contentItem,"drawingPaper")
+                const corner=solution.mapToItem(sheet,solution.width,solution.height)
+                verify(corner.y<=1 || corner.x<=1,"Leave the entire drawing visible at the reveal")
+                compare(visualChild(pane.contentItem,"partyGain_0").text,"+"+points)
+                checkPartyAward(pane,1,points)
                 tryCompare(visualChild(pane.contentItem,"partyStar_1"),"rotation",0,1200)
             }
         } finally {gameFeedback.target=null;systemAppearance.reducedMotion=false}
@@ -10796,8 +12577,8 @@ TestCase {
     function joinArcadeFromChat(options) {
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
+        tryVerify(()=>channel.chatReady,5000,channel.status)
         view.chatExpanded=true
         verify(channel.gameAction("start",Object.assign({id:"",round:0},options)))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
@@ -10874,7 +12655,7 @@ TestCase {
     function test_relayCollisionNamesTheOtherRunnerOutsideTheArena(row) {
         systemAppearance.reducedMotion=row.tag==="reduced"
         resizeGameWindow(row.w,row.h)
-        const before=fixtures.relayFrame(115), hit=fixtures.relayFrame(116)
+        const before=fixtures.trailFrame(115,"baton"), hit=fixtures.trailFrame(116,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game:before,identity:before.owner})
         const child=name=>visualChild(pane.contentItem,name)
         const box=item=>item.mapToItem(pane.contentItem,Qt.rect(0,0,item.width,item.height))
@@ -10907,6 +12688,29 @@ TestCase {
         compare(contact.parent.border.width,0)
     }
 
+    function test_trailBonusIsMarkedOnlyDuringScoring_data() {
+        return [{tag:"phone",w:320,h:568},{tag:"wide",w:1080,h:700}]
+    }
+    function test_trailBonusIsMarkedOnlyDuringScoring(row) {
+        resizeGameWindow(row.w,row.h)
+        const game=fixtures.trailFrame(199,"classic")
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("trailArena")?.visible)
+        verifyRelayPortraits(pane)
+        verify(!child("trailDouble")?.visible)
+        pane.game=fixtures.trailFrame(200,"classic")
+        tryVerify(()=>!!child("trailDouble")?.visible,1200,"Identify the bonus on the field when it becomes active")
+        const marker=child("trailDouble")
+        compare(marker.text,"×2")
+        verify(waitForFrame(view.contentItem))
+        const arena=child("trailArena")
+        const box=marker.mapToItem(arena,Qt.rect(0,0,marker.width,marker.height))
+        verify(box.x>=0 && box.y>=0 && box.x+box.width<=arena.width && box.y+box.height<=arena.height)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-bonus-"+row.tag+".png"))
+        pane.game=fixtures.trailFrame(300,"classic")
+        tryVerify(()=>!child("trailDouble")?.visible)
+    }
     function test_trailSteeringShowsTheRequestedTurnAndKeepsTheLastDrag_data() {
         return [{tag:"portrait",seats:16},{tag:"landscape",seats:4}]
     }
@@ -10957,7 +12761,7 @@ TestCase {
 
     function test_relayLeavesPickupsReadableInCrowdedGames() {
         resizeGameWindow(390,760)
-        const game=fixtures.relayFrame(289)
+        const game=fixtures.trailFrame(289,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("relayGrip")?.visible)
@@ -10980,7 +12784,7 @@ TestCase {
     }
     function test_relayNamesStayApartWhenTheCarrierMeetsMeInACorner() {
         resizeGameWindow(390,760)
-        const game=fixtures.relayFrame(289)
+        const game=fixtures.trailFrame(289,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
         const child=name=>visualChild(pane.contentItem,name)
         const carrier=game.data.token[2]
@@ -11042,14 +12846,14 @@ TestCase {
 
     function test_relayKeepsTeammatesInViewOnNarrowScreens() {
         resizeGameWindow(390,760)
-        const game=fixtures.relayFrame(24)
+        const game=fixtures.trailFrame(24,"baton")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("trailArena")?.visible)
         pane.anchors.fill=null
         pane.width=320; pane.height=568
         verify(waitForFrame(view.contentItem))
-        pane.game=fixtures.relayFrame(25)
+        pane.game=fixtures.trailFrame(25,"baton")
         verify(waitForFrame(view.contentItem))
         const tags=game.players.map((_,i)=>child("snakeName_"+i).parent)
         const bounds=t=>t.mapToItem(pane.contentItem,Qt.rect(0,0,t.width,t.height))
@@ -11058,6 +12862,39 @@ TestCase {
             verify(tag.visible,"Lost a teammate in the pack at seat "+i)
             for(const other of tags)
                 if(other!==tag && other.visible)verify(separateTargets(bounds(tag),bounds(other)))
+        }
+    }
+
+    function test_botPortraitsLeaveHumanFacesDistinctOnBothScreens_data() {
+        return [{tag:"distinct",guest:"mossling"},{tag:"matching",guest:"ember-dragon"}]
+    }
+    function test_botPortraitsLeaveHumanFacesDistinctOnBothScreens(row) {
+        const original=session.avatar, remoteOriginal=remoteSession.avatar
+        try {
+            verify(session.setAvatar("ember-dragon"))
+            verify(remoteSession.setAvatar(row.guest))
+            resizeGameWindow(390,760)
+            const {host,guest}=joinArcadeFromChat({game:"trail",mode:"baton",teams:4,capacity:16,duration:90})
+            verify(host.act("launch"))
+            function portraits(pane) {
+                tryVerify(()=>pane.players.length===16 && !!visualChild(pane.contentItem,"trailScore")?.visible)
+                const faces=pane.players.map((_,seat)=>visualChild(pane.contentItem,"arcadeAvatar_"+seat).displayAvatar)
+                compare(faces[0],"ember-dragon")
+                compare(faces[1],row.guest)
+                return faces
+            }
+            const local=portraits(host), remote=portraits(guest)
+            if(imageDirectory.length && row.tag==="distinct") {
+                tryVerify(()=>host.players.every((_,seat)=>
+                    !findChild(visualChild(host.contentItem,"arcadeAvatar_"+seat),"portraitFallback").visible))
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/relay-portraits.png"))
+            }
+            compare(remote,local,"Friends must be able to refer to the same face")
+            compare(new Set(local).size,14+new Set(local.slice(0,2)).size,"A bot must not reuse a human or another bot's portrait")
+        } finally {
+            session.setAvatar(original)
+            remoteSession.setAvatar(remoteOriginal)
         }
     }
 
@@ -11367,6 +13204,8 @@ TestCase {
         // At the home end of the ramp perspective alone makes the reserves
         // larger than the fighter who is actually contesting the island.
         tryVerify(()=>size(units[0])>Math.max(size(units[1]),size(units[2])),1000)
+        compare(units.map(unit=>visualChild(unit,"localMarker").visible),[true,false,false],
+                "Reserve markers must not cover the front fighter")
     }
 
     function test_stormBothFrontFightersStrikeBeforeRecoiling() {
@@ -11386,6 +13225,45 @@ TestCase {
         tryVerify(()=>figures.every(actor=>actor.frame===11),6500)
         tryVerify(()=>figures.every(actor=>actor.frame===9),550)
         verify(host.game.data.units.every(row=>row[5]<25))
+        const clash=visualChild(field,"stormContact_"+lane)
+        verify(clash?.visible && clash.progress>0 && clash.progress<1,
+               "Both hits share one visible contact on the contested island")
+        const island=visualChild(field,"stormLane_"+lane)
+        const center=clash.mapToItem(island,clash.width/2,clash.height/2)
+        verify(Math.abs(center.x-island.width/2)<island.width*.15)
+        verify(center.y<island.height/2 && center.y>-island.height/2)
+        tryCompare(clash,"progress",1,850)
+    }
+
+    function test_stormOnlyTheDefeatedFighterFallsOnBothBoards() {
+        const {host,guest}=launchStorm()
+        // A giant counters a sprout on neutral ground. The reserve must stay behind it.
+        const lane=host.game.data.terrain.indexOf(1)
+        for(const [pane,kind] of [[host,0],[guest,2],[host,1]]) {
+            mouseClick(visualChild(pane.contentItem,"stormCard_"+kind))
+            mouseClick(visualChild(pane.contentItem,"stormLane_"+lane))
+        }
+        tryVerify(()=>host.game.data.units.length===3)
+        const [lead,giant,reserve]=[0,2,1].map(kind=>host.game.data.units.find(row=>row[3]===kind)[0])
+        const boards=[host,guest].map(pane=>visualChild(pane.contentItem,"stormField"))
+        const falling=(board,id)=>visualChild(board,"stormFall_"+id)
+        tryVerify(()=>boards.every(board=>falling(board,lead)?.visible),8500)
+        for(const [i,board] of boards.entries()) {
+            const fall=falling(board,lead)
+            compare(fall.kind,0)
+            verify(!falling(board,giant) && !falling(board,reserve))
+            const rows=[host,guest][i].game.data.units
+            verify(!rows.some(row=>row[0]===lead))
+            compare(rows.find(row=>row[0]===reserve)[5],13)
+            const island=visualChild(board,"stormLane_"+lane)
+            const foot=fall.mapToItem(island,fall.width/2,fall.height)
+            verify(Math.abs(foot.x-island.width/2)<island.width,
+                   "The defeated fighter must fall at the contested island")
+        }
+        if(imageDirectory.length)
+            verify(fixtures.saveWindow(host.Window.window,imageDirectory+"/storm-fall.png"))
+        tryVerify(()=>boards.every(board=>!falling(board,lead)),1300)
+        tryVerify(()=>host.game.data.units.some(row=>row[0]===reserve && row[4]===180),1800)
     }
 
     function test_stormFlankedIslandsExplainTheirActualScoringRate() {
@@ -11553,6 +13431,19 @@ TestCase {
             verify(fixtures.pressAccessible(find("cloudKind_3")))
             tryVerify(()=>target.Accessible.name===emptyName && pane.game.data.line.every(k=>k===-1))
         }
+        if(!view.touchControls) {
+            resizeGameWindow(960,560)
+            verify(waitForFrame(view.contentItem))
+            for(const pane of [host,guest]) {
+                const field=visualChild(pane.contentItem,"arcadeViewport_cloud")
+                verify(field.enlarged)
+                for(let i=0;i<8;i++) {
+                    const slot=visualChild(pane.contentItem,"cloudSlot_"+i)
+                    verify(field.contains(slot.mapToItem(field,slot.width/2,slot.height/2)),
+                           "The same formation stays in view after rotation")
+                }
+            }
+        }
     }
 
     function deployCloudUnits(separateLanes, rear=1) {
@@ -11569,6 +13460,68 @@ TestCase {
         }
         tryVerify(()=>host.game.data.fighting && guest.game.data.fighting)
         return {host,guest}
+    }
+
+    function test_cloudCaptainsCanReadBothFlanksThroughTheRematch() {
+        const {host,guest,panes,hostControl,id,shot,leaveGame}=joinDuelFromGarden("cloud")
+        const item=(p,name)=>visualChild(p.contentItem,name)
+        function launch() {
+            clickAfterLayout(hostControl("arcadeLaunch"))
+            tryVerify(()=>panes.every(p=>p.playing && item(p,"cloudSlot_0")?.visible &&
+                                      p.game.data.wave===1 && p.game.data.lives[0]===32))
+        }
+        launch()
+        // The formations never meet. Four giants deliver eight points, four foxes four.
+        for(let wave=1;wave<=4;wave++) {
+            for(const [seat,p] of panes.entries()) {
+                tryVerify(()=>!!item(p,"decisionLight_"+seat)?.visible)
+                verify(item(p,"cloudSlot_"+(4*seat))?.enabled,"The turn light must wait until deployment is possible")
+                const kind=seat===0?2:1
+                for(let i=0;i<4;i++) {
+                    const slot=4*seat+i
+                    clickAfterLayout(item(p,"cloudSlot_"+slot))
+                    const pick=()=>item(p,"cloudKind_"+kind)
+                    tryVerify(()=>!!pick()?.visible)
+                    clickAfterLayout(pick())
+                    tryVerify(()=>p.game.data.line[slot]===kind)
+                }
+                if(seat===0) {
+                    tryVerify(()=>guest.game.data.ready[0])
+                    verify(guest.game.data.line.every(k=>k===-1),"Ready must not disclose a rival's choices")
+                    if(wave===1)shot(controllerView,"cloud-hidden")
+                }
+            }
+            tryVerify(()=>panes.every(p=>p.game.data.fighting))
+            if(wave===1)shot(view,"cloud-sortie")
+            if(wave===4)break
+            tryVerify(()=>panes.every(p=>p.game.data.wave===wave+1),20000)
+            for(const [seat,p] of panes.entries()) {
+                compare(p.game.data.lives,[32-4*wave,32-8*wave])
+                compare(p.game.data.breach,1<<(1-seat))
+                compare(p.me.score,(seat===0?8:4)*wave)
+                tryVerify(()=>!!item(p,"cloudScorer_"+seat+"_3")?.visible)
+            }
+            if(wave===1) {
+                tryVerify(()=>!!hostControl("decisionLight_0")?.visible)
+                verify(hostControl("cloudSlot_0").enabled,"A lit portrait must mean I can place a unit now")
+                shot(view,"cloud-flanks")
+            }
+        }
+        tryVerify(()=>panes.every(p=>p.game.phase==="finished" && !!item(p,"arcadeResultsTable")?.visible),20000)
+        for(const p of panes) {
+            compare(p.game.winner,channel.ownId)
+            compare(p.players[0].score,32)
+            compare(p.players[1].score,16)
+        }
+        tryCompare(hostControl("arcadeResults").parent,"opacity",1)
+        shot(view,"cloud-end")
+        clickAfterLayout(hostControl("arcadeRematch"))
+        tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
+        const {join}=openReplayInvitation(guest,id,host.game.id)
+        clickAfterLayout(join)
+        tryVerify(()=>host.players.length===2 && guest.game.id===host.game.id && guest.game.phase==="waiting")
+        launch()
+        leaveGame()
     }
 
     function test_cloudDefeatedFightersDoNotScoreCastleDamage() {
@@ -12364,8 +14317,19 @@ TestCase {
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         compare(deviceTilt.active,false)
-        verify(pane.act("launch"))
-        tryVerify(()=>["playing","preparing"].includes(pane.game.phase))
+        const field=()=>visualChild(pane.contentItem,"board_"+row.game)
+        const launch=visualChild(pane.contentItem,"arcadeLaunch")
+        let emptyFrames=0
+        function observeHandoff() {
+            if(pane.visible && !launch?.visible && !field()?.visible) ++emptyFrames
+        }
+        view.afterAnimating.connect(observeHandoff)
+        try {
+            verify(pane.act("launch"))
+            tryVerify(()=>["playing","preparing"].includes(pane.game.phase) && !!field()?.visible)
+            verify(waitForFrame(view.contentItem))
+        } finally { view.afterAnimating.disconnect(observeHandoff) }
+        compare(emptyFrames,0,"The lobby must remain visible until the playing field takes over")
         // The first-person reticle must never follow a decorative tilt.
         const parallax=row.game!=="neon"
         tryCompare(deviceTilt,"active",parallax)
@@ -12388,6 +14352,7 @@ TestCase {
         systemAppearance.reducedMotion=true
         tryCompare(Theme,"reducedMotion",true)
         const scene=visualChild(pane.contentItem,"arcadeLandscape")
+        compare(!!scene,row.game!=="neon",row.game+" must use its expected scene renderer")
         if(scene) {
             verify(scene.activeScene,"The game clock must keep running under reduced UI motion")
             compare(scene.created,pane.game.created)
@@ -12405,10 +14370,17 @@ TestCase {
         if(tabs.visible) {
             mouseClick(tabs)
             tryVerify(()=>pane.visible && findChild(view,"chatPanel").visible && deviceTilt.active===parallax)
-            if(imageDirectory.length) {
+            if(imageDirectory.length || row.game==="loot") {
                 tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
                 verify(waitForFrame(view.contentItem))
-                verify(fixtures.saveWindow(view,imageDirectory+"/with-chat-"+row.game+".png"))
+                if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/with-chat-"+row.game+".png"))
+            }
+            if(row.game==="loot") {
+                const offer=checkTreasureOffer(pane)
+                if(offer.width>=320 && offer.height>=360)
+                    for(let i=0;i<6;++i)
+                        verify(!visualChild(offer,"lootCard_"+i).symbolOnly,
+                               "Keep card names above chat at "+offer.width+" x "+offer.height)
             }
             orientCompactGame(true)
             const panel=findChild(view,"chatPanel")
@@ -12530,6 +14502,149 @@ TestCase {
         verify(!effect.visible)
     }
 
+    function prepareNeonFinalHit(host) {
+        const pilot=()=>host.game.data.pilots[0]
+        const other=()=>remoteChannel.currentGame
+        const shoot=()=>{
+            tryVerify(()=>other().data.pilots[1][6]===0)
+            const aim=other().data.pilots[1][0]>13.5 ? Math.PI : 0
+            verify(remoteChannel.gameAction("play",{id:host.game.id,round:other().round,input:{op:"pulse",angle:aim}}))
+        }
+        shoot()
+        tryVerify(()=>pilot()[3]===2)
+        shoot()
+        tryVerify(()=>pilot()[3]===1 && !other().data.pilots[1][6])
+        return shoot
+    }
+    function test_neonAimShowsProtectionUntilFiring() {
+        if(!view.touchControls)resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const part=name=>visualChild(host.contentItem,name)
+        const sight=part("neonReticle"), fire=part("neonFire")
+        const shieldAtAim=()=>{
+            const center=sight.mapToItem(view.contentItem,sight.width/2,sight.height/2)
+            const at=contentPixels()
+            // The shield has straight cyan sides. The regular sight is round and open here.
+            return [-1,1].every(side=>{
+                for(let x=10;x<=13;++x) {
+                    if([-3,0,3].every(y=>{
+                        const p=at(center.x+side*x,center.y+y)
+                        return p.b>.85 && p.g>.8 && p.r<.75
+                    })) return true
+                }
+                return false
+            })
+        }
+        const shoot=prepareNeonFinalHit(host)
+        shoot()
+        tryVerify(()=>!!part("neonSpawnGuard")?.visible)
+        tryVerify(shieldAtAim,900,"See the return shield while looking at the target")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/aim-protected.png"))
+        tapControl(fire)
+        tryVerify(()=>host.game.data.pilots[0][5]===7 && !part("neonSpawnGuard")?.visible,900)
+        tryVerify(()=>!shieldAtAim())
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/aim-fired.png"))
+    }
+    function test_neonNewLifeNeedsFreshFireInput_data() {
+        return ["fire","space","mouse","touch"].map(tag=>({tag}))
+    }
+    function test_neonNewLifeNeedsFreshFireInput(row) {
+        if(!view.touchControls)resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const part=name=>visualChild(host.contentItem,name)
+        const pilot=()=>host.game.data.pilots[0]
+        const field=part("neonField"), fire=part("neonFire")
+        verifyClickTarget(field)
+        const shoot=prepareNeonFinalHit(host)
+        const finger=touchEvent(field), x=field.width*.42, y=field.height*.55
+        const held=row.tag==="space" || row.tag==="fire"
+        const letGo=()=>{
+            if(row.tag==="fire")mouseRelease(fire)
+            else if(row.tag==="space")keyRelease(Qt.Key_Space)
+            else if(row.tag==="mouse")mouseRelease(field,x,y)
+            else finger.release(0,field,x,y).commit()
+        }
+        if(row.tag==="fire")mousePress(fire)
+        else if(row.tag==="space"){
+            view.requestActivate();tryCompare(view,"active",true)
+            field.parent.forceActiveFocus()
+            keyPress(Qt.Key_Space)
+        } else if(row.tag==="mouse")mousePress(field,x,y)
+        else finger.press(0,field,x,y).commit()
+        try {
+            if(held)tryVerify(()=>pilot()[11]===1,900)
+            shoot()
+            tryVerify(()=>pilot()[4]===1 && !!part("neonSpawnGuard")?.visible)
+            wait(260) // Cross two input renewals while still holding the old control.
+        } finally { letGo() }
+        wait(180)
+        compare(pilot()[11],held?1:0,"An old press or release must not fire from the next spawn")
+        compare(pilot()[5],8)
+        if(imageDirectory.length && row.tag==="touch")
+            verify(fixtures.saveWindow(view,imageDirectory+"/neon-rearmed.png"))
+        tryVerify(()=>!part("neonSpawnGuard")?.visible,3500)
+        clickAfterLayout(fire)
+        tryVerify(()=>pilot()[5]===7 && pilot()[11]===(held?2:1))
+    }
+
+    function test_neonStaleStickCannotWalkOutOfNewCover() {
+        const host=startNeonDuel("control")
+        const pad=visualChild(host.contentItem,"neonMovePad")
+        const me=()=>host.game.data.pilots[0]
+        const stick=touchEvent(pad), x=pad.width/2, y=pad.height*.08
+        verifyClickTarget(pad)
+        const shoot=prepareNeonFinalHit(host)
+        stick.press(0,pad,x,y).commit()
+        const distance=p=>Math.hypot(me()[0]-p[0],me()[1]-p[1])
+        try {
+            const start=me()
+            tryVerify(()=>distance(start)>.05)
+            shoot()
+            tryVerify(()=>me()[4]===1)
+            const position=me()
+            stick.move(0,pad,x,y+3).commit()
+            wait(650)
+            compare(distance(position),0,"A held stick must not expose the new position")
+        } finally { stick.release(0,pad,x,y).commit() }
+        const again=me()
+        stick.press(0,pad,x,y).commit()
+        try { tryVerify(()=>distance(again)>.05) }
+        finally { stick.release(0,pad,x,y).commit() }
+    }
+
+    function test_neonEscapeCancelsPendingShot() {
+        const host=startNeonDuel("control")
+        const field=visualChild(host.contentItem,"neonField")
+        verifyClickTarget(field)
+        view.requestActivate();tryCompare(view,"active",true)
+        const x=field.width*.42,y=field.height*.55
+        mousePress(field,x,y)
+        try {
+            tryCompare(field.parent,"activeFocus",true)
+            keyClick(Qt.Key_Escape)
+            tryCompare(field.parent,"activeFocus",false)
+        } finally { mouseRelease(field,x,y) }
+        wait(180)
+        compare(host.game.data.pilots[0][11],0)
+        mouseClick(field,x,y)
+        tryVerify(()=>host.game.data.pilots[0][11]===1)
+    }
+
+    function test_neonAccessibleFireAndHold() {
+        const host=startNeonDuel("control")
+        const fire=visualChild(host.contentItem,"neonFire")
+        const pilot=()=>host.game.data.pilots[0]
+        verifyClickTarget(fire)
+        verify(fixtures.pressAccessible(fire))
+        tryVerify(()=>pilot()[11]===1 && !pilot()[6])
+        mousePress(fire)
+        try { tryVerify(()=>pilot()[11]>=3,1800,"Continuous fire works until the user lets go") }
+        finally { mouseRelease(fire) }
+        const shots=pilot()[11]
+        tryVerify(()=>!pilot()[6])
+        compare(pilot()[11],shots)
+    }
+
     function test_neonAReadyWeaponAcceptsTheNextTap() {
         resizeGameWindow(390,760)
         const host=startNeonDuel("control")
@@ -12555,6 +14670,58 @@ TestCase {
         tryVerify(()=>pilot()[11]===2,1200,"The first tap after the game reports ready must fire")
     }
 
+    function test_neonGuideShowsTheCurrentMissionAndProtection_data() {
+        return ["classic","core","control","escort","rescue"].map(tag=>({tag}))
+    }
+    function test_neonGuideShowsTheCurrentMissionAndProtection(row) {
+        verify(session.setLanguage("de"))
+        if(!view.touchControls)resizeGameWindow(320,600)
+        const host=startNeonDuel(row.tag)
+        const guide=findChild(host,"gameInformation")
+        clickAfterLayout(visualChild(host.contentItem,"gameInfo"))
+        tryCompare(guide,"opened",true)
+        const help=visualChild(guide.contentItem,"gameExample_neon")
+        verify(help?.visible)
+        tryVerify(()=>{
+            const p=help.mapToItem(view.contentItem,help.width*.5,help.height*.1)
+            const c=contentPixels()(p.x,p.y)
+            return c.b-c.r>.05
+        },1600,"The mission example is visible")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/guide-neon-"+row.tag+".png"))
+        if(row.tag!=="classic")verify(guide.title.includes(Info.variantName(row.tag,"neon")))
+        const rule=visualChild(guide.contentItem,"gameRule_2")
+        verify(rule?.visible && rule.text.includes("Schuss"),"Explain the first shot instead of showing an unexplained shield")
+        compare(visualChild(guide.contentItem,"gameRuleMark_2").text,"2 s")
+        const scroll=findChild(guide,"gameHelpScroll").contentItem
+        verify(scroll.contentWidth<=scroll.width+1)
+        verify(!rule.truncated)
+        clickAfterLayout(findChild(guide,"gameHelpClose"))
+        tryCompare(guide,"opened",false)
+        compare(host.game.data.pilots[0][11],0,"Reading the rules cannot fire a shot")
+    }
+
+    function test_neonControlMeterCountsDownToTheFirstPoint() {
+        resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const pad=visualChild(host.contentItem,"neonMovePad")
+        const status=visualChild(host.contentItem,"neonMissionStatus")
+        verify(status?.visible && status.text.includes("3 s"))
+        verify(waitForFrame(pad))
+        const touch=touchEvent(pad), x=pad.width/2
+        touch.press(0,pad,x,4).commit()
+        try {
+            tryVerify(()=>host.game.data.objective[2]===0,6500)
+        } finally { touch.release(0,pad,x,4).commit() }
+        tryVerify(()=>status.text.includes("2 s"),2000)
+        verify(!status.truncated)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-hold.png"))
+        tryVerify(()=>status.text.includes("1 s"),1700)
+        compare(host.game.players[0].score,0)
+        tryVerify(()=>host.game.players[0].score===1,1800)
+        tryVerify(()=>remoteChannel.currentGame.players[0].score===1)
+        compare(host.game.data.pilots[0][11],0)
+    }
+
     function test_neonObjectiveStripOpensMapWithoutFiring() {
         resizeGameWindow(390,760)
         const host=startNeonDuel("control")
@@ -12576,6 +14743,8 @@ TestCase {
         const host=startNeonDuel("classic")
         const vitals=visualChild(host.contentItem,"neonVitals")
         verify(waitForFrame(vitals))
+        const hearts=visualChild(vitals,"neonHearts")
+        verify(hearts?.visible && hearts.Accessible.name.endsWith("2/2"))
         mouseClick(vitals)
         const finger=touchEvent(vitals)
         finger.press(0,vitals,20,20).commit()
@@ -12962,6 +15131,127 @@ TestCase {
         compare(Info.actionCue("forest","game-win",-1),"game-win")
     }
 
+    function tryElementsMove(picture,pane,data,lobby) {
+        const board=visualChild(picture,"elementsPractice")
+        verify(board?.visible,"Try an Elements move without starting or changing the match")
+        const cell=i=>visualChild(board,"gameCell_"+i)
+        const marked=name=>!!visualChild(board,name)?.visible
+        const unchanged=JSON.stringify(pane.game.board)
+        verify(cell(4).width>=44 && marked("fighterGlow_4"))
+        const keyboard=!data.narrow && Qt.platform.os!=="ios" && Qt.platform.os!=="android"
+        if(keyboard) {
+            cell(4).forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            keyClick(Qt.Key_Up)
+            verify(cell(1).activeFocus)
+        } else mouseClick(cell(4))
+        verify(cell(4).Accessible.selected,"The picked fighter must also be selected for assistive input")
+        for(const i of [3,5,7]) {
+            verify(marked("elementsStep_"+i))
+            compare(cell(i).Accessible.description,qsTranslate("Channels","Move"))
+        }
+        compare(cell(0).Accessible.description,"")
+        verify(marked("elementsAttack_1"))
+        compare(cell(1).Accessible.description,qsTranslate("GameExample","Enemy"))
+        verify(!marked("elementsStep_0"),"Diagonal moves are unavailable")
+        if(imageDirectory.length && lobby) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/guide-"+data.tag+"-targets.png"))
+        }
+        const target=lobby?1:3
+        if(keyboard && lobby) keyClick(Qt.Key_Enter)
+        else mouseClick(cell(target))
+        tryCompare(board,"effectRunning",true)
+        tryCompare(board,"effectRunning",false)
+        compare(cell(target).kind,"water")
+        compare(cell(4).kind,"")
+        const restart=visualChild(picture,"elementsPracticeReset")
+        mouseClick(restart)
+        tryVerify(()=>marked("fighterGlow_4"))
+        verify(!marked("battleLoss") && !marked("lastMoveDirection"),"Reset must clear all traces of the last turn")
+        compare(cell(1).kind,"fire")
+        if(lobby) {
+            for(const [attack,defence] of [["fire","ice"],["ice","water"]]) {
+                verify(fixtures.pressAccessible(visualChild(picture,"examplePiece_"+attack)))
+                compare(cell(4).kind,attack)
+                compare(cell(1).kind,defence)
+                verify(marked("elementsAttack_1"))
+            }
+            verify(fixtures.pressAccessible(visualChild(picture,"examplePiece_ice")))
+            compare(cell(4).kind,"water")
+            verify(!marked("elementsAttack_1"))
+        }
+        compare(JSON.stringify(pane.game.board),unchanged)
+    }
+
+    function test_arcadeSoloLobbyKeepsSimilarPlayerNamesDistinct() {
+        resizeGameWindow(320,568)
+        const previous=[session.userName,remoteSession.userName]
+        const names=["Mira García-Winterfeld","Mira García-Winterfels"]
+        try {
+            verify(session.setTextScale(125))
+            verify(session.setUserName(names[0]))
+            verify(remoteSession.setUserName(names[1]))
+            const {host}=joinArcadeFromChat({game:"loot",capacity:4,teams:4})
+            const roster=visualChild(host.contentItem,"arcadeSlots")
+            for(const [width,height] of [[320,568],[390,760],[1280,800]]) {
+                resizeGameWindow(width,height)
+                tryVerify(()=>names.every((_,i)=>{
+                    const avatar=visualChild(roster,"arcadeAvatar_"+i)
+                    return avatar?.visible && visualChild(avatar,"portraitFallback")?.visible===false
+                }),5000,"Both portraits must identify the players after a resize")
+                verify(waitForFrame(view.contentItem))
+                if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/lobby-names-"+width+".png"))
+                for(const [i,name] of names.entries()) {
+                    const label=visualChild(roster,"arcadeSeatName_"+i)
+                    compare(label.text,name)
+                    verify(!label.truncated && label.paintedHeight<=label.height+1,
+                           "Show the distinguishing final letter to the host at "+width)
+                    const pos=label.mapToItem(roster,0,0)
+                    verify(pos.y>=0 && pos.y+label.height<=roster.height+1)
+                }
+            }
+        } finally {
+            verify(session.setUserName(previous[0]))
+            verify(remoteSession.setUserName(previous[1]))
+        }
+    }
+
+    function test_arcadeKeyboardKeepsTheFocusedLobbyControlsAboveTheTeams() {
+        resizeGameWindow(320,568)
+        verify(session.setLanguage("de"))
+        verify(session.setTextScale(200))
+        const {host}=joinArcadeFromChat({game:"draw",capacity:4,teams:2})
+        const item=name=>visualChild(host.contentItem,name)
+        const aboveRoster=button=>{
+            const bounds=button.mapToItem(host.contentItem,Qt.rect(0,0,button.width,button.height))
+            return button.activeFocus && bounds.top>=0 && bounds.bottom<=item("arcadeSlots").mapToItem(host.contentItem,0,0).y
+        }
+        const duration=item("arcadeDuration_60")
+        const seats=item("arcadeShrink")
+        view.requestActivate()
+        tryVerify(()=>view.active)
+        seats.forceActiveFocus(Qt.TabFocusReason)
+        for(let i=0;i<15 && !duration.activeFocus;i++)keyClick(Qt.Key_Tab)
+        verify(duration.activeFocus,"Tab reaches the last duration control")
+        tryVerify(()=>aboveRoster(duration),1000,"Tab must reveal the selected round time")
+        for(const seconds of [30,45,60]) {
+            const button=item("arcadeDuration_"+seconds)
+            const label=button.contentItem.children.find(child=>child.visible && child.text===button.text)
+            verify(label && !label.truncated && label.contentWidth<=label.width+1,
+                   "Keep the whole time readable at the largest text size: "+button.text)
+        }
+        const roster=item("arcadeSlots"), player=item("arcadeSlot_0")
+        verify(player.mapToItem(roster,0,player.height).y<=roster.height+1,
+               "Keep the first team row fully visible while changing the round time")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/lobby-duration.png"))
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>host.game.duration===60)
+        seats.forceActiveFocus(Qt.BacktabFocusReason)
+        tryVerify(()=>aboveRoster(seats),1000,"Backtab must reveal the player count again")
+        verify(item("arcadeLaunch").visible)
+    }
+
     function test_arcadeLobbyAndPlay_data() {
         const games=Object.keys(channel.arcadeRules)
         return games.map(id=>({tag:id,game:id,narrow:false})).concat(games.map(id=>({tag:id+"-narrow",game:id,narrow:true})),
@@ -12973,6 +15263,7 @@ TestCase {
              {tag:"neon-short",game:"neon",narrow:true,width:393,height:611},
              {tag:"neon-control",game:"neon",mode:"control",narrow:true},
              {tag:"neon-sixteen",game:"neon",targetCapacity:16,narrow:true},
+             {tag:"neon-escort",game:"neon",mode:"escort",targetCapacity:16,narrow:true},
              ...["loops","territory","shed","baton","bounty","symbiosis"].map(mode=>({tag:"trail-"+mode,game:"trail",mode:mode,narrow:true})),
              {tag:"trail-sixteen",game:"trail",mode:"territory",narrow:true,fullArena:true},
              {tag:"islands-four-small",game:"islands",seats:4,narrow:true,small:true},
@@ -13102,7 +15393,7 @@ TestCase {
             }
             const help=findChild(pane,"gameInformation")
             tryCompare(help,"opened",true)
-            const variant=data.game==="trail" && pane.game.mode && pane.game.mode!=="classic" ?
+            const variant=(["trail","neon"].includes(data.game) || pane.game.mode==="radio") && pane.game.mode && pane.game.mode!=="classic" ?
                              " · "+Info.variantName(pane.game.mode,data.game) : ""
             compare(help.title,title+variant)
             verify(waitForPolish(view))
@@ -13132,7 +15423,7 @@ TestCase {
                 }
             }
             if (presets) {
-                const index=["word","draw"].includes(data.game) || help.variant==="baton" ? 1 : 2
+                const index=["word","draw"].includes(data.game) || help.variant==="baton" ? 1 : data.game==="neon" ? 3 : 2
                 const stamp=visualChild(picture.parent,"gameRuleMark_"+index)
                 compare(stamp.text,Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0"))
             }
@@ -13166,6 +15457,17 @@ TestCase {
                     verify(goal.font.bold)
                     compare(goal.text,"Bring drei Spuren zum Bunker")
                     compare(visualChild(picture.parent,"gameRule_1").text,"Zwei Spuren verraten die Lösung")
+                    if(pane.game.mode==="radio") {
+                        const demo=visualChild(picture,"echoInstruction")
+                        verify(demo?.visible && !demo.truncated && demo.text===qsTranslate("EchoBoard","Say the numbers and symbols"),
+                               "Show how to give a radio clue instead of asking the reader to decipher a formula")
+                        for(let i=0;i<4;i++)verify(visualChild(picture,"echoSymbol_"+i)?.visible)
+                        verify(!visualChild(picture,"echoTile_0")?.visible)
+                        verify(waitForFrame(view.contentItem))
+                        const point=demo.mapToItem(view.contentItem,4,4)
+                        verifyTextContrast(demo.color,contentPixels()(point.x,point.y),"Radio instruction")
+                        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/echo-radio-guide.png"))
+                    }
                 }
             }
             if(data.game!=="elements") {
@@ -13188,6 +15490,7 @@ TestCase {
                     compare(description.text,hint)
                 }
             }
+            if(data.game==="elements") tryElementsMove(picture,pane,data,lobby)
             if(!lobby && data.tag==="trail") {
                 const seconds=pane.game.data.seconds
                 tryVerify(()=>pane.game.data.seconds<seconds,3000,"Opening help does not stop the match")
@@ -13355,7 +15658,10 @@ TestCase {
             if(data.game==="neon") {
                 const team=pane.players.filter(p=>p.team===pane.players[0].team).reduce((n,p)=>n+p.score,0)
                 const goal=pane.game.data.goal
-                if(data.targetCapacity===16)compare(goal,64)
+                if(data.mode==="escort") {
+                    compare(pane.game.teams,4)
+                    compare(goal,20)
+                } else if(data.targetCapacity===16)compare(goal,64)
                 if(data.mode==="control")compare(goal,12)
                 verify(progress.text.includes(team+"/"+goal),progress.text)
             } else if(data.game==="islands")
@@ -14219,6 +16525,11 @@ TestCase {
             function cellY(i) { return ((rotated ? side-1-i%side : Math.floor(i/side))+.5)*map.height/side }
             const entryPoint=map.mapToItem(viewport,cellX(entrance),cellY(entrance))
             verify(viewport.contains(entryPoint),"The opening camera shows the first enemy approach on the player's side")
+            if(viewport.enlarged) {
+                const gap=Math.min(entryPoint.x,viewport.width-entryPoint.x,
+                                   entryPoint.y,viewport.height-entryPoint.y)
+                verify(gap>=map.width/side,"Leave room to see an impact on the outermost tile, gap="+gap)
+            }
             if(viewport.width>=640 && Math.min(viewport.width,viewport.height)/side>=16)
                 verify(!viewport.enlarged,"At desktop size the opening view should include the outer bends")
             if(viewport.width<640)
@@ -14548,13 +16859,20 @@ TestCase {
             compare(pane.game.data.pilots[0][11],0,"Checking the map or squad must not fire ammunition")
             mouseClick(radar)
             tryCompare(radar,"width",smallRadar)
-            mouseClick(visualChild(pane.contentItem,"neonField"))
-            tryVerify(()=>pane.game.data.pilots[0][11]===1)
             const beam=visualChild(pane.contentItem,"neonDischarge")
-            verify(beam && beam.visible,"Firing lights up the muzzle")
-            verify(waitForFrame(view.contentItem))
-            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/pulse-"+data.tag+".png"))
-            tryVerify(()=>!beam.visible)
+            verify(beam && !beam.visible)
+            // The local flash can finish before the host acknowledges the shot.
+            let lit=false
+            function observeFlash() { if (beam.visible && beam.opacity>.25) lit=true }
+            view.afterAnimating.connect(observeFlash)
+            try {
+                mouseClick(visualChild(pane.contentItem,"neonField"))
+                tryVerify(()=>lit,2000,"Firing lights up the muzzle for a rendered frame")
+                if(imageDirectory.length && beam.visible)
+                    verify(fixtures.saveWindow(view,imageDirectory+"/pulse-"+data.tag+".png"))
+                tryVerify(()=>pane.game.data.pilots[0][11]===1)
+                tryVerify(()=>!beam.visible)
+            } finally { view.afterAnimating.disconnect(observeFlash) }
             const field=visualChild(pane.contentItem,"neonField")
             const portraits=field.parent.children.filter(c=>c.visible && c.objectName.startsWith("arcadeAvatar_"))
             for(const [i,p] of portraits.entries())
@@ -14564,8 +16882,16 @@ TestCase {
         }
         if (data.game==="relic") {
             const n=pane.game.capacity
-            for(let s=0;s<n;++s)
-                verify(visualChild(pane.contentItem,"arcadeAvatar_"+s).visible)
+            for(let s=0;s<n;++s) {
+                const portrait=visualChild(pane.contentItem,"arcadeAvatar_"+s)
+                verify(portrait.visible)
+                const piece=visualChild(pane.contentItem,"relicPiece_"+s*(n===2 ? 6 : 3))
+                const base=visualChild(piece,"relicBase")
+                verify(base?.visible,"Each fighter needs a player colour and a team edge, as in Elements")
+                compare(base.color,visualChild(portrait,"playerRing_"+s).border.color)
+                compare(base.border.color,Info.color(pane.game.sides[s]))
+                compare(base.radius===base.height/2,s===pane.localSeat,"Only my own pieces have rounded bases")
+            }
             for(let i=0;i<pane.game.teams;++i) {
                 const label=visualChild(pane.contentItem,"relicTeamScore_"+i)
                 verify(label?.visible && !label.truncated && label.contentWidth<=label.parent.width-2 &&
@@ -14909,15 +17235,7 @@ TestCase {
                 tryVerify(()=>map.contentWidth>map.width)
                 verify(waitForPolish(view))
                 const w=view.width,h=view.height
-                const portraits=pane.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
-                tryVerify(()=>portraits.every(a=>a?.visible && visualChild(a,"portraitFallback")?.visible===false),
-                          3000,"All seats need their own portrait")
-                const checkTeams=()=>tryVerify(()=>portraits.every((avatar,i)=>{
-                    const box=avatar.mapToItem(map,Qt.rect(0,0,avatar.width,avatar.height))
-                    const mine=pane.players[i].team===pane.me.team
-                    return map.parent.width>map.parent.height ? (mine ? box.right<=0 : box.left>=map.width)
-                                                              : (mine ? box.top>=map.height : box.bottom<=0)
-                }),1400,"Keep the local team below the map in portrait and on the left in landscape")
+                const checkTeams=()=>verifyElementsTeamsOutsideMap(pane,map)
                 checkTeams()
                 // Mobile window sizes belong to the system. Setting QWindow::width
                 // during a test can briefly disagree with the actual board.
@@ -16809,10 +19127,13 @@ TestCase {
         let endpoints = {}, ids = {}
         for (const host of channel.savedChannels) ids[host.id] = true
         for (const host of list.model) {
-            verify(!ids[host.id], "Saved host must not be offered again")
+            verify(!ids[host.id], "Each unsaved room may be offered only once")
+            ids[host.id] = true
             const endpoint = host.address + ":" + host.port
-            verify(!endpoints[endpoint], "An endpoint may appear only once")
-            endpoints[endpoint] = true
+            // One host can offer several distinct rooms over the same port.
+            verify(!endpoints[endpoint] || endpoints[endpoint] === host.deviceId,
+                "Different devices may not claim the same endpoint")
+            endpoints[endpoint] = host.deviceId
         }
         for (const size of [[360, 420], [520, 700]]) {
             view.width = size[0]; view.height = size[1]
@@ -16861,8 +19182,12 @@ TestCase {
             const last = findChild(list, "discovered_" + lastId)
             verify(last !== null)
             compare(findChild(last, "addDiscovered_" + lastId).text, "Add")
-            waitForRendering(last)
-            const lastItem = list.itemAtIndex(list.count - 1)
+            // A new announcement can append a row while the view renders.
+            // Check the host we scrolled to, just as we do for the anchor above.
+            waitForRendering(list)
+            const lastIndex = list.model.findIndex(function(host) { return host.id === lastId })
+            verify(lastIndex >= 0)
+            const lastItem = list.itemAtIndex(lastIndex)
             verify(lastItem !== null)
             const positionY = lastItem.y - list.contentY
             verify(positionY >= -1 && positionY + lastItem.height <= list.height + 1,
@@ -18399,6 +20724,42 @@ TestCase {
         }
     }
 
+    function test_firstFrameAlreadyIdentifiesNewPlayers() {
+        const faces=[]
+        for(const [name,avatar] of [["Mira","courier"],["#Robin","mechanic"],["小花","moon-owl"]]) {
+            const item=createTemporaryObject(variablePortrait,view.contentItem,
+                {name,avatar,x:40+faces.length*58,y:88,width:36,height:36,circular:true,z:1000})
+            verify(item)
+            faces.push(item)
+        }
+        compare(faces.map(face=>findChild(face,"portraitFallback").text).join(""),"MR小")
+        verify(!fixtures.portraitsHaveDetail(faces),"Initials must not count as fully drawn portraits")
+        // Capture the first composite before an asynchronously loaded portrait arrives.
+        verify(fixtures.portraitRegionsHaveContrast(faces),"Waiting for the face must not leave the seat blank")
+        for (const face of faces)
+            tryVerify(()=>!findChild(face,"portraitFallback").visible && fixtures.portraitHasDetail(face))
+    }
+
+    function test_portraitKeepsItsFaceThroughAnUnchangedSeatRefresh() {
+        const portrait=createTemporaryObject(variablePortrait,view.contentItem,{
+            width:52,height:52,avatar:"courier",animated:false
+        })
+        verify(portrait)
+        const placeholder=findChild(portrait,"portraitFallback")
+        tryVerify(()=>!placeholder.visible && fixtures.portraitHasDetail(portrait))
+        const original=grabImage(portrait)
+        // A seat can be rebound several times in one lobby update. No
+        // intermediate identity should replace the already rendered face.
+        portrait.avatar="moon-owl"
+        portrait.avatar="courier"
+        verify(!placeholder.visible,"The same face must not flash back to a placeholder")
+        verify(waitForFrame(view.contentItem))
+        verify(original.equals(grabImage(portrait)))
+        portrait.avatar="moon-owl"
+        tryVerify(()=>!placeholder.visible && fixtures.portraitHasDetail(portrait)
+                  && !original.equals(grabImage(portrait)))
+    }
+
     function test_avatarUnloadsArtworkWhenHiddenAndReloadsAfterStateChanges() {
         const item = createTemporaryObject(variablePortrait, view.contentItem, {
             width: 48, height: 48, circular: true, avatar: "courier"
@@ -18406,7 +20767,7 @@ TestCase {
         verify(item)
         const canvas = findChild(item, "avatarCanvas")
         const fallback=findChild(item,"portraitFallback")
-        verify(fallback?.visible && fallback.symbol==="person","A pending portrait must not start with an empty circle")
+        verify(fallback?.visible && fallback.text.length>0,"A pending portrait must not start with an empty circle")
         tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
         for (const state of [
             {circular: false, online: true, systemMessage: false, animated: true},
@@ -18424,7 +20785,7 @@ TestCase {
         verify(fallback.visible)
         tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
         item.music=true
-        verify(fallback.visible && fallback.symbol==="music")
+        verify(fallback.visible && fallback.text==="♫")
         item.officeHead=true
         verify(!fallback.visible)
     }
@@ -18546,6 +20907,41 @@ TestCase {
         compare(portrait.frame, 0); compare(portrait.variant, 0)
     }
 
+    function test_loadedPortraitStaysVisibleAcrossThumbnailBoundary() {
+        const portrait = createTemporaryObject(variablePortrait, view.contentItem,
+            {width:20, height:20, avatar:"courier", name:"Mira", circular:true, animated:false})
+        const fallback = findChild(portrait,"portraitFallback")
+        tryVerify(()=>fixtures.portraitHasDetail(portrait))
+        let missing = 0
+        function observe() { if (fallback.visible) ++missing }
+        view.afterAnimating.connect(observe)
+        try {
+            for (const size of [28, 48, 72, 96, 42]) {
+                portrait.width = portrait.height = size
+                verify(waitForFrame(view.contentItem))
+            }
+            tryVerify(()=>fixtures.portraitHasDetail(portrait))
+        } finally { view.afterAnimating.disconnect(observe) }
+        compare(missing,0,"Resizing must not replace a loaded face with its initial")
+    }
+
+    function test_portraitDecoderHonorsTheRequestedPictureSize() {
+        const image = createTemporaryObject(atlasImage, view.contentItem, {source:"image://portraits/courier.png"})
+        tryCompare(image, "status", Image.Ready)
+        const width = image.implicitWidth, height = image.implicitHeight
+        verify(width > 720 && height > 154)
+        image.sourceSize = Qt.size(720, 154)
+        tryCompare(image, "status", Image.Ready)
+        // QQuickImage rounds to physical pixels on fractional-density displays.
+        const dpr = image.Screen.devicePixelRatio
+        compare(Math.round(image.implicitWidth * dpr), Math.round(720 * dpr))
+        compare(Math.round(image.implicitHeight * dpr), Math.round(154 * dpr))
+        image.sourceSize = Qt.size(-1, -1)
+        tryCompare(image, "status", Image.Ready)
+        compare(image.implicitWidth, width)
+        compare(image.implicitHeight, height)
+    }
+
     function test_allAvatarCropsFitTheirArtwork() {
         const item = createTemporaryObject(variablePortrait, view.contentItem, { identity: "" })
         verify(item)
@@ -18565,8 +20961,10 @@ TestCase {
                 return total + row.frames.reduce(function(sum, frames) { return sum + frames }, 0)
             }, 0) > 30, id + ": bundled animations need more than 30 drawn frames")
             compare(layout.rows[0].top, 0)
+            compare(layout.columns * layout.stride, artwork.sourceSize.width, id + ": include unused columns when resizing")
             compare(layout.rows[4].bottom, artwork.sourceSize.height)
             for (let row = 0; row < 5; ++row) {
+                compare(layout.rows[row].top * layout.rows.length, row * artwork.sourceSize.height, id + ": thumbnail row")
                 if (row > 0) compare(layout.rows[row].top, layout.rows[row - 1].bottom)
                 item.level = row === 1 ? 0.1 : 0
                 item.muted = row === 2; item.deafened = row === 3; item.sleeping = row === 4
@@ -19098,9 +21496,8 @@ TestCase {
     // Positions are mapped to the content item. The window also includes
     // the footer, which is outside the captured image.
     function contentPixels() {
-        const area=view.contentItem, frame=grabImage(area)
-        const sx=frame.width/area.width, sy=frame.height/area.height
-        return (x,y)=>frame.pixel(Math.floor(x*sx),Math.floor(y*sy))
+        const frame=fixtures.windowPixels(view)
+        return (x,y)=>frame.pixel(x,y)
     }
 
     function luminance(color) {
@@ -20157,7 +22554,11 @@ TestCase {
         verify(remoteChannel.sendChat("Read me at the bottom")); tryCompare(remoteChannel, "chatPending", false)
         tryVerify(function() { return channel.savedChannels.some(c => c.id === remoteChannel.ownId && c.unread) && !panel.updating })
         verify(!history.atYEnd)
-        history.scrollTo(history.contentHeight - history.height)
+        const latest=findChild(view,"latestMessages")
+        tryVerify(()=>!!latest?.visible && latest.enabled,1500,"Unread messages below the fold need a way back to the latest message")
+        clickAfterLayout(latest)
+        tryCompare(history,"atYEnd",true)
+        tryCompare(latest,"visible",false)
         tryVerify(function() { return !visualChild(view.contentItem, markerName).visible })
         verify(!hostDot.visible)
     }
@@ -20603,10 +23004,11 @@ TestCase {
                 verify(fixtures.saveWindow(view, imageDirectory + "/chat-keyboard-" + data.tag + ".png"))
             tryVerify(function() {
                 const bottom = send.mapToItem(null, 0, 0).y + send.height
-                return Qt.platform.os === "android"
-                    ? view.height < heightWithoutKeyboard && bottom <= view.height
-                    : bottom <= Qt.inputMethod.keyboardRectangle.y
-            }, 2000, "The send button stays inside the area above the software keyboard")
+                const limit = Qt.platform.os === "android" ? view.height : Qt.inputMethod.keyboardRectangle.y
+                const footerTop = view.footer.visible ? view.footer.mapToItem(null,0,0).y : limit
+                return (Qt.platform.os !== "android" || view.height < heightWithoutKeyboard)
+                    && bottom <= Math.min(limit,footerTop)+1
+            }, 2000, "The entire send button must clear both the keyboard and the room menu")
             if (Qt.platform.os === "android") {
                 const name = findChild(view, "voiceConnection")
                 verify(name.visible)
@@ -21024,6 +23426,7 @@ TestCase {
         }
         findChild(view, "discoverDialog").close()
         tryCompare(field, "visible", false)
+        field.clear() // The dialog keeps manual addresses for the next visit.
         verify(session.available)
         view.close()
     }
@@ -21173,8 +23576,12 @@ TestCase {
         }
         view.afterAnimating.connect(sample)
         try {
-            mouseClick(child("studioGo_1"))
-            tryVerify(()=>channel.joinedHostId===destination && child("studio")?.at===1)
+            const entrance=child("studioGo_1")
+            if(view.touchControls)tapControl(entrance)
+            else clickAfterLayout(entrance)
+            tryVerify(()=>original.tool!=="doors",1000,"The room button must accept the first tap")
+            tryVerify(()=>channel.joinedHostId===destination && child("studio")?.at===1,5000,
+                      "Walking through the east door must join the adjacent room")
             verify(waitForFrame(view.contentItem))
         } finally {view.afterAnimating.disconnect(sample)}
         verify(!lost,"A crossing must not briefly hide the room")
@@ -21744,6 +24151,10 @@ TestCase {
             verify(session.setAvatarAnimation("off"))
             tryCompare(portrait(),"animated",false)
             verify(waitForFrame(view.contentItem))
+            const scene=visualChild(studio,"studioScene")
+            tryVerify(()=>Math.abs(scene.scale-studio.zoom)<.01 && portrait()?.headReady
+                      && fixtures.portraitHasDetail(portrait()),3000,
+                      "The chosen face must be visible in the garden")
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-profile-figure.png"))
         } finally {
             session.setAvatar(previous)
@@ -21907,6 +24318,57 @@ TestCase {
         verify(channel.manageRoom(channel.ownId,"revoke"))
     }
 
+    function test_firstRoomInviteNeedsApprovalAndLeavesBothOfficesUsable_data() {
+        return [{tag:"phone",width:320},{tag:"desktop",width:1190}]
+    }
+    function test_firstRoomInviteNeedsApprovalAndLeavesBothOfficesUsable(row) {
+        verify(session.setLanguage("de"))
+        for(const window of [view,controllerView]) {
+            if(!view.touchControls) { window.width=row.width; window.height=720 }
+        }
+        verify(fixtures.startHost() && fixtures.startRemoteHost())
+        verify(channel.decide(remoteChannel.ownId,false))
+        verify(channel.initialize() && remoteChannel.initialize())
+        const here=win=>visualChild(win.contentItem,"studio")?.office.host
+        tryVerify(()=>view.atHome && here(view)===channel.ownId)
+        const ownerMenu=openOfficeMenu(view)
+        clickAfterLayout(findChild(ownerMenu,"studioRoomInfo"))
+        const info=findChild(view,"channelInfoDialog")
+        tryCompare(info,"opened",true)
+        const copy=findChild(info,"copyRoomLink")
+        tryVerify(()=>copy.visible && copy.enabled)
+        clickAfterLayout(copy)
+        tryVerify(()=>!!channel.roomManagement(channel.ownId).token && fixtures.clipboardText().endsWith("."+channel.roomManagement(channel.ownId).token))
+        info.close()
+        tryCompare(info,"opened",false)
+
+        controllerView.show()
+        controllerView.requestActivate()
+        tryVerify(()=>controllerView.atHome && here(controllerView)===remoteChannel.ownId)
+        clickAfterLayout(findChild(openOfficeMenu(controllerView),"studioRoomConnect"))
+        const dialog=findChild(controllerView,"discoverDialog")
+        tryCompare(dialog,"opened",true)
+        clickAfterLayout(findChild(dialog,"pasteInvitation"))
+        tryCompare(findChild(dialog,"directAddress"),"text",fixtures.clipboardText())
+        clickAfterLayout(findChild(dialog,"joinAddress"))
+        const approve=findChild(view,"approveRequest")
+        tryVerify(()=>channel.requests.length===1 && approve.visible,7000)
+        verify(!remoteChannel.joined)
+        verify(!channel.office.people?.[remoteChannel.ownId])
+        view.requestActivate()
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/approve-"+row.tag+".png"))
+        clickAfterLayout(approve)
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joinedHostId===channel.ownId && here(controllerView)===channel.ownId,7000)
+        tryVerify(()=>channel.requests.length===0 && !!channel.office.people?.[remoteChannel.ownId])
+        controllerView.requestActivate()
+        tryCompare(dialog,"opened",false)
+        clickAfterLayout(findChild(openOfficeMenu(controllerView),"studioRoomLeave"))
+        tryVerify(()=>controllerView.atHome && here(controllerView)===remoteChannel.ownId)
+        tryVerify(()=>view.atHome && here(view)===channel.ownId && !channel.office.people?.[remoteChannel.ownId])
+        verify(channel.manageRoom(channel.ownId,"revoke"))
+    }
+
     function test_hostListSharesOnlyTheGuestRoomAddressAfterSwitching() {
         view.width=390;view.height=740
         openFreshOffice()
@@ -22003,6 +24465,97 @@ TestCase {
         verify(office.visible)
     }
 
+    function test_studioLastPlaceReopensAfterARejectedJoin_data() {
+        return [{tag:"phone",width:390},{tag:"desktop",width:1280}]
+    }
+    function test_studioLastPlaceReopensAfterARejectedJoin(row) {
+        verify(session.setLanguage("de"))
+        view.width=row.width;view.height=790
+        openFreshOffice()
+        if(view.panelOpen) view.openPanel("")
+        const [rival]=fixtures.officeGuests(1)
+        try {
+            for(const peer of [remoteChannel,rival]) {
+                verify(channel.decide(peer.ownId,true))
+                verify(peer.join(channel.ownId,"127.0.0.1",channel.servicePort))
+                tryVerify(()=>peer.chatReady && peer.joined)
+            }
+            verify(remoteChannel.gameAction("start",{id:"",round:0,game:"funken",capacity:2,teams:2}))
+            tryVerify(()=>!!remoteChannel.currentGame.id)
+            const id=remoteChannel.currentGame.id
+            const card=()=>visualChild(view.contentItem,"gameCard_"+id)
+            const join=()=>card() && visualChild(card(),"gameJoin")
+            tryVerify(()=>!!join()?.visible && join().enabled)
+            const tools=visualChild(view.contentItem,"studioTools")
+            tryVerify(()=>!!tools?.visible)
+            verify(waitForFrame(view.contentItem))
+            const toolsY=()=>tools.mapToItem(view.contentItem,0,0).y
+            const initialY=toolsY()
+            const offer={id,round:remoteChannel.currentGame.round}
+            tryVerify(()=>rival.games.some(g=>g.id===id))
+            verify(rival.gameAction("join",offer))
+            tryVerify(()=>remoteChannel.currentGame.players.length===2 && !join()?.visible)
+            // Submit the original offer after the competing request won, without a timing race.
+            verify(channel.gameAction("join",offer))
+            tryVerify(()=>!!channel.chatError && channel.canStartGame)
+            verify(!channel.currentGame.id)
+            const status=findChild(view,"officeStatus")
+            tryVerify(()=>status.visible && status.text===channel.chatError,1500,"Show the rejected join in the office without opening chat")
+            verify(status.text.includes("Lobby") && status.text.includes("Voll") && status.text.includes("2/2"),status.text)
+            verify(waitForFrame(view.contentItem))
+            verify(status.mapToItem(view.contentItem,0,0).y<view.height/4,"Feedback stays where the invitation was")
+            compare(toolsY(),initialY,"A failed join must not move the office controls")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/last-place-"+row.tag+".png"))
+            verify(rival.gameAction("leave",{id,round:rival.currentGame.round}))
+            tryVerify(()=>!!join()?.visible && join().enabled)
+            tryVerify(()=>!channel.chatError && !status.text)
+            verify(fixtures.pressAccessible(join()))
+            tryVerify(()=>channel.currentGame.id===id && remoteChannel.currentGame.players.some(p=>p.id===channel.ownId))
+            tryVerify(()=>!channel.chatError && !status.text)
+        } finally { fixtures.officeGuests(0) }
+    }
+
+    function test_studioCanJoinFromChatAfterClosingTheOfficeInvite_data() {
+        return [{tag:"phone",width:320},{tag:"desktop",width:1280},{tag:"fromChat",width:390,fromChat:true}]
+    }
+    function test_studioCanJoinFromChatAfterClosingTheOfficeInvite(row) {
+        verify(session.setLanguage("de"))
+        view.width=row.width; view.height=720
+        openFreshOffice()
+        if(view.panelOpen) view.openPanel("")
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
+        verify(remoteChannel.gameAction("start",{id:"",round:0,game:"funken",capacity:4,teams:4}))
+        tryVerify(()=>!!remoteChannel.currentGame.id)
+        const id=remoteChannel.currentGame.id
+        const card=()=>visualChild(view.contentItem,"gameCard_"+id)
+        const toggle=()=>tapControl(findChild(view,"panelChat"))
+        tryVerify(()=>!!card()?.visible)
+        if(row.fromChat) {
+            toggle()
+            tryVerify(()=>!!card()?.visible)
+        }
+        tapControl(visualChild(card(),"gameDismiss"))
+        if(!row.fromChat) {
+            tryVerify(()=>!card())
+            toggle()
+        }
+        tryVerify(()=>!!card()?.visible,2500,"Keep a way to join in chat after dismissing the office banner")
+        verify(!visualChild(card(),"gameDismiss")?.visible)
+        toggle()
+        tryVerify(()=>!card())
+        toggle()
+        const join=()=>card() && visualChild(card(),"gameJoin")
+        tryVerify(()=>!!join()?.visible && join().enabled)
+        const drawer=findChild(view,"sceneDrawer")
+        tryVerify(()=>!drawer.visible || drawer.opacity===1)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/chat-return-"+row.tag+".png"))
+        tapControl(join())
+        tryVerify(()=>channel.currentGame.id===id && remoteChannel.currentGame.players.some(p=>p.id===channel.ownId))
+    }
+
     function test_studioDismissInvitationKeepsChatAndAllowsNextInvite() {
         verify(session.setLanguage("de"))
         view.width=390;view.height=790
@@ -22027,6 +24580,40 @@ TestCase {
         verify(remoteChannel.gameAction("start",{id:"",round:0,game:"funken",capacity:4,teams:4}))
         tryVerify(()=>!!remoteChannel.currentGame.id && remoteChannel.currentGame.id!==first)
         tryVerify(()=>!!child("gameCard_"+remoteChannel.currentGame.id)?.visible)
+    }
+
+    function test_studioNamesRemainDistinctWhenOnlyTheSuffixChanges() {
+        resizeGameWindow(320,568)
+        const original=session.userName
+        try {
+            const office=openFreshOffice()
+            const scene=visualChild(office,"studioScene")
+            const identifier="studioNameplate_"+channel.ownId
+            const plate=()=>visualChild(office,identifier)
+            let first
+            for(const suffix of ["01","02"]) {
+                const name="Mira García-Winterfeld "+suffix
+                verify(session.setUserName(name))
+                tryVerify(()=>visualChild(office,"studioActor_"+channel.ownId)?.opacity===1
+                          && Math.abs(scene.scale-office.zoom)<.001 && plate()?.visible && showsText(plate(),name))
+                verify(waitForFrame(view.contentItem))
+                // The garden moves behind the translucent plate. Compare the bright glyphs only.
+                const image=contentPixels()
+                const label=plate()
+                const glyphs=[]
+                for(let x=label.width-36;x<label.width-6;x++)for(let y=5;y<label.height-5;y++) {
+                    const p=label.mapToItem(view.contentItem,x,y)
+                    const color=image(Math.round(p.x),Math.round(p.y))
+                    glyphs.push(Math.min(color.r,color.g,color.b)>.8)
+                }
+                if(first)verify(glyphs.filter((ink,i)=>ink!==first[i]).length>4,
+                                "The final digits must be distinguishable on the nameplate")
+                else first=glyphs
+                if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/nameplate-"+suffix+".png"))
+            }
+        } finally {
+            verify(session.setUserName(original))
+        }
     }
 
     function test_studioWalkingAboveExpandedChat_data() {

@@ -3962,6 +3962,10 @@
             <translation>Handel</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Ihr tauscht je eine zufällig ausgewählte Karte.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Laterne</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Im Bunker wird das Essen knapp. Was erwartet uns draußen?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sag die Zahlen und Symbole an</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Tippe die Lichtfolge nach</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Bewege dich, ziele und tippe zum Markieren</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Dein erster Schuss beendet den Schutz</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Gebiet besetzt</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Hüter zurück</translation>
         </message>
         <message>
             <source>All guards in use</source>

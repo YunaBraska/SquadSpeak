@@ -3962,6 +3962,10 @@
             <translation>Skipti</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hvor leikmaður skiptir á einu spili sem er valið af handahófi.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lukt</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Maturinn er að klárast. Hvað bíður okkar úti?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Segðu tölurnar og táknin</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Endurtaktu ljósblossana</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Færðu þig, miðaðu og pikkaðu til að merkja andstæðing</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Verndin hverfur við fyrsta skot</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Svæði upptekið</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Verðir komnir aftur</translation>
         </message>
         <message>
             <source>All guards in use</source>

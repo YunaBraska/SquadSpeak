@@ -62,22 +62,33 @@ Rectangle {
     readonly property var occupantIds: occupants?occupants.split(","):[]
     readonly property bool crowded: occupantIds.length>24
     // Keep wide, clickable nameplates clear of controls one row behind the player.
-    readonly property var consoles: room.items.filter(v=>!v[5] && (v[2]===36 || v[2]===105 || v[2]===106 || v[2]===51 || Art.tv(v[2])))
+    function sharedDevice(spec,role) {
+        return spec[2]===51 || role==="arcade" || role==="display" || role==="radio" || role==="connection"
+    }
+    readonly property var consoles: room.items.filter(v=>!v[5] && sharedDevice(v,itemAction(v)))
     readonly property var labelsAbove: {
         if(crowded)return {}
-        // Fill the lowest free lane in reading order. Counting neighbours
-        // assigned the same lane to adjacent names in a line of people.
-        // The delegate list can still contain a departed id on reconnect.
-        // Sort names and read positions from the very same room snapshot.
-        const roster=people, local=roster[own], result={}, lanes={}
-        const order=Object.keys(roster).sort((a,b)=>roster[a].x-roster[b].x)
-        for(const id of order) {
-            const p=roster[id], row=lanes[p.y] || (lanes[p.y]=[])
-            // Reserve the lowest lane for our name when a neighbour arrives.
-            let lane=id!==own && local && p.y===local.y && Math.abs(p.x-local.x)<4 ? 1 : 0
-            while(p.x-row[lane]<4)++lane
-            result[id]=lane
-            row[lane]=p.x
+        // Pack measured labels at their destination. Movement between tiles
+        // changes neither the chosen lane nor the local player's priority.
+        const spans=[], lanes={}, result={}, roster=people
+        let local
+        for(let i=0;i<actors.count;++i) {
+            const actor=actors.itemAt(i)
+            const p=actor && roster[actor.unitId]
+            if(!p)continue
+            const left=p.x*60+actor.tag.x
+            const span={id:actor.unitId,y:p.y,left,right:left+actor.tag.width}
+            if(span.id===own)local=span
+            spans.push(span)
+        }
+        spans.sort((a,b)=>a.left-b.left)
+        for(const span of spans) {
+            const row=lanes[span.y] || (lanes[span.y]=[])
+            let lane=local && span!==local && local.y===span.y &&
+                     span.left<local.right+6 && local.left<span.right+6 ? 1 : 0
+            while(span.left<row[lane]+6)++lane
+            result[span.id]=lane
+            row[lane]=span.right
         }
         return result
     }
@@ -121,9 +132,10 @@ Rectangle {
             NumberAnimation {target:root;property:"rainOpacity";to:1;duration:1450}
         }
     }
-    readonly property real phase:(minutes-climate[0])/(climate[1]-climate[0])
-    readonly property real nightPhase:((minutes-climate[1]+1440)%1440)/(1440-climate[1]+climate[0])
-    readonly property var solar:Scenery.solar(minutes,climate[0],climate[1])
+    // A movement update can replace the office snapshot without changing the sky.
+    readonly property int sunrise:climate[0]
+    readonly property int sunset:climate[1]
+    readonly property var solar:Scenery.solar(minutes,sunrise,sunset)
     property real daylight:solar.light
     Behavior on daylight {enabled:root.entered && root.active; NumberAnimation {duration:5800; easing.type:Easing.InOutSine}}
     readonly property bool dark:daylight<.5
@@ -139,14 +151,18 @@ Rectangle {
         return scene.x+(x+w)*scene.scale>0 && scene.x+x*scene.scale<frameWidth &&
                scene.y+(y+h)*scene.scale>0 && scene.y+y*scene.scale<frameHeight
     }
-    function showsSpeaker(id) {
-        if(!scene.visible || scene.scale<.62)return false
-        let person=null
+    function actorFor(id) {
         for(let i=0;i<actors.count;++i) {
             const actor=actors.itemAt(i)
-            if(actor?.unitId===id){person=actor;break}
+            if(actor?.unitId===id)return actor
         }
-        if(!person?.tag.visible || zoom<.62)return false
+        return null
+    }
+    readonly property var localTag:actorFor(own)?.tag
+    function showsSpeaker(id) {
+        if(!scene.visible || scene.scale<.62 || zoom<.62)return false
+        const person=actorFor(id)
+        if(!person?.tag.visible || !person.tag.enabled)return false
         const tag=person.tag
         const left=scene.x+(person.x+tag.x)*scene.scale
         const top=scene.y+(person.y+tag.y)*scene.scale
@@ -187,6 +203,7 @@ Rectangle {
     readonly property real fit:Math.min((frameWidth-18)/extent.w,(frameHeight-(build?58:110))/extent.h)
     property bool overview:false
     property real magnification:1
+    // Store the builder offset in room coordinates so rotation keeps the same landmark.
     property real scrollX:0
     property real scrollY:0
     readonly property real baseZoom:Math.max(width<580?.82:.70,Math.min(1.34,width/885,(height-32)/630))
@@ -196,14 +213,22 @@ Rectangle {
     readonly property bool freeCamera:build || overview || shifting
     readonly property real zoom:Math.max(.005,freeCamera ? magnification*fit :
         Math.min(magnification*baseZoom,(walkHeight-6)/124))
-    function changeZoom(factor) {
+    function panBy(dx,dy) {
+        scrollX=Math.max(-scene.maxX,Math.min(scene.maxX,scene.panX+dx))/zoom
+        scrollY=Math.max(-scene.maxY,Math.min(scene.maxY,scene.panY+dy))/zoom
+    }
+    function changeZoom(factor,point=null,dx=0,dy=0) {
         if (!isFinite(factor) || factor<=0 || fit<=0) return
+        const anchor=build && point ? scene.mapFromItem(root,point) : null
         const next=Math.min(2.75,Math.max(Math.min(fit,baseZoom),zoom*factor))
         if(!build && !shifting) overview=next<=fit+.001 && factor<1
         magnification=next/(build||overview||shifting?fit:baseZoom)
-        if(build && editor.selected) {
-            scrollX=(scene.width/2-60*editor.column-30)*zoom
-            scrollY=(scene.height/2-(editor.surface===1?36:96+48*editor.row))*zoom
+        if(anchor) {
+            const moved=scene.mapToItem(root,anchor)
+            panBy(point.x+dx-moved.x,point.y+dy-moved.y)
+        } else if(build && editor.selected) {
+            scrollX=scene.width/2-60*editor.column-30
+            scrollY=scene.height/2-(editor.surface===1?36:96+48*editor.row)
         }
     }
     function resetCamera() { magnification=1;scrollX=0;scrollY=0 }
@@ -231,34 +256,40 @@ Rectangle {
         if(role==="radio")return !!office.radio
         return true
     }
-    // Adjacent devices form one visual group. Show the closest available
-    // action, or the actual pressed/queued target. This changes only when the
-    // room, confirmed player tile, permissions or selection change.
+    // Group adjacent devices only when they perform the same action. A row
+    // of cabinets needs one hint, but a whiteboard beside it needs its own.
     readonly property var idleDeviceBadges: {
-        if(!active || build)return {}
-        const key=interaction?.target?.itemKey
-        const candidates=[]
+        if(!active || editingRoom)return {}
+        const selected=interaction?.target?.fixtureIndex
+        const cells=new Map(), hints={}
+        // Pad the grid so that adjacent rows never wrap at the room edge.
+        const stride=room.w+2
         for(let i=0;i<contents.length;++i) {
             const spec=contents[i], role=itemAction(spec)
             if(role==="seat" || role==="connection" || !canUseItem(spec,role))continue
-            const distance=key && key===JSON.stringify(spec)?-1:(spec[0]-me.x)**2+(spec[1]-me.y)**2
-            candidates.push({index:i,x:spec[0],y:spec[1],layer:spec[5]||0,distance})
+            const cell=spec[1]*stride+spec[0], layer=spec[5]||0, prior=cells.get(cell)
+            if(prior && (prior.index===selected || (i!==selected && prior.layer>=layer)))continue
+            const distance=i===selected ? -1 : (spec[0]-me.x)**2+(spec[1]-me.y)**2
+            cells.set(cell,{index:i,layer,distance,action:role==="use" ? spec[2] : role})
         }
-        candidates.sort((a,b)=>a.distance-b.distance || b.layer-a.layer || a.index-b.index)
-        const grouped=new Set(), hints={}
-        for(const candidate of candidates) {
-            if(grouped.has(candidate.index))continue
-            hints[candidate.index]=true
-            const pending=[candidate]
-            grouped.add(candidate.index)
+        for(const [cell,first] of cells) {
+            if(first.grouped)continue
+            first.grouped=true
+            let nearest=first
+            const pending=[cell]
             while(pending.length) {
                 const current=pending.pop()
-                for(const other of candidates)if(!grouped.has(other.index) &&
-                    Math.abs(current.x-other.x)<=1 && Math.abs(current.y-other.y)<=1) {
-                    grouped.add(other.index)
-                    pending.push(other)
+                for(let y=-1;y<=1;++y)for(let x=-1;x<=1;++x) {
+                    const pos=current+y*stride+x, next=cells.get(pos)
+                    if(!next || next.grouped || next.action!==first.action)continue
+                    next.grouped=true
+                    pending.push(pos)
+                    if(next.distance<nearest.distance || (next.distance===nearest.distance &&
+                       (next.layer>nearest.layer || (next.layer===nearest.layer && next.index<nearest.index))))
+                        nearest=next
                 }
             }
+            hints[nearest.index]=true
         }
         return hints
     }
@@ -268,7 +299,6 @@ Rectangle {
     readonly property var facade:JSON.parse(windowLayout)
     readonly property string connections:JSON.stringify(Art.connected(design,at,qsTranslate("ArcadePane","Lobby")))
     readonly property var doors:JSON.parse(connections)
-    readonly property var finishIcons:["◼","◒","░","✧"]
     readonly property var finishNames:[qsTr("Matte"),qsTr("Smooth"),qsTr("Rough"),qsTr("Glossy")]
     property var doorPlan:null
     property var adjustment:null
@@ -783,8 +813,8 @@ Rectangle {
         const cell=room.tiles.search(/[^.]/)
         if(cell<0 || fit>=1)return
         changeZoom(1/zoom)
-        scrollX=(scene.width/2-60*(cell%room.w+.5))*zoom
-        scrollY=(scene.height/2-96-48*Math.floor(cell/room.w))*zoom
+        scrollX=scene.width/2-60*(cell%room.w+.5)
+        scrollY=scene.height/2-96-48*Math.floor(cell/room.w)
     }
     onCanEditChanged: if(!canEdit) {
         editor.clearHistory()
@@ -1130,7 +1160,7 @@ Rectangle {
         required property int seed
         property bool picture:false
         property bool outdoors:false
-        readonly property real time:picture?.14+(seed%71)*.01:root.phase
+        readonly property var sun:picture ? Scenery.solar(360+720*(.14+(seed%71)*.01),360,1080) : root.solar
         readonly property int quarter:picture?seed%4:root.season
         readonly property int condition:picture?0:root.weather
         // Do not invalidate the entire sky and forest for a fractional
@@ -1139,28 +1169,32 @@ Rectangle {
             ? Math.round(root.drift*13)/13 : root.drift
         width:80;height:48;clip:true
         SceneCanvas {
+            objectName:"studioWindowSky"
             x:-12+5*view.shift;width:view.width+24;height:view.height+2
-            readonly property string key:[view.seed,view.time,view.condition,view.quarter].join("/")
+            readonly property var sun:view.sun
+            onSunChanged:requestPaint()
+            readonly property string key:[view.seed,view.condition,view.quarter].join("/")
             onKeyChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d");c.reset()
-                if(view.outdoors)Art.valley(c,width,height,view.time,view.quarter,view.condition,view.seed,root.nightPhase)
+                if(view.outdoors)Art.valley(c,width,height,sun,view.quarter,view.condition,view.seed)
                 else {
                     c.scale(width/104,height/50)
-                    Art.horizon(c,view.time,view.quarter,view.condition,view.seed,root.nightPhase)
+                    Art.horizon(c,sun,view.quarter,view.condition,view.seed)
                 }
             }
         }
         SceneCanvas {
             x:-20+13*view.shift;width:view.width+40;height:view.height+2
-            readonly property string key:[view.seed,view.quarter,root.dark].join("/")
+            readonly property real light:Math.round(view.sun.light*24)/24
+            readonly property string key:[view.seed,view.quarter,light].join("/")
             onKeyChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d");c.reset()
-                if(view.outdoors)Art.grove(c,width,height,view.quarter,root.dark,view.seed+179)
+                if(view.outdoors)Art.grove(c,width,height,view.quarter,light,view.seed+179)
                 else {
                     c.scale(width/120,height/50)
-                    Art.trees(c,view.quarter,!view.picture&&root.dark,view.seed+179)
+                    Art.trees(c,view.quarter,light,view.seed+179)
                 }
             }
         }
@@ -1203,18 +1237,16 @@ Rectangle {
         Shortcut { sequences:[StandardKey.ZoomOut];enabled:root.visible;onActivated:root.changeZoom(.8) }
         WheelHandler {
             target:null
-            onWheel:event=>root.changeZoom(Math.pow(1.0015,event.angleDelta.y))
+            onWheel:event=>root.changeZoom(Math.pow(1.0015,event.angleDelta.y),Qt.point(event.x,event.y))
         }
-        PinchHandler {
-            target:null
-            onScaleChanged:delta=>root.changeZoom(delta)
+        ArcadeViewport.Pinch {
+            onTransformed:(factor,x,y,dx,dy)=>{
+                if(root.build || factor!==1)root.changeZoom(factor,Qt.point(x,y),dx,dy)
+            }
         }
         DragHandler {
             enabled:root.build;target:null
-            onTranslationChanged:delta=>{
-                root.scrollX=Math.max(-scene.maxX,Math.min(scene.maxX,root.scrollX+delta.x))
-                root.scrollY=Math.max(-scene.maxY,Math.min(scene.maxY,root.scrollY+delta.y))
-            }
+            onTranslationChanged:delta=>root.panBy(delta.x,delta.y)
         }
     }
     Item {
@@ -1265,14 +1297,16 @@ Rectangle {
             id:settleView; target:scene; properties:"slideX,slideY"; to:0
             duration:Theme.reducedMotion?0:440; easing.type:Easing.InOutSine
         }
+        readonly property real panX:Math.min(maxX,Math.max(-maxX,root.scrollX*scale))
+        readonly property real panY:Math.min(maxY,Math.max(-maxY,root.scrollY*scale))
         x:aligned(root.frameWidth/2+slideX-(root.overview||root.build||root.shifting?root.extent.x+root.extent.w/2:focusX)*scale+
-            (root.build?Math.min(maxX,Math.max(-maxX,root.scrollX)):0))
+            (root.build?panX:0))
         // Keep the actual character visible above the wardrobe, including on phones.
         property real wardrobeInset:root.tool==="look" && !root.overview ? tools.height/2 : 0
         Behavior on wardrobeInset { NumberAnimation { duration:Theme.reducedMotion?0:180; easing.type:Easing.OutCubic } }
         y:aligned(slideY-wardrobeInset+(root.freeCamera ?
             root.frameHeight/2-(root.extent.y+root.extent.h/2)*scale : footLine-focusY*scale)+
-            (root.build?22+Math.min(maxY,Math.max(-maxY,root.scrollY)):root.overview?-6:0))
+            (root.build?22+panY:root.overview?-6:0))
         Behavior on scale { enabled:!root.build; NumberAnimation {duration:Theme.reducedMotion?0:180} }
         SceneMotion.Travel {
             id:camera
@@ -1482,12 +1516,10 @@ Rectangle {
                 readonly property bool inFrame:root.active && scene.x+(x+60)*scene.scale>0 && scene.x+(x-60)*scene.scale<root.width
                     && scene.y+(y+15)*scene.scale>0 && scene.y+(y-(connection?144:90))*scene.scale<root.frameHeight
                 x:(spec[0]+.5)*60;y:mount===1?68:72+(spec[1]+.5)*48
-                // A crowd must not hide a shared control behind the people using it.
-                z:!root.build && use.enabled && (kind===51 || kind===46 || use.arcade || use.display || connection)
-                    && (root.crowded || use.selected || root.occupantIds.some(id=>{
-                        const person=root.people[id]
-                        return person?.room===root.at && person.x===spec[0] && person.y>=spec[1] && person.y<=spec[1]+1
-                    })) ? 3700 : mount===3?.1:y+(mount===2?1:0)
+                // Actors stand at y+2. Win the shared tile, but never cover
+                // the face or hit area of a person one row closer.
+                z:!root.build && use.enabled && root.sharedDevice(spec,use.role)
+                    ? y+3 : mount===3?.1:y+(mount===2?1:0)
                 visible:inFrame && !(mount===1 && Art.glass(kind))
                 readonly property bool desk:(kind===8 || kind===72) && mount===0
                 readonly property var occupant:desk?root.memberById[root.seatedAt(spec[0],spec[1])]:null
@@ -1642,6 +1674,7 @@ Rectangle {
                     MouseArea {
                         id:use
                         objectName:"studioUse_"+obj.index
+                        readonly property int fixtureIndex:obj.index
                         hoverEnabled:enabled && visible
                         readonly property bool highlighted:enabled && visible && (pressed || containsMouse || activeFocus)
                         onHighlightedChanged:{
@@ -2159,15 +2192,19 @@ Rectangle {
                 Rectangle {
                     id:nameplate;objectName:"studioNameplate_"+actor.unitId
                     visible:root.build || !root.crowded || actor.self || actor.talking || personHit.containsMouse || personHit.activeFocus
-                    // Fade only across the local portrait. Do not shift the label or
-                    // compare each pair of residents as they pass one another.
+                    // Only compare passing labels to the local player. The roster
+                    // already assigns separate lanes at the destination.
                     opacity:{
-                        if(!visible || actor.self || actor.talking || personHit.activeFocus ||
-                           !(camera.moving || actor.walking))return 1
-                        const gapY=Math.abs(actor.y+y+height/2-camera.cy+54)-22
-                        if(gapY>=20)return 1
-                        const gapX=Math.abs(actor.x+x+width/2-camera.cx)-width/2-12
-                        return Math.min(1,Math.max(0,gapX,gapY)/20)
+                        if(!visible || actor.self || personHit.activeFocus || !(camera.moving || actor.walking))return 1
+                        const top=actor.y+y-camera.cy, bottom=top+height
+                        const faceGap=Math.abs(top+height/2+54)-22
+                        const own=root.localTag
+                        const labelGap=own?Math.max(own.y-bottom,top-own.y-own.height):20
+                        if(faceGap>=20 && labelGap>=20)return 1
+                        const left=actor.x+x-camera.cx, right=left+width
+                        const face=Math.max(faceGap,left-12,-12-right)
+                        const label=labelGap>=20?20:Math.max(labelGap,own.x-right,left-own.x-own.width)
+                        return Math.max(0,Math.min(20,face,label)/20)
                     }
                     enabled:opacity>.5
                     MouseArea {anchors.fill:parent;enabled:!!actor.member.id;cursorShape:Qt.PointingHandCursor
@@ -2177,13 +2214,15 @@ Rectangle {
                     width:labels.width+14;height:24
                     x:{
                         const centre=-width/2
-                        if(!visible || above>1)return centre
+                        if(!visible)return centre
                         // Keep the label and its tap target inside the lateral doorpost.
                         const p=actor.person
                         if((p.x===0 || p.x===root.room.w-1) &&
                            root.doors.some(d=>d.side%2 && d.x===p.x && d.y===p.y))
                             return p.x===0?Math.max(centre,-18):Math.min(centre,18-width)
-                        if(actor.walking)return centre
+                        if(inFront && !overDevice)
+                            return actor.x*scene.scale+scene.x>root.frameWidth/2 ? -42-width : 42
+                        if(actor.walking || inFront)return centre
                         for(const v of root.consoles) {
                             if(actor.person.y-v[1]!==1)continue
                             const side=actor.person.x-v[0]
@@ -2192,7 +2231,11 @@ Rectangle {
                         }
                         return centre
                     }
-                    y:(actor.person.look?.[4]?-81:-71)-height-(actor.seated?8:0)-above*35
+                    readonly property bool inFront:visible && !actor.walking && root.consoles.some(v=>
+                        v[0]===actor.person.x && v[1]+1===actor.person.y)
+                    // Use the gap below the sign, or move sideways in a shallow chat viewport.
+                    readonly property bool overDevice:inFront && scene.y+(actor.y-130-height)*scene.scale>=0
+                    y:(overDevice?-130:actor.person.look?.[4]?-81:-71)-height-(actor.seated?8:0)-above*35
                     color:actor.talking?"#df195e48":actor.idle?"#d94c525a":"#de263645";radius:height/2
                     border.width:actor.talking || actor.self?1.5:0
                     border.color:actor.talking?"#70ffc0":"#ffe0a0"
@@ -2203,7 +2246,7 @@ Rectangle {
                             objectName:"studioMuted_"+actor.unitId;description:qsTranslate("VoiceAvatar","Muted") }
                         Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.deafened;symbol:"deafen";color:"white"
                             description:qsTranslate("VoiceAvatar","Deafened") }
-                        Text {width:Math.min(138,implicitWidth);elide:Text.ElideRight;textFormat:Text.PlainText;font.pixelSize:13;font.bold:true
+                        Text {width:Math.min(138,implicitWidth);elide:Text.ElideMiddle;textFormat:Text.PlainText;font.pixelSize:13;font.bold:true
                             anchors.verticalCenter:parent.verticalCenter;color:"white";text:actor.member.name||"…" }
                         Text {visible:actor.idle;text:"zZ";font.pixelSize:12;font.bold:true;color:"#c4daff"
                             anchors.verticalCenter:parent.verticalCenter}
@@ -3082,9 +3125,11 @@ Rectangle {
                         }
                         function finish(cancel) {
                             flush.stop()
+                            // Stored strokes require two endpoints. A tap ends where it began.
+                            const stroke=pad.mode==="pen" && line.length===1 ? [line[0],-line[0]%penStride] : line
                             if(pad.erasing && !cancel)sendPreview()
-                            else if(!cancel && line.length>1 && pad.used+line.length<=root.catalog.boardPoints)
-                                root.action("ink",{points:line})
+                            else if(!cancel && stroke.length>1 && pad.used+stroke.length<=root.catalog.boardPoints)
+                                root.action("ink",{points:stroke})
                             else if(sent)root.action("previewInk",{offset:0,points:[]})
                             line=[];sent=0;tip=Qt.point(-1,-1);sweepStart=tip
                         }

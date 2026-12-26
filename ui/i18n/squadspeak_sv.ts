@@ -3962,6 +3962,10 @@
             <translation>Byte</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Varje spelare byter ett slumpmässigt valt kort.</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>Lykta</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>Maten tar snart slut. Vad väntar oss där ute?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Säg siffrorna och symbolerna</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Upprepa ljusblixtrarna</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Rör dig, sikta och tryck för att markera en motståndare</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ditt första skott bryter skyddet</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Området är upptaget</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Återvändande vakter</translation>
         </message>
         <message>
             <source>All guards in use</source>

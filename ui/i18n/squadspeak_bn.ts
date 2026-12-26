@@ -3962,6 +3962,10 @@
             <translation>বিনিময়</translation>
         </message>
         <message>
+            <source>Each player swaps one random card.</source>
+            <translation>প্রত্যেক খেলোয়াড় এলোমেলোভাবে বেছে নেওয়া একটি করে কার্ড বিনিময় করে।</translation>
+        </message>
+        <message>
             <source>Lantern</source>
             <translation>লণ্ঠন</translation>
         </message>
@@ -4448,6 +4452,10 @@
             <translation>খাবার ফুরিয়ে আসছে। বাইরে কী অপেক্ষা করছে?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>সংখ্যা ও চিহ্নগুলো বলো</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>আলোর ঝলকগুলো আবার দাও</translation>
         </message>
@@ -4537,6 +4545,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>চলো, নিশানা করো আর প্রতিপক্ষকে চিহ্নিত করতে ট্যাপ করো</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>প্রথম গুলি করলেই সুরক্ষা শেষ</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4947,6 +4959,10 @@
         <message>
             <source>Region occupied</source>
             <translation>এলাকা দখল করা</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>ফিরে আসা প্রহরী</translation>
         </message>
         <message>
             <source>All guards in use</source>
