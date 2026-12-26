@@ -14,7 +14,9 @@ ArcadeBoard {
     readonly property bool author: d.author===seat
     readonly property bool awaitingPicker: d.phase===0 && !author
     // Keep the same paper and input alive when rotating or opening chat.
-    readonly property bool split: lowLandscape && width>=460 && d.phase!==0
+    // The pen tools need less width than the letter keyboard. A phone with
+    // chat beside it still has room for a ~200 px sheet and a separate tool rail.
+    readonly property bool split: lowLandscape && width>=(drawing ? 416 : 460) && d.phase!==0
     readonly property bool relay: game.mode==="relay"
     readonly property bool flip: game.mode==="flip"
     readonly property bool guess: d.phase===1 && !author && !d.correct && ((drawing && !relay)||d.turn===seat||!!d.helper)
@@ -486,10 +488,9 @@ ArcadeBoard {
                         from:1;to:0;duration:630;easing.type:Easing.InCubic
                     }
                 }
-                MouseArea {
-                    anchors.fill: parent; enabled: root.author && root.d.phase===1
-                    onPressed: mouse=>root.addPoint(mouse.x,mouse.y,true)
-                    onPositionChanged: mouse=>{ if(pressed)root.addPoint(mouse.x,mouse.y,false) }
+                SketchPaper.Pen {
+                    enabled: root.author && root.d.phase===1
+                    onSample: (px,py,start)=>root.addPoint(px,py,start)
                 }
             }
             // The owl from the profile atlas reacts to confirmed guesses. It uses

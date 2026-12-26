@@ -863,6 +863,9 @@ ArcadeBoard {
             Item {
                 id: map
                 readonly property real avatarSize: Math.max(16,Math.min(38,width*.073,height*.108))
+                // Leave the centre free for the two rows of explorers.
+                readonly property real flank: avatarSize*2.2+2
+                readonly property real sideSpace: Math.max(0,scene.width/2-flank-6)
                 width: Math.min(scene.width*1.02, (scene.height-(root.compact?0:46))*1.76)
                 height: Math.min(scene.height-(root.compact?0:46),width*(expedition.sideHud ? 1.24 : .96))
                 anchors.centerIn: parent
@@ -1131,10 +1134,20 @@ ArcadeBoard {
                             return index===0
                         })
                         objectName: "echoSite_"+index
-                        width: Math.min(154,Math.max(102,map.width*.30),map.width*.365)
+                        // On short maps the projected sites converge. Let the buttons
+                        // use the empty corners of the scene, leaving the party in view.
+                        readonly property bool corners: map.height<178
+                        readonly property bool west: site.x<6
+                        readonly property bool north: site.y<6
+                        readonly property real badgeSpace: corners && marker.visible ? marker.width+4 : 0
+                        width: corners ? Math.max(0,Math.min(116,map.sideSpace-badgeSpace)) :
+                               Math.min(154,Math.max(102,map.width*.30),map.width*.365,
+                                        site.x===site.y ? 154 : map.sideSpace)
                         height: Math.max(38,Math.min(48,map.height*.17))
-                        x: Math.max(6,Math.min(map.width-width-6,pos.x/1100*map.width-width/2))
-                        y: site.x===site.y ? (site.x<6 ? 4 : map.height-height-5) :
+                        x: corners ? map.width/2+(west ? -width-map.flank : map.flank) :
+                           Math.max(6,Math.min(map.width-width-6,pos.x/1100*map.width-width/2))
+                        y: corners ? (north ? 4 : map.height-height-5) :
+                           site.x===site.y ? (site.x<6 ? 4 : map.height-height-5) :
                            Math.max(height+10,Math.min(map.height-height,map.height*.325-height/2))
                         visible: !root.exhausted && !site.used && !(index===0 && (root.d.clues||[]).length>=3)
                         enabled: root.canVisit(index)
@@ -1204,16 +1217,17 @@ ArcadeBoard {
                             visible: root.canHelp(pin.index)
                             kind:root.visitor
                             width:root.width<410?24:30
-                            x: pin.site.x===pin.site.y ? pin.width+4 : -4
-                            y: pin.site.x===pin.site.y ? (pin.height-height)/2 : pin.height-3
+                            x: pin.corners ? (pin.west ? -width-3 : pin.width+3) :
+                               pin.site.x===pin.site.y ? pin.width+4 : pin.west ? 0 : pin.width-width
+                            y: pin.corners || pin.site.x===pin.site.y ? (pin.height-height)/2 : pin.height+2
                             TapHandler { onTapped:root.visit(pin.index) }
                             scale: visible && atmosphere.activeScene ? .94+.14*atmosphere.pulse(1440) : 1
                         }
                         Rectangle {
                             // Warn once at the site the wave would destroy, including the north site.
                             objectName: "echoAtRisk"
-                            x: pin.y<18 ? -width-3 : (pin.width-width)/2
-                            y: pin.y<18 ? (pin.height-height)/2 : -height
+                            x: !pin.corners && pin.y<18 ? -width-3 : (pin.width-width)/2
+                            y: pin.corners ? (pin.north ? pin.height : -height) : pin.y<18 ? (pin.height-height)/2 : -height
                             visible: !trek.moving && pin.target && !root.assisted(1) && root.selectedRole!==1
                             color:"#7d3427";border.color:"#ff9a76";radius:5;height:16;width:dangerIcon.implicitWidth+9
                             Text {

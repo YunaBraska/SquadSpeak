@@ -3134,19 +3134,19 @@ Rectangle {
                             line=[];sent=0;tip=Qt.point(-1,-1);sweepStart=tip
                         }
                         Timer {id:flush;interval:80;onTriggered:paper.sendPreview()}
-                        MouseArea {
-                            anchors.fill:parent;cursorShape:pad.mode==="label"?Qt.IBeamCursor:Qt.CrossCursor
+                        SketchPaper.Pen {
+                            cursorShape:pad.mode==="label"?Qt.IBeamCursor:Qt.CrossCursor
                             enabled:pad.mode!=="pan"
-                            onPressed:mouse=>{if(pad.mode!=="label")paper.sample(mouse.x,mouse.y)}
-                            onPositionChanged:mouse=>{if(pressed && pad.mode!=="label")paper.sample(mouse.x,mouse.y)}
+                            onSample:(px,py)=>{if(pad.mode!=="label")paper.sample(px,py)}
+                            onLiftedChanged:if(lifted && pad.mode!=="label")paper.finish(false)
                             onCanceled:paper.finish(true)
                             onReleased:mouse=>{
-                                if(pad.mode==="label")return
+                                if(lifted || pad.mode==="label")return
                                 paper.sample(mouse.x,mouse.y)
                                 paper.finish(false)
                             }
                             onClicked:mouse=>{
-                                if(pad.mode!=="label")return
+                                if(lifted || pad.mode!=="label")return
                                 caption.origin=Qt.point(Math.round(400*mouse.x/width),Math.min(240,Math.round(260*mouse.y/height)))
                                 caption.clear();caption.visible=true;caption.forceActiveFocus()
                             }

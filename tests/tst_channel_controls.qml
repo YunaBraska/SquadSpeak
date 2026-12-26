@@ -2040,6 +2040,45 @@ TestCase {
         compare(submissions[0],[2,3,2,3])
     }
 
+    function test_echoFourExplorersKeepAllSitesClearAboveChat() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,568)
+        const {host,guest}=joinArcadeFromChat({game:"echo",capacity:4,teams:1})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>host.game.phase==="playing" && guest.game.phase==="playing" && child("echoRole_1")?.enabled)
+        tapControl(child("echoRole_1"))
+        const sites=host.game.data.sites.map((_,i)=>child("echoSite_"+i))
+        const next=sites.findIndex(pin=>pin.enabled)
+        verify(next>=0)
+        const chat=findChild(view,"panelChat"), panel=findChild(view,"chatPanel")
+        mouseClick(chat)
+        tryVerify(()=>panel.visible)
+        tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
+        const bounds=t=>t.mapToItem(view.contentItem,Qt.rect(0,0,t.width,t.height))
+        function readable(label) {
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/echo-"+label+".png"))
+            const group=host.players.map((_,i)=>child("arcadeAvatar_"+i))
+            const helpers=sites.map((_,i)=>child("echoVisitor_"+i)).filter(item=>item?.visible)
+            const items=group.concat(sites.filter(pin=>pin.visible),helpers)
+            for(const [i,t] of items.entries()) {
+                verify(separateTargets(bounds(t),bounds(panel)),"Chat covers "+t.objectName)
+                for(let j=0;j<i;++j)
+                    verify(separateTargets(bounds(t),bounds(items[j])),items[j].objectName+" behind "+t.objectName+" in "+label)
+            }
+        }
+        readable("portrait")
+        if(view.touchControls)orientChat(true)
+        else resizeGameWindow(844,390)
+        tryVerify(()=>panel.visible && panel.height>view.height*.6)
+        readable("landscape")
+        tapControl(sites[next])
+        if(child("echoSolo")?.visible)tapControl(child("echoSolo"))
+        tryVerify(()=>guest.game.data.sites[next].used)
+        if(view.touchControls)orientChat(false)
+    }
+
     function test_echoExpeditionKeepsThePartyAndConsequencesReadable_data() {
         return [{tag:"crew", seats:4}, {tag:"south", seats:3, x:10,y:10}, {tag:"north", seats:4,x:2,y:2},
                 {tag:"west", seats:4,x:2,y:9}, {tag:"east", seats:4,x:9,y:2},
@@ -7407,8 +7446,18 @@ TestCase {
             tryCompare(studio,"tool","look",1500)
         } finally {restore()}
     }
-    function test_studioWhiteboardZoomKeepsShapesAndTextInBoardCoordinates() {
-        resizeGameWindow(1120,760)
+    function rotateWithPenDown(paper,reader) {
+        mousePress(paper,paper.width*.2,paper.height*.3,Qt.LeftButton)
+        try {
+            mouseMove(paper,paper.width*.2,paper.height*.7,15,Qt.LeftButton)
+            if(reader)tryVerify(()=>reader().length>=2)
+            if(view.touchControls)orientChat(true)
+            else resizeGameWindow(750,390)
+            verify(waitForFrame(paper))
+            mouseMove(paper,paper.width*.8,paper.height*.3,15,Qt.LeftButton)
+        } finally {mouseRelease(paper,paper.width*.8,paper.height*.3,Qt.LeftButton)}
+    }
+    function withFreshWhiteboard(check) {
         const studio=openFreshOffice(), host=channel.ownId
         const child=name=>visualChild(view.contentItem,name)
         const restore=preserveTiles(studio,[[7,1,0]])
@@ -7418,6 +7467,29 @@ TestCase {
             tryVerify(()=>!!target()?.visible)
             mouseClick(target())
             tryVerify(()=>!!child("studioPaper")?.visible)
+            check(child)
+        } finally {restore()}
+    }
+    function test_studioWhiteboardKeepsOnlyTheInkDrawnBeforeResizing() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(390,760)
+        withFreshWhiteboard(child=>{
+            const paper=child("studioPaper")
+            const ink=()=>channel.office.rooms[0].ink||[]
+            rotateWithPenDown(paper)
+            tryVerify(()=>ink().length>=2)
+            verify(ink().every(v=>(Math.abs(v)%paper.penStride-1)%500<100),"No phantom ink in the untouched half")
+            mouseClick(child("studioPaperUndo"))
+            tryVerify(()=>!ink().length)
+            mouseClick(paper,paper.width*.8,paper.height*.3)
+            tryVerify(()=>ink().length===2)
+            mouseClick(child("studioPaperClose"))
+        })
+        if(view.touchControls)orientChat(false)
+    }
+    function test_studioWhiteboardZoomKeepsShapesAndTextInBoardCoordinates() {
+        resizeGameWindow(1120,760)
+        withFreshWhiteboard(child=>{
             const paper=child("studioPaper"), camera=child("arcadeViewport_paper")
             verify(!!camera,"Use the shared camera for zoom and pan")
             const centre=paper.mapToItem(camera,paper.width/2,paper.height/2)
@@ -7502,7 +7574,7 @@ TestCase {
             mouseClick(child("studioPaperClear"))
             tryVerify(()=>!ink().length)
             mouseClick(child("studioPaperClose"))
-        } finally {restore()}
+        })
     }
     function test_studioWhiteboardRejoinsAndUndoesOnlyOwnStroke() {
         failOnWarning(/Studio.qml.*Cannot read property 'x' of undefined/)
@@ -11817,6 +11889,40 @@ TestCase {
         return {panel,records,join,chatTab}
     }
 
+    function test_sketchRotatingThePaperNeverDrawsALineAcrossThePicture() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"draw",capacity:2,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        tryVerify(()=>child("secret_0")?.enabled && child("secret_0").visible,8000)
+        tapControl(child("secret_0"))
+        tryVerify(()=>!!child("drawingPaper")?.visible && guest.game.data.phase===1)
+        const paper=child("drawingPaper")
+        const chat=findChild(view,"panelChat")
+        mouseClick(chat)
+        tryVerify(()=>findChild(view,"chatPanel").visible)
+        tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
+        verify(waitForFrame(paper))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/sketch-portrait.png"))
+        const reader=()=>guest.game.data.strokes
+        rotateWithPenDown(paper,reader)
+        mousePress(paper,paper.width*.8,paper.height*.3,Qt.LeftButton)
+        mouseMove(paper,paper.width*.8,paper.height*.7,15,Qt.LeftButton)
+        mouseRelease(paper,paper.width*.8,paper.height*.7,Qt.LeftButton)
+        tryVerify(()=>reader().length>=4 && reader().length===paper.points.length)
+        verify(waitForFrame(paper))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/sketch-landscape.png"))
+        tryVerify(()=>paper.width>=host.width*.45,1200,
+                  "A docked chat leaves room to draw. Paper width "+paper.width+" of "+host.width+" × "+host.height)
+        const x=v=>(Math.abs(v)-1)%500
+        verify(reader().some(v=>x(v)>300))
+        for(let i=1;i<reader().length;++i)
+            verify(reader()[i]<0 || Math.abs(x(reader()[i])-x(reader()[i-1]))<12,
+                   "A layout change must lift the pen before the next point")
+        if(view.touchControls)orientChat(false)
+    }
+
     function test_sketchReaderKeepsDraftAcrossAnInterruptedStroke() {
         const {host,guest,hostControl,id,shot,leaveGame}=joinDuelFromGarden("draw")
         const read=name=>visualChild(controllerView.contentItem,name)
@@ -12694,23 +12800,75 @@ TestCase {
         pane.game=fixtures.trailFrame(300,"classic")
         tryVerify(()=>!child("trailDouble")?.visible)
     }
-    function test_trailSteeringShowsTheRequestedTurnAndKeepsTheLastDrag_data() {
-        return [{tag:"portrait",seats:16},{tag:"landscape",seats:4}]
-    }
-    function test_trailSteeringShowsTheRequestedTurnAndKeepsTheLastDrag(row) {
-        const wide=row.tag==="landscape"
+    function openTrail(seats,wide) {
         if(view.touchControls)orientChat(wide)
         else resizeGameWindow(wide?960:390,wide?540:760)
         verify(fixtures.startHost())
         verify(channel.joinSaved(channel.ownId))
         tryVerify(()=>channel.joined && channel.chatReady)
         view.chatExpanded=true
-        verify(channel.gameAction("start",{id:"",round:0,game:"trail",capacity:row.seats,teams:row.seats,duration:90}))
+        verify(channel.gameAction("start",{id:"",round:0,game:"trail",capacity:seats,teams:seats,duration:90}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         verify(pane.act("launch"))
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("trailArena")?.visible && !!child("trailCourse")?.visible)
+        return child
+    }
+
+    function test_trailOpeningChatNeverTurnsTheArenaOrChangesSteering() {
+        const child=openTrail(16,false)
+        const arena=child("trailArena"), head=child("arcadeAvatar_0")
+        const chat=findChild(view,"panelChat")
+        const angle=arena.rotation
+        tryVerify(()=>!visualChild(head,"portraitFallback")?.visible)
+        verify(waitForFrame(arena))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-open.png"))
+        mouseClick(chat)
+        const panel=findChild(view,"chatPanel")
+        tryVerify(()=>panel.visible)
+        tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
+        verify(waitForFrame(arena))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-chat.png"))
+        compare(arena.rotation,angle,"Chat must not rotate the steering axes mid-turn")
+        const bottom=arena.mapToItem(panel,Qt.rect(0,0,arena.width,arena.height)).bottom
+        verify(bottom+head.height/2<=1,"Even a head at the edge must stay above chat")
+        const box=item=>item.mapToItem(panel,Qt.rect(0,0,item.width,item.height))
+        if(panel.width-box(arena).width>160) {
+            const tags=Array.from({length:16},(_,i)=>child("snakeName_"+i).parent)
+            const field=box(arena)
+            tryVerify(()=>tags.some(t=>{
+                if(!t.visible)return false
+                const r=box(t)
+                return r.left<field.left-8 || r.right>field.right+8
+            }),900,"Let nearby names use the empty space beside the narrow arena")
+            for(const tag of tags.filter(t=>t.visible))
+                verify(box(tag).left>=0 && box(tag).right<=panel.width,"Keep the whole nameplate on screen")
+        }
+        // Aim in screen coordinates, through the actual rotated touch surface.
+        const p=box(head), sign=p.x+p.width/2<panel.width/2?1:-1
+        const point=panel.mapToItem(view.contentItem,sign>0 ? panel.width-12 : 12,p.y+p.height/2)
+        const finger=touchEvent(view.contentItem)
+        finger.press(0,view.contentItem,point.x,point.y).commit()
+        const aim=child("trailSteer")
+        finger.release(0,view.contentItem,point.x,point.y).commit()
+        verify(aim?.visible && sign*(aim.mapToItem(panel,aim.width,0).x-aim.mapToItem(panel,0,0).x)>.9*aim.width,
+               "Keep steering available on both sides of the resized arena")
+        mouseClick(chat)
+        tryVerify(()=>!panel.visible)
+        compare(arena.rotation,angle)
+        if(view.touchControls)orientChat(true)
+        else resizeGameWindow(844,390)
+        tryCompare(arena,"rotation",0)
+        if(view.touchControls)orientChat(false)
+    }
+
+    function test_trailSteeringShowsTheRequestedTurnAndKeepsTheLastDrag_data() {
+        return [{tag:"portrait",seats:16},{tag:"landscape",seats:4}]
+    }
+    function test_trailSteeringShowsTheRequestedTurnAndKeepsTheLastDrag(row) {
+        const wide=row.tag==="landscape"
+        const child=openTrail(row.seats,wide)
         const arena=child("trailArena"), head=child("arcadeAvatar_0")
         const center=()=>head.mapToItem(arena,head.width/2,head.height/2)
         const faces=(item,x,y)=>{
@@ -13139,6 +13297,50 @@ TestCase {
             if(imageDirectory.length && view.width===w && view.height===h)
                 verify(fixtures.saveWindow(view,imageDirectory+"/storm-totals-"+w+".png"))
         }
+    }
+
+    function test_arcadeOrdersStayOnTheChosenTargetAcrossChatAndRotation_data() {
+        return [{tag:"outer-bridge",game:"storm",seats:12},{tag:"courier",game:"relic",seats:2}]
+    }
+    function test_arcadeOrdersStayOnTheChosenTargetAcrossChatAndRotation(row) {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:row.game,capacity:row.seats,teams:2})
+        const child=name=>visualChild(host.contentItem,name)
+        verify(host.act("launch"))
+        const bridge=row.game==="storm"
+        tryVerify(()=>host.game.phase==="playing" && guest.game.phase==="playing")
+        const camera=child("arcadeViewport_"+row.game)
+        const dest=child(bridge ? "stormLane_2" : "relicTile_21")
+        const select=child(bridge ? "stormCard_1" : "relicTile_28")
+        tryVerify(()=>select?.enabled && !!camera?.visible)
+        tapControl(select)
+        tryVerify(()=>dest?.enabled)
+        const aim=()=>dest.mapToItem(camera,dest.width/2,dest.height/2)
+        const point=aim()
+        mouseWheel(camera,point.x,point.y,0,360)
+        tryVerify(()=>camera.enlarged)
+        const onScreen=()=>camera.contains(aim())
+        verify(onScreen(),"Zoom must keep the indicated destination in the viewport")
+        const chat=findChild(view,"panelChat")
+        mouseClick(chat)
+        tryVerify(()=>findChild(view,"chatPanel").visible)
+        tryCompare(findChild(view,"sceneDrawer"),"opacity",1)
+        tryVerify(onScreen,1200,"Keep the order target visible when chat opens")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/"+row.game+"-chat.png"))
+        mouseClick(chat)
+        tryVerify(()=>!findChild(view,"chatPanel").visible)
+        if(view.touchControls)orientChat(true)
+        else resizeGameWindow(844,390)
+        tryVerify(()=>onScreen() && dest.enabled,1200,"Do not cancel or redirect an order on rotation")
+        verify(waitForFrame(camera))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/"+row.game+"-landscape.png"))
+        tapControl(dest)
+        if(bridge)
+            tryVerify(()=>guest.game.data.units.some(u=>u[1]===0 && u[2]===2 && u[3]===1))
+        else
+            tryVerify(()=>guest.game.data.moves===1 && guest.game.data.units[0][0]===21)
+        if(view.touchControls)orientChat(false)
     }
 
     function launchStorm() {

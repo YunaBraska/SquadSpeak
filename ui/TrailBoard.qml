@@ -25,7 +25,8 @@ ArcadeBoard {
     readonly property int squad:mode==="baton" && arcade.grouped ? (game.sides?.[seat] ?? -1) : -1
     readonly property var ability: d.abilities?.[seat] || [0,-1,0]
     readonly property var stats: d.stats?.[seat] || []
-    readonly property bool tall: height>width*1.35
+    // The drawer can shrink the arena, but must never rotate its steering axes.
+    readonly property bool tall: Window.height>Window.width*1.35
     function runnerName(name) {
         return game.capacity>8 && name.startsWith("#") ? "#"+name.split(" ").pop() : name
     }
@@ -196,7 +197,12 @@ ArcadeBoard {
         width:Math.max(1,Math.min(span-headSize,(depth-headSize)*root.arenaW/root.arenaH))
         height: width*root.arenaH/root.arenaW; rotation: root.tall?90:0
         anchors.centerIn: parent; anchors.verticalCenterOffset: (5-hudHeight)/2
-        readonly property real tagLimit: Math.max(52,Math.min(96,(root.tall?height:width)/4))
+        // Use the quiet margins beside a letterboxed arena for nearby names.
+        readonly property real across: root.tall ? height : width
+        readonly property real gutter: Math.max(0,(root.width-across)/2-4)
+        readonly property real tagLimit: Math.max(52,Math.min(96,root.width/4))
+        function labelX(x,half) {return Math.max(half+2-gutter,Math.min(across+gutter-half-2,x))}
+        onGutterChanged:Qt.callLater(layoutTags)
         // Reserve the swept area of each name once per snapshot. Interpolated
         // positions are only used when drawing, never for a new layout pass.
         readonly property var slots:[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0},
@@ -280,7 +286,7 @@ ArcadeBoard {
             for(const i of order) {
                 const {a,b}=paths[i]
                 const half=(heads.itemAt(i)?.tagWidth || 110)/2
-                const clamp=x=>Math.max(half+2,Math.min(span-half-2,x))
+                const clamp=x=>labelX(x,half)
                 const neck=root.current[i][0].slice(1,6).map(point)
                 // Keep a clear position rather than jumping back to the
                 // default on every bend. Corners are the last resort.
@@ -709,10 +715,9 @@ ArcadeBoard {
                 }
                 Rectangle {
                     readonly property real centerX:root.tall?field.height-head.y-head.height/2:head.x+head.width/2
-                    readonly property real span:root.tall?field.height:field.width
                     readonly property var slot:field.labelSide[head.index]
                     readonly property real dx:(slot?.x||0)*(head.width/2+width/2+6)
-                    x:head.width/2+Math.min(span-width-2,Math.max(2,centerX+dx-width/2))-centerX
+                    x:(head.width-width)/2+field.labelX(centerX+dx,width/2)-centerX
                     visible:!!slot || head.holder
                     readonly property real centerY:root.tall?head.x+head.width/2:head.y+head.height/2
                     y:(head.height-height)/2+(slot?.y ?? (centerY<40?1:-1))*(head.height/2+15)
@@ -742,9 +747,11 @@ ArcadeBoard {
             }
         }
         MouseArea {
-            anchors.fill: parent
-            onPressed: mouse=>{root.forceActiveFocus();root.aim(mouse.x,mouse.y)}
-            onPositionChanged: mouse=>{if(pressed)root.aim(mouse.x,mouse.y)}
+            // Extend steering into the margins. The score row keeps its own controls.
+            anchors.centerIn: parent
+            width:field.span; height:field.depth
+            onPressed: mouse=>{root.forceActiveFocus();root.aim(x+mouse.x,y+mouse.y)}
+            onPositionChanged: mouse=>{if(pressed)root.aim(x+mouse.x,y+mouse.y)}
         }
     }
     Rectangle {

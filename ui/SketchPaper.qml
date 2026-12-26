@@ -3,6 +3,17 @@ import QtQuick
 // The live board, the flipbook and the final relay strip use one stroke format.
 SceneCanvas {
     required property var points
+    // A held pointer belongs to the old sheet. Finish that stroke once and
+    // wait for a fresh press before interpreting coordinates on the new one.
+    component Pen: MouseArea {
+        anchors.fill: parent
+        property bool lifted: false
+        signal sample(real px, real py, bool start)
+        onWidthChanged: if(pressed)lifted=true
+        onHeightChanged: if(pressed)lifted=true
+        onPressed: mouse=>{lifted=false; sample(mouse.x,mouse.y,true)}
+        onPositionChanged: mouse=>{if(pressed && !lifted)sample(mouse.x,mouse.y,false)}
+    }
     property int penStride: 0
     readonly property var pens: ["#243658","#2867d5","#df4743","#008261","#8346bc","#c77307"]
     // A negative sample starts a disconnected stroke, independent of screen size.
