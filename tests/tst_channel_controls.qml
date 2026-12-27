@@ -15744,6 +15744,55 @@ TestCase {
         tryVerify(()=>host.game.data.pilots[0][11]===1)
     }
 
+    function test_neonAccessibleStepsStopWithoutFiring() {
+        resizeGameWindow(390,760)
+        const host=startNeonDuel("control")
+        const pad=visualChild(host.contentItem,"neonMovePad")
+        const field=visualChild(host.contentItem,"neonField")
+        const pilot=()=>host.game.data.pilots[0]
+        const pos=()=>pilot().slice(0,2)
+        const start=pos(), heading=pilot()[2]
+        verify(waitForFrame(view.contentItem))
+        verify(fixtures.scrollAccessible(pad,Qt.Key_Up))
+        tryVerify(()=>Math.hypot(pos()[0]-start[0],pos()[1]-start[1])>.1)
+        wait(510)
+        const landed=pos()
+        wait(350)
+        compare(pos(),landed,"One step cannot become a held joystick")
+        compare(pilot()[2],heading)
+        verify(fixtures.scrollAccessible(field,Qt.Key_Right))
+        tryVerify(()=>pilot()[2]!==heading)
+        // An unseen opponent must not receive the new heading.
+        const rival=remoteChannel.currentGame.data.pilots[0]
+        if(rival[0]<0)compare(rival[2],0)
+        verify(fixtures.scrollAccessible(field,Qt.Key_Left))
+        tryVerify(()=>Math.abs(Math.sin(pilot()[2]-heading))<.01)
+        compare(pos(),landed)
+        verify(fixtures.scrollAccessible(pad,Qt.Key_Down))
+        tryVerify(()=>pos()[0]!==landed[0] || pos()[1]!==landed[1])
+        compare(pilot()[11],0)
+    }
+
+    function test_neonLookingAroundDoesNotExtendASingleStep() {
+        const host=startNeonDuel("control")
+        const pad=visualChild(host.contentItem,"neonMovePad")
+        const pilot=()=>host.game.data.pilots[0]
+        const pos=()=>pilot().slice(0,2)
+        view.requestActivate()
+        tryCompare(view,"active",true)
+        const start=pos()
+        verify(fixtures.scrollAccessible(pad,Qt.Key_Up))
+        tryVerify(()=>pos()[0]!==start[0] || pos()[1]!==start[1])
+        keyPress(Qt.Key_Right)
+        try {
+            wait(500)
+            const landed=pos(), heading=pilot()[2]
+            tryVerify(()=>pilot()[2]!==heading)
+            wait(280)
+            compare(pos(),landed,"Looking around must not renew a one-step command")
+        } finally { keyRelease(Qt.Key_Right) }
+    }
+
     function test_neonAccessibleFireAndHold() {
         const host=startNeonDuel("control")
         const fire=visualChild(host.contentItem,"neonFire")

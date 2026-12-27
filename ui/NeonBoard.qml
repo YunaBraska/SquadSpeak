@@ -73,6 +73,7 @@ ArcadeBoard {
         }
         watch=-1
     }
+    readonly property real turnStep: .05
     function rotate(dx) {
         if(!alive || !dx)return
         angle=(angle+dx+Math.PI*4)%(2*Math.PI)
@@ -112,7 +113,7 @@ ArcadeBoard {
             turnAxis=(pressed[Qt.Key_Right]||0)-(pressed[Qt.Key_Left]||0)
             if(turnAxis && alive) {
                 turnStamp=motion.animateFor(160)
-                if(down)rotate(turnAxis*.05)
+                if(down)rotate(turnAxis*turnStep)
             }
         }
         else if(k!==Qt.Key_Space)sendWalk()
@@ -136,7 +137,12 @@ ArcadeBoard {
             const moving=root.strafe||root.forward||k[Qt.Key_W]||k[Qt.Key_A]||k[Qt.Key_S]||k[Qt.Key_D]||k[Qt.Key_Up]||k[Qt.Key_Down]
             // The host expires movement after four ticks. Renew a held direction
             // every third tick; pointer changes are coalesced to this same cadence.
-            if(root.dirty || (moving && --root.refreshMove<=0))root.sendWalk()
+            if(root.dirty || (moving && --root.refreshMove<=0)) {
+                // Only a held stick can renew a direction. A new look or a
+                // timed refresh must never repeat an accessibility step.
+                if (!movePad.steering) root.strafe=root.forward=0
+                root.sendWalk()
+            }
             if(root.fireHeld || k[Qt.Key_Space])root.pulse()
         }
     }
@@ -392,6 +398,10 @@ ArcadeBoard {
     }
     SceneCanvas {
         id: field; objectName: "neonField"
+        Accessible.role: Accessible.Pane
+        Accessible.name: qsTranslate("GameHelp","Rotate")
+        Accessible.onScrollLeftAction: if(exposed)root.rotate(-root.turnStep)
+        Accessible.onScrollRightAction: if(exposed)root.rotate(root.turnStep)
         readonly property bool exposed:motion.exposed
         // A match has one immutable maze. Only a different viewpoint, maze
         // or viewport can invalidate its walls. Contacts use these same rays.
@@ -1109,12 +1119,20 @@ ArcadeBoard {
             }
         }
     }
-    Rectangle {
+    ArcadeBoard.DirectionSurface {
         id:movePad;objectName:"neonMovePad"
         visible: root.alive; anchors.left: parent.left;anchors.bottom:parent.bottom;anchors.margins:10
-        z:3;width: Math.max(60,Math.min(104,root.width*.27,root.height*.34));height:width;radius:width/2
-        color:"#b0162747";border.color:"#d2dffc"
+        z:3;width: Math.max(60,Math.min(104,root.width*.27,root.height*.34));height:width
+        Rectangle { anchors.fill:parent;radius:width/2;color:"#b0162747";border.color:"#d2dffc" }
+        Accessible.role:Accessible.Pane
         Accessible.name:qsTranslate("Channels","Move")
+        onStep:(dx,dy)=>{
+            if (!visible || !motion.exposed || steering) return
+            root.forceActiveFocus()
+            root.strafe=dx
+            root.forward=-dy
+            root.sendWalk()
+        }
         property bool steering:false
         function steer(x,y,immediate) {
             if(immediate)steering=true
