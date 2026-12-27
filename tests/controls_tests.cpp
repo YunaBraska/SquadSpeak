@@ -294,7 +294,9 @@ public slots:
         QVariantList clients;
         for (int i=0; i<count; ++i) {
             auto& guest=*officeGuests_.emplace_back(std::make_unique<Guest>(folder_.filePath(QString("guest-%1").arg(i))));
-            if (!guest.session.setUserName(QString("Guest %1").arg(i+1))) return {};
+            // These clients join directly without starting their own room.
+            if (!guest.session.initializeAvatar(guest.channel.ownId()) ||
+                !guest.session.setUserName(QString("Guest %1").arg(i+1))) return {};
             QQmlEngine::setObjectOwnership(&guest.channel, QQmlEngine::CppOwnership);
             clients.append(QVariant::fromValue(static_cast<QObject*>(&guest.channel)));
         }
