@@ -12286,6 +12286,23 @@ TestCase {
             systemAppearance.reducedMotion=reduced
             const seat=turn%2, player=panes[seat], field=boards[seat]
             const previous=host.players.map(v=>v.score)
+            if(turn<2) {
+                const otherBoard=panes[1-seat]
+                tryVerify(()=>widget(otherBoard,"funkenChoosing")?.visible &&
+                          widget(otherBoard,"funkenChoosing").text===player.players[seat].name,
+                          2000,"The common hand must identify who can play it")
+                verify(!widget(otherBoard,"funkenGuardRule").visible)
+                verify(!widget(otherBoard,"funkenPiece_0").enabled)
+                verify(!widget(player,"funkenChoosing").visible)
+                const recent=widget(otherBoard,"funkenPreviousTile")
+                compare(recent.visible,turn===1)
+                if(turn===1) {
+                    const last=field.tiles[field.tiles.length-1]
+                    compare(recent.terrainId,last[2])
+                    compare(recent.mask,last[3])
+                    shot(view,"grove-handoff")
+                }
+            }
             // Fill the gaps between the castles first to finish districts early.
             tryVerify(()=>field.frontier.length>0 && field.mine)
             const distance=cell=>Math.abs(cell%field.n-(field.n>>1))+Math.abs(Math.floor(cell/field.n)-(field.n>>1))
@@ -13793,6 +13810,7 @@ TestCase {
 
     function test_elementsReturningBetweenMovesIsSilent() {
         const [host,guest]=startElementsWithGuest()
+        gameFeedback.target=host
         guestFeedback.target=guest
         try {
             if (guest.myTurn) verify(guest.act("move",{from:7,to:14}))
@@ -13801,12 +13819,14 @@ TestCase {
             guestFeedback.clear()
             reconnectGuest(host,guest)
             compare(guest.game.round,round)
-            verify(!guestFeedback.signalArguments.some(a=>a[0]==="game-move"),
-                   "A reconnect is not a move")
+            const contacts=spy=>spy.signalArguments.map(a=>a[0]).filter(k=>k==="game-move" || k==="game-phase")
+            compare(contacts(guestFeedback),[],"A reconnect must not replay a move or a turn cue")
+            gameFeedback.clear()
             verify(host.act("move",{from:28,to:21}))
             tryVerify(()=>guest.myTurn && guest.game.round>round)
-            compare(guestFeedback.signalArguments.filter(a=>a[0]==="game-move").length,1)
-        } finally { guestFeedback.target=null }
+            compare(contacts(gameFeedback),["game-move"])
+            compare(contacts(guestFeedback),["game-phase"],"Distinguish a handoff from moving my piece")
+        } finally { gameFeedback.target=null;guestFeedback.target=null }
     }
 
     function test_elementsKeepsTheGuestsSecretChoiceDuringReconnection() {
@@ -14599,6 +14619,26 @@ TestCase {
         return {host,guest}
     }
 
+    function test_repeatedBridgeNoiseLeavesSpaceForOtherEvents() {
+        const {host}=launchStorm()
+        const board=visualChild(host.contentItem,"board_storm").item
+        gameFeedback.target=host
+        try {
+            gameFeedback.clear()
+            board.cue("game-rigging",true,-.6)
+            tryCompare(gameFeedback,"count",1)
+            wait(1340)
+            board.cue("game-rigging",true,.6)
+            verify(waitForFrame(view.contentItem))
+            compare(gameFeedback.count,1,"Do not loop the same background contact on each cooldown")
+            board.cue("game-wind",true,.6)
+            tryCompare(gameFeedback,"count",2)
+            board.cue("game-trap",false,-.6)
+            compare(gameFeedback.count,3)
+            compare(gameFeedback.signalArguments[2][0],"game-trap")
+        } finally { gameFeedback.target=null }
+    }
+
     function test_stormContactWinsOverBridgeNoiseInTheSameUpdate() {
         const {host,guest}=launchStorm()
         // Feed the two boards' public cue interface in opposite orders. No
@@ -14739,7 +14779,16 @@ TestCase {
         const [lead,giant,reserve]=[0,2,1].map(kind=>host.game.data.units.find(row=>row[3]===kind)[0])
         const boards=[host,guest].map(pane=>visualChild(pane.contentItem,"stormField"))
         const falling=(board,id)=>visualChild(board,"stormFall_"+id)
-        tryVerify(()=>boards.every(board=>falling(board,lead)?.visible),8500)
+        gameFeedback.target=host
+        guestFeedback.target=guest
+        try {
+            gameFeedback.clear()
+            guestFeedback.clear()
+            tryVerify(()=>boards.every(board=>falling(board,lead)?.visible),8500)
+            const losses=spy=>spy.signalArguments.filter(args=>args[0]==="game-trap").length
+            compare(losses(gameFeedback),1,"One friendly fighter fell")
+            compare(losses(guestFeedback),0,"Winning the fight must not sound like losing a unit")
+        } finally { gameFeedback.target=null;guestFeedback.target=null }
         for(const [i,board] of boards.entries()) {
             const fall=falling(board,lead)
             compare(fall.kind,0)
@@ -17179,6 +17228,7 @@ TestCase {
     function test_arcadeLobbyAndPlay(data) {
         failOnWarning(/ArcadeKey.qml:.*TypeError|QML Palette: Binding loop/)
         failOnWarning(/GamePane.qml:.*Dialog: Binding loop detected/)
+        failOnWarning(/ArcadeViewport: Binding loop detected/)
         if(data.game==="forest")failOnWarning(/ForestBoard.qml:.*(TypeError|Unable to assign|Binding loop)/)
         if(data.game==="frontier")failOnWarning(/FrontierBoard.qml:.*(TypeError|Unable to assign|Binding loop)/)
         if(data.game==="word" || data.game==="draw")failOnWarning(/PartyBoard.qml:.*TypeError/)

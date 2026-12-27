@@ -20,6 +20,12 @@ function flightArc(start,end,peak,sideways) {
     return Math.min(peak,span*.2,Math.min(start.y,end.y)*.65)
 }
 
+// Boards use either seat numbers or player IDs. Ordinary moves only
+// matter to the mover and the player receiving control.
+function turnCue(actor, next, self) {
+    return actor===self ? "game-move" : next===self ? "game-phase" : ""
+}
+
 function actionCue(game, kind, pan=0) {
     const sounds=materials[game]
     let sample=kind

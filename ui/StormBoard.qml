@@ -373,17 +373,19 @@ ArcadeBoard {
                 onClicked: {root.sendUnit(index);root.clearDrag()}
                 onHoveredChanged: if(!root.dragging) root.targetLane=hovered?index:-1
                 padding:0
-                function burst(fallen) {
+                function burst(fallen, personal) {
                     if(!visible) return
                     flare.ink=fallen?"#ff855f":ink
                     flare.restart()
-                    root.cueAt(fallen?"game-trap":"piece-core",beacon,beacon.width/2,beacon.height/2)
+                    if(personal) root.cueAt(fallen?"game-trap":"piece-core",beacon,beacon.width/2,beacon.height/2)
                 }
                 Connections {
                     target: root
                     function onHit(lane: int, side: int, fatal: bool) {
                         if (lane!==beacon.index) return
-                        if (fatal) beacon.burst(true)
+                        // The hit carries the attacking side. Both teams see
+                        // the fall, only the defending team hears a loss.
+                        if (fatal) beacon.burst(true,side!==root.side)
                         // Both strikes are resolved together. Light the contact once.
                         if (contact.progress>=1) contact.start=scenery.animateFor(440)
                     }
@@ -401,8 +403,8 @@ ArcadeBoard {
                     y: beacon.pos.y-height*.9
                     ink: "#ffcc67"
                 }
-                onControlChanged: if(control>=0 && root.started) burst(false)
-                onGoldChanged: if(gold && root.started) burst(false)
+                onControlChanged: if(control>=0 && root.started) burst(false,control===root.side)
+                onGoldChanged: if(gold && root.started) burst(false,control===root.side)
                 background: Item {
                     Rectangle {
                         width: parent.width*.91; height: width; radius: width/2

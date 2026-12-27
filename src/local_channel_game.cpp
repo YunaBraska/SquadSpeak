@@ -2,6 +2,7 @@
 #include <QJsonDocument>
 #include <QSslSocket>
 #include <QUuid>
+#include <QVarLengthArray>
 #include <algorithm>
 #include <utility>
 
@@ -42,13 +43,18 @@ QJsonValue changedValue(const QJsonValue& before, const QJsonValue& after, Layou
     }
     const bool added = layout == Layout::Growing && b.size() == a.size() + 1;
     if ((!added && a.size() != b.size()) || a.size() < 3) return after;
-    QJsonObject edits;
-    if (added) edits.insert("+", b.last());
+    // Moving formations often change every row. Decide whether to send
+    // them whole before allocating and recursively building sparse edits.
+    QVarLengthArray<qsizetype, 32> changed;
     for (qsizetype i = 0; i < a.size(); ++i) {
         if (a.at(i) == b.at(i)) continue;
-        if (layout != Layout::Tiles && (edits.size() + 1) * 2 > b.size()) return after;
-        edits.insert(QString::number(i), changedValue(a.at(i), b.at(i), layout == Layout::Tiles ? layout : Layout::Array, depth + 1));
+        changed.append(i);
+        if (layout != Layout::Tiles && (changed.size() + added) * 2 > b.size()) return after;
     }
+    QJsonObject edits;
+    if (added) edits.insert("+", b.last());
+    for (const auto i : changed)
+        edits.insert(QString::number(i), changedValue(a.at(i), b.at(i), layout == Layout::Tiles ? layout : Layout::Array, depth + 1));
     // A broad edit can cost more in JSON indices than just sending the rows.
     // Avoid serializing either alternative for the usual handful of changes.
     if (edits.size() >= 32 && QJsonDocument(edits).toJson(QJsonDocument::Compact).size() >=

@@ -207,8 +207,11 @@ Pane {
             if (game.phase !== previous.phase && game.phase === "finished") {
                 pendingResultId = game.id
             } else if (game.game === "elements" && !newBattle && game.phase === "playing"
-                       && (previous.phase === "preparing" || game.round !== previous.round))
-                feedback("game-move")
+                       && (previous.phase === "preparing" || game.round !== previous.round)) {
+                const actor = previous.phase === "playing" ? previous.turn : undefined
+                const sound = Info.turnCue(actor, game.turn, identity)
+                if (sound) feedback(sound)
+            }
         }
         if (dismissOnFinish && !playing) finishClose()
     }

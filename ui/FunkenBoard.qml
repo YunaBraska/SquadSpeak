@@ -892,8 +892,10 @@ ArcadeBoard {
                 text:(after===root.stock ? "" : root.stock+" → ")+after+"/5"
                 color:after>root.stock ? "#98ffd4" : "#ffe9af";font.bold:true;font.pixelSize:14
             }
+            Item { visible:!root.mine; Layout.fillWidth:true }
             Text {
                 objectName:"funkenGuardRule"
+                visible:root.mine
                 Layout.fillWidth:true;Layout.minimumWidth:0
                 readonly property int pending:root.ready ? root.preview.deferred[root.preview.guard] : 0
                 text:!root.ready ? root.timing :
@@ -902,6 +904,38 @@ ArcadeBoard {
                 Accessible.description:pending ? qsTr("At game end")+" "+pending : ""
                 color:"#f2e3b4";font.bold:true;font.pixelSize:13
                 fontSizeMode:Text.HorizontalFit;minimumPixelSize:10
+            }
+        }
+        component Direction: Text {
+            text:"→";color:"#aed2cb";font.pixelSize:20
+            verticalAlignment:Text.AlignVCenter
+        }
+        // Everyone sees the same tiles. Keep the map still at handoff and
+        // make clear whose choice this is while the hand is read-only.
+        RowLayout {
+            visible:!root.mine && root.presentedTurn>=0
+            id:handoff
+            anchors.horizontalCenter:parent.horizontalCenter
+            y:26;height:44;width:Math.min(implicitWidth,controls.width-16)
+            readonly property bool recap: !!root.last && !root.falling && !controls.tight
+            spacing:8
+            TileImage {
+                objectName:"funkenPreviousTile"
+                visible:handoff.recap
+                terrainId:root.last?.[2]??0;mask:root.last?.[3]??0
+                Layout.preferredWidth:34;Layout.preferredHeight:34
+            }
+            Direction {visible:handoff.recap}
+            ArcadeAvatar {
+                pane:root.pane;seat:Math.max(0,root.presentedTurn)
+                Layout.preferredWidth:32;Layout.preferredHeight:32
+            }
+            Text {
+                objectName:"funkenChoosing"
+                text:root.arcade.players[root.presentedTurn]?.name||""
+                Layout.minimumWidth:0;Layout.fillWidth:true
+                font.pixelSize:15;font.bold:true;color:"#ffdf80"
+                elide:Text.ElideRight
             }
         }
         RowLayout {
@@ -917,11 +951,16 @@ ArcadeBoard {
                     root.inspected=-1
                 }
             }
-            Text {
-                visible: root.mine && !root.ready
-                Layout.fillWidth:true; Layout.minimumWidth:0
-                text: "▦   →   +"; horizontalAlignment:Text.AlignHCenter
-                color:"#ffe7a0";font.pixelSize:17;font.bold:true
+            Row {
+                visible:root.mine && !root.ready
+                Layout.alignment:Qt.AlignHCenter
+                spacing:9
+                TileImage {width:30;height:30;terrainId:root.card[0];mask:root.direction}
+                Direction {height:30}
+                Rectangle {
+                    width:30;height:30;radius:5;color:"#334ada93";border.color:"#95ffe3"
+                    Text {anchors.centerIn:parent;text:"+";font.pixelSize:21;font.bold:true;color:"#d8fff6"}
+                }
             }
             Text {
                 objectName:"funkenDistrictValue"
@@ -932,7 +971,6 @@ ArcadeBoard {
                 horizontalAlignment:Text.AlignHCenter;color:"#ffe7a0"
                 Accessible.name:text
             }
-            Item {visible:!root.mine; Layout.fillWidth:true}
             Repeater {
                 id:guards
                 model:root.card[1]?3:2

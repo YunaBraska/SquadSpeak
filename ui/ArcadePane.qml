@@ -116,7 +116,9 @@ Item {
         // Let foreground contacts claim this update before the last nearby
         // background sound. Qt coalesces calls to the same function.
         if (ambient && kind!=="game-crystal") {
-            if (cuesActive && Date.now()-lastAmbient>=1250)
+            // Leave room for other materials instead of repeating one distant
+            // impact like a metronome. Personal actions bypass this filter.
+            if (cuesActive && Date.now()-lastAmbient >= (kind===lastSound ? 3000 : 1250))
                 Qt.callLater(deliverCue,kind,pan,game.id)
         } else deliverCue(kind,pan)
     }

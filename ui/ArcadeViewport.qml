@@ -180,18 +180,15 @@ Flickable {
         centerAt(counterclockwise ? Qt.point(c.y,1-c.x) : Qt.point(1-c.y,c.x))
     }
     function refit() {
-        if (visible && Window.window && manualView && enlarged && !manualCenter && width>0 && height>0) view.frame(true)
+        if (!visible || !Window.window || !manualView || !enlarged || width<=0 || height<=0) return
+        if (manualCenter) centerAt(manualCenter)
+        else frame(true)
     }
     function reframe() {
-        if (width<=0 || height<=0) return
-        if (!manualView) frame(startClose)
-        else if (enlarged && manualCenter) centerAt(manualCenter)
-        else if (enlarged) {
-            // Centre the first frame. The final formation and sidebars may
-            // settle later in this layout pass, after the viewport itself.
-            refit()
-            Qt.callLater(refit)
-        }
+        // Zoom can reveal team bars that resize the viewport. Read enlarged
+        // once after the layout settles, outside its own binding update.
+        if (manualView) Qt.callLater(refit)
+        else if (width>0 && height>0) frame(startClose)
     }
     onManualViewChanged: if (manualView) rememberFocus(contentX,contentY)
     onDraggingChanged: if (dragging) { travel.stop(); manualView=true }

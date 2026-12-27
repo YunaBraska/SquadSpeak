@@ -69,7 +69,7 @@ ArcadeBoard {
     // maps have no gallery walls and stay flat.
     readonly property string arena: (d.map||[]).join("/")
     readonly property var decks: {
-        const rows=arena.split("/"), n=rows.length
+        const rows=arena ? arena.split("/") : [], n=rows.length
         const wing=rows.findIndex(row=>row.includes("4"))
         const gates=[]
         if(wing>=0)for(const y of [wing,n-1-wing]) {
@@ -80,7 +80,7 @@ ArcadeBoard {
                 gates.push({left:start,right:x,top:y+.5,sign:y===wing?1:-1})
             }
         }
-        return {wing,n,gates}
+        return {wing,n,gates,rows}
     }
     function elevation(y) {
         if(decks.wing<0)return 0
@@ -284,7 +284,7 @@ ArcadeBoard {
             readonly property string arena: root.arena
             onArenaChanged: requestPaint()
             onPaint: {
-                const c=getContext("2d"), rows=root.d.map||[]
+                const c=getContext("2d"), rows=root.decks.rows
                 const r=radar.radius, unit=radar.unit, left=radar.leftCell, top=radar.topCell
                 c.reset()
                 c.save()
@@ -445,7 +445,9 @@ ArcadeBoard {
         anchors.fill: parent
         onPaint: {
             const c=getContext("2d");c.reset()
-            const p=[camera.cx,camera.cy,root.eye[2]],map=root.d.map||[], n=map.length
+            // Use plain cached rows for every ray. Reading the network's variant
+            // list here pays the Qt-to-JS conversion inside the innermost loop.
+            const p=[camera.cx,camera.cy,root.eye[2]],map=root.decks.rows, n=map.length
             if(!root.eye.length||!n||width<1||height<1 || p[0]<=0 || p[1]<=0) {
                 projection=null
                 return
@@ -666,12 +668,13 @@ ArcadeBoard {
                 }
                 c.fillStyle=accent;c.fill()
             }
+            const ox=p[0],oy=p[1],cellX=Math.floor(ox),cellY=Math.floor(oy)
             for(let x=0;x<width;x+=step) {
-                const f=(x-width*.5)/focal,dx=cos-f*sin,dy=sin+f*cos
-                let ix=Math.floor(p[0]),iy=Math.floor(p[1])
+                const f=(x-half)/focal,dx=cos-f*sin,dy=sin+f*cos
+                let ix=cellX,iy=cellY
                 const sx=dx<0?-1:1,sy=dy<0?-1:1
                 const tx=1/Math.max(.00001,Math.abs(dx)),ty=1/Math.max(.00001,Math.abs(dy))
-                let rx=(sx>0?ix+1-p[0]:p[0]-ix)*tx,ry=(sy>0?iy+1-p[1]:p[1]-iy)*ty
+                let rx=(sx>0?ix+1-ox:ox-ix)*tx,ry=(sy>0?iy+1-oy:oy-iy)*ty
                 let dist=40, side=false, wall
                 for(let j=0;j<90;++j) {
                     // Same closed corner as the host. Hit the solid face first.
@@ -682,7 +685,7 @@ ArcadeBoard {
                 }
                 depth.push(dist)
                 const h=Math.min(height*4,focal/Math.max(.1,dist))
-                const u=side?p[0]+dist*dx-ix:p[1]+dist*dy-iy
+                const u=side?ox+dist*dx-ix:oy+dist*dy-iy
                 const next=((iy+1)*(n+2)+ix+1)*2+Number(side)
                 if(next!==face) {
                     if(face>=0)facade(x)

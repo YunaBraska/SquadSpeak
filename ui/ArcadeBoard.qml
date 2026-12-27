@@ -1,4 +1,5 @@
 import QtQuick
+import "ArcadeInfo.js" as Info
 
 Item {
     id: boardRoot
@@ -122,8 +123,9 @@ Item {
     // Ordinary landings only mark my move and the return of control.
     // Always keep captures, scores and other exceptional contacts.
     function turnContact(actor, event, item, x, y) {
-        if (event || actor===seat) cueAt(event || "game-move",item,x,y)
-        else if (d.turn===seat) cue("game-phase")
+        const sound=event || Info.turnCue(actor,d.turn,seat)
+        if (sound==="game-phase") cue(sound)
+        else if (sound) cueAt(sound,item,x,y)
     }
     function cueAt(name, item, x, y, ambient = false) {
         if (!visible || !item || width<=0) return
