@@ -7084,6 +7084,13 @@ TestCase {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/studio-back.png"))
             }
+            // An occupied threshold must not intercept a tap on the avatar
+            // and take the user back into the previous voice room.
+            clickAfterLayout(child("studioPerson_"+channel.ownId))
+            tryCompare(studio,"tool","look",1400,"Tap on the person at doorway "+i)
+            compare(channel.joinedHostId,studio.rooms[first+i].id)
+            clickAfterLayout(child("studioCloseTray"))
+            tryCompare(studio,"tool","")
             mouseClick(child("studioDoor_0"))
             studio=activeOffice(0)
             if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
@@ -8555,6 +8562,13 @@ TestCase {
         studio=activeOffice(0)
         compare(studio.me.x,14)
         compare(studio.me.y,4)
+        // Request the whole map during the last step back through the doorway.
+        keyClick(Qt.Key_0,Qt.ControlModifier)
+        const map=child("studioScene")
+        tryVerify(()=>studio.overview && Math.abs(map.scale-studio.fit)<.00001)
+        const centre=map.mapToItem(studio,studio.extent.x+studio.extent.w/2,studio.extent.y+studio.extent.h/2)
+        fuzzyCompare(centre.x,studio.frameWidth/2,1,"The new overview must not inherit the previous door movement")
+        fuzzyCompare(centre.y,studio.frameHeight/2-6,1)
     }
 
     function test_studioSharedFrameKeepsFinishWhenCyclingPictures() {

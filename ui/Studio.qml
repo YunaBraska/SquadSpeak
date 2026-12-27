@@ -185,6 +185,7 @@ Rectangle {
         if(active)stamp=network.officeNow()
         else {
             walkingTo=null
+            if (settleView.running) settleView.complete()
             arrivalMark.stop()
             previewLines={}
             crossing.clear()
@@ -219,6 +220,7 @@ Rectangle {
     }
     function changeZoom(factor,point=null,dx=0,dy=0) {
         if (!isFinite(factor) || factor<=0 || fit<=0) return
+        if (settleView.running) settleView.complete()
         const anchor=build && point ? scene.mapFromItem(root,point) : null
         const next=Math.min(2.75,Math.max(Math.min(fit,baseZoom),zoom*factor))
         if(!build && !shifting) overview=next<=fit+.001 && factor<1
@@ -231,7 +233,11 @@ Rectangle {
             scrollY=scene.height/2-(editor.surface===1?36:96+48*editor.row)
         }
     }
-    function resetCamera() { magnification=1;scrollX=0;scrollY=0 }
+    function resetCamera() {
+        // A new view replaces the remaining camera travel, not the actor's last step.
+        if (settleView.running) settleView.complete()
+        magnification=1;scrollX=0;scrollY=0
+    }
     onBuildChanged:resetCamera()
     readonly property var joins:Art.joins(contents)
     readonly property var contents:build?editor.preview:room.items
@@ -798,7 +804,6 @@ Rectangle {
     onToolChanged: {
         if(tool==="build") {
             crossing.clear()
-            settleView.stop();scene.slideX=0;scene.slideY=0
             if(canEdit && room.tiles && room.tiles.replace(/\./g,"").length===1) {
                 editor.chooseMode("floor")
                 Qt.callLater(focusFirstTile)
@@ -1926,10 +1931,10 @@ Rectangle {
                 }
                 Passage {
                     id:passage;objectName:"studioPassage_"+gate.spot.to;side:gate.spot.side||0;style:gate.spot.entry||0
-                    // The north arch is behind anyone standing in the entrance.
-                    // Leave the room sign and edit controls above the occupants.
+                    // The side jamb extends over the arrival tile. Keep people
+                    // in front of it and the destination sign above both.
                     parent:scene
-                    z:side===0 && !root.build ? gate.y : gate.z-1
+                    z:side!==2 && !root.build ? gate.y : gate.z-1
                     vault:!!gate.spot.portal || !!gate.spot.locked
                     nearRoom:root.room
                     farRoom: !root.build && !vault && !!gate.spot.w && !!gate.spot.dest && gate.spot.end>gate.spot.start &&
