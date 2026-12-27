@@ -1103,6 +1103,7 @@ ArcadeBoard {
                     }
                 }
                 Repeater {
+                    id: sitePins
                     model: root.field ? root.sites.length : 0
                     Button {
                         id: pin
@@ -1438,9 +1439,14 @@ ArcadeBoard {
         z: 8; anchors.fill:parent
         color:"#b408141e"
         visible: root.meeting>=0
-        onVisibleChanged: if(visible) decline.forceActiveFocus()
-        Keys.onEscapePressed: root.meeting=-1
-        MouseArea { anchors.fill:parent; onClicked:root.meeting=-1 }
+        function dismiss() {
+            const site=sitePins.itemAt(root.meeting)
+            root.meeting=-1
+            if(site?.visible && site.enabled)site.forceActiveFocus(Qt.BacktabFocusReason)
+        }
+        onVisibleChanged: if(visible) decline.forceActiveFocus(Qt.TabFocusReason)
+        Keys.onEscapePressed: dismiss()
+        MouseArea { anchors.fill:parent; onClicked:meetingShade.dismiss() }
         Rectangle {
             anchors.centerIn:parent
             width:Math.min(354,parent.width-16); height:Math.min(parent.height-8,238)
@@ -1449,9 +1455,12 @@ ArcadeBoard {
             Button {
                 anchors.right:parent.right; anchors.top:parent.top; z:1
                 width:42; height:42; text:"×"; flat:true
+                id: leaveEncounter
                 objectName:"echoClose"; Accessible.name:qsTranslate("Channels","Close")
+                KeyNavigation.tab:decline
+                background:Rectangle { color:"transparent"; radius:6; border.width:leaveEncounter.visualFocus?2:0; border.color:"#ffdc8c" }
                 contentItem: Text { text:"×"; font.pixelSize:23; horizontalAlignment:Text.AlignHCenter; color:"white" }
-                onClicked:root.meeting=-1
+                onClicked:meetingShade.dismiss()
             }
             ColumnLayout {
                 anchors.fill:parent; anchors.margins:12; spacing:6
@@ -1477,6 +1486,7 @@ ArcadeBoard {
                     Button {
                         id:decline
                         objectName:"echoSolo"
+                        KeyNavigation.tab:accept
                         Layout.fillWidth:true; Layout.preferredWidth:110; Layout.minimumWidth:0
                         Layout.preferredHeight:48
                         text:(root.labels[root.meeting]||"")+"  "+root.visitCost(1)
@@ -1490,6 +1500,7 @@ ArcadeBoard {
                     Button {
                         id:accept
                         objectName:"echoHelp"
+                        KeyNavigation.tab:leaveEncounter
                         Layout.fillWidth:true; Layout.preferredWidth:110; Layout.minimumWidth:0
                         Layout.preferredHeight:48
                         text:qsTr("Help")+"  "+root.visitCost(2)
