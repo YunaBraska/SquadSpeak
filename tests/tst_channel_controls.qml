@@ -12580,8 +12580,8 @@ TestCase {
         mouseClick(hostControl("arcadeLaunch"))
         tryVerify(()=>!!hostControl("neonFire")?.visible && guest.game.phase==="playing")
         const me=()=>host.game.data.pilots[0], rival=()=>guest.game.data.pilots[1]
-        // On this open lane both pilots are in range even before the first step.
-        tryVerify(()=>host.game.data.pilots[1][0]>0 && guest.game.data.pilots[0][0]>0)
+        shot(view,"neon-cover")
+        enterNeonLane(host)
         tryVerify(()=>!!hostControl("arcadeAvatar_1")?.visible)
         shot(view,"neon-ready")
         // Advance along the open lane with the on-screen stick.
@@ -12596,8 +12596,6 @@ TestCase {
         // checks six single hits and the same count in the final table.
         tryVerify(()=>me()[8]===0,6500,"Let any damage pickup expire before checking base damage")
         shot(view,"neon-contact")
-        // The approach can cross a random double-damage pickup. This duel tests six normal hits.
-        tryVerify(()=>me()[8]===0,10000,"Waiting for normal damage after the pickup")
         let lastTap=0
         for(let life=2;life>0;--life) {
             for(let hit=1;hit<=3;++hit) {
@@ -12636,6 +12634,7 @@ TestCase {
                 verify(loss.mapToItem(sight,0,loss.height).y<0,"Keep the reticle free")
                 shot(view,"neon-contact-loss")
                 shot(controllerView,"neon-respawn")
+                enterNeonLane(host)
                 tryVerify(()=>host.game.data.wards?.includes(1),900)
                 verify(guard.visible)
                 const fire=visualChild(guest.contentItem,"neonFire")
@@ -15828,15 +15827,34 @@ TestCase {
         return pane
     }
 
+    function enterNeonLane(host) {
+        // Leave the covered pads via the same two independent input streams as a real duel.
+        const clients=[channel,remoteChannel]
+        verify(host.game.data.pilots[1][0]<0)
+        const remaining=i=>13.5-clients[i].currentGame.data.pilots[i][1]
+        const step=(i,x)=>{
+            const game=clients[i].currentGame
+            const angle=game.data.pilots[i][0]>13.5 ? Math.PI : 0
+            verify(clients[i].gameAction("play",{id:game.id,round:game.round,input:{op:"walk",angle,x,y:0}}))
+        }
+        const deadline=Date.now()+4000
+        while(Date.now()<deadline && [0,1].some(i=>Math.abs(remaining(i))>.065)) {
+            for(let i=0;i<2;++i) {
+                const side=clients[i].currentGame.data.pilots[i][0]>13.5 ? -1 : 1
+                step(i,Math.max(-1,Math.min(1,side*remaining(i)/.50)))
+            }
+            wait(100)
+        }
+        for(let i=0;i<2;++i)step(i,0)
+        tryVerify(()=>host.game.data.pilots[1][0]>0 && remoteChannel.currentGame.data.pilots[0][0]>0)
+    }
+
     function test_neonReadySightLeavesBothIncomingWarningsVisible() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
         const live=startNeonDuel("control")
-        const pad=visualChild(live.contentItem,"neonMovePad")
-        const enemy=visualChild(live.contentItem,"arcadeAvatar_1")
-        mousePress(pad,pad.width/2,pad.height*.04)
-        try {tryVerify(()=>enemy?.visible,4500)}
-        finally {mouseRelease(pad,pad.width/2,pad.height*.04)}
+        enterNeonLane(live)
+        tryVerify(()=>!!visualChild(live.contentItem,"arcadeAvatar_1")?.visible)
         const snap=live.game
         const replay=createTemporaryObject(matchSummary,view.contentItem,{game:snap,identity:snap.owner})
         tryVerify(()=>!!visualChild(replay.contentItem,"arcadeAvatar_1")?.visible)
@@ -15869,11 +15887,9 @@ TestCase {
             const name="Sparkling Hedgehog"
             verify(remoteSession.setUserName(name))
             const pane=startNeonDuel("control")
-            const pad=visualChild(pane.contentItem,"neonMovePad")
+            enterNeonLane(pane)
             const portrait=visualChild(pane.contentItem,"arcadeAvatar_1")
-            mousePress(pad,pad.width/2,pad.height*.04)
-            try { tryVerify(()=>portrait?.visible,4000) }
-            finally { mouseRelease(pad,pad.width/2,pad.height*.04) }
+            tryVerify(()=>portrait?.visible)
             const label=portrait.children.find(c=>c.text===name)
             verify(label?.visible && !label.truncated,"A single centred pilot has enough room for a full name")
         } finally { remoteSession.setUserName(original) }
@@ -15920,18 +15936,24 @@ TestCase {
         verify(!effect.visible)
     }
 
+    function enemyPulse() {
+        const other=()=>remoteChannel.currentGame.data.pilots[1]
+        tryVerify(()=>other()[6]===0)
+        const game=remoteChannel.currentGame, shots=other()[11]
+        const angle=other()[0]>13.5 ? Math.PI : 0
+        verify(remoteChannel.gameAction("play",{id:game.id,round:game.round,input:{op:"pulse",angle}}))
+        // The victim can see damage before the sender receives its new cooldown.
+        tryVerify(()=>other()[11]===shots+1,2000,"The shooter must receive the accepted shot")
+    }
+
     function prepareNeonFinalHit(host) {
+        enterNeonLane(host)
         const pilot=()=>host.game.data.pilots[0]
-        const other=()=>remoteChannel.currentGame
-        const shoot=()=>{
-            tryVerify(()=>other().data.pilots[1][6]===0)
-            const aim=other().data.pilots[1][0]>13.5 ? Math.PI : 0
-            verify(remoteChannel.gameAction("play",{id:host.game.id,round:other().round,input:{op:"pulse",angle:aim}}))
-        }
+        const shoot=enemyPulse
         shoot()
         tryVerify(()=>pilot()[3]===2)
         shoot()
-        tryVerify(()=>pilot()[3]===1 && !other().data.pilots[1][6])
+        tryVerify(()=>pilot()[3]===1 && !remoteChannel.currentGame.data.pilots[1][6])
         return shoot
     }
     function test_neonAimShowsProtectionUntilFiring() {
@@ -16171,6 +16193,7 @@ TestCase {
         resizeGameWindow(390,760)
         const host=startNeonDuel("control")
         const pad=visualChild(host.contentItem,"neonMovePad")
+        enterNeonLane(host)
         const status=visualChild(host.contentItem,"neonMissionStatus")
         verify(status?.visible && status.text.includes("3 s"))
         verify(waitForFrame(pad))
@@ -16350,12 +16373,12 @@ TestCase {
     function test_neonRepairOnlyActsOnDamageAndDoesNotFireThroughCooldown() {
         resizeGameWindow(390,760)
         const host=startNeonDuel("control")
+        enterNeonLane(host)
         const repair=visualChild(host.contentItem,"neonRepair")
         const me=()=>host.game.data.pilots[0]
         verify(repair?.visible && repair.width>=44)
         verify(!repair.enabled,"No repair is possible in a duel at full shield")
-        const aim=remoteChannel.currentGame.data.pilots[1][0]>13.5 ? Math.PI : 0
-        verify(remoteChannel.gameAction("play",{id:host.game.id,round:remoteChannel.currentGame.round,input:{op:"pulse",angle:aim}}))
+        enemyPulse()
         tryVerify(()=>me()[3]===2 && repair.enabled)
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/ready.png"))
@@ -16399,12 +16422,10 @@ TestCase {
     function test_neonIncomingDamageFollowsTheReticle(data) {
         resizeGameWindow(data.w,data.h)
         const host=startNeonDuel("control")
+        enterNeonLane(host)
         const field=visualChild(host.contentItem,"neonField"), reticle=visualChild(host.contentItem,"neonReticle")
         const aim=remoteChannel.currentGame.data.pilots[1][0]>13.5 ? Math.PI : 0
-        const shoot=()=>{
-            tryVerify(()=>remoteChannel.currentGame.data.pilots[1][6]===0)
-            verify(remoteChannel.gameAction("play",{id:host.game.id,round:remoteChannel.currentGame.round,input:{op:"pulse",angle:aim}}))
-        }
+        const shoot=enemyPulse
         verify(waitForFrame(view.contentItem))
         // Rotate by a diagonal with the same gesture as a phone user.
         const x=field.width*.42, y=field.height*.55

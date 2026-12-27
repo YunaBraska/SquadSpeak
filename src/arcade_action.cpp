@@ -613,8 +613,15 @@ void Arcade::Neon::setup(Arcade& a) {
         }
     // Keep the central pickup accessible, but break the direct firing
     // line between the two duel pads. The two flanks stay connected.
-    if (a.capacity == 2 && a.mode == "classic")
+    const bool missionDuel = a.capacity == 2 && a.mode != "classic";
+    if (missionDuel) {
+        // Leave the escort lane clear. Both pads have the same two-step
+        // approach to it and a wall across the opening line of fire.
+        map[mid-1][mid-7] = map[mid+1][mid+7] = '2';
+        map[mid-1][3] = map[mid+1][n-4] = '.';
+    } else if (a.capacity == 2) {
         map[mid][mid-3] = map[mid][mid+3] = '2';
+    }
     // Spawn pads and their approaches are part of the symmetric arena.
     spawns.resize(a.capacity);
     for (int i = 0; i < a.capacity; ++i) {
@@ -627,6 +634,7 @@ void Arcade::Neon::setup(Arcade& a) {
             p = QPointF(n * .5, n * .5) + unit(angle) * (mid - 3);
             p = QPointF(std::clamp(int(p.x()) | 1, 1, n - 2) + .5,
                         std::clamp(int(p.y()) | 1, 1, n - 2) + .5);
+            if (missionDuel) p.ry() += 2;
         }
         spawns[i] = p;
         map[int(p.y())][int(p.x())] = '.';
@@ -648,7 +656,11 @@ void Arcade::Neon::setup(Arcade& a) {
     radar.fill(QVector<Sighting>(a.capacity), a.teams);
     QSet<int> occupied{mid+n*mid};
     gems.append({{mid+.5,mid+.5},0});
-    for (const auto& p : spawns) occupied.insert(int(p.x())+n*int(p.y()));
+    for (const auto& p : spawns) {
+        occupied.insert(int(p.x())+n*int(p.y()));
+        // Neither player gets a free damage boost on the way out of cover.
+        if (missionDuel) occupied.insert(int(p.x()) + n*mid);
+    }
     // Put an energy cell along each accessible approach before scattering the
     // remaining pickups. Near each pad, prefer a visible cell three steps away.
     for (const auto& p : spawns) {

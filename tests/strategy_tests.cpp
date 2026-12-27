@@ -45,6 +45,20 @@ struct Match {
         return false;
     }
 };
+
+// Both mission pads are two tiles off the open lane. Walk the pilots
+// there for tests that need a clear shot or a straight run at the objective.
+bool enterNeonLane(Arcade& game, int first = 0) {
+    for (int tick = 0; tick <= 10; ++tick) {
+        for (int seat = first; seat < 2; ++seat) {
+            const bool east = game.view(seat)["pilots"].toArray()[seat].toArray()[0].toDouble() > 13.5;
+            if (!game.act(seat, {{"op","walk"},{"x",tick < 10 ? .2/.205 : 0.},{"y",0},
+                                 {"angle",east ? std::numbers::pi : 0.}})) return false;
+        }
+        if (tick < 10) game.tick();
+    }
+    return true;
+}
 }
 
 class StrategyTests final : public QObject {
@@ -2001,6 +2015,7 @@ private slots:
         game.duration = 120;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 42);
+        QVERIFY(enterNeonLane(game));
         const auto objective = [&] { return game.view(0)["objective"].toArray(); };
         const double aim = game.view(0)["pilots"].toArray().at(0).toArray().at(0).toDouble() > 13.5
             ? std::numbers::pi : 0.;
@@ -2053,6 +2068,7 @@ private slots:
         game.duration = 180;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 4);
+        QVERIFY(enterNeonLane(game));
         const auto pilot = game.view(0)["pilots"].toArray().at(0).toArray();
         const double aim = pilot[0].toDouble() > 13.5 ? std::numbers::pi : 0.;
         for (int tick = 0; tick < 51; ++tick) {
@@ -2102,6 +2118,7 @@ private slots:
         game.duration = 180;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 4);
+        QVERIFY(enterNeonLane(game));
         const auto x = [&](int seat) {
             return game.view(seat)["pilots"].toArray().at(seat).toArray().at(0).toDouble();
         };
@@ -2131,6 +2148,7 @@ private slots:
         game.duration = 180;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 42);
+        QVERIFY(enterNeonLane(game));
         const double aim = game.view(0)["pilots"].toArray().at(0).toArray().at(0).toDouble() > 13.5
             ? std::numbers::pi : 0.;
         const auto progress = [&] { return game.view(0)["objective"].toArray().at(3).toInt(); };
@@ -2286,6 +2304,7 @@ private slots:
         game.duration = 120;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 42);
+        QVERIFY(enterNeonLane(game));
         const auto pilot = [&](int i) { return game.view(i)["pilots"].toArray()[i].toArray(); };
         const int west = pilot(0)[0].toDouble() < pilot(1)[0].toDouble() ? 0 : 1;
         const int east = 1 - west;
@@ -2394,6 +2413,7 @@ private slots:
         game.duration = 120;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 42);
+        QVERIFY(enterNeonLane(game));
         const auto pilot = [&](int seat) { return game.view(seat)["pilots"].toArray()[seat].toArray(); };
         const auto row = game.view(0)["map"].toArray()[12].toString();
         int wall = 4;
@@ -2433,6 +2453,7 @@ private slots:
         game.duration = 120;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 42);
+        QVERIFY(enterNeonLane(game));
         // An open lane separates the pads. Both pilots stand near the same edge.
         for (int i : {0, 1})
             QVERIFY(game.act(i, {{"op","walk"},{"x",0},{"y",-1},{"angle",std::numbers::pi / 2}}));
@@ -2467,6 +2488,7 @@ private slots:
         game.duration = 120;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 42);
+        QVERIFY(enterNeonLane(game));
         const auto pilot = [&](int seat) { return game.view(seat)["pilots"].toArray()[seat].toArray(); };
         const auto protectedFrom = [&](int viewer) { return game.view(viewer)["wards"].toArray().contains(1); };
         const double aim = pilot(0)[0].toDouble() > 13.5 ? std::numbers::pi : 0.;
@@ -2479,6 +2501,7 @@ private slots:
         }
         QCOMPARE(pilot(1)[4].toInt(), 1);
         QVERIFY(protectedFrom(1));
+        QVERIFY(enterNeonLane(game, 1));
         QVERIFY(game.act(1, {{"op","walk"},{"x",0},{"y",0},{"angle",aim - std::numbers::pi}}));
         for (int i = 0; i < 5; ++i) game.tick();
         QVERIFY(protectedFrom(0));
@@ -2504,6 +2527,7 @@ private slots:
         game.duration = 120;
         QVERIFY(game.arrangeSeats(2, 2));
         game.launch(2, 42);
+        QVERIFY(enterNeonLane(game));
         const auto pilot = [&](int viewer, int index) { return game.view(viewer)["pilots"].toArray()[index].toArray(); };
         const double aim = pilot(0, 0)[0].toDouble() > 13.5 ? std::numbers::pi : 0.;
         for (int tick = 0; tick < 10; ++tick) {
@@ -2525,12 +2549,13 @@ private slots:
         game.tick();
         QCOMPARE(pilot(0, 1)[0].toDouble(), -1.);
         QVERIFY(!game.view(0).contains("wards"));
+        QVERIFY(enterNeonLane(game, 1));
         // Looking down the open lane again reveals the new position and protection together.
         QVERIFY(game.act(0, {{"op","walk"},{"x",0},{"y",0},{"angle",aim}}));
         game.tick();
         QCOMPARE(pilot(0, 1)[0].toDouble(), pilot(1, 1)[0].toDouble());
         QVERIFY(game.view(0)["wards"].toArray().contains(1));
-        for (int tick = 0; tick < 18; ++tick) game.tick();
+        for (int tick = 0; tick < 8; ++tick) game.tick();
         QVERIFY(!game.view(1).contains("wards"));
     }
 
@@ -2887,10 +2912,17 @@ private slots:
         }
     }
 
+    void neonDuelStartsBehindCover_data() {
+        QTest::addColumn<QString>("mode");
+        for (const auto& mode : Arcade::modes("neon"))
+            QTest::newRow(qPrintable(mode)) << mode;
+    }
+
     void neonDuelStartsBehindCover() {
+        QFETCH(QString, mode);
         for (int seed = 1; seed <= 12; ++seed) {
             Match m(seed);
-            QVERIFY(m.game.start(host,"Host",0,500,{{"game","neon"},{"capacity",2},{"teams",2}}));
+            QVERIFY(m.game.start(host,"Host",0,500,{{"game","neon"},{"capacity",2},{"teams",2},{"mode",mode}}));
             m.id=m.view()["id"].toString();
             QVERIFY(m.act(host,"launch"));
             QVERIFY(m.tick(6));
