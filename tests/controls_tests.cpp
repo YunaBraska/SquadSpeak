@@ -813,6 +813,26 @@ public slots:
         return match.view(host).toVariantMap();
     }
 
+    Q_INVOKABLE QVariantMap frontierCrossing(int seed, int ticks) const {
+        ChannelGame match(seed);
+        const auto host=channel_->ownId(), guest=remoteChannel_->ownId();
+        if (!match.start(host,"Mira",0,500,{{"game","frontier"},{"capacity",2},{"teams",2}})) return {};
+        const auto id=match.view(host)["id"].toString();
+        int now=0;
+        const auto act=[&](const QString& who,const QString& op,const QJsonObject& data={}) {
+            return match.act(id,match.view(who)["round"].toInt(),who,who==host?"Mira":"Robin",op,data,++now).accepted;
+        };
+        if (!act(guest,"join") || !act(host,"launch")) return {};
+        const auto data=match.view(host)["data"].toObject();
+        for (const auto& who:{host,guest}) {
+            const int goal=who==host ? data["monument"].toArray()[0].toInt() : data["home"].toInt();
+            if (!act(who,"play",{{"op","move"},{"kind",0},{"id",0},{"cell",goal}})) return {};
+        }
+        for (int i=0;i<ticks;++i)
+            if (!match.advanceComputer(now+=match.interval()).accepted) return {};
+        return match.view(host).toVariantMap();
+    }
+
     Q_INVOKABLE QVariantList forestBreakthrough() const {
         // Keep 300 ms of lead-in to a real runner crossing. A change to an
         // earlier wave must not invalidate an absolute recording timestamp.

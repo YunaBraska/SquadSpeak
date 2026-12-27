@@ -285,12 +285,18 @@ function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
         c.save();c.translate((i%cols+.5)*72,(Math.floor(i/cols)+.5)*57)
         let deck=null
         if(tiles[i]==="B") {
-            // Defer a lone, partly explored cell until its axis is known.
-            // Otherwise a sideways plank remains baked into the cached water.
-            const vertical=tiles[i-cols]==="B" || tiles[i+cols]==="B"
-            if(vertical || tiles[i-1]==="B" || tiles[i+1]==="B") {
-                const step=vertical?cols:1
-                deck={vertical,first:tiles[i-step]!=="B",last:tiles[i+step]!=="B"}
+            // At the fog boundary the landing can be visible one move before
+            // the next plank. Use a single known bank, never guess across water.
+            const north=tiles[i-cols], south=tiles[i+cols]
+            const west=i%cols ? tiles[i-1] : undefined, east=(i+1)%cols ? tiles[i+1] : undefined
+            const vertical=north==="B" || south==="B"
+            const horizontal=west==="B" || east==="B"
+            const bankY=north==="G" || south==="G", bankX=west==="G" || east==="G"
+            if(vertical || horizontal) {
+                const before=vertical?north:west, after=vertical?south:east
+                deck={vertical,first:before!=="B",last:after!=="B"}
+            } else if(bankX!==bankY) {
+                deck={vertical:bankY,first:(bankY?north:west)==="G",last:(bankY?south:east)==="G"}
             }
         }
         ripples(c,Scenery.randomFor(i*4331+seed),deck)

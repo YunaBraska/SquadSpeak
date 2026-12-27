@@ -3196,6 +3196,44 @@ TestCase {
         tryVerify(()=>!!child("frontier_research")?.visible)
     }
 
+    function test_frontierFirstVisibleBridgeTileHasPlanks_data() {
+        return [{tag:"east",seed:7,tick:40,at:756},{tag:"north",seed:19,tick:37,at:916}]
+    }
+    function test_frontierFirstVisibleBridgeTileHasPlanks(row) {
+        resizeGameWindow(390,760)
+        const game=fixtures.frontierCrossing(row.seed,row.tick)
+        compare(game.phase,"playing")
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        const camera=child("arcadeViewport_frontier"), field=child("frontierWorld")
+        const d=game.data, w=d.w, terrain=d.map.join("").toUpperCase(), at=row.at
+        compare(terrain[at],"B")
+        verify([-1,1,-w,w].every(step=>terrain[at+step]!=="B"))
+        tryCompare(child("board_frontier").item,"opacity",1)
+        const tile=field.width/w, h=field.height/d.map.length
+        const x=at%w+.5, y=Math.floor(at/w)+.5
+        const mini=child("frontierOverview")
+        mouseClick(mini,3+x/w*(mini.width-6),3+y/d.map.length*(mini.height-6))
+        tryVerify(()=>{
+            const centre=field.mapToItem(camera,x*tile,y*h)
+            return Math.abs(centre.x-camera.width/2)<tile*camera.zoom && Math.abs(centre.y-camera.height/2)<h*camera.zoom
+        })
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-bank-"+row.tag+".png"))
+        const pixel=contentPixels()
+        let wood=0
+        // Sample the landing on the known bank, away from the soldier's tunic.
+        for(let i=0;i<5;++i)for(let j=-2;j<=2;++j) {
+            const along=(row.tag==="east"?1:-1)*(.35+i*.04), across=j*.07
+            const p=field.mapToItem(view.contentItem,tile*(x+(row.tag==="east"?along:across)),
+                                                      h*(y+(row.tag==="east"?across:along)))
+            const color=pixel(p.x,p.y)
+            if(color.r>color.b+.08 && color.r>color.g)++wood
+        }
+        verify(wood>=9,"A soldier at the edge of vision needs a visible deck, saw "+wood+" wood samples")
+    }
+
     function test_frontierBattleFollowsBothFingersWhileZooming() {
         const {child,camera,field}=launchFrontierDuel(390,760)
         tapControl(child("frontier_statue"))
