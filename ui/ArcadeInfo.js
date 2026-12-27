@@ -166,7 +166,7 @@ function fieldName(player,players) {
     const name=player?.name || ""
     const first=name.indexOf(" "), last=name.lastIndexOf(" ")
     // The host reserves distinct animal names before it fills vacant seats.
-    if(player?.computer && players.length>8 && last>0)return "#"+name.slice(last+1)
+    if(player?.computer && last>0)return "#"+name.slice(last+1)
     if(first<1 || last<=first+1)return name
     const prefix=name.slice(0,first+1), suffix=name.slice(last)
     const distinct=name.slice(first+1,last).trim()

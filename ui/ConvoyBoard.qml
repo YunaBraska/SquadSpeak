@@ -496,7 +496,13 @@ ArcadeBoard {
                     id: nameplate
                     anchors.horizontalCenter:parent.horizontalCenter
                     readonly property bool below: root.plateBelow(zone.who)
-                    width:Math.min(zone.width*ocean.zoom-4,192); height:root.plateHeight(ocean.zoom)
+                    // Spread the row into unused coast, keeping each badge over its own basin.
+                    readonly property real pitch:zone.width*ocean.zoom
+                    readonly property real extra:root.setup ? 0 : Math.max(0,Math.min(
+                        120-pitch,(2*root.leftEdge-8)/root.across,pitch*.65/Math.max(1,root.across-1)))
+                    readonly property int column:root.sideways ? (zone.ally ? 0 : 1) : Math.floor(zone.who/2)%root.across
+                    anchors.horizontalCenterOffset:(column-(root.across-1)/2)*extra/ocean.zoom
+                    width:Math.min(pitch+extra-4,192); height:root.plateHeight(ocean.zoom)
                     scale:1/ocean.zoom;transformOrigin: below ? Item.Top : Item.Bottom
                     y:below ? zone.height+1/ocean.zoom : -height-1/ocean.zoom; radius:height/2; color:"#dc091e2e"
                     border.width:root.aiming && root.target===zone.who ? 2 : 1
@@ -509,14 +515,14 @@ ArcadeBoard {
                     }
                     Text {
                         objectName:"convoyCaptain_"+zone.who
-                        x:parent.height+6; width:parent.width-x-9; height:parent.height*.74
+                        x:parent.height+4; width:parent.width-x-4; height:parent.height*.74
                         horizontalAlignment:Text.AlignLeft;verticalAlignment:Text.AlignVCenter
                         readonly property var captain:root.pane.players[zone.who]
                         text:ocean.enlarged || root.setup ? captain?.name || "" : Info.fieldName(captain,root.pane.players)
                         Accessible.name:captain?.name || ""
                         textFormat:Text.PlainText
-                        font.bold:true;font.pixelSize:Math.min(12,parent.height*.48)
-                        fontSizeMode:ocean.enlarged ? Text.HorizontalFit : Text.FixedSize
+                        font.bold:true;font.pixelSize:Math.min(12,parent.height*.64)
+                        fontSizeMode:Text.HorizontalFit
                         minimumPixelSize:10
                         color:zone.who===root.seat?"#ffe6a4":"#e6f4f6"; elide:Text.ElideMiddle
                     }

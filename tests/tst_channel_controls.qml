@@ -9781,9 +9781,11 @@ TestCase {
 
     function test_fieldNamesRetainTheDistinctPart_data() {
         return [
-            {tag:"trail",game:"trail",tokens:["Nora","Nova"]},
-            {tag:"fleet",game:"convoy",tokens:["Nora","Nova"]},
-            {tag:"suffix",game:"convoy",tokens:["01","02"]}
+            {tag:"trail",game:"trail",capacity:16,tokens:["Nora","Nova"]},
+            {tag:"trail-eight",game:"trail",capacity:8,tokens:["Nora","Nova"]},
+            {tag:"fleet",game:"convoy",capacity:12,tokens:["Nora","Nova"]},
+            {tag:"fleet-eight",game:"convoy",capacity:8,tokens:["Nora","Nova"]},
+            {tag:"suffix",game:"convoy",capacity:12,tokens:["01","02"]}
         ]
     }
     function test_fieldNamesRetainTheDistinctPart(row) {
@@ -9795,7 +9797,7 @@ TestCase {
             else resizeGameWindow(320,568)
             verify(session.setUserName(names[0]))
             verify(remoteSession.setUserName(names[1]))
-            const {host,guest}=joinArcadeFromChat({game:row.game,capacity:fleet?12:16,teams:fleet?2:16})
+            const {host,guest}=joinArcadeFromChat({game:row.game,capacity:row.capacity,teams:fleet?2:row.capacity})
             verify(host.act("launch"))
             tryVerify(()=>host.game.phase==="playing" && guest.game.phase==="playing")
             if(fleet) {
@@ -9830,6 +9832,16 @@ TestCase {
             }
             if(fleet) {
                 const camera=visualChild(host.contentItem,"arcadeViewport_convoy")
+                const plates=[]
+                for(let i=0;i<row.capacity;++i) {
+                    const tag=label(i).parent
+                    const rect=tag.mapToItem(camera,Qt.rect(0,0,tag.width,tag.height))
+                    verify(rect.left>=0 && rect.right<=camera.width)
+                    verify(plates.every(b=>separateTargets(b,rect)),"Keep each captain independently selectable")
+                    plates.push(rect)
+                }
+                if(row.capacity===8 && camera.width>=300)
+                    verify(label(0).width>=72,"Use the empty coastline to fit captain names")
                 for(const i of [1,0]) {
                     clickAfterLayout(label(i))
                     tryCompare(camera,"enlarged",true)
