@@ -1796,6 +1796,38 @@ private slots:
         }
     }
 
+    void relicEscortsKeepTheirElementWhenAlliesCarryAndNoDuelOccurs() {
+        int escorts = 0;
+        for (int seed = 1; seed <= 12; ++seed) {
+            Arcade game;
+            game.game = "relic";
+            QVERIFY(game.arrangeSeats(8, 4));
+            game.launch(1, seed);
+            // The local player stays near home. Watch the other pairs escort their carriers.
+            while (!game.finished && game.clock < 1100) {
+                const auto before = game.view(0);
+                const int seat = before["turn"].toInt();
+                if (seat == 0) {
+                    bool moved = false;
+                    for (int unit = 0; unit < 3 && !moved; ++unit)
+                        for (int cell = 80; cell >= 0 && !moved; --cell)
+                            moved = game.act(0, {{"op","move"},{"unit",unit},{"to",cell}});
+                    QVERIFY(moved);
+                    continue;
+                }
+                for (int i = 0; i < 10; ++i) game.tick();
+                const int carrier = before["carrier"].toInt();
+                if (carrier < 0 || game.sides[seat] != game.sides[carrier / 3]) continue;
+                const auto after = game.view(0);
+                if (before["duels"] != after["duels"]) continue;
+                ++escorts;
+                for (int i = 3 * seat; i < 3 * seat + 3; ++i)
+                    QCOMPARE(after["units"].toArray()[i].toArray()[1], before["units"].toArray()[i].toArray()[1]);
+            }
+        }
+        QVERIFY(escorts > 0);
+    }
+
     void relicEightBotsMakeProgressInsteadOfRepeatingHandoffs() {
         int draws = 0;
         for (int seed = 1; seed <= 128; ++seed) {

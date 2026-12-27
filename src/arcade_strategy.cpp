@@ -719,6 +719,9 @@ bool Arcade::Relic::tick(Arcade& a) {
                 if (victim == -2) continue;
                 const bool pass = victim >= 0 && a.sides[victim / count] == side;
                 const bool takes = victim >= 0 && !pass;
+                // An element change only pays off for a duel or a roadblock
+                // against an opposing carrier. Escorts keep their mana.
+                if (k >= 0 && !takes && (carrier < 0 || a.sides[carrier / count] == side)) continue;
                 int nextCarrier = carrier;
                 if (pass) nextCarrier = victim;
                 else if (dst == stone || (takes && victim == carrier)) nextCarrier = i;
@@ -743,8 +746,8 @@ bool Arcade::Relic::tick(Arcade& a) {
                     value = carrierSide == side ? 100 - 12 * progress - danger
                                                 : -100 + 12 * progress + danger;
                     if ((nextCarrier == i || pass) && home(dst, n) == side) value += 1000;
-                    if (pass && progress < homeDistance(side,p.pos) && !threats)
-                        value += bot.support * 2;
+                    if (pass && progress < homeDistance(side, p.pos))
+                        value += 6 + bot.support * 2;
                     // Carriers can only walk one cell and cannot change element.
                     // Prefer a safe roadblock ahead over a chase from behind.
                     if(carrierSide!=side && !takes && distance(pos,dst,n)==1 &&
@@ -761,18 +764,20 @@ bool Arcade::Relic::tick(Arcade& a) {
                     // Only the partner can receive a pass. Get ahead of the
                     // carrier or clear a block instead of chasing its tail.
                     const int ahead = homeDistance(side, goal) - homeDistance(side, dst);
-                    if (ahead > 0 && distance(dst, goal, n) == 1) value += 5 + bot.support;
+                    if (ahead > 0 && distance(dst, goal, n) == 1) value += 14 + bot.support;
                     if (takes && ahead >= 0) value += 6;
+                    if (ahead > 0) value += 4 * (homeDistance(side, p.pos) - homeDistance(side, dst));
                 }
                 // Keep cover near the next pickup instead of sending every
                 // escort after the same rival. Captures still take priority.
                 if (n > 2 && carrier >= 0 && a.sides[carrier / count] != side && !takes &&
-                    bot.style != BotProfile::Bold)
+                    bot.style != BotProfile::Bold) {
                     value -= 3 * distance(dst, 40, n);
-                // Random choices may vary the opening route. Only spend
-                // transformation mana for a duel or a fight over the carrier.
+                    // With several rivals, cover the return lane instead of
+                    // converging on the same distant carrier from every side.
+                    if (n > 4) value += 6 * (homeDistance(side, p.pos) - homeDistance(side, dst));
+                }
                 value += a.roll(8 - 3 * bot.skill) / 2;
-                if (k >= 0 && !takes && nextCarrier < 0) continue;
                 if (k >= 0) --value;
                 if (value > best) {
                     best = value;
