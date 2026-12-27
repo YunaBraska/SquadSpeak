@@ -84,6 +84,42 @@ private slots:
         QCOMPARE(reconnect.view(guest)["data"].toObject()["wind"].toInt(),wind);
     }
 
+    void cloudOppositeMarchesCanBreakBothKeepsInTheSameStep() {
+        Match m(1);
+        QVERIFY(m.start("cloud"));
+        for (int wave=0;wave<4;++wave) {
+            for (int slot=0;slot<4;++slot) {
+                QVERIFY(m.play(host,{{"op","place"},{"lane",0},{"slot",slot},{"kind",2}}));
+                QVERIFY(m.play(guest,{{"op","place"},{"lane",1},{"slot",slot},{"kind",2}}));
+            }
+            for (int step=0;step<300 && m.game.computerPending();++step) QVERIFY(m.tick(1));
+            const int remaining=32-8*(wave+1);
+            QCOMPARE(m.data()["lives"].toArray(),QJsonArray({remaining,remaining}));
+        }
+        for(const auto& who : {host,guest}) {
+            const auto view=m.view(who);
+            QVERIFY(ChannelGame::validView(view));
+            QCOMPARE(view["phase"].toString(),QStringLiteral("finished"));
+            QVERIFY(view["winner"].toString().isEmpty());
+        }
+    }
+
+    void stormSimultaneousControlGoalsAreADraw() {
+        // With these two outer approaches, the rotating bonus evens out at 60.
+        Match m(33);
+        QVERIFY(m.start("storm"));
+        QVERIFY(m.play(guest,{{"op","deploy"},{"lane",2},{"kind",0}}));
+        QVERIFY(m.play(host,{{"op","deploy"},{"lane",0},{"kind",0}}));
+        for (int step=0;step<1200 && m.game.active();++step) QVERIFY(m.tick(1));
+        for(const auto& who : {host,guest}) {
+            const auto view=m.view(who);
+            QVERIFY(ChannelGame::validView(view));
+            QCOMPARE(view["data"].toObject()["points"].toArray(),QJsonArray({60,60}));
+            QCOMPARE(view["phase"].toString(),QStringLiteral("finished"));
+            QVERIFY(view["winner"].toString().isEmpty());
+        }
+    }
+
     void cloudOpponentsVaryTheirOpeningAcrossMatchesButRepeatTheSameSeed() {
         QSet<QByteArray> openings;
         for(int seed=1;seed<=24;++seed) {

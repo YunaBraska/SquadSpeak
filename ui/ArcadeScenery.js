@@ -560,7 +560,9 @@ function cloudKeep(w,h,red) {
     const unit=Math.min(w,h)/460
     return h>w ? [w*.5,red?82*unit:h-38*unit] : [red?w-69*unit:69*unit,h*.48]
 }
-function cloudLane(tall,lane) {return tall?(lane?.685:.315):(lane?.665:.295)}
+// Reserve the same span for the marching files, bridge deck and approaches.
+const cloudBand=.35
+function cloudLane(tall,lane) {return (tall?.5:.48)+(lane?.215:-.215)}
 function paint(c,width,height,scene,seed,season=seed%4) {
     c.reset()
     const scale=Math.min(width,height)/460, w=width/scale, h=height/scale, tau=Math.PI*2
@@ -768,6 +770,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         // These two mosaics use exactly the same axes as the playable lanes.
         // Leave the central cut open so the silhouettes of large formations read.
         const length=tall?h:w, cross=tall?w:h
+        const halfDeck=cross*cloudBand/2+3
         const local=(u,v)=>tall?[u,v]:[v,u]
         // A ravine separates the two keeps. Light fades below the bridge.
         c.save()
@@ -794,42 +797,44 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             if(!tall)c.transform(0,1,1,0,0,0)
             c.translate(axis,0)
             const n=Math.max(16,Math.floor(length/22)),step=length*.76/n
-            const haze=c.createLinearGradient(-46,0,46,0)
+            const haze=c.createLinearGradient(-halfDeck,0,halfDeck,0)
             for(const [p,col] of [[0,"#00dcac68"],[.28,"#83dfbc80"],[.53,"#a4edd49b"],[.8,"#7dd4b679"],[1,"#00dcac68"]])
                 haze.addColorStop(p,col)
-            box(-46,length*.12,92,length*.76,haze)
+            box(-halfDeck,length*.12,halfDeck*2,length*.76,haze)
             for(let i=0;i<n;++i){
                 const y=length*.12+i*step
                 if(Math.abs(y-cut)<step*1.35)continue
                 for(const side of [-1,1]){
-                    const x=(5+random()*24)*side
+                    const x=(5+random()*halfDeck*.74)*side
                     const b=2+random()*5,d=1+random()*3
                     poly([x-b,y,x,y-d,x+b,y-1,x+b*.8,y+d,x-b,y+d],"#6c957556")
                     poly([x-b,y,x,y-d-1,x+b,y-2,x+b*.8,y+1,x-b,y+d-1],"#98ffebbf")
                 }
             }
             c.save()
-            c.translate(0,cut);c.scale(1.48,1.77);c.translate(0,-cut)
-            box(-36,cut-23,72,46,"#503549")
-            for(let i=-2;i<=2;i++) {
-                box(-34,cut+i*9-4,68,8,i%2?"#b76a39":"#d49350")
-                box(-33,cut+i*9-4,66,2,"#f0c07b")
-            }
-            for(const sign of [-1,1]){
-                const y=length/2+sign*21
-                box(-38,y-4,76,8,"#46344c")
-                box(-39,y-4,78,3,"#ffc76e")
-                for(const x of [-36,36]){
-                    poly([x-7,y,x,y-11,x+7,y,x,y+11],"#392944")
-                    poly([x-5,y,x,y-8,x+5,y,x,y+8],"#f3bf69")
-                    poly([x-3,y,x,y-5,x+3,y,x,y+5],"#93f5ff")
+            c.translate(0,cut)
+            box(-halfDeck,-42,2*halfDeck,84,"#503549")
+            // Stagger the joints, keeping the deck quieter than the fighters.
+            for(let i=0;i<7;i++) {
+                const y=i*10-34
+                box(-halfDeck+2,y,2*halfDeck-4,9,i%2?"#a76743":"#b77a4c")
+                box(-halfDeck+2,y,2*halfDeck-4,1,"#e9b574")
+                for(let x=-halfDeck+20+(i%2)*26;x<halfDeck-5;x+=53) {
+                    box(x,y,1.5,9,"#693e36")
+                    box(x-3,y+3,1.5,2,"#f1c48f")
                 }
+            }
+            for(const sign of [-1,1]) {
+                const y=sign*38
+                box(-halfDeck-2,y-5,2*halfDeck+4,10,"#563947")
+                box(-halfDeck-2,y-4,2*halfDeck+4,3,"#dfaa64")
+                box(-halfDeck+4,y,2*halfDeck-8,3,"#90623f")
             }
             c.restore()
             c.restore()
             // Half-buried shoulder stones and pairs of signal fires line the approaches.
             for(const sign of [-1,1]) for(const dir of [-1,1]) {
-                const [x,y]=local(axis+sign*56,cut+dir*44)
+                const [x,y]=local(axis+sign*(halfDeck+1),cut+dir*44)
                 stone(c,x,y+6,10)
                 glow(c,x,y-6,29,25,"#ffc33d",.86)
                 poly([x-6,y+2,x+1,y-20,x+6,y-2,x,y+6],"#ff7b32")
@@ -843,13 +848,13 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             else pine(c,x,y+14,21+random()*22,leaves)
         }
         const [cx,cy]=local(mid,length*.5)
-        wash(cx,cy,57,"#afffe49a")
+        wash(cx,cy,27,"#afffe46a")
         for(let j=0;j<8;j++){
             c.save();c.translate(cx,cy);c.rotate(j*tau/8)
-            poly([-7,0,0,-29,7,0],"#61475c");poly([-4,0,0,-25,4,0],"#ffdd8f")
+            poly([-5,0,0,-16,5,0],"#61475c");poly([-3,0,0,-13,3,0],"#ffdd8f")
             c.restore()
         }
-        oval(cx,cy,10,10,"#594059");oval(cx,cy,7,7,"#aaf4ff")
+        oval(cx,cy,6,6,"#594059");oval(cx,cy,4,4,"#aaf4ff")
         for(const red of [false,true]) {
             const [x,y]=cloudKeep(w,h,red)
             glow(c,x,y,107,82,red?"#ff7848":"#4bd9ff",.52)

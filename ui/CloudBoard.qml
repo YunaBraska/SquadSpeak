@@ -57,7 +57,7 @@ ArcadeBoard {
     // Offset alternating files along the lane so small fighters can stand
     // shoulder to shoulder. Both armies keep the same contact line.
     readonly property real figureSize: Math.min(token*.9, Math.min(height,width)*.92/Math.max(2,game.capacity))
-    readonly property real fileWidth: Math.min(figureSize*2.8,Math.min(width,height)*.7/Math.max(2,game.capacity))
+    readonly property real fileWidth: Math.min(figureSize*2.8,Math.min(width,height)*Scenery.cloudBand/Math.max(1,game.capacity/2))
     readonly property real trackStep: Math.max(0,fileWidth-figureSize*.8)/3
     function lifeFraction(side) {
         return Math.max(0,(d.lives?.[side] ?? 0)/(24+4*game.capacity))

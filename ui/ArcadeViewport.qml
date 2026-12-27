@@ -161,25 +161,32 @@ Flickable {
         cancelFlick()
         zoom=close ? detailZoom : 1
         centerAt(home)
+        // The zoom button selects a framing, not a fixed map coordinate.
+        // Refit on resize until a pan, pinch or targeting action sets a focus.
+        manualCenter=null
     }
     property bool manualView: false
     // Record a user's target before Flickable clamps its offsets on resize.
     // Keep that target even if a wider viewport temporarily hits a map edge.
-    property point manualCenter: Qt.point(.5,.5)
+    property var manualCenter: null
     function rememberFocus(left,top) {
         if (manualView && enlarged && mapWidth>0 && mapHeight>0)
             manualCenter=Qt.point((left+width/2-insetX)/(zoom*mapWidth),
                                   (top+height/2-insetY)/(zoom*mapHeight))
     }
     function rotateFocus(counterclockwise) {
-        if (!manualView || !enlarged) return
+        if (!manualView || !enlarged || !manualCenter) return
         const c=manualCenter
         centerAt(counterclockwise ? Qt.point(c.y,1-c.x) : Qt.point(1-c.y,c.x))
+    }
+    function refit() {
+        if (visible && Window.window && manualView && enlarged && !manualCenter && width>0 && height>0) view.frame(true)
     }
     function reframe() {
         if (width<=0 || height<=0) return
         if (!manualView) frame(startClose)
-        else if (enlarged) centerAt(manualCenter)
+        else if (enlarged && manualCenter) centerAt(manualCenter)
+        else if (enlarged) Qt.callLater(refit)
     }
     onManualViewChanged: if (manualView) rememberFocus(contentX,contentY)
     onDraggingChanged: if (dragging) { travel.stop(); manualView=true }

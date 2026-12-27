@@ -14290,6 +14290,41 @@ TestCase {
         }
     }
 
+    function test_cloudWholeFormationWalksOverPlanks_data() {
+        return [{tag:"portrait",w:390,h:760},{tag:"landscape",w:844,h:390},{tag:"desktop",w:1280,h:800}]
+    }
+
+    function test_cloudWholeFormationWalksOverPlanks(row) {
+        resizeGameWindow(row.w,row.h)
+        const sizes=channel.arcadeRules.cloud.sizes, seats=sizes[sizes.length-1]
+        const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:seats,teams:2})
+        verify(host.act("launch"))
+        for(const pane of [host,guest]) {
+            tryVerify(()=>pane.game.phase==="playing")
+            for(const i of [0,1,4,5])
+                verify(pane.act("play",{input:{op:"place",lane:Math.floor(i/4),slot:i%4,kind:i%3}}))
+        }
+        tryVerify(()=>host.game.data.fighting && host.game.data.units.length===4*seats)
+        const roads=visualChild(host.contentItem,"strategyUnit_0").parent.parent
+        verify(waitForFrame(view.contentItem))
+        // Capture the empty crossing while the soldiers are still at the gates.
+        // Project each file to midspan. Planks are warm, the ravine is blue.
+        const pixel=contentPixels()
+        const tall=roads.height>roads.width
+        const files=roads.children.filter(c=>c.visible && c.children.some(unit=>unit instanceof StrategyUnit))
+        compare(files.length,seats*4)
+        for(const file of files) {
+            const across=tall ? file.x+file.width/2 : file.y+file.height/2
+            let planks=0
+            for(let d=-14;d<=14;d+=2) {
+                const p=roads.mapToItem(view.contentItem,tall ? across : roads.width/2+d,tall ? roads.height/2+d : across)
+                const colour=pixel(p.x,p.y)
+                if(colour.r>colour.b)++planks
+            }
+            verify(planks>=8,"The file at "+Math.round(across)+" crosses open water")
+        }
+    }
+
     function test_cloudEditOneSlotWithoutChangingItsNeighbours_data() {
         return [{tag:"phone",w:320,h:480},{tag:"portrait",w:390,h:760},
                 {tag:"landscape",w:844,h:390},{tag:"desktop",w:1280,h:740}]
@@ -14356,6 +14391,7 @@ TestCase {
     }
 
     function test_cloudZoomKeepsBothTeamsDeploymentSlotsReachable() {
+        failOnWarning(/TypeError|Binding loop|Detected recursive rearrange/)
         resizeGameWindow(320,568)
         const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:2,teams:2})
         verify(host.act("launch"))
@@ -14397,8 +14433,9 @@ TestCase {
                 verify(field.enlarged)
                 for(let i=0;i<8;i++) {
                     const slot=visualChild(pane.contentItem,"cloudSlot_"+i)
-                    verify(field.contains(slot.mapToItem(field,slot.width/2,slot.height/2)),
-                           "The same formation stays in view after rotation")
+                    const r=slot.mapToItem(field,0,0,slot.width,slot.height)
+                    verify(r.left>=-1 && r.right<=field.width+1 && r.top>=-1 && r.bottom<=field.height+1,
+                           "The entire deployment target stays in view after rotation")
                 }
             }
         }
