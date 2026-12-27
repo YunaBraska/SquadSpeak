@@ -161,7 +161,7 @@ Item {
         const choices = [{id:"", name:qsTranslate("Channels","Room"), icon:"chat"}]
         if (!inRoom) return choices
         const g = current.currentGame || {}
-        if (g.teamVoice && (g.phase === "playing" || g.phase === "duel") && g.hostId === hostId)
+        if (g.teamVoice && g.hostId === hostId)
             choices.push({id:"team:"+g.id, name:qsTranslate("Channels","Team only"), icon:"shield"})
         for (const m of current.chatMembers || [])
             if (m.id && m.id !== current.ownId && m.available !== false && network.canPrivateChat(hostId, m.id))
@@ -545,8 +545,7 @@ Item {
                                     visible: !messageRow.localNotice
                                     Layout.fillWidth: true
                                     Label {
-                                        text: messageRow.message.scope === "team" ? "♟  " + messageRow.message.name + " · "+qsTranslate("Channels","Team only")
-                                            : messageRow.message.scope === "whisper" ? "🔒  " + (messageRow.own ? "→ " + messageRow.message.contact : messageRow.message.name)
+                                        text: messageRow.message.scope === "whisper" ? "🔒  " + (messageRow.own ? "→ " + messageRow.message.contact : messageRow.message.name)
                                             : messageRow.message.name
                                         color: messageRow.message.scope ? root.palette.highlight : root.palette.windowText
                                         textFormat: Text.PlainText; elide: Text.ElideRight; font.weight: Font.DemiBold; Layout.fillWidth: true; horizontalAlignment: messageRow.own ? Text.AlignRight : Text.AlignLeft
@@ -555,7 +554,14 @@ Item {
                                             onClicked: mouse => root.memberRequested(messageRow.member, mouse.button === Qt.RightButton)
                                         }
                                     }
-                                    Label { text: Qt.formatDateTime(new Date(messageRow.message.created), "hh:mm"); color: root.palette.placeholderText; font.pixelSize: Theme.fontSize(11) }
+                                    Label {
+                                        readonly property bool team: messageRow.message.scope === "team"
+                                        objectName: team ? "teamMessageRecipient" : ""
+                                        text: (team ? qsTranslate("Channels","Team only") + " · " : "")
+                                            + Qt.formatDateTime(new Date(messageRow.message.created), "hh:mm")
+                                        color: team ? root.palette.highlight : root.palette.placeholderText
+                                        font.pixelSize: Theme.fontSize(team ? 12 : 11)
+                                    }
                                 }
                                 ActionButton {
                                     objectName: "translationOriginal_" + messageRow.message.sequence

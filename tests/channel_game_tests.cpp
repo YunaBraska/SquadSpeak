@@ -1815,59 +1815,97 @@ private slots:
         }
     }
 
-    void expandedPartyAndStrategyTablesKeepAllSeats() {
-        for (const auto& entry : QList<QPair<QString, int>>{{"islands", 8}, {"loot", 10},
-                                                           {"word", 16}, {"draw", 16}}) {
-            const auto [game, seats] = entry;
-            Match m(73);
-            const int teams = Arcade::teamCount(game, seats);
-            QVERIFY2(m.game.start(owner, "Host", 0, 500,
-                                  {{"game",game},{"capacity",seats},{"teams",teams}}),
-                     qPrintable(game));
-            m.id = m.view()["id"].toString();
-            QStringList ids{owner};
-            for (int i = 1; i < seats; ++i) {
-                ids.append(QString::number(i, 16).rightJustified(64, '0'));
-                QVERIFY(m.game.act(m.id, m.view()["round"].toInt(), ids.last(), QString::number(i),
-                                   "join", {}, m.now++).accepted);
-            }
-            QVERIFY(m.act(0, "launch").accepted);
-            for (const auto& id : ids) {
-                const auto state = m.view(id);
-                QVERIFY(ChannelGame::validView(state));
-                QCOMPARE(state["players"].toArray().size(), seats);
-                const auto data = state["data"].toObject();
-                if (game == "islands") QCOMPARE(data["ports"].toArray().size(), 4 * seats + 1);
-                if (game == "loot") QCOMPARE(data["boxes"].toArray().size(), 6 + 2 * seats);
-                if (game == "word" || game == "draw") QCOMPARE(data["total"].toInt(), seats);
-            }
-            const auto play = [&](int seat, const QJsonObject& input) {
-                return m.game.act(m.id, m.view(ids[seat])["round"].toInt(), ids[seat], "Player",
-                                  "play", input, m.now++).accepted;
-            };
-            if (game == "islands") {
-                const auto goals = m.view()["data"].toObject()["ports"].toArray()[0].toArray()[5].toArray();
-                QVERIFY(!goals.isEmpty());
-                QVERIFY(play(0, {{"op","route"},{"from",0},{"to",goals[0]}}));
-            } else if (game == "loot") {
-                for (int i = 0; i < seats; ++i)
-                    QVERIFY(play(i, {{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
-                for (int i = 0; i < seats; ++i)
-                    QVERIFY(play(i, {{"op","place"},{"box",i}}));
-            } else {
-                const int author = m.view()["data"].toObject()["author"].toInt();
-                QVERIFY(play(author, {{"op","select"},{"index",0}}));
-                const auto answer = m.view(ids[author])["data"].toObject()["mask"].toString();
-                QVERIFY(!answer.isEmpty());
-                for (int i = 0; i < (game == "draw" ? seats : 1); ++i) {
-                    if (i == author) continue;
-                    QVERIFY(play(i, {{"op","guess"},{"text",answer}}));
-                }
-            }
-            QVERIFY(m.game.end("disconnected", ids.last()));
-            QVERIFY(m.game.resume(ids.last()));
-            QVERIFY(ChannelGame::validView(m.view(ids.last())));
+    void soloLaunchFillsVacanciesWithoutOpeningTeamChatOrRejoin_data() { arcadeRosterCases(); }
+    void soloLaunchFillsVacanciesWithoutOpeningTeamChatOrRejoin() {
+        QFETCH(QString,mode);
+        QFETCH(QString,variant);
+        QFETCH(int,seats);
+        QFETCH(int,teams);
+        Match m(73);
+        QVERIFY(m.game.start(owner, "Host", 0, 500,
+                             {{"game",mode},{"capacity",seats},{"teams",teams},{"mode",variant}}));
+        m.id = m.view()["id"].toString();
+        QVERIFY(m.act(0, "launch").accepted);
+        const auto playing = m.view();
+        QVERIFY(ChannelGame::validView(playing));
+        QVERIFY(!playing["teamVoice"].toBool());
+        const auto players = playing["players"].toArray();
+        QCOMPARE(players.size(), seats);
+        for (const auto& seat : players)
+            QCOMPARE(seat.toObject()["computer"].toBool(), seat.toObject()["id"].toString() != owner);
+        QVERIFY(!m.game.resume(observer));
+        QVERIFY(!m.act(1, "join").accepted);
+        QCOMPARE(m.view(), playing);
+    }
+
+    void fullLobbyKeepsEverySeatAndRejectsLateJoiners_data() { arcadeRosterCases(); }
+    void fullLobbyKeepsEverySeatAndRejectsLateJoiners() {
+        QFETCH(QString,mode);
+        QFETCH(QString,variant);
+        QFETCH(int,seats);
+        QFETCH(int,teams);
+        Match m(73);
+        QVERIFY(m.game.start(owner, "Host", 0, 500,
+                             {{"game",mode},{"capacity",seats},{"teams",teams},{"mode",variant}}));
+        m.id = m.view()["id"].toString();
+        QStringList ids{owner};
+        for (int i = 1; i < seats; ++i) {
+            ids.append(QString::number(i, 16).rightJustified(64, '0'));
+            QVERIFY(m.game.act(m.id, m.view()["round"].toInt(), ids.last(), QString::number(i),
+                               "join", {}, m.now++).accepted);
         }
+        const auto refuseExtraSeat = [&] {
+            const auto before = m.view();
+            QVERIFY(!m.game.act(m.id, before["round"].toInt(), observer, "Late", "join", {}, m.now++).accepted);
+            QCOMPARE(m.view(), before);
+        };
+        refuseExtraSeat();
+        QVERIFY(m.act(0, "launch").accepted);
+        refuseExtraSeat();
+        for (const auto& id : ids) {
+            QVERIFY(m.game.contains(id));
+            const auto state = m.view(id);
+            QVERIFY(ChannelGame::validView(state));
+            QCOMPARE(state["players"].toArray().size(), seats);
+            const auto data = state["data"].toObject();
+            if (mode == "islands") QCOMPARE(data["ports"].toArray().size(), 4 * seats + 1);
+            if (mode == "loot") QCOMPARE(data["boxes"].toArray().size(), 6 + 2 * seats);
+            if (mode == "word" || mode == "draw") QCOMPARE(data["total"].toInt(), seats);
+        }
+        const auto play = [&](int seat, const QJsonObject& input) {
+            return m.game.act(m.id, m.view(ids[seat])["round"].toInt(), ids[seat], "Player",
+                              "play", input, m.now++).accepted;
+        };
+        if (mode == "islands") {
+            const auto goals = m.view()["data"].toObject()["ports"].toArray()[0].toArray()[5].toArray();
+            QVERIFY(!goals.isEmpty());
+            QVERIFY(play(0, {{"op","route"},{"from",0},{"to",goals[0]}}));
+        } else if (mode == "loot") {
+            for (int i = 0; i < seats; ++i)
+                QVERIFY(play(i, {{"op","draft"},{"picks",QJsonArray{0,1,2}}}));
+            for (int i = 0; i < seats; ++i)
+                QVERIFY(play(i, {{"op","place"},{"box",i}}));
+        } else if (mode == "draw" || mode == "word") {
+            const int author = m.view()["data"].toObject()["author"].toInt();
+            QVERIFY(play(author, {{"op","select"},{"index",0}}));
+            const auto answer = m.view(ids[author])["data"].toObject()["mask"].toString();
+            QVERIFY(!answer.isEmpty());
+            const auto guess = [&](int seat) { return play(seat, {{"op","guess"},{"text",answer}}); };
+            if (mode == "draw" && variant != "relay") {
+                for (int i = 0; i < seats; ++i)
+                    if (i != author) QVERIFY(guess(i));
+            } else {
+                const int reader = m.view()["data"].toObject()["turn"].toInt();
+                if (variant == "relay") {
+                    QVERIFY(!guess(reader));
+                    QVERIFY(play(author, {{"op","ink"},{"points",QJsonArray{-1,23}}}));
+                }
+                QVERIFY(guess(reader));
+            }
+        }
+        QVERIFY(m.game.end("disconnected", ids.last()));
+        QVERIFY(m.game.resume(ids.last()));
+        QVERIFY(ChannelGame::validView(m.view(ids.last())));
     }
 
     void voiceScopeFollowsHumanSeatsFromLaunchUntilResults() {

@@ -4757,6 +4757,17 @@ TestCase {
         verify(!footer.visible && !roster.visible)
         verify(office.visible && findChild(view,"chatPanel").visible)
     }
+    function chooseChatRecipient(button,index) {
+        verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
+        const chooser=findChild(view,"chatRecipients")
+        verify(!!chooser,"recipient sheet")
+        mouseClick(button)
+        tryVerify(()=>!!chooser?.opened)
+        const item=()=>chooser.contentItem.itemAtIndex(index)
+        tryVerify(()=>!!item()?.visible)
+        mouseClick(item())
+    }
+
     function test_whisperUsesRoomHistoryButKeepsItsOwnDraft() {
         view.width=390;view.height=790
         verify(fixtures.startHost());verify(channel.decide(remoteChannel.ownId,true))
@@ -4771,18 +4782,8 @@ TestCase {
         const button=findChild(panel,"chatAudience")
         tryVerify(()=>panel.destinations.length===2)
         tryVerify(()=>button.visible && button.enabled)
-        function target(index) {
-            verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
-            const chooser=findChild(view,"chatRecipients")
-            verify(!!chooser,"recipient sheet")
-            mouseClick(button)
-            tryVerify(()=>!!chooser?.opened)
-            const item=()=>chooser.contentItem.itemAtIndex(index)
-            tryVerify(()=>!!item()?.visible)
-            mouseClick(item())
-        }
         draft.text="Public"
-        target(1)
+        chooseChatRecipient(button,1)
         compare(draft.text,"")
         draft.text="Secret"
         mouseClick(findChild(view,"panelHosts"))
@@ -4790,9 +4791,9 @@ TestCase {
         mouseClick(findChild(view,"panelChat"))
         tryVerify(()=>draft.visible)
         compare(draft.text,"Secret")
-        target(0)
+        chooseChatRecipient(button,0)
         compare(draft.text,"Public")
-        target(1)
+        chooseChatRecipient(button,1)
         compare(draft.text,"Secret")
         mouseClick(findChild(panel,"sendChat"))
         tryVerify(()=>remoteChannel.scopedMessages.length===1)
@@ -4809,8 +4810,48 @@ TestCase {
         tryVerify(()=>!panel.destination)
         verify(!findChild(panel,"sendChat").enabled)
         compare(draft.text,"Private draft")
-        target(0)
+        chooseChatRecipient(button,0)
         compare(draft.text,"Public")
+    }
+
+    function test_teamMessagesDuringElementsSetupStayWithTheTeam() {
+        resizeGameWindow(390,790)
+        verify(session.setLanguage("de"))
+        verify(session.setUserName("Moonlit Salamander on a very long journey"))
+        const {host,guest}=joinArcadeFromChat({game:"elements",capacity:4,teams:2})
+        const panel=findChild(view,"chatPanel"), draft=findChild(panel,"chatDraft")
+        const team="team:"+host.game.id
+        const hasTeam=()=>panel.destinations.some(d=>d.id===team)
+        verify(!hasTeam())
+        verify(host.act("team",{slot:1,with:2}))
+        tryVerify(()=>host.players[1].team===host.players[0].team)
+        clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
+        tryVerify(()=>host.game.phase==="preparing" && guest.game.phase==="preparing" && host.game.teamVoice)
+        if(!draft.visible)clickAfterLayout(findChild(view,"panelChat"))
+        tryCompare(draft,"visible",true)
+        tryVerify(hasTeam,1500,"Team members can coordinate their initial formation privately")
+        const button=findChild(panel,"chatAudience")
+        draft.text="Öffentlich"
+        chooseChatRecipient(button,panel.destinations.findIndex(d=>d.id===team))
+        compare(draft.text,"")
+        draft.text="Ich sichere links."
+        clickAfterLayout(findChild(panel,"sendChat"))
+        tryVerify(()=>remoteChannel.scopedMessages.some(m=>m.text==="Ich sichere links." && m.scope==="team"))
+        verify(!channel.messages.some(m=>m.text==="Ich sichere links."))
+        tryVerify(()=>!!visualChild(panel,"teamMessageRecipient"),1800,"Team messages identify the audience separately from the sender")
+        const recipient=visualChild(panel,"teamMessageRecipient")
+        verify(recipient.visible && !recipient.truncated && recipient.text.startsWith("Nur Team"),"Keep the audience visible even with a long sender name")
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/elements-chat.png"))
+        }
+        draft.text="Privater Entwurf"
+        verify(host.act("leave"))
+        tryVerify(()=>!hasTeam())
+        verify(!findChild(panel,"sendChat").enabled)
+        compare(draft.text,"Privater Entwurf")
+        chooseChatRecipient(button,0)
+        compare(draft.text,"Öffentlich")
     }
 
     function test_studioHistoryOpensAtTheBubbleAndKeepsTheDraft() {

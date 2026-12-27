@@ -38,8 +38,10 @@ precedence over room membership. Channel text remains public, radio plays in
 the lobby and screen audio follows the viewer subscription. Reading another chat keeps voice in place.
 Changing voice channels requires confirming departure.
 
-An optional `teamVoice: true` in the participant snapshot selects the team
-indicator. Older hosts omit it, so clients display channel voice. There are
+An optional `teamVoice: true` in the participant snapshot enables both the team
+indicator and the team chat recipient, including during Elements setup.
+The host checks membership in the same match and team for each delivery.
+Room chat remains the default. A draft for an expired recipient stays private. Older hosts omit it, so clients display channel voice. There are
 no new audio packets or game versions. The channel host can access the audio.
 Existing participants open their game instead of joining again.
 

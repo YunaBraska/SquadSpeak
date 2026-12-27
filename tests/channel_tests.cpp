@@ -4051,7 +4051,15 @@ private slots:
         QVERIFY(host.channel.chatReady());
     }
 
+    void whispersAndTeamChatNeverEnterPublicRoomHistory_data() {
+        QTest::addColumn<QString>("game");
+        QTest::addColumn<QString>("mode");
+        for (const auto& title : Arcade::titles()) QTest::newRow(qPrintable(title.id)) << title.id << QString("classic");
+        QTest::newRow("trail-relay") << QString("trail") << QString("baton");
+    }
     void whispersAndTeamChatNeverEnterPublicRoomHistory() {
+        QFETCH(QString, game);
+        QFETCH(QString, mode);
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), rival(dir.filePath("rival"), "Rival"),
             ally(dir.filePath("ally"), "Ally"), visitor(dir.filePath("visitor"), "Visitor");
@@ -4062,15 +4070,28 @@ private slots:
             QVERIFY(d->join(host.channel));
             QTRY_VERIFY(d->channel.joined() && d->channel.chatReady());
         }
-        QVERIFY(host.channel.gameAction("start", {{"id", ""}, {"round", 0}, {"game", "cloud"}, {"capacity", 4}, {"teams", 2}}));
+        const int seats = host.channel.arcadeRules()[game].toMap()["sizes"].toList().last().toInt();
+        const int teams = mode == "baton" ? Arcade::groups(seats) : Arcade::teamCount(game, seats);
+        const bool shared = teams < seats;
+        QVERIFY(host.channel.gameAction("start", {{"id", ""}, {"round", 0}, {"game", game},
+                                                  {"capacity", seats}, {"teams", teams}, {"mode", mode}}));
         QTRY_VERIFY(!host.channel.gameId().isEmpty());
-        const QVariantMap match{{"id", host.channel.gameId()}, {"round", 1}};
+        QVariantMap match{{"id", host.channel.gameId()}, {"round", 1}};
         int count = 1;
-        for (auto* d : {&rival, &ally}) {
+        for (auto* d : {&ally, &rival}) {
             QTRY_COMPARE(d->channel.games().size(), 1);
             QVERIFY(d->channel.gameAction("join", match));
             ++count;
             QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), count);
+        }
+        if (shared && teams > 1) {
+            // Start the invitee opposite the host, then trade with a human or vacant seat.
+            auto swap = match;
+            swap.insert("slot", 1);
+            swap.insert("with", teams);
+            QVERIFY(host.channel.gameAction("team", swap));
+            QTRY_COMPARE(host.channel.currentGame()["round"].toInt(), 2);
+            match.insert("round", 2);
         }
         const auto dest = rival.channel.ownId();
         const auto team = "team:" + host.channel.gameId();
@@ -4083,20 +4104,32 @@ private slots:
         QTRY_COMPARE(ally.channel.scopedMessages().size(), 1);
         QCOMPARE(rival.channel.scopedMessages().first().toMap()["text"].toString(), "whisper");
         QVERIFY(host.channel.gameAction("launch", match));
-        QTRY_VERIFY(ally.channel.currentGame()["teamVoice"].toBool());
+        for (auto* d : {&host, &ally, &rival}) {
+            QTRY_COMPARE(d->channel.currentGame()["players"].toList().size(), seats);
+            QCOMPARE(d->channel.currentGame()["teamVoice"].toBool(), shared);
+        }
+        QSignalSpy atAlly(&ally.channel, &LocalChannel::audioReceived), atRival(&rival.channel, &LocalChannel::audioReceived),
+            atVisitor(&visitor.channel, &LocalChannel::audioReceived);
+        QVERIFY(host.channel.sendAudio(voicePacket()));
+        QTRY_COMPARE(atAlly.size(), 1);
+        QCOMPARE(atAlly.first().first().toString(), host.channel.ownId());
         QVERIFY(!visitor.channel.sendScopedChat(team, "outside"));
         QVERIFY(!ally.channel.sendScopedChat(team + "bad", "expired"));
-        QVERIFY(ally.channel.sendScopedChat(team, "attack"));
-        QTRY_COMPARE(host.channel.scopedMessages().size(), 1);
-        QTRY_COMPARE(ally.channel.scopedMessages().size(), 2);
-        QCOMPARE(host.channel.scopedMessages().first().toMap()["text"].toString(), "attack");
+        QCOMPARE(ally.channel.sendScopedChat(team, "attack"), shared);
+        if (shared) {
+            QTRY_COMPARE(host.channel.scopedMessages().size(), 1);
+            QTRY_COMPARE(ally.channel.scopedMessages().size(), 2);
+            QCOMPARE(host.channel.scopedMessages().first().toMap()["text"].toString(), "attack");
+        }
         QVERIFY(ally.channel.sendChat("public"));
         for (auto* d : {&host, &rival, &ally, &visitor}) {
             QTRY_COMPARE(memberMessages(d->channel).size(), 1);
             QCOMPARE(memberMessages(d->channel).first().toMap()["text"].toString(), "public");
         }
-        QCOMPARE(rival.channel.scopedMessages().size(), 1);
+        QTRY_COMPARE(rival.channel.scopedMessages().size(), teams == 1 ? 2 : 1);
         QVERIFY(visitor.channel.scopedMessages().isEmpty());
+        QTRY_COMPARE(atRival.size(), !shared || teams == 1 ? 1 : 0);
+        QTRY_COMPARE(atVisitor.size(), shared ? 0 : 1);
     }
 
     void teamVoiceIsolatesMicrophonesOnlyWhilePlaying() {

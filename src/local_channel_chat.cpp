@@ -47,8 +47,7 @@ bool LocalChannel::sendScopedChat(const QString& target, const QString& text) {
     if (target.startsWith("team:")) {
         const auto view = currentGame();
         game = view.value("id").toString();
-        if (game.isEmpty() || target != "team:" + game || view["hostId"] != c->id ||
-            (view["phase"] != "playing" && view["phase"] != "duel") || !view["teamVoice"].toBool()) return false;
+        if (game.isEmpty() || target != "team:" + game || view["hostId"] != c->id || !view["teamVoice"].toBool()) return false;
         const auto players = view["players"].toList();
         int side = -1;
         for (const auto& seat : players)
