@@ -272,8 +272,8 @@ ArcadeBoard {
                     const m=root.move
                     const sound=m.delivered>=0 ? "game-bell" :
                                 m.victim>=0 ? ["game-reef","game-fire","game-frost"][m.kind] :
-                                m.portal ? "game-phase" : m.pickup ? "piece-core" : "game-move"
-                    root.cueAt(sound,field,to.x,to.y)
+                                m.portal ? "game-phase" : m.pickup ? "piece-core" : ""
+                    root.turnContact(Math.floor(m.actor/root.perSeat),sound,field,to.x,to.y)
                     if (m.victim>=0 || m.portal || m.pickup) {
                         flash.impact=m
                         flash.restart()

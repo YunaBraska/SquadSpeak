@@ -119,6 +119,12 @@ Item {
     // that coalesce input can outlive the playing phase by a frame.
     function play(input) { return game.phase==="playing" && pane.act("play", {input:input}) }
     function cue(name, ambient = false, pan = 0) { arcade.feedback(name, ambient, pan) }
+    // Ordinary landings only mark my move and the return of control.
+    // Always keep captures, scores and other exceptional contacts.
+    function turnContact(actor, event, item, x, y) {
+        if (event || actor===seat) cueAt(event || "game-move",item,x,y)
+        else if (d.turn===seat) cue("game-phase")
+    }
     function cueAt(name, item, x, y, ambient = false) {
         if (!visible || !item || width<=0) return
         const local = item.mapToItem(boardRoot,x,y)

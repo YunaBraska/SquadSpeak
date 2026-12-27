@@ -482,13 +482,8 @@ ArcadeBoard {
                         const origin=map.mapToItem(root,root.guardCenter(trip.tile,trip.side))
                         guardFlight.createObject(root,{seat:trip.tile[4],from:origin})
                     }
-                    // Keep ordinary moves between my placement and my next turn quiet.
-                    if(root.gain>3 || root.closures.length)
-                        root.cueAt("piece-core",links,width/2,height/2)
-                    else if(root.last[4]===root.seat)
-                        root.cueAt("game-fold",links,width/2,height/2)
-                    else if(root.d.turn===root.seat)
-                        root.cue("game-move")
+                    const score=root.gain>3 || root.closures.length
+                    root.turnContact(root.last[4],score ? "piece-core" : "",links,width/2,height/2)
                 }
                 visible:!!root.last && root.effectRunning && !root.falling
                 Rectangle {

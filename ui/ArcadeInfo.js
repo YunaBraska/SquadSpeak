@@ -4,7 +4,7 @@ const crystalLives = 12
 const materials = {
     cloud: ["wind","tower","trap"], relic: ["fold","coins","ward"],
     forest: ["tower","coins","trap"], convoy: ["rigging","reef","trap"],
-    echo: ["phase","bell","mist"], funken: ["phase","spark","mist"],
+    echo: ["phase","bell","mist"], funken: ["fold","spark","mist"],
     frontier: ["tower","coins","ward"], storm: ["sprout","spark","ward"],
     trail: ["sprout","sprout","mist"], islands: ["reef","bell","mist"],
     loot: ["fold","coins","trap"], word: ["ink","bell","mist"],

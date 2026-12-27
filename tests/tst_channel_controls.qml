@@ -9078,15 +9078,20 @@ TestCase {
         tryVerify(()=>channel.currentGame.id===id && channel.currentGame.players.length===2)
     }
 
-    function openSeaGame(game,n,width,height) {
+    function launchWithBots(game,capacity,teams,width,height) {
         resizeGameWindow(width,height)
         verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
         tryVerify(()=>channel.joined && channel.chatReady)
         view.chatExpanded=true
-        verify(channel.gameAction("start",{id:"",round:0,game,capacity:n,teams:game==="islands"?n:2}))
+        verify(channel.gameAction("start",{id:"",round:0,game,capacity,teams}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         verify(pane.act("launch"))
+        return pane
+    }
+
+    function openSeaGame(game,n,width,height) {
+        const pane=launchWithBots(game,n,game==="islands"?n:2,width,height)
         tryVerify(()=>!!visualChild(pane.contentItem,game==="islands"?"port_0":"convoySea_0")?.visible)
         verify(waitForFrame(view.contentItem))
         return pane
@@ -10860,15 +10865,7 @@ TestCase {
 
     function openFullGrove() {
         verify(session.setLanguage("de"))
-        view.width=390; view.height=760
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
-        verify(channel.gameAction("start",{id:"",round:0,game:"funken",capacity:8,teams:8}))
-        const host=findChild(view,"gamePane")
-        tryVerify(()=>host.visible && host.game.phase==="waiting")
-        verify(host.act("launch"))
+        const host=launchWithBots("funken",8,8,390,760)
         tryVerify(()=>host.game.phase==="playing" && host.game.data?.turn===0)
         compare(host.players.length,8)
         compare(host.game.data.board.length,8)
@@ -11062,11 +11059,11 @@ TestCase {
             gameFeedback.clear()
             verify(fixtures.pressAccessible(child("funkenPlace")))
             tryVerify(()=>host.game.data.moves===8 && field.mine,18000)
-            const contacts=gameFeedback.signalArguments.map(args=>args[0])
+            const contacts=gameFeedback.signalArguments.map(args=>Info.actionCue("funken",args[0]))
             verify(contacts.length>=2,"Hear both the placement and the handoff")
-            verify(["game-fold","piece-core"].includes(contacts[0]),"Confirm my placement at contact")
-            verify(["game-move","piece-core"].includes(contacts[contacts.length-1]),"Announce the return of control")
-            verify(contacts.slice(1,-1).every(kind=>kind==="piece-core"),
+            verify(["game-fold","game-spark"].includes(contacts[0]),"Confirm my placement at contact")
+            verify(["game-phase","game-spark"].includes(contacts[contacts.length-1]),"Announce the return of control")
+            verify(contacts.slice(1,-1).every(kind=>kind==="game-spark"),
                    "Only scoring events interrupt the intervening turns")
         } finally { gameFeedback.target=null }
     }
@@ -12299,6 +12296,25 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/relic-cards-"+row.lang+".png"))
     }
 
+    function test_relicOtherMovesStayQuietUntilControlReturns() {
+        const host=launchWithBots("relic",8,4,390,760)
+        const tile=i=>visualChild(host.contentItem,"relicTile_"+i)
+        tryVerify(()=>host.game.phase==="playing" && tile(host.game.data.units[0][0])?.enabled)
+        const from=host.game.data.units[0][0]
+        tapControl(tile(from))
+        tryVerify(()=>tile(from-9)?.enabled)
+        gameFeedback.target=host
+        try {
+            gameFeedback.clear()
+            tapControl(tile(from-9))
+            tryVerify(()=>host.game.data.moves===8 && host.game.data.turn===0,16000)
+            tryVerify(()=>visualChild(host.contentItem,"personalTurn")?.visible,1200)
+            const contacts=gameFeedback.signalArguments.map(args=>args[0])
+            compare(contacts.filter(kind=>kind==="game-move").length,1,"Only my scout makes an ordinary landing sound")
+            verify(contacts.length>=2 && contacts[contacts.length-1]!=="game-move","Hear the return or the event that caused it")
+        } finally { gameFeedback.target=null }
+    }
+
     function test_relicZoomKeepsTheKeyboardMoveInView() {
         resizeGameWindow(390,760)
         const {host,guest}=joinArcadeFromChat({game:"relic",capacity:2,teams:2})
@@ -12346,15 +12362,15 @@ TestCase {
             tryVerify(()=>view.active && guest.game.data.moves===1 && goal.visible)
             verify(waitForFrame(goal))
             compare(piece.y,goal.y)
-            const arrivals=()=>gameFeedback.signalArguments.map(a=>a[0]).filter(cue=>cue==="game-move" || cue==="piece-core")
+            const arrivals=()=>gameFeedback.signalArguments.map(a=>a[0]).filter(cue=>["game-move","piece-core","game-phase"].includes(cue))
             compare(arrivals(),[],"No belated sound when returning to the board")
             // The seeded relic can be on the guest's landing square.
-            const expected=guest.game.data.stone===16 ? "piece-core" : "game-move"
+            const expected=guest.game.data.stone===16 ? "piece-core" : "game-phase"
             tryVerify(()=>tile(guest,9).enabled)
             clickAfterLayout(tile(guest,9))
             clickAfterLayout(tile(guest,16))
             tryVerify(()=>host.game.data.moves===2 && goal.enabled)
-            compare(arrivals(),[expected],"Only the visible landing should play its move or pickup cue")
+            compare(arrivals(),[expected],"Only the visible landing announces control or a pickup")
         } finally {
             gameFeedback.target=null
             view.show()
