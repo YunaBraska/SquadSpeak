@@ -12257,13 +12257,15 @@ TestCase {
             tryVerify(()=>view.active && guest.game.data.moves===1 && goal.visible)
             verify(waitForFrame(goal))
             compare(piece.y,goal.y)
-            const arrivals=()=>gameFeedback.signalArguments.filter(a=>a[0]==="game-move").length
-            compare(arrivals(),0,"No belated sound when returning to the board")
+            const arrivals=()=>gameFeedback.signalArguments.map(a=>a[0]).filter(cue=>cue==="game-move" || cue==="piece-core")
+            compare(arrivals(),[],"No belated sound when returning to the board")
+            // The seeded relic can be on the guest's landing square.
+            const expected=guest.game.data.stone===16 ? "piece-core" : "game-move"
             tryVerify(()=>tile(guest,9).enabled)
             clickAfterLayout(tile(guest,9))
             clickAfterLayout(tile(guest,16))
             tryVerify(()=>host.game.data.moves===2 && goal.enabled)
-            compare(arrivals(),1,"Only the new visible move has an arrival sound")
+            compare(arrivals(),[expected],"Only the visible landing should play its move or pickup cue")
         } finally {
             gameFeedback.target=null
             view.show()
