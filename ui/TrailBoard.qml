@@ -9,6 +9,9 @@ ArcadeBoard {
     id: root
     readonly property int arenaW:d.w||900
     readonly property int arenaH:d.h||510
+    // Seat colours are fixed for the match. A fresh game object arrives every tick.
+    readonly property int runnerCount: game.capacity || 0
+    readonly property var trailInks: Info.inks.slice(0,runnerCount)
     property var pickups: []
     readonly property var marks: d.traces || d.debris || []
     property var old: []
@@ -169,11 +172,6 @@ ArcadeBoard {
         }
         previousScore=score
         stepStart=animate && old.length ? scenery.animateFor(100) : 0
-        refreshTrails()
-    }
-    readonly property var trailInks:Array.from({length:game.capacity||0},(_,i)=>Info.playerColor(i))
-    onTrailInksChanged: if(visible && current.length && bodies) refreshTrails()
-    function refreshTrails() {
         Qt.callLater(field.layoutTags)
         bodies.snapshot(current,old,trailInks,seat,
                         mode==="baton" ? (d.token?.[2] ?? -1) : -1)
@@ -640,7 +638,7 @@ ArcadeBoard {
                 Accessible.description:root.squad>=0 && side>=0 ? root.arcade.teamName(side) : ""
                 z:index===root.seat ? 3 : holder || field.contact===index ? 2 : 1
                 readonly property bool holder:root.d.token?.[2]===index
-                readonly property real tagWidth:Math.min(root.game.capacity>8 && index!==root.seat ? field.tagLimit : 110,
+                readonly property real tagWidth:Math.min(root.runnerCount>8 && index!==root.seat ? field.tagLimit : 110,
                                                         label.implicitWidth+10+(holder?22:0))
                 onTagWidthChanged:Qt.callLater(field.layoutTags)
                 readonly property int pos: root.current[index]?.[0]?.[0] || 0
