@@ -352,13 +352,14 @@ Rectangle {
         Accessible.name:qsTranslate("Channels","Close");onClicked:dock.studio.tool=""
     }
     ColumnLayout {
+        id:editor
         anchors.fill:parent;anchors.margins:dock.compact?4:10;spacing:dock.compact?2:6
         RowLayout {
             id:tools
             visible:!dock.selected || !dock.dismantle
             Layout.fillWidth:true;Layout.rightMargin:dock.reserved;spacing:3
             FontMetrics {id:toolFont;font:objectsTab.font}
-            readonly property real space:width-(roomsTab.visible?roomsTab.implicitWidth+spacing:0)
+            readonly property real space:editor.width-dock.reserved-(roomsTab.visible?roomsTab.implicitWidth+spacing:0)
             readonly property real surfaces:floorTab.preferred+spacing+(wallTab.visible?wallTab.preferred+spacing:0)
             readonly property bool compactSurfaces:space<objectsTab.implicitWidth+surfaces
             Layout.minimumHeight:dock.selected && !dock.tight?Theme.touchTarget:34

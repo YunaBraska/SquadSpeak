@@ -9394,7 +9394,15 @@ TestCase {
             compare(camera.zoom,zoom)
             verify(notice.text.includes("−1"),"A hit outside the viewport still shows the life loss")
             const rect=item=>item.mapToItem(heart.parent,Qt.rect(0,0,item.width,item.height))
-            verify(separateTargets(rect(turnMarker),rect(heart)),"Keep the victim recognisable on impact")
+            verify(!heart.visible,"Only the header reports damage for a pinned portrait")
+            verify(notice.visible && separateTargets(rect(turnMarker),rect(notice)),
+                   "Keep the victim recognisable beside the actual loss indicator")
+            tryVerify(()=>otherHeart.visible && otherHeart.opacity>0 && otherHeart.text.includes("−1"),700,
+                      "At normal zoom the loss belongs next to the player")
+            const avatar=visualChild(guest.contentItem,"arcadeAvatar_0")
+            const onGuest=item=>item.mapToItem(guest.contentItem,Qt.rect(0,0,item.width,item.height))
+            verify(separateTargets(onGuest(avatar),onGuest(otherHeart)),
+                   "The flying loss must leave the portrait clear")
             verify(gameFeedback.signalArguments.filter(args=>args[0]==="game-trap").length===1,
                    "Impact feedback: "+JSON.stringify(gameFeedback.signalArguments))
             if(imageDirectory.length) {

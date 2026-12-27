@@ -198,11 +198,11 @@ ArcadeBoard {
                 objectName: "lootOpening"
                 visible: !root.canTrade
                 readonly property bool offscreen: effectLayer.pinned
-                color: offscreen && impact.visible ? impact.color : "#fff1cc"
+                color: offscreen && impact.arrived ? impact.color : "#fff1cc"
                 font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
                 Layout.fillWidth: true; Layout.minimumWidth: 0
                 horizontalAlignment: Text.AlignHCenter; elide: offscreen ? Text.ElideLeft : Text.ElideRight
-                text: offscreen ? root.game.players[root.d.victim].name+(impact.visible ? "  "+impact.text : "") :
+                text: offscreen ? root.game.players[root.d.victim].name+(impact.arrived ? "  "+impact.text : "") :
                       root.planningSeats.length ? "✓ "+root.planningSeats.filter(i=>root.d.ready?.[i]).length+
                                 "/"+root.planningSeats.length :
                       root.placing ? qsTr("Place a trap") : root.refilling ? "" :
@@ -825,8 +825,9 @@ ArcadeBoard {
                     style: Text.Outline; styleColor: "#380f24"; font.pixelSize: 24; font.bold: true
                     width: Math.min(implicitWidth,table.width-10)
                     fontSizeMode:Text.HorizontalFit; minimumPixelSize:13
-                    visible: root.progress>=showAt
-                    opacity: effectLayer.pinned ? 0 : Math.max(0,Math.min(1,(1-root.progress)/.18,1.35-(root.progress-showAt)*1.8))
+                    readonly property bool arrived: root.progress>=showAt
+                    visible: arrived && !effectLayer.pinned
+                    opacity: Math.max(0,Math.min(1,(1-root.progress)/.18,1.35-(root.progress-showAt)*1.8))
                 }
             }
         }
