@@ -789,12 +789,16 @@ Item {
                 Row {
                     id: laureates
                     readonly property real space: parent.height-title.implicitHeight-14
-                    readonly property real diameter: summary.inlineWinner ? summary.inlineDiameter : Math.max(0,Math.min(126,space*.83,
-                        (parent.width-22)/Math.max(1,podium.champions.length)-5))
+                    readonly property real slotWidth: (parent.width-22)/Math.max(1,podium.champions.length)-5
+                    readonly property int nameSize: Theme.fontSize(Math.min(17,Math.max(13,space*.085)))
+                    readonly property real caption: podium.champions.length>1 && slotWidth>=56 && space>=52+nameSize*1.5
+                        ? Math.ceil(nameSize*1.5) : 0
+                    readonly property real diameter: summary.inlineWinner ? summary.inlineDiameter :
+                        Math.max(0,Math.min(126,caption ? (space-caption)*.9 : space*.83,slotWidth))
                     visible: (summary.art || summary.inlineWinner) && diameter>=28
                     spacing: 5
                     x: (parent.width-width-(summary.inlineWinner ? title.paintedWidth+8 : 0))/2
-                    y: summary.inlineWinner ? (parent.height-height)/2 : (space-height)/2+4
+                    y: summary.inlineWinner ? (parent.height-height)/2 : (space-height-caption)/2+(caption ? 0 : 4)
                     Repeater {
                         model: podium.champions
                         delegate: Rectangle {
@@ -811,6 +815,17 @@ Item {
                                 objectName:"arcadeChampion_"+pos
                                 pos: medal.modelData.pos
                                 anchors.centerIn: parent; width:Math.max(0,parent.width-7); height:width
+                            }
+                            Text {
+                                objectName: "arcadeChampionName_"+medal.modelData.pos
+                                visible: laureates.caption>0
+                                anchors.top: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width; height: laureates.caption
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                text: visible ? Info.fieldName(medal.modelData.player,root.players) : ""
+                                textFormat: Text.PlainText; elide: Text.ElideMiddle
+                                style: Text.Raised; styleColor: "#151226"
+                                color: "white"; font.bold: true; font.pixelSize: laureates.nameSize
                             }
                         }
                     }

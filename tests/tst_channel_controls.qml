@@ -12974,6 +12974,13 @@ TestCase {
         }
         checkSurface("Lobby")
         shot(view,"lobby")
+        verify(!hostControl("arcadeMode_hints")?.visible,"Two players cannot give team hints")
+        function resizeLobby(size) {
+            clickAfterLayout(hostControl(host.game.capacity<size?"arcadeGrow":"arcadeShrink"))
+            tryVerify(()=>host.game.capacity===size && guest.game.capacity===size)
+        }
+        resizeLobby(3)
+        resizeLobby(4)
         const hints=hostControl("arcadeMode_hints")
         verify(hints?.visible && hints.Accessible.checkable && !hints.Accessible.checked)
         if(view.width>=390) verify(!hints.iconOnly,"Name the modes when two labels fit across the lobby")
@@ -12983,6 +12990,9 @@ TestCase {
         tryVerify(()=>summary.visible && summary.text===hints.text && hints.Accessible.checked)
         mouseClick(hostControl("arcadeMode_classic"))
         tryVerify(()=>!hints.Accessible.checked && !summary.visible)
+        resizeLobby(3)
+        resizeLobby(2)
+        verify(!hostControl("arcadeMode_hints")?.visible && !summary.visible)
         const launch=visualChild(host.contentItem,"arcadeLaunch")
         compare(launch.glyph,"play")
         compare(launch.Accessible.name,qsTranslate("ArcadePane","Start game"))
@@ -14163,6 +14173,14 @@ TestCase {
         if(!row.tie)verify(leaders.y<rivals.y || (leaders.y===rivals.y && leaders.x<rivals.x),
                            "A smaller winning team comes first")
         for(const [seat,player] of game.players.entries()) {
+            const name=child("arcadeChampionName_"+seat)
+            if(!row.tie && player.team===1) {
+                verify(name?.visible && !name.truncated,"Identify both winners even when they use the same portrait")
+                compare(name.text,player.name)
+                const face=child("arcadeChampion_"+seat), title=child("arcadeOutcome")
+                verify(name.mapToItem(face,0,0).y>=face.height && name.mapToItem(title,0,name.height).y<=0,
+                       "Champion labels sit between the faces and the team result")
+            } else verify(!name?.visible)
             compare(child("arcadeRank_"+seat).text,row.tie || player.team===1 ? "1" : "2")
             compare(child("arcadeStat_"+seat+"_0").text,String(player.score))
         }
