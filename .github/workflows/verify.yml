@@ -239,7 +239,7 @@ jobs:
       version: ${{ needs.prepare.outputs.version }}
       prepare_command: |
         set -eu
-        rustup toolchain install 1.96.0 --profile minimal
+        rustup toolchain install --no-self-update
         printf '%s\n' "$HOME/.cargo/bin" >> "$GITHUB_PATH"
         export PATH="$HOME/.cargo/bin:$PATH"
         sh tests/macos-ci.sh auto build/macos-ci prepare
@@ -302,7 +302,7 @@ jobs:
       qt_version: ${{ needs.prepare.outputs.qt_version }}
       qt_modules: qtmultimedia qtimageformats
       prepare_command: |
-        rustup toolchain install 1.96.0 --profile minimal
+        rustup toolchain install --no-self-update
         if ($LASTEXITCODE -ne 0) { throw "Rust toolchain installation failed" }
         python tests/source_archive_tests.py SourceArchiveTests.test_runtime_patches_survive_windows_checkout
         if ($LASTEXITCODE -ne 0) { throw "Windows source checkout changed a patch" }
