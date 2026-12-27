@@ -323,7 +323,9 @@ ArcadeBoard {
             }
             if(pending.length)arriving=arriving.concat(pending).sort((a,b)=>a.born-b.born)
             if (!crystal) {
-                if (batch.some(e=>e.kind===6)) cue("game-freeze")
+                // Storms are anchored at the first gate of the defended pair.
+                // Keep every ring on the map, but only sound the local team's.
+                if (batch.some(e=>e.kind===6 && e.from===defenseState.paths?.[2*team]?.[0])) cue("game-freeze")
                 else if (batch.some(e=>e.kind===4)) cue("game-spark")
                 // Prefer a local tower when several fire at once.
                 else if(!nextContact)nextContact=batch.find(e=>e.cast && e.owner===seat) || null

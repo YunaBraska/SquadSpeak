@@ -11381,6 +11381,37 @@ TestCase {
         return button.children.some(child=>child.visible && child.symbol===symbol)
     }
 
+    function test_forestIceIsHeardOnlyOnTheDefendedApproach() {
+        const {host,guest,hostControl,id}=openArcadeDuelFromGarden("forest")
+        if(host.game.teams!==2)clickAfterLayout(hostControl("forestTeams_2"))
+        tryVerify(()=>host.game.teams===2)
+        const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
+        tryVerify(()=>!!invitation()?.visible)
+        clickAfterLayout(findChild(invitation(),"gameJoin"))
+        tryVerify(()=>host.players.length===2 && guest.visible)
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        const panes=[host,guest], pick=(i,name)=>visualChild(panes[i].contentItem,name)
+        for(let i=0;i<2;++i) {
+            tryVerify(()=>pick(i,"forestCard_0")?.enabled && pick(i,"forestCard_0").visible)
+            clickAfterLayout(pick(i,"forestCard_0"))
+        }
+        tryVerify(()=>panes.every((p,i)=>p.game.data?.phase==="fight" && pick(i,"forestIce")?.enabled))
+        gameFeedback.target=host;guestFeedback.target=guest
+        gameFeedback.clear();guestFeedback.clear()
+        const count=spy=>spy.signalArguments.filter(args=>args[0]==="game-freeze").length
+        try {
+            for(let i=0;i<2;++i) {
+                clickAfterLayout(pick(i,"forestIce"))
+                tryVerify(()=>panes.every(p=>p.game.data.skill[i]>0))
+                tryVerify(()=>count(i===0?gameFeedback:guestFeedback)===1,1500,"Hear the storm immediately after picking a card")
+                compare(count(gameFeedback),1)
+                compare(count(guestFeedback),i,"The opposing storm must not sound like your own")
+            }
+        } finally {
+            gameFeedback.target=null;guestFeedback.target=null
+        }
+    }
+
     function test_forestPartnersAlternateCardsAndRejoinAfterTheCrystalFalls() {
         const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("forest")
         if(host.game.teams!==1) clickAfterLayout(hostControl("forestTeams_1"))

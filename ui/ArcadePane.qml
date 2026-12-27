@@ -137,7 +137,10 @@ Item {
         } else {
             // The short selection click must not mute the ensuing contact.
             const gap=id==="trail" ? 1000 : kind===lastSound ? 600 : lastSound==="game-choose" ? 180 : 300
-            if (now-lastCue < gap) return
+            // An activated team skill can follow a card or a tower hit immediately.
+            // Keep the normal cooldown on repeats and after a damage warning.
+            const storm = id==="forest" && kind==="game-freeze" && kind!==lastSound
+            if (now-(storm ? lastWarning : lastCue) < gap) return
             if (ambient) {
                 if (now-lastAmbient < 1250) return
                 lastAmbient = now
