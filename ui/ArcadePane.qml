@@ -725,6 +725,8 @@ Item {
     Loader {
         id: resultScreen
         anchors.fill: parent; active: root.ended
+        // A final board tap must not start a rematch through the crossfade.
+        enabled: opacity >= 0.5
         opacity: root.ended ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: root.cancelled ? 180 : 760; easing.type: Easing.InOutQuad } }
         sourceComponent: ColumnLayout {

@@ -13196,6 +13196,15 @@ TestCase {
             compare(endings(gameFeedback).length,0,"The last move owns the sound until the scoreboard opens")
         verify(waitForPolish(view))
         tryVerify(()=>!!visualChild(host.contentItem,"arcadeResultsTable"))
+        const replayButton=visualChild(host.contentItem,"arcadeRematch")
+        const resultScreen=visualChild(host.contentItem,"arcadeResults").parent
+        verify(!replayButton.enabled || resultScreen.opacity>=0.5,
+               "An invisible rematch must not accept a last tap on the board")
+        if(resultScreen.opacity<0.5) {
+            mouseClick(replayButton)
+            compare(host.game.phase,"finished")
+        }
+        tryCompare(replayButton,"enabled",true)
         compare(host.game.winner,channel.ownId)
         const champion=visualChild(host.contentItem,"arcadeChampion_0")
         verify(!!champion && champion.visible && champion.width>=40,"Show the actual winner on the banner")
