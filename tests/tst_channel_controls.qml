@@ -5130,6 +5130,11 @@ TestCase {
             mouseClick(bed)
             tryVerify(()=>!!office.me.sit && office.me.x===5)
             tryVerify(()=>!!pick("studioRest_"+channel.ownId)?.visible)
+            verify(!pick("studioArrival").visible,"The floor marker must not cover an occupied bed")
+            const sleeper=pick("studioActor_"+channel.ownId)
+            const label=pick("studioRest_"+channel.ownId)
+            const sleepMark=label.mapToItem(sleeper.tag,label.width/2,label.height/2)
+            verify(sleeper.tag.contains(sleepMark),"Keep sleep status with the other nameplate indicators")
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/bett.png"))
@@ -6896,8 +6901,8 @@ TestCase {
             tryVerify(()=>child("studioFigure_"+host).phase>=0,1000,"Reduced ambient motion must still show footfalls")
             tryCompare(child("studioActor_"+host),"x",450,3000)
             const mark=child("studioArrival")
-            verify(!!mark?.visible,"Walking still identifies the arrival tile")
-            tryCompare(mark,"visible",false,1200)
+            verify(mark.visible && mark.border.width>2,"Walking still identifies the arrival tile")
+            tryCompare(mark.border,"width",2,1200)
         } finally {
             if(remoteChannel.joined)remoteChannel.leave()
             session.setAvatarAnimation(previous)
@@ -6977,14 +6982,14 @@ TestCase {
         tryVerify(()=>marker.visible && marker.x+marker.width/2===330)
         tryCompare(actor,"x",330)
         tryCompare(marker,"visible",false)
-        verify(arrival.visible,"Completed movement highlights the actual arrival tile")
-        tryCompare(arrival,"visible",false,1200)
+        verify(arrival.visible && arrival.border.width>2,"Completed movement highlights the actual arrival tile")
+        tryCompare(arrival.border,"width",2,1200)
         systemAppearance.reducedMotion=true
         verify(session.setAvatarAnimation("system"))
         mouseClick(floor,6.5*60,5.5*48)
         tryVerify(()=>marker.visible)
         tryCompare(actor,"x",390,2500)
-        verify(!marker.visible && arrival.visible)
+        verify(!marker.visible && arrival.visible && arrival.border.width>2)
     }
 
     function test_studioMovementLeavesTheFloorPlanAlone() {

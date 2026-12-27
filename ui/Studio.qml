@@ -2151,22 +2151,18 @@ Rectangle {
                 }
                 Rectangle {
                     objectName:actor.self?"studioArrival":""
-                    visible:actor.self && arrivalMark.running && !root.build
-                    x:-32;y:-16;width:64;height:30;radius:15
-                    color:"transparent";border.width:2;border.color:"#fff2a7"
+                    visible:!actor.seated && (actor.self || actor.talking)
+                    readonly property bool arrived:actor.self && arrivalMark.running && !root.build
+                    x:-width/2;y:-height/2-1;width:arrived ? 62 : 52;height:arrived ? 26 : 20;radius:height/2
+                    color:arrived ? "#65fff1a3" : "#3dfff5c3"
+                    border.width:arrived ? 3 : 2
+                    border.color:actor.talking?"#5cffa2":"#fff6b8"
                 }
-                Rectangle {x:-26;y:-11;width:52;height:20;radius:10;color:"#3dfff5c3";visible:!actor.seated && (actor.self||actor.talking);border.width:2;border.color:actor.talking?"#5cffa2":"#fff6b8"}
                 Loader {
                     objectName:actor.self?"studioTeleport":""
                     active:actor.self && root.arrival<1
                     visible:active;z:2
                     sourceComponent:Transit { progress:root.arrival }
-                }
-                Text {
-                    objectName:"studioRest_"+actor.unitId
-                    visible:actor.resting && !actor.talking
-                    x:17;y:-72;text:"zᶻ";color:"#fff8dc";style:Text.Outline;styleColor:"#473866"
-                    font.pixelSize:17;font.bold:true
                 }
                 OfficeFigure {
                     id:figure
@@ -2249,7 +2245,7 @@ Rectangle {
                             description:qsTranslate("VoiceAvatar","Deafened") }
                         Text {width:Math.min(138,implicitWidth);elide:Text.ElideMiddle;textFormat:Text.PlainText;font.pixelSize:13;font.bold:true
                             anchors.verticalCenter:parent.verticalCenter;color:"white";text:actor.member.name||"…" }
-                        Text {visible:actor.idle;text:"zZ";font.pixelSize:12;font.bold:true;color:"#c4daff"
+                        Text {objectName:"studioRest_"+actor.unitId;visible:actor.idle;text:"zZ";font.pixelSize:12;font.bold:true;color:"#c4daff"
                             anchors.verticalCenter:parent.verticalCenter}
                     }
                 }
