@@ -851,6 +851,7 @@ ArcadeBoard {
             EntryField {
                 id: answer
                 visible:root.guess
+                enabled:visible // Preserve the draft without intercepting keys between turns.
                 objectName: "partyAnswer"
                 Accessible.name: placeholderText
                 Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.minimumHeight:44

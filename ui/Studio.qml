@@ -3157,6 +3157,8 @@ Rectangle {
             }
             TextField {
                 id:caption;objectName:"studioCaption";visible:false
+                // A hidden editor can still receive keyboard events in Qt Quick.
+                enabled:visible
                 property point origin:Qt.point(0,0)
                 width:Math.min(260,boardView.width)
                 x:Math.max(0,Math.min(boardView.width-width,boardView.insetX+boardView.mapWidth*origin.x*boardView.zoom/400-boardView.contentX))

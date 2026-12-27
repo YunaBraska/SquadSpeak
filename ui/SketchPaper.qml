@@ -15,7 +15,7 @@ SceneCanvas {
         onPositionChanged: mouse=>{if(pressed && !lifted)sample(mouse.x,mouse.y,false)}
     }
     property int penStride: 0
-    readonly property var pens: ["#243658","#2867d5","#df4743","#008261","#8346bc","#c77307"]
+    readonly property var pens: ["#243658","#245bc6","#bd2a32","#007554","#7840b0","#995200"]
     // A negative sample starts a disconnected stroke, independent of screen size.
     function samplePoint(x,y,previous) {
         const px=Math.round(400*Math.max(0,Math.min(1,x/width)))
@@ -56,7 +56,7 @@ SceneCanvas {
             if(v<0 && penStride && typeof points[i+2]==="string") {
                 const right=(points[i+1]-1)%500, label=points[i+2]
                 c.stroke(); c.beginPath(); c.save()
-                c.fillStyle=pens[pen]; c.font="15px sans-serif"; c.textBaseline="middle"
+                c.fillStyle=pens[pen]; c.font="bold 15px sans-serif"; c.textBaseline="middle"
                 c.translate(x+2,y+10)
                 c.scale(Math.min(1,(right-x-4)/Math.max(1,c.measureText(label).width)),1)
                 c.fillText(label,0,0)

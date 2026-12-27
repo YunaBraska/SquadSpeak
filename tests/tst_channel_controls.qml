@@ -7501,6 +7501,63 @@ TestCase {
             check(child)
         } finally {restore()}
     }
+    function test_studioDismissedLabelCannotWriteToTheRoom_data() {
+        return [{tag:"accepted"},{tag:"cancelled"},{tag:"another-tool"}]
+    }
+    function test_studioDismissedLabelCannotWriteToTheRoom(row) {
+        withFreshWhiteboard(child=>{
+            const paper=child("studioPaper"), input=child("studioCaption")
+            mouseClick(child("studioLabel"))
+            mouseClick(paper,paper.width*.25,paper.height*.5)
+            tryVerify(()=>input.visible && input.activeFocus)
+            keyClick(Qt.Key_A)
+            if(row.tag==="another-tool")mouseClick(child("studioLine"))
+            else keyClick(row.tag==="accepted"?Qt.Key_Return:Qt.Key_Escape)
+            tryVerify(()=>!input.visible)
+            const ink=()=>channel.office.rooms[0].ink||[]
+            const expected=row.tag==="accepted"?3:0
+            tryVerify(()=>ink().length===expected)
+            keyClick(Qt.Key_B)
+            keyClick(Qt.Key_Return)
+            verify(waitForFrame(view.contentItem))
+            compare(ink().length,expected,"Only a visible editor can submit to the shared board")
+            verify(!input.activeFocus)
+            mouseClick(child("studioPaperClose"))
+        })
+    }
+
+    function test_studioWhiteboardLabelsStayLegibleWithEveryPen() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(390,760)
+        withFreshWhiteboard(child=>{
+            const paper=child("studioPaper")
+            const ink=()=>channel.office.rooms[0].ink||[]
+            for(let i=0;i<6;i++) {
+                mouseClick(child("studioPen_"+i))
+                if(!child("studioLabel").picked)mouseClick(child("studioLabel"))
+                mouseClick(paper,paper.width*.22,paper.height*(.08+i*.15))
+                tryVerify(()=>child("studioCaption")?.visible && child("studioCaption").activeFocus)
+                keyClick(Qt.Key_H);keyClick(Qt.Key_M);keyClick(Qt.Key_Return)
+                tryVerify(()=>ink().length===(i+1)*3)
+            }
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/pens.png"))
+            const at=contentPixels()
+            const point=(x,y)=>paper.mapToItem(view.contentItem,x*paper.width,y*paper.height)
+            for(let i=0;i<6;i++) {
+                const from=point(.21,.08+i*.15), to=point(.31,.17+i*.15)
+                let dark=at(from.x,from.y), light=dark
+                for(let y=from.y;y<to.y;y++)for(let x=from.x;x<to.x;x++) {
+                    const p=at(x,y)
+                    if(luminance(p)<luminance(dark))dark=p
+                    if(luminance(p)>luminance(light))light=p
+                }
+                verifyTextContrast(dark,light,child("studioPen_"+i).Accessible.name)
+            }
+            mouseClick(child("studioPaperClose"))
+        })
+    }
+
     function test_studioWhiteboardKeepsOnlyTheInkDrawnBeforeResizing() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
@@ -10996,12 +11053,17 @@ TestCase {
         }
         capture(controllerView,"helper")
         const hint=["SUMMER","WINTER","SPRING"].find(s=>!guest.game.data.mask.includes(s) && !s.includes(guest.game.data.mask))
+        controllerView.requestActivate()
+        clue.forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>clue.activeFocus)
         clue.text=hint
         verify(submit.enabled)
         child(host,"partyAnswer").text="ZZZZZZZZZ"
         verify(fixtures.pressAccessible(child(host,"partySubmit")))
         tryVerify(()=>guest.game.data.turn!==0 && !clue.visible,2000)
         verify(!submit.enabled)
+        keyClick(Qt.Key_X)
+        compare(clue.text,hint,"A hidden draft must not intercept keys during the opposing turn")
         tryVerify(()=>guest.game.data.turn===0 && clue.visible,8500)
         compare(clue.text,hint,"A temporary chance for the other team must not discard a clue")
         verify(fixtures.pressAccessible(submit))
