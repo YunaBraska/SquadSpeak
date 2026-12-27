@@ -780,7 +780,12 @@ ArcadeBoard {
                 for(let i=0;i<4;i++){
                     c.rotate(Math.PI*.5)
                     if(empty){c.moveTo(4,4);c.lineTo(10,10)}
-                    else {const r=ready?9:13;c.moveTo(r*Math.cos(.28),r*Math.sin(.28));c.arc(0,0,r,.28,1.29)}
+                    else {
+                        // Leave the helmet and both incoming-fire arcs clear at long range.
+                        const r=ready ? 16 : 13, gap=ready ? .51 : .28
+                        c.moveTo(r*Math.cos(gap),r*Math.sin(gap))
+                        c.arc(0,0,r,gap,Math.PI*.5-gap)
+                    }
                 }
                 trace(empty?"#ff8b89":ready?"white":"#ffcb71")
             }

@@ -14885,6 +14885,40 @@ TestCase {
         return pane
     }
 
+    function test_neonReadySightLeavesBothIncomingWarningsVisible() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(390,760)
+        const live=startNeonDuel("control")
+        const pad=visualChild(live.contentItem,"neonMovePad")
+        const enemy=visualChild(live.contentItem,"arcadeAvatar_1")
+        mousePress(pad,pad.width/2,pad.height*.04)
+        try {tryVerify(()=>enemy?.visible,4500)}
+        finally {mouseRelease(pad,pad.width/2,pad.height*.04)}
+        const snap=live.game
+        const replay=createTemporaryObject(matchSummary,view.contentItem,{game:snap,identity:snap.owner})
+        tryVerify(()=>!!visualChild(replay.contentItem,"arcadeAvatar_1")?.visible)
+        for(let i=0;i<4;i++){
+            replay.game=Object.assign({},snap,{data:Object.assign({},snap.data,{theme:i})})
+            const sight=visualChild(replay.contentItem,"neonReticle")
+            tryCompare(visualChild(replay.contentItem,"board_neon").item,"opacity",1)
+            verify(waitForFrame(view.contentItem))
+            const center=sight.mapToItem(view.contentItem,sight.width/2,sight.height/2)
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/duel-"+i+".png"))
+            const pixel=contentPixels()
+            // The distant opponent faces us with a loaded weapon. The amber
+            // arcs must remain visible above and below both sides of the sight.
+            for(const side of [-1,1])for(const end of [-1,1]) {
+                let visible=0
+                for(let y=4;y<=8;y++)for(let x=6;x<=13;x++) {
+                    const p=pixel(center.x+x*side,center.y+y*end)
+                    if(p.r>.78 && p.g>.47 && p.g<.8 && p.b<.55)++visible
+                }
+                verify(visible>=2,"Missing warning at "+side+","+end+" with palette "+i)
+            }
+        }
+        replay.destroy()
+    }
+
     function test_neonLonePilotUsesFreeSpaceForTheirName() {
         resizeGameWindow(390,760)
         const original=remoteSession.userName
