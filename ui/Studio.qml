@@ -1551,8 +1551,7 @@ Rectangle {
                 readonly property bool inFrame:root.active && scene.x+(x+60)*scene.scale>0 && scene.x+(x-60)*scene.scale<root.width
                     && scene.y+(y+15)*scene.scale>0 && scene.y+(y-(connection?144:90))*scene.scale<root.frameHeight
                 x:(spec[0]+.5)*60;y:mount===1?68:72+(spec[1]+.5)*48
-                // Actors stand at y+2. Win the shared tile, but never cover
-                // the face or hit area of a person one row closer.
+                // On a shared tile the device stays usable once a walker stops.
                 z:!root.build && use.enabled && root.sharedDevice(spec,use.role)
                     ? y+3 : mount===3?.1:y+(mount===2?1:0)
                 visible:inFrame && !(mount===1 && Art.glass(kind))
@@ -2152,7 +2151,9 @@ Rectangle {
                 visible:root.build ? root.editedSeat===unitId : self || root.nearViewport(x-150,y-220,300,340)
                 enabled:!root.build
                 scale:root.crowded && !self && !talking && !personHit.containsMouse ? .78 : 1
-                x:self?camera.cx:walk.cx;y:self?camera.cy:walk.cy;z:root.speech[unitId]?3600:y+2+(self?.1:0)
+                x:self?camera.cx:walk.cx;y:self?camera.cy:walk.cy
+                // Pass in front of devices (y+3) on the same row, never those nearer the camera.
+                z:root.speech[unitId]?3600:y+(walking?3.2:2)+(self?.1:0)
                 readonly property var path:self?camera:walk
                 SceneMotion.Travel {
                     id:walk

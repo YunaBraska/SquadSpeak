@@ -6777,6 +6777,26 @@ TestCase {
         } finally {restore()}
     }
 
+    function test_studioWalkerRemainsSelectableInFrontOfAnArcade() {
+        resizeGameWindow(390,760)
+        const studio=openFreshOffice(),host=channel.ownId
+        const child=name=>visualChild(studio,name)
+        const restore=preserveTiles(studio,[[7,4,0]])
+        try {
+            verify(channel.officeAction(host,{op:"place",room:0,item:[7,4,36,3,0,0]}))
+            const actor=child("studioActor_"+host),own=child("studioPerson_"+host)
+            const move=x=>verify(channel.officeAction(host,{op:"move",room:0,x,y:4}))
+            move(5)
+            tryVerify(()=>actor.x===330 && actor.y===288 && own.enabled && !actor.walking)
+            move(9)
+            tryVerify(()=>actor.walking && Math.abs(actor.x-450)<18)
+            if(imageDirectory.length)
+                verify(fixtures.saveWindow(view,imageDirectory+"/studio-walk-arcade.png"))
+            mouseClick(own,own.width/2,24)
+            tryCompare(studio,"tool","look",1500)
+            clickAfterLayout(child("studioCloseTray"))
+        } finally {restore()}
+    }
     function test_studioDenseDevicesKeepNearestHintAndTouchTarget() {
         resizeGameWindow(390,760)
         verify(session.setAvatarAnimation("on"))
