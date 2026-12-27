@@ -536,7 +536,7 @@ ArcadeBoard {
                     event.accepted=true
                     if(!event.isAutoRepeat)root.choose(index)
                 }
-                onActiveFocusChanged:if(activeFocus)ocean.reveal(root.chart[index],width)
+                onActiveFocusChanged:if(activeFocus)ocean.revealControl(port)
                 MouseArea {
                     anchors.fill: parent
                     enabled:port.actionable

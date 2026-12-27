@@ -122,6 +122,13 @@ Flickable {
             contentY=top
         }
     }
+    function revealControl(control) {
+        if (!enlarged) return
+        // Some boards scale a surface, others lay out their tiles at zoomed size.
+        const box=control.mapToItem(contentItem,Qt.rect(0,0,control.width,control.height))
+        reveal(Qt.point((box.x+box.width/2-insetX)/zoom,(box.y+box.height/2-insetY)/zoom),
+               Math.max(box.width,box.height)/zoom)
+    }
     function reveal(point, size=0) {
         // Focus needs the full control. Map markers without a size explicitly request centering.
         if (size>0 && !enlarged) return

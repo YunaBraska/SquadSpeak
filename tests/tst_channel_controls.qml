@@ -11793,6 +11793,36 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/relic-cards-"+row.lang+".png"))
     }
 
+    function test_relicZoomKeepsTheKeyboardMoveInView() {
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"relic",capacity:2,teams:2})
+        verify(host.act("launch"))
+        const find=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>!!find("relicTile_28")?.enabled)
+        const map=find("arcadeViewport_relic")
+        const from=find("relicTile_28"), dest=find("relicTile_21")
+        controllerView.hide()
+        view.requestActivate()
+        verify(waitForFrame(map))
+        mouseClick(from)
+        tryVerify(()=>dest.enabled)
+        for(let i=0;i<2;++i)mouseWheel(map,map.width-2,map.height/2,0,360)
+        const bounds=()=>dest.mapToItem(map,Qt.rect(0,0,dest.width,dest.height))
+        tryVerify(()=>bounds().left<0)
+        dest.forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>dest.visualFocus && bounds().left>=-.5 && bounds().right<=map.width+.5,1200,
+                  "Show the complete move before the player can commit")
+        compare(host.game.data.moves,0)
+        verify(dest.background.border.width>from.background.border.width,
+               "The active destination must stand out from the selected courier even without colour")
+        if(imageDirectory.length) {
+            verify(waitForFrame(map))
+            verify(fixtures.saveWindow(view,imageDirectory+"/relic-focus.png"))
+        }
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>guest.game.data.moves===1 && guest.game.data.units[0][0]===21)
+    }
+
     function test_relicElementPreviewShowsTheTargetBeforeTheAttack() {
         const {host,guest,hostControl,shot,panes,tile,leaveGame}=openRelicDuel()
         for(const pane of panes) {
@@ -13915,6 +13945,39 @@ TestCase {
             verify(island.Accessible.name.includes(gold ? "×2" : "×½"))
             compare(visualChild(host.contentItem,"stormFlank_"+lane).visible,!gold)
         }
+    }
+
+    function test_stormKeyboardRevealsTheBridgeBeforeDeploying() {
+        resizeGameWindow(390,760)
+        const {host,guest}=launchStorm()
+        const find=name=>visualChild(host.contentItem,name)
+        const map=find("arcadeViewport_storm")
+        const left=find("stormLane_0"), right=find("stormLane_2")
+        verify(waitForFrame(map))
+        const here=left.mapToItem(map,left.width/2,left.height/2)
+        for(let i=0;i<2;++i)mouseWheel(map,here.x,here.y,0,360)
+        const bounds=()=>right.mapToItem(map,Qt.rect(0,0,right.width,right.height))
+        tryVerify(()=>bounds().right>map.width)
+        controllerView.hide()
+        view.requestActivate()
+        left.forceActiveFocus(Qt.TabFocusReason)
+        tryCompare(left,"activeFocus",true,1000)
+        keyClick(Qt.Key_Tab)
+        keyClick(Qt.Key_Tab)
+        tryVerify(()=>right.activeFocus,1000,"Focus is on "+view.activeFocusItem?.objectName)
+        tryVerify(()=>bounds().right<=map.width+.5 && bounds().left>=-.5,1200,
+                  "The chosen bridge must be visible before committing energy")
+        compare(guest.game.data.units.length,0)
+        const order=find("stormOrder")
+        verify(order?.visible && order.text.includes(qsTranslate("CloudBoard","Guard lane %1").arg(3)),
+               "Keyboard orders identify the lane instead of asking the player to drag")
+        if(imageDirectory.length) {
+            verify(waitForFrame(map))
+            verify(fixtures.saveWindow(view,imageDirectory+"/storm-focused.png"))
+        }
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>guest.game.data.units.length===1)
+        compare(guest.game.data.units[0].slice(1,4).join(","),"0,2,0")
     }
 
     function test_stormOpenSkyCancelsDeploymentWithoutSpendingEnergy() {

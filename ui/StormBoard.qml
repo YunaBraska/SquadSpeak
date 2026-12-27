@@ -23,6 +23,12 @@ ArcadeBoard {
     function price(kind) { return kind+2-Number(d.supply===1 && !d.spent) }
     property int selected: 0
     property int targetLane: -1
+    readonly property int aimedLane: {
+        if (targetLane>=0 || dragging) return targetLane
+        for (let lane=0;lane<destinations.count;++lane)
+            if (destinations.itemAt(lane)?.visualFocus) return lane
+        return -1
+    }
     property bool dragging: false
     property point ghost
     property bool started: false
@@ -323,9 +329,9 @@ ArcadeBoard {
                 readonly property var pos: Field.point(field.width,field.height,Field.pathX(index,0),0,.28)
                 readonly property bool gold: root.d.wind===index
                 readonly property bool matching: root.ground[index]===root.selected
-                readonly property bool focusLane: root.targetLane>=0 ? root.targetLane===index : visualFocus
+                readonly property bool focusLane: root.aimedLane===index
                 readonly property bool planning: !root.started || root.dragging || choosing.running
-                readonly property bool route: focusLane || (matching && planning && root.targetLane<0)
+                readonly property bool route: focusLane || (matching && planning && root.aimedLane<0)
                 readonly property bool clear: root.available(index)
                 readonly property color guide: !clear ? "#ff846f" : matching ? "#93ffcf" : "#fcfaff"
                 readonly property int rivals: control<0 ? 0 : (root.occupied>>((1-control)*3))&7
@@ -360,6 +366,10 @@ ArcadeBoard {
                     (gold?" ×2":flanked?" ×½":"")+(matching ? " · "+qsTranslate("ForestBoard","Speed")+" +"+root.limits.terrainStride+
                     " · "+qsTranslate("ArcadePane","Damage")+" +"+root.limits.terrainAttack : "")+
                     (root.full & (1<<index) ? " · "+qsTranslate("Channels","Full") : "")
+                onVisualFocusChanged: if (visualFocus) {
+                    root.targetLane=-1
+                    bridges.revealControl(beacon)
+                }
                 onClicked: {root.sendUnit(index);root.clearDrag()}
                 onHoveredChanged: if(!root.dragging) root.targetLane=hovered?index:-1
                 padding:0
@@ -592,11 +602,15 @@ ArcadeBoard {
             visible:!root.started || blocked.running
             Text {
                 id:hint
+                objectName:"stormOrder"
                 anchors.fill:parent; anchors.margins:3
                 horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
                 font.bold:true; font.pixelSize:13; fontSizeMode:Text.Fit; minimumPixelSize:9
                 color:blocked.running?"#ff9b88":"#ffedbd"
-                text:blocked.running?(root.d.power<root.price(root.selected)*100?"◆ "+root.price(root.selected)+"   ↻":"✕  ♟ "+root.limits.laneLimit+"/"+root.limits.laneLimit):qsTr("Drag a unit onto a bridge")
+                text: blocked.running ? (!root.affordable ? "◆ "+root.price(root.selected)+"   ↻" :
+                       "✕  ♟ "+root.limits.laneLimit+"/"+root.limits.laneLimit) :
+                       root.aimedLane<0 ? qsTr("Drag a unit onto a bridge") :
+                       root.names[root.selected]+"  ›  "+qsTranslate("CloudBoard","Guard lane %1").arg(root.aimedLane+1)
             }
         }
     }

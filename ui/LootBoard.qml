@@ -540,8 +540,7 @@ ArcadeBoard {
                         objectName: "chest_"+index
                         width: chests.edge; height: width; padding: 0
                         x: chests.px(index)-width/2; y: chests.py(index)-height/2
-                        onVisualFocusChanged: if (visualFocus)
-                            lootZoom.reveal(mapToItem(table,width/2,height/2),width)
+                        onVisualFocusChanged: if (visualFocus) lootZoom.revealControl(chest)
                         readonly property bool sealedBox: (root.d.seals?.[index]||0)>0
                         readonly property int author: (root.d.flags?.[index]||0)-1
                         readonly property bool markedBox: stateCode>=0 && author>=0

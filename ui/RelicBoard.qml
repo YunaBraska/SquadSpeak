@@ -298,6 +298,7 @@ ArcadeBoard {
                     visible: !root.hex || Math.abs(index%9+Math.floor(index/9)-8)<=4
                     x: field.cx(index); y: field.cy(index); width: root.edge; height: width
                     enabled: root.myTurn && (moveHere || mine)
+                    onVisualFocusChanged: if (visualFocus) map.revealControl(tile)
                     Accessible.ignored: !visible || (unit<0 && !objective && !moveHere)
                     Accessible.name: {
                         const at=String.fromCharCode(65+index%root.columns)+(Math.floor(index/root.columns)+1)
@@ -316,7 +317,7 @@ ArcadeBoard {
                         color: tile.delivers ? "#123c4e" : tile.moveHere ? (tile.passing ? "#7756efca" : "#ae75451a") : tile.base>=0 ? Qt.alpha(tile.ink,.65) : "transparent"
                         border.color: tile.activeFocus || (tile.mine && tile.unit===root.picked) ? "white" :
                                       tile.moveHere ? (tile.unit<0 ? "#ffdb76" : tile.passing ? "#61ffd5" : "#ff746e") : tile.base>=0 ? Qt.alpha(tile.ink,.8) : "transparent"
-                        border.width: tile.moveHere || (tile.mine && tile.unit===root.picked) ? 2 : 1
+                        border.width: tile.visualFocus ? 4 : tile.moveHere || (tile.mine && tile.unit===root.picked) ? 2 : 1
                         Rectangle {
                             anchors.centerIn:parent; width:parent.width*.87;height:width;radius:width/2
                             visible: !!root.d.gates?.includes(tile.index)
