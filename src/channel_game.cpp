@@ -327,6 +327,8 @@ bool ChannelGame::resume(const QString& identity) {
     auto& p = players_[seat];
     p.id = identity;
     ++p.serial;
+    // A held direction belongs to the previous controller. Only fresh input can renew it.
+    if (auto* neon = std::get_if<Arcade::Neon>(&a.board)) neon->pilots[seat].moveUntil = 0;
     if (auto* forest = std::get_if<ForestDefense>(&a.board)) forest->control(seat,false);
     if (thaw) a.fillVacancies();
     return true;

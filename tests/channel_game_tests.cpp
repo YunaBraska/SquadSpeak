@@ -1923,6 +1923,36 @@ private slots:
         }
     }
 
+    void neonRejoiningRequiresFreshMovement_data() {
+        QTest::addColumn<int>("botSteps");
+        QTest::newRow("before-next-step") << 0;
+        QTest::newRow("after-substitute-moves") << 1;
+    }
+    void neonRejoiningRequiresFreshMovement() {
+        QFETCH(int,botSteps);
+        Match m(32);
+        QVERIFY(m.game.start(owner, "Host", 0, 100, {{"game","neon"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto pilot=[&]{ return m.view(guest)["data"].toObject()["pilots"].toArray().at(1).toArray(); };
+        const auto walk=[&]{
+            return m.act(1,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",pilot().at(2)}},
+                         m.view(guest)["round"].toInt()).accepted;
+        };
+        QVERIFY(walk());
+        QVERIFY(m.game.end("disconnected",guest));
+        for (int step=0;step<botSteps;++step) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(m.game.resume(guest));
+        const auto arrival=pilot();
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(pilot().at(0),arrival.at(0));
+        QCOMPARE(pilot().at(1),arrival.at(1));
+        QVERIFY(walk());
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(pilot().at(0)!=arrival.at(0) || pilot().at(1)!=arrival.at(1));
+    }
+
     void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs_data() { arcadeRosterCases(); }
     void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs() {
         QFETCH(QString,mode);
