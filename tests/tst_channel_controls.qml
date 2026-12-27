@@ -14242,6 +14242,45 @@ TestCase {
         leaveGame()
     }
 
+    function test_cloudPassingAFighterDoesNotPushItBackToTheGate() {
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"cloud",capacity:2,teams:2})
+        verify(host.act("launch"))
+        for(const pane of [host,guest]) {
+            tryVerify(()=>!!visualChild(pane.contentItem,"cloudSlot_0")?.enabled)
+            for(const [slot,kind] of [2,1,0,1].entries()) {
+                mouseClick(visualChild(pane.contentItem,"cloudSlot_"+slot))
+                const pick=()=>visualChild(pane.contentItem,"cloudKind_"+kind)
+                tryVerify(()=>!!pick()?.visible)
+                mouseClick(pick())
+            }
+        }
+        tryVerify(()=>host.game.data.fighting && guest.game.data.fighting)
+        const gate=visualChild(host.contentItem,"strategyUnit_0").parent.parent
+        const fronts=[0,1].map(side=>{
+            const column=gate.children.filter(c=>c.children.some(unit=>unit instanceof StrategyUnit && unit.owner===side))
+            compare(column.length,4)
+            const [giant,fox]=column
+            const offsets=column.map(c=>c.x).sort((a,b)=>a-b)
+            for(let i=1;i<offsets.length;++i)
+                verify(offsets[i]-offsets[i-1]>=giant.width*.4,"Keep passing fighters in separate tracks")
+            const ahead=()=>side ? fox.y>giant.y : fox.y<giant.y
+            let previous=giant.y, retreat=0
+            giant.yChanged.connect(()=>{
+                retreat=Math.max(retreat, (side ? -1 : 1)*(giant.y-previous))
+                previous=giant.y
+            })
+            return {ahead,retreat:()=>retreat,position:()=>giant.y}
+        })
+        tryVerify(()=>fronts.every(f=>f.ahead()),2200,"The fox overtakes the leading giant")
+        const positions=fronts.map(f=>f.position())
+        wait(320)
+        for(const [i,front] of fronts.entries()) {
+            verify(front.retreat()<=.5,"A passing fox pushed the giant back by "+front.retreat())
+            verify(Math.abs(front.position()-positions[i])>1,"An open track must let the giant keep walking")
+        }
+    }
+
     function test_cloudDefeatedFightersDoNotScoreCastleDamage() {
         const {host,guest}=deployCloudUnits(false)
         gameFeedback.target=host
