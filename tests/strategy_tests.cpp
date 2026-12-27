@@ -2386,13 +2386,14 @@ private slots:
     }
 
     void neonBotsChooseDifferentApproachesWhileReloading() {
-        for (int seed : {43, 71}) {
+        for (int seed : {8, 16}) {
             Arcade game;
             game.game = "neon";
             game.mode = "classic";
             game.duration = 120;
             QVERIFY(game.arrangeSeats(6, 2));
             game.launch(5, seed);
+            QCOMPARE(game.profile(5).style, seed == 8 ? BotProfile::Cautious : BotProfile::Bold);
             const auto teammate = [&] { return game.view(1)["pilots"].toArray()[5].toArray(); };
             const auto start = teammate();
             while (game.clock < 30 && !teammate()[11].toInt()) game.tick();
@@ -2401,7 +2402,7 @@ private slots:
             const auto after = teammate();
             QVERIFY(after[6].toInt() > 0);
             const double sidestep = std::abs(after[1].toDouble() - start[1].toDouble());
-            if (seed == 43) QVERIFY(sidestep > .2); // Cautious, leave the firing line.
+            if (game.profile(5).style == BotProfile::Cautious) QVERIFY(sidestep > .2); // Cautious, leave the firing line.
             else QVERIFY(sidestep < .05); // Bold, keep closing the distance.
         }
     }
@@ -2565,11 +2566,10 @@ private slots:
         game.mode = "classic";
         game.duration = 120;
         QVERIFY(game.arrangeSeats(16, 4));
-        game.launch(16, 368);
+        game.launch(16, 25);
         for (int i = 1; i < 16; ++i) game.substitutes.insert(i, QString{});
         const auto pilot = [&] { return game.view(1)["pilots"].toArray()[1].toArray(); };
-        // Two opponents fire down the same horizontal corridor. An ally has
-        // moved off a safer pad on the next lane behind cover.
+        // The gallery is under fire. Do not return to the same exposed lane.
         const double lane = pilot()[1].toDouble();
         while (game.clock < 40 && pilot()[4].toInt() == 2) game.tick();
         QVERIFY(game.view(1)["wards"].toArray().contains(1));
@@ -2579,7 +2579,7 @@ private slots:
     void neonBotsLoseProtectionOnlyOnFireOrTimeout() {
         int fired = 0, expired = 0;
         // Include both open return-fire lanes and sheltered spawn points.
-        for (const int seed : {1, 10, 15, 27, 368}) {
+        for (const int seed : {1, 10, 15, 27, 47}) {
             Arcade game;
             game.game = "neon";
             game.mode = "classic";
@@ -2783,6 +2783,68 @@ private slots:
             if (m.game.active()) ++playing;
         }
         QVERIFY2(playing >= 9, qPrintable(QString::number(playing)));
+    }
+
+    void neonGalleriesHaveConnectedRoomsAndAlternativeApproaches() {
+        for (int seats = 2; seats <= 16; ++seats) {
+            QSet<QString> entrances;
+            for (int seed = 1; seed <= 32; ++seed) {
+                Arcade a;
+                a.game = "neon";
+                a.mode = "escort";
+                a.duration = 120;
+                QVERIFY(a.arrangeSeats(seats, Arcade::groups(seats)));
+                a.launch(seats, seed);
+                const auto state = a.view(0);
+                QStringList rows;
+                for (const auto& row : state["map"].toArray()) rows.append(row.toString());
+                const int n = rows.size(), mid = n/2;
+                int stairs = -1, open = 0;
+                for (int y = 0; y < n; ++y) {
+                    if (stairs < 0 && rows[y].contains('4')) stairs = y;
+                    for (int x = 0; x < n; ++x) {
+                        QCOMPARE(rows[y][x], rows[n-1-y][n-1-x]);
+                        if (rows[y][x] != '.') continue;
+                        QVERIFY(x && y && x<n-1 && y<n-1);
+                        ++open;
+                    }
+                }
+                QVERIFY2(stairs >= 6 && stairs <= mid-4, "A distinct upper gallery must flank each side of the hall");
+                entrances.insert(rows[stairs]);
+                for (int x = 1; x < n-1; ++x) QCOMPARE(rows[mid][x], QChar('.'));
+                // Each wing connects to the central floor and to both neighbours.
+                for (int lo : {1, stairs+1, n-stairs}) {
+                    const int hi = lo==1 ? stairs : lo==stairs+1 ? n-1-stairs : n-1;
+                    QVERIFY(rows[stairs].mid(lo,hi-lo).contains(".."));
+                    for (int x=lo; x<hi; ++x) {
+                        if (rows[stairs][x]!='.') continue;
+                        for (int y=stairs-2; y<=stairs+2; ++y) QCOMPARE(rows[y][x], QChar('.'));
+                    }
+                    int doors = 0, walls = 0;
+                    for (int y = lo; y < hi; ++y) {
+                        if (rows[y][stairs]=='.') ++doors;
+                        else ++walls;
+                    }
+                    QVERIFY(doors >= 2 && walls >= 3);
+                }
+                QVector<int> cells{mid*n + mid};
+                QSet<int> seen{cells.front()};
+                for (int at=0; at<cells.size(); ++at) {
+                    for (int step : {1,-1,n,-n}) {
+                        const int cell=cells[at]+step;
+                        if (seen.contains(cell) || rows[cell/n][cell%n]!='.') continue;
+                        cells.append(cell);
+                        seen.insert(cell);
+                    }
+                }
+                QCOMPARE(cells.size(), open);
+                for (auto item : state["gems"].toArray()) {
+                    auto pos=item.toArray();
+                    QVERIFY(seen.contains(int(pos[1].toDouble())*n+int(pos[0].toDouble())));
+                }
+            }
+            QVERIFY2(entrances.size()>=4, "Changing the seed must change the routes");
+        }
     }
 
     void neonEachSpawnHasAReachableEnergyCell() {

@@ -65,6 +65,27 @@ ArcadeBoard {
     readonly property int viewer: alive || watch<0?seat:watch
     readonly property var eye: pilots[viewer]||[]
     readonly property var tint: [["#092342","#053742","#39f4d0"],["#37234d","#251133","#fa71eb"],["#266390","#173b60","#ffbc78"],["#311f29","#100e21","#ff8067"]][d.theme]||[]
+    // The radar and the first-person view share one layout per match. Earlier
+    // maps have no gallery walls and stay flat.
+    readonly property string arena: (d.map||[]).join("/")
+    readonly property var decks: {
+        const rows=arena.split("/"), n=rows.length
+        const wing=rows.findIndex(row=>row.includes("4"))
+        const gates=[]
+        if(wing>=0)for(const y of [wing,n-1-wing]) {
+            for(let x=1;x<n-1;) {
+                if(rows[y][x]!=="."){++x;continue}
+                const start=x
+                while(rows[y][x]===".")++x
+                gates.push({left:start,right:x,top:y+.5,sign:y===wing?1:-1})
+            }
+        }
+        return {wing,n,gates}
+    }
+    function elevation(y) {
+        if(decks.wing<0)return 0
+        return .34*Math.max(0,Math.min(1,(decks.wing+2.5-Math.min(y,decks.n-y))/2))
+    }
     function ally(i) {return game.sides?.[i]===game.sides?.[seat]}
     function spectate() {
         for(let i=1;i<=pilots.length;++i){
@@ -260,7 +281,7 @@ ArcadeBoard {
         SceneCanvas {
             id: maze
             width: parent.width; height: width
-            readonly property string arena: (root.d.map || []).join("")
+            readonly property string arena: root.arena
             onArenaChanged: requestPaint()
             onPaint: {
                 const c=getContext("2d"), rows=root.d.map||[]
@@ -271,7 +292,18 @@ ArcadeBoard {
                     c.beginPath();c.arc(r,r,r,0,Math.PI*2);c.clip()
                 }
                 c.fillStyle="#e6091228";c.fillRect(0,0,width,height)
-                c.fillStyle="#605887"
+                const wing=root.decks.wing
+                if(wing>=0) {
+                    c.fillStyle="#273c5a";c.fillRect(0,-top*unit,width,(wing+1)*unit)
+                    c.fillStyle="#422c47";c.fillRect(0,(rows.length-wing-1-top)*unit,width,(wing+1)*unit)
+                    for(const gate of root.decks.gates) {
+                        c.fillStyle=gate.sign>0?"#84eee5":"#ffbe74"
+                        for(let i=0;i<3;i++)
+                            c.fillRect((gate.left-left)*unit,(gate.top-top+gate.sign*i*.65)*unit,
+                                       (gate.right-gate.left)*unit,Math.max(1,unit*.22))
+                    }
+                }
+                c.fillStyle="#716f98"
                 const bottom=Math.min(rows.length,Math.ceil(top+radar.span))
                 const right=Math.min(rows.length,Math.ceil(left+radar.span))
                 for(let y=Math.max(0,Math.floor(top));y<bottom;y++) {
@@ -418,6 +450,7 @@ ArcadeBoard {
                 projection=null
                 return
             }
+            const elevation=root.elevation(p[1])
             const a=root.alive?root.angle:p[2],cos=Math.cos(a),sin=Math.sin(a)
             const horizon=height*.51,focal=Math.min(width*.88,Math.max(height*.65,width*.62))
             const grad=c.createLinearGradient(0,0,0,height)
@@ -427,7 +460,7 @@ ArcadeBoard {
             Scenery.glow(c,sunX,sunY,r*2.7,r*2.7,"#ffca97",.56)
             // Faceted ridges scroll more slowly than the buildings in front.
             for(let k=0;k<11;k++) {
-                const x=width*((k/9-a/(Math.PI*5)+6)%1.21-.11)
+                const x=width*((k/9-Math.sin(a)*.12+6)%1.21-.11)
                 const peak=height*(.237+(k*37%13)*.009)
                 Scenery.polygon(c,"#62524981",[x-width*.23,horizon,x,peak,x+width*.21,horizon])
                 Scenery.polygon(c,"#624a3159",[x,peak,x+.026*width,horizon,x+.21*width,horizon])
@@ -438,7 +471,7 @@ ArcadeBoard {
                 c.fillRect(sunX-b,sunY+y,2*b,y>0?2:3.5)
             }
             c.fillStyle="#e0f9ff"
-            for(let k=0;k<62;++k)c.fillRect(((k*137+Math.round(a*14)+width)%width),((k*89)%(height*.31)),1.6,1.6)
+            for(let k=0;k<62;++k)c.fillRect(((k*137+Math.round(Math.sin(a)*14)+width)%width),((k*89)%(height*.31)),1.6,1.6)
             for(let k=0;k<38;++k) {
                 const left=((k*width/36-a*width/Math.PI/2+width*2)%width)-2
                 const h=height*(.075+.13*((k*41)%17)/17)
@@ -451,11 +484,98 @@ ArcadeBoard {
                 }
                 for(let row=0;row<5;row++) if((k+row)%3)c.fillRect(left+3,horizon-h+4+row*6,width*.013,2)
             }
-            c.strokeStyle=root.tint[2]; c.fillStyle=root.tint[2]; c.globalAlpha=.27; c.lineWidth=1
+            // Project the paving, light strips and ceilings in world space. A
+            // near-plane clip lets the pilot walk right across a panel edge.
+            const eye=.5+elevation, deck=root.decks, half=width*.5
+            const cone=half/focal
+            function inFrustum(x0,x1,y0,y1) {
+                const rx=x0-p[0], ry=y0-p[1], dx=x1-x0, dy=y1-y0
+                const z=rx*cos+ry*sin+Math.max(0,dx*cos)+Math.max(0,dy*sin)
+                if(z<=.08)return false
+                const u=ry*cos-rx*sin
+                return u+Math.min(0,-dx*sin)+Math.min(0,dy*cos)<z*cone &&
+                       u+Math.max(0,-dx*sin)+Math.max(0,dy*cos)>-z*cone
+            }
+            function panel(x0,x1,y0,y1,base,top,ink) {
+                if(!inFrustum(x0,x1,y0,y1))return
+                const rx=x0-p[0], ry=y0-p[1], dx=x1-x0, dy=y1-y0
+                const z0=rx*cos+ry*sin, u0=ry*cos-rx*sin
+                const dz=dx*cos, du=-dx*sin, ez=dy*sin, eu=dy*cos
+                let z=z0+ez,u=u0+eu,v=eye-top
+                c.beginPath()
+                for(let k=0;k<4;++k) {
+                    const right=k===1||k===2, back=k>=2
+                    const b=z0+(right?dz:0)+(back?ez:0)
+                    const a=u0+(right?du:0)+(back?eu:0)
+                    const y=eye-(back?top:base)
+                    if((z>.08)!==(b>.08)) {
+                        const t=(.08-z)/(b-z)
+                        c.lineTo(half+(u+(a-u)*t)*focal/.08,horizon+(v+(y-v)*t)*focal/.08)
+                    }
+                    if(b>.08)c.lineTo(half+a*focal/b,horizon+y*focal/b)
+                    z=b;u=a;v=y
+                }
+                c.closePath();c.fillStyle=ink;c.fill()
+            }
+            const wing=deck.wing, ceiling=1.68
+            if(wing>=0)for(const sign of [1,-1]) {
+                const back=sign>0 ? 0 : n, edge=back+sign*(wing+.5)
+                if(!inFrustum(0,n,back,edge))continue
+                // A glass-roofed observatory and a warm maintenance hangar.
+                const cool=sign>0, light=cool?"#8bfbff":"#ffc274"
+                panel(0,n,back,edge,ceiling,ceiling,cool?"#da1a3156":"#ed351f42")
+                panel(0,n,edge,edge-.16*sign,ceiling,ceiling,light)
+                for(let i=2;i<wing;i+=3) {
+                    const y=back+sign*i
+                    panel(0,n,y,y+.39*sign,ceiling,ceiling,"#0f142d")
+                    panel(0,n,y,y+.064*sign,ceiling,ceiling,light)
+                }
+                for(let x=3;x<n-1;x+=5)
+                    panel(x,x+.18,back,edge,ceiling,ceiling,"#89091332")
+            }
+            // Break the lattice at the changes in grade so lines continue up
+            // the steps instead of sliding underneath them as the camera moves.
+            const lo=Math.max(0,Math.floor(p[0])-10),hi=Math.min(n,Math.ceil(p[0])+10)
+            const near=Math.max(0,Math.floor(p[1])-10),far=Math.min(n,Math.ceil(p[1])+10)
+            const seams=wing<0?[0,n]:[0,wing+.5,wing+2.5,n-wing-2.5,n-wing-.5,n]
+            function seam(x0,y0,base,x1,y1,top) {
+                if(!inFrustum(x0,x1,y0,y1))return
+                const z0=(x0-p[0])*cos+(y0-p[1])*sin,z1=(x1-p[0])*cos+(y1-p[1])*sin
+                const u0=(y0-p[1])*cos-(x0-p[0])*sin,u1=(y1-p[1])*cos-(x1-p[0])*sin
+                const s=z0<.08?(.08-z0)/(z1-z0):0,t=z1<.08?(.08-z0)/(z1-z0):1
+                const a=focal/Math.max(.08,z0),b=focal/Math.max(.08,z1)
+                c.moveTo(half+(u0+s*(u1-u0))*a,horizon+(eye-base+s*(base-top))*a)
+                c.lineTo(half+(u0+t*(u1-u0))*b,horizon+(eye-base+t*(base-top))*b)
+            }
+            if(wing>=0) {
+                panel(lo,hi,0,wing+.5,.34,.34,"#a115375c")
+                panel(lo,hi,n-wing-.5,n,.34,.34,"#a13a213c")
+            }
             c.beginPath()
-            for(let i=0;i<14;++i){c.moveTo(width*.5,horizon);c.lineTo(width*(i/6-0.6),height)}
-            c.stroke()
-            for(let i=1;i<13;++i)c.fillRect(0,horizon+horizon/(i+((p[0]+p[1])%1)),width,1)
+            for(let i=1;i<seams.length;++i) {
+                const y0=Math.max(near,seams[i-1]),y1=Math.min(far,seams[i])
+                if(y1<=y0 || !inFrustum(lo,hi,y0,y1))continue
+                const low=root.elevation(y0),high=root.elevation(y1)
+                for(let x=lo;x<=hi;x++)seam(x,y0,low,x,y1,high)
+            }
+            for(let y=near;y<=far;y++) {
+                const h=root.elevation(y)
+                seam(lo,y,h,hi,y,h)
+            }
+            c.strokeStyle="#4b618ebf";c.lineWidth=1;c.stroke()
+            for(const gate of deck.gates) {
+                const {left,right,top,sign}=gate
+                if(!inFrustum(left,right,top,top+sign*2))continue
+                const light=sign===1?"#55fff2":"#ffc269"
+                for(let j=0;j<5;++j) {
+                    const y=top+sign*.4*j, level=.34-j*.068
+                    panel(left,right,y,y+sign*.4,level,level-.068,j%2?"#263858":"#324569")
+                    panel(left,right,y+sign*.34,y+sign*.4,level-.058,level-.068,"#090e28")
+                    panel(left+.15,right-.15,y+sign*.29,y+sign*.32,level-.049,level-.054,light)
+                }
+                for(const x of [left+.035,right-.1])
+                    panel(x,x+.065,top,top+sign*2,.34,0,light)
+            }
             // Reduce only wall samples under sustained load. Aim, hit testing,
             // players and the HUD stay in the original coordinate system.
             const step=Math.max(2,Math.ceil(width/(motion.busy?210:370))),depth=[]
@@ -463,7 +583,7 @@ ArcadeBoard {
             // costs the same number of paths at 20 or 500 pixels on screen.
             // Retain every depth sample for the original visibility test below.
             c.globalAlpha=1
-            let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false,sector=0
+            let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false,material='',lift=0
             function facade(end) {
                 const span=end-sx0
                 const far=Math.max(h0,h1)<42 || span<8
@@ -471,17 +591,20 @@ ArcadeBoard {
                 const slope=(h1-h0)/Math.max(1,prevX-sx0)
                 const right=Math.max(1,h1+slope*(end-prevX))
                 function band(v,z,ink) {
+                    v+=lift;z+=lift
                     c.beginPath();c.moveTo(x0,horizon+h0*v);c.lineTo(x1,horizon+right*v)
                     c.lineTo(x1,horizon+right*z);c.lineTo(x0,horizon+h0*z)
                     c.closePath();c.fillStyle=ink;c.fill()
                 }
-                band(-.5,.5,shaded?"#111d36":"#293461")
-                band(-.496,-.473,accent)
+                const bulkhead=material==="4", glazed=material==="3"
+                const roof=bulkhead ? eye-ceiling-lift : glazed ? -.76 : -.5
+                band(roof,.5,shaded?"#111d36":"#293461")
+                band(roof,roof+.023,accent)
                 band(.441,.462,accent)
                 if(far)return
                 band(.466,.499,"#10152c")
-                band(-.467,-.375,"#3a72adfa")
-                band(-.37,-.35,"#c0081023")
+                band(roof+.035,roof+.103,"#5476bdf8")
+                band(roof+.103,roof+.124,"#c0081023")
                 band(.23,.395,"#85060823")
                 band(.37,.383,"#596399f5")
                 c.globalAlpha=.13;band(.51,.81,accent);c.globalAlpha=1
@@ -490,6 +613,7 @@ ArcadeBoard {
                 // Clip markings to the visible part of the panel. Perspective
                 // correct interpolation keeps stripes fixed while strafing.
                 function stripe(lo,hi,v,z,colour) {
+                    v+=lift;z+=lift
                     const t0=Math.max(0,Math.min(1,(lo-u0)/du)),t1=Math.max(0,Math.min(1,(hi-u0)/du))
                     if(t0===t1)return
                     const x=(prevX-sx0)*t0*h0/((1-t0)*h1+t0*h0)
@@ -501,34 +625,46 @@ ArcadeBoard {
                     c.closePath()
                     if(colour){c.fillStyle=colour;c.fill()}
                 }
-                stripe(0,.075,-.48,.46,"#10132a")
-                stripe(.081,.099,-.298,.122,"#7469aefd")
-                stripe(.832,.962,-.345,.215,"#6b081126")
-                stripe(.694,.93,.236,.34,"#6b172535")
-                // One fill per facade for all the illuminated sector markings.
-                c.beginPath()
-                stripe(.012,.036,-.465,.425)
-                stripe(.72,.91,.26,.282)
-                for(let i=0;i<=sector;i++) {
-                    const u=.125+i*.117
-                    stripe(u,u+.064,.165,.33)
+                // Use the physical material as a landmark. Group identical
+                // lights into a single path, even on a face that fills the view.
+                stripe(0,.075,roof,.46,"#10132a")
+                if(bulkhead) {
+                    band(-.68,-.44,"#090e25")
+                    stripe(.11,.9,-.35,.19,"#5011244c")
+                    stripe(.19,.82,-.26,.17,"#b50c1335")
+                    c.beginPath()
+                    stripe(.08,.118,-.69,.44)
+                    stripe(.86,.9,-.69,.44)
+                    for(let i=0;i<5;i++)stripe(.13+i*.16,.23+i*.16,-.6,-.49)
+                    for(let i=0;i<4;i++)stripe(.27+i*.061,.73-i*.061,.07-i*.069,.104-i*.069)
+                } else if(glazed) {
+                    band(-.48,.08,"#090f27")
+                    stripe(.105,.95,-.43,.028,"#385383")
+                    stripe(.105,.95,-.17,.028,"#173059")
+                    stripe(.16,.88,-.11,.028,"#091633")
+                    c.beginPath()
+                    stripe(.08,.12,-.49,.11)
+                    stripe(.44,.48,-.41,.03)
+                    stripe(.105,.95,-.43,-.395)
+                    stripe(.19,.41,-.09,-.063)
+                    stripe(.54,.91,.26,.282)
+                } else if(material==="2") {
+                    band(-.36,.34,"#070d26")
+                    stripe(.1,.9,-.32,.27,"#34507a")
+                    stripe(.19,.81,-.32,.27,"#122248")
+                    c.beginPath()
+                    for(const u of [.15,.28,.66,.79])stripe(u,u+.06,-.31,.27)
+                    for(let i=0;i<5;i++)stripe(.39,.61,i*.097-.23,i*.097-.178)
+                } else {
+                    stripe(.12,.91,-.298,.122,"#33141b37")
+                    stripe(.16,.86,-.24,.083,"#ac0b102b")
+                    stripe(.09,.15,-.35,.364,"#7f486288")
+                    c.beginPath()
+                    stripe(.22,.78,-.202,-.176)
+                    stripe(.22,.49,-.13,-.11)
+                    for(let i=0;i<3;i++)stripe(.68+i*.061,.71+i*.061,.23,.31)
                 }
                 c.fillStyle=accent;c.fill()
-                // Light chevrons stop short of the sight line. Wall markings
-                // never stand in for players, pick-ups or hit markers.
-                if(Math.abs(du)>.1) {
-                    const dir=face%2===0 ? 1 : -1
-                    for(let i=0;i<2;i++) {
-                        const t=(.46+dir*i*.14-u0)/du, b=(.36+dir*i*.14-u0)/du
-                        if(t<0||t>1||b<0||b>1)continue
-                        const xx=(prevX-sx0)*t*h0/((1-t)*h1+t*h0)
-                        const xb=(prevX-sx0)*b*h0/((1-b)*h1+b*h0)
-                        const ext=(h0+slope*xb)*.112
-                        c.strokeStyle=accent;c.lineWidth=Math.min(12,Math.max(1,ext*.24))
-                        c.beginPath();c.moveTo(sx0+xb,horizon-ext);c.lineTo(sx0+xx,horizon)
-                        c.lineTo(sx0+xb,horizon+ext);c.stroke()
-                    }
-                }
             }
             for(let x=0;x<width;x+=step) {
                 const f=(x-width*.5)/focal,dx=cos-f*sin,dy=sin+f*cos
@@ -551,13 +687,15 @@ ArcadeBoard {
                 if(next!==face) {
                     if(face>=0)facade(x)
                     sx0=x;h0=h;u0=u;face=next;shaded=side
-                    sector=(ix>=n/2?1:0)+(iy>=n/2?2:0)
-                    accent=sector===0?"#56f4ec":sector===1?"#ffbb6c":sector===2?"#f985cf":"#a698ff"
+                    material=wall
+                    lift=elevation-root.elevation(iy+.5)
+                    accent=iy<=wing?"#62ece8":iy>=n-wing-1?"#ffbb6c":
+                           ix<=wing?"#94aaff":ix>=n-wing-1?"#f985cf":root.tint[2]
                 }
                 prevX=x;h1=h;u1=u
             }
             if(face>=0)facade(width)
-            projection={p,a,cos,sin,step,depth,focal}
+            projection={p,a,cos,sin,step,depth,focal,elevation}
         }
         property Item aimSource: null
         property point previous: Qt.point(0,0)
@@ -638,7 +776,12 @@ ArcadeBoard {
                 if(z<.15)return
                 const x=width/2+(dy*cos-dx*sin)*focal/z
                 if(x<0||x>=width||z>depth[Math.floor(x/step)])return
-                sprites.push({x:x,z:z,idx:i,v:v})
+                // Keep the eye line on the silhouette at close range. The pilot
+                // size is capped, so cap the elevation shift with the same scale.
+                const size=Math.min(root.height*.48,focal/z*.69)
+                const shift=(view.elevation-root.elevation(v[1]))*size/.69
+                const offset=Math.max(-horizon+size*.55,Math.min(height-horizon-size*.49,shift))
+                sprites.push({x,z,idx:i,v,size,offset})
             }
             root.pilots.forEach((v,i)=>{if(i!==root.viewer&&v[4]&&v[0]>=0)project(v,i)})
             const markGoal=root.objective
@@ -649,7 +792,6 @@ ArcadeBoard {
             // the canvas, so the painter's order alone cannot hide a distant one.
             for(let i=sprites.length-1;i>=0;--i) {
                 const t=sprites[i]
-                t.size=Math.min(root.height*.48,focal/t.z*.69)
                 if(t.idx<0)continue
                 t.size=Math.max(26,t.size)
                 t.label=true
@@ -665,12 +807,12 @@ ArcadeBoard {
             }
             for(const t of sprites){
                 const s=t.size
-                c.save();c.translate(t.x,horizon);c.textAlign="center"
+                c.save();c.translate(t.x,horizon+t.offset);c.textAlign="center"
                 if(t.idx<0){
                     // Put pickups on the floor, outside the silhouette of a distant pilot.
                     const kind=t.v[2], ink=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][kind]
                     const h=Math.max(13,Math.min(76,s*.42)), w=h*.78
-                    const floor=Math.min(height-horizon-h*.72-2,Math.max(26,s*.6))
+                    const floor=Math.min(height-horizon-t.offset-h*.72-2,Math.max(26,s*.6))
                     // Control points can share a cell with an energy pickup.
                     const shared=kind===3 && root.d.gems?.some(g=>g[0]===t.v[0] && g[1]===t.v[1])
                     c.translate(shared ? (t.x>width*.5?-1:1)*w*1.52 : 0,floor)
@@ -753,7 +895,7 @@ ArcadeBoard {
                         c.fillStyle=color;c.fillRect(1-bar*.5,-s*.46-2,(bar-2)*t.v[3]/3,3)
                     }
                     if(t.label && t.x>=14 && t.x<=width-14)
-                        badges[t.idx]=[Math.round(t.x),Math.round(root.height*.51-s*.46-27)]
+                        badges[t.idx]=[Math.round(t.x),Math.round(root.height*.51+t.offset-s*.46-27)]
                 }
                 c.restore()
             }

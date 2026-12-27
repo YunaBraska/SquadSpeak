@@ -603,14 +603,56 @@ void Arcade::Neon::setup(Arcade& a) {
             if (!x || !y || x == n - 1 || y == n - 1) row[x] = '1';
         map.append(row);
     }
-    // Even-grid islands of cover leave the intervening corridors connected.
-    for (int y = 2; y < n - 2; y += 2)
-        for (int x = 2; x < n - 2; x += 2) {
-            if (y == mid || x == mid || a.roll(4) == 0) continue;
-            auto tile = QChar('1' + a.roll(3));
-            map[y][x] = map[n - 1 - y][n - 1 - x] = tile;
-            if (a.roll(3) == 0 && x + 1 != mid) map[y][x + 1] = map[n - 1 - y][n - 2 - x] = tile;
+    // The upper wings and lower concourse form nine rooms. Mark the two
+    // gallery thresholds with a distinct wall material. All clients navigate
+    // the same open cells, including stairs, using the existing map.
+    const int wing = (n / 3) & ~1;
+    const auto pair = [&](int x, int y, QChar tile) {
+        map[y][x] = map[n-1-y][n-1-x] = tile;
+    };
+    for (int i = 1; i < n-1; ++i) {
+        pair(wing,i,'3');
+        pair(i,wing,'4');
+    }
+    const auto passage = [&](int low, int high, bool stairs) {
+        const int width = 2 + a.roll(2);
+        const int start = low + 1 + a.roll(high - low - width - 1);
+        for (int j = start; j < start + width; ++j) {
+            if (stairs) pair(j,wing,'.');
+            else pair(wing,j,'.');
         }
+    };
+    for (const int low : {1,n-wing}) {
+        passage(low,low+wing-1,true);
+        passage(low,low+wing-1,false);
+    }
+    for (int offset = -1; offset <= 1; ++offset) {
+        pair(mid+offset,wing,'.');
+        pair(wing,mid+offset,'.');
+    }
+    // Freestanding banks leave a one-cell aisle along every room edge.
+    // The middle cross carries the escort and the two long flanking routes.
+    for (int y = 2; y < mid; y += 2) {
+        if (std::abs(y-wing) < 2) continue;
+        for (int left : {0,wing,n-1-wing}) {
+            const int right = left==0 ? wing : left==wing ? n-1-wing : n-1;
+            const int length = 2 + a.roll(3);
+            int x = left + 2 + a.roll(right-left-3-length);
+            if (left==wing) {
+                if (y==mid-1) x=mid-3;
+                else if (x<=mid && x+length>mid) x=mid+1;
+            }
+            const auto tile=QChar('1'+a.roll(3));
+            for (int j=x; j<x+length && j<right-1 && j!=mid; ++j)
+                pair(j,y,tile);
+        }
+    }
+    // Clear both landings. A ramp must never end against a bank of cover.
+    for (int x=1; x<n-1; ++x) {
+        if (map[wing][x]!='.') continue;
+        pair(x,wing-2,'.');
+        pair(x,wing+2,'.');
+    }
     // Keep the central pickup accessible, but break the direct firing
     // line between the two duel pads. The two flanks stay connected.
     const bool missionDuel = a.capacity == 2 && a.mode != "classic";
@@ -709,12 +751,14 @@ double Arcade::Neon::spawnAngle(QPointF p) const {
     // Leave space around the reticle, including the angle rounded for clients.
     if (clear(p,p+unit(aim)*4) && clear(p,p+unit(aim-.10)*4) &&
         clear(p,p+unit(aim+.10)*4)) return aim;
-    // Two-tile cover can cross an odd column. The horizontal aisles
-    // stay open on every pad except the already screened duel.
-    const auto vertical=direction({0,middle.y()});
-    if(std::abs(middle.y())>std::abs(middle.x()) && clear(p,p+unit(vertical)*4))
-        return vertical;
-    return direction({middle.x(),0});
+    // Aim into the room when a bulkhead blocks the central landmark.
+    const double horizontal=middle.x()<0 ? std::numbers::pi : 0.;
+    const double vertical=middle.y()<0 ? -std::numbers::pi/2 : std::numbers::pi/2;
+    const bool tall=std::abs(middle.y())>std::abs(middle.x());
+    for (const auto heading : {tall ? vertical : horizontal, tall ? horizontal : vertical,
+                               horizontal-std::numbers::pi, vertical+std::numbers::pi})
+        if (clear(p,p+unit(heading)*3.1)) return heading;
+    return aim;
 }
 
 bool Arcade::Neon::clear(QPointF from, QPointF to) const {

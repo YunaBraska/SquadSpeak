@@ -16001,6 +16001,49 @@ TestCase {
         tryVerify(()=>host.game.data.pilots[1][0]>0 && remoteChannel.currentGame.data.pilots[0][0]>0)
     }
 
+    function test_neonWalkingThroughTheGalleryChangesTheViewAndReturnsToTheHall() {
+        resizeGameWindow(820,520)
+        const host=startNeonDuel("control")
+        const field=visualChild(host.contentItem,"neonField")
+        const me=()=>host.game.data.pilots[0], map=host.game.data.map
+        const wing=map.findIndex(row=>row.includes("4"))
+        verify(wing>0)
+        const west=me()[0]<map.length/2, sign=west?-1:1
+        const row=map[west?wing:map.length-1-wing]
+        const door=west?row.indexOf(".."):row.lastIndexOf("..")
+        const home=me()[1], heading=sign*Math.PI/2
+        tryVerify(()=>!!field.projection)
+        const turn=heading-field.projection.a
+        const dx=Math.round(Math.atan2(Math.sin(turn),Math.cos(turn))/.0053)
+        mouseDrag(field,field.width/2,field.height/2,dx,0,Qt.LeftButton)
+        tryVerify(()=>Math.abs(field.projection.sin-sign)<.01)
+        const walk=(axis,target)=>{
+            const step=v=>verify(host.act("play",{input:{op:"walk",angle:heading,
+                x:axis===0?-sign*v:0,y:axis===1?sign*v:0}}))
+            const deadline=Date.now()+4200
+            while(Math.abs(me()[axis]-target)>.09 && Date.now()<deadline) {
+                step(Math.max(-1,Math.min(1,(target-me()[axis])/.34)))
+                wait(100)
+            }
+            step(0)
+            tryVerify(()=>Math.abs(field.projection.p[axis]-target)<.18)
+        }
+        walk(0,door+1)
+        const snapshot=name=>{
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-"+name+".png"))
+        }
+        snapshot("stairs")
+        compare(field.projection.elevation,0)
+        walk(1,west?wing+1.5:map.length-wing-1.5)
+        tryVerify(()=>field.projection.elevation>.05 && field.projection.elevation<.28)
+        walk(1,west?wing-.5:map.length-wing+.5)
+        tryVerify(()=>field.projection.elevation>.3)
+        snapshot("landing")
+        walk(1,home)
+        tryVerify(()=>field.projection.elevation===0)
+    }
+
     function test_neonReadySightLeavesBothIncomingWarningsVisible() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
