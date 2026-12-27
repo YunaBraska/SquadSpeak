@@ -8259,6 +8259,8 @@ TestCase {
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
         const dock=child("studioDone").parent, finish=child("studioSurface_1")
         verify(finish.visible && finish.mapToItem(dock,0,finish.height).y<=dock.height,"All wall materials and finish fit in the active panel")
+        if(data.tag!=="desktop")
+            tryVerify(()=>dock.height-finish.mapToItem(dock,0,finish.height).y<=24,750,"Keep the room visible below the last row of materials")
         shot("build-wall-tools-"+data.tag)
         function choose(item,x,y) {
             if(data.tag==="desktop")mouseClick(item,x,y)
@@ -8431,6 +8433,45 @@ TestCase {
             tryVerify(()=>!studio.room.walls?.includes("400"))
         }
     }
+    function test_studioBuilderMovesFromPointerToKeysWithoutChangingTheFloor() {
+        const {studio,child,press,pick,shot,has}=openStudioBuilder()
+        const restore=preserveTiles(studio,[[4,5,0]])
+        try {
+            if(view.touchControls)orientChat(false)
+            else resizeGameWindow(390,760)
+            tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            pick(3,5)
+            const pointer=child("studioPlanCursor")
+            verify(!!pointer?.enabled,"The same room grid accepts pointer and switch navigation")
+            view.requestActivate()
+            tryVerify(()=>view.active)
+            verify(fixtures.scrollAccessible(pointer,Qt.Key_Right))
+            verify(fixtures.pressAccessible(pointer))
+            tryVerify(()=>!!child("studioPick_87")?.visible)
+            press("studioPick_87")
+            tryVerify(()=>has(4,5,87,0),1200,"Place the wardrobe one tile east of the pointer selection")
+            press("studioUndo")
+            tryVerify(()=>!has(4,5,87,0))
+            press("studioBuildWalls")
+            const ground=studio.room.tiles
+            pointer.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Up)
+            for(let step=0;step<4;++step)keyClick(Qt.Key_Left)
+            keyClick(Qt.Key_Space)
+            const edge=child("studioEdge")
+            tryVerify(()=>edge.visible && edge.x<12 && edge.y>=4*48+60,1000,"Select the west wall, not the floor")
+            shot("focus-wall")
+            keyClick(Qt.Key_Escape)
+            tryVerify(()=>!edge.visible)
+            compare(studio.room.tiles,ground)
+            compare(studio.tool,"build")
+            press("studioDone")
+            tryVerify(()=>!pointer.enabled)
+            fixtures.pressAccessible(pointer)
+            compare(studio.tool,"")
+        } finally {restore()}
+    }
+
     function test_studioBuilderKeepsTheSameGroundInViewOnRotation() {
         const {studio,child,press,shot}=openStudioBuilder()
         if(view.touchControls)orientChat(false)

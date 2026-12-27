@@ -544,6 +544,7 @@ Rectangle {
     property bool buildInSidebar: false
     property Item editorSlot: null
     readonly property bool editingCell: build && editor.selected
+    readonly property int paintHeight: build && !editor.selected && editor.mode!=="objects" ? editor.paletteHeight : 0
     color:"#232139";clip:true
     LayoutMirroring.enabled:false
     LayoutMirroring.childrenInherit:true
@@ -1409,16 +1410,39 @@ Rectangle {
             }
         }
         Glazing {layout:root.facade;place:root.at;z:2}
+        ArcadeBoard.GridCursor {
+            id:planCursor
+            objectName:"studioPlanCursor"
+            enabled:root.build && root.canDismantle
+            visible:enabled
+            home:root.me.y*columns+root.me.x
+            rows:root.room.h;columns:root.room.w;zoom:scene.scale
+            width:60;height:48;z:3992
+            x:column*60;y:72+row*48
+            Accessible.name:editor.mode==="wall" ? qsTranslate("StudioBuilder","Wall") : qsTranslate("StudioBuilder","Floor")
+            onEnabledChanged:if(enabled)at=home
+            onReveal:{
+                const p=mapToItem(root,width/2,height/2)
+                if(p.x<30*zoom || p.x>root.frameWidth-30*zoom ||
+                   p.y<24*zoom || p.y>root.frameHeight-24*zoom)
+                    root.panBy(root.frameWidth/2-p.x,root.frameHeight/2-p.y)
+            }
+            onChoose:{
+                if(editor.mode==="wall")editor.pickEdge(column,row,30,24)
+                else root.interact(column,row,false)
+            }
+            onCancel:editor.resetSelection()
+        }
         Rectangle {
             objectName:"studioCursor";visible:root.build && editor.selected
             readonly property var area:editor.selectionRect
             readonly property bool wall:editor.surface===1 && editor.group<0 && !editor.corner.length
             x:area[0]*60;y:wall?0:72+area[1]*48;z:3990
             width:(area[2]-area[0]+1)*60;height:wall?72:(area[3]-area[1]+1)*48;radius:6
-            color:"#22ffed8b";border.color:editor.conflict||editor.blocked||root.editedSeat && problem.running?"#ff655b":"#fff7b4";border.width:3/scene.scale
+            color:"#22ffed8b";border.pixelAligned:false;border.color:editor.conflict||editor.blocked||root.editedSeat && problem.running?"#ff655b":"#fff7b4";border.width:3/scene.scale
             Rectangle {
                 anchors.fill:parent;anchors.margins:-1/scene.scale
-                color:"transparent";border.width:1/scene.scale;border.color:"#393443";radius:parent.radius
+                color:"transparent";border.pixelAligned:false;border.width:1/scene.scale;border.color:"#393443";radius:parent.radius
             }
             Rectangle {
                 id:placedMark
@@ -1456,7 +1480,12 @@ Rectangle {
             objectName:"studioFloor";y:72;width:parent.width;height:root.room.h*48
             onClicked:mouse=>{
                 const x=Math.floor(mouse.x/60),y=Math.floor(mouse.y/48)
-                if(!root.build || !editor.pickEdge(x,y,mouse.x%60,mouse.y%48))root.interact(x,y,false)
+                if(root.build) {
+                    planCursor.focus=false
+                    planCursor.at=y*root.room.w+x
+                    if(editor.pickEdge(x,y,mouse.x%60,mouse.y%48))return
+                }
+                root.interact(x,y,false)
             }
         }
         // A confirmed destination stays on the floor while the figure travels to it.

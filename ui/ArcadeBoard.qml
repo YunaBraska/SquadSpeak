@@ -21,6 +21,64 @@ Item {
         Accessible.onScrollUpAction: step(0,-1)
         Accessible.onScrollDownAction: step(0,1)
     }
+    // One focus target per map. Moving the cursor does not send an order.
+    component GridCursor: DirectionSurface {
+        id: target
+        required property int columns
+        required property int rows
+        required property int home
+        required property real zoom
+        property int at:home
+        property bool canCancel:true
+        readonly property int column:at%columns
+        readonly property int row:Math.floor(at/columns)
+        readonly property string coordinates:(column+1)+" · "+(row+1)
+        signal reveal()
+        signal choose()
+        signal cancel()
+        activeFocusOnTab:enabled
+        Accessible.ignored:!enabled
+        Accessible.role:Accessible.Table
+        Accessible.description:coordinates
+        function focusTile() {
+            if(activeFocus)reveal()
+            else forceActiveFocus(Qt.TabFocusReason)
+        }
+        function activate() {
+            if(!enabled || !visible)return
+            focusTile()
+            choose()
+        }
+        Accessible.onPressAction:activate()
+        onActiveFocusChanged:if(activeFocus)reveal()
+        onStep:(dx,dy)=>{
+            if(!enabled || !visible)return
+            if(column+dx<0 || column+dx>=columns || row+dy<0 || row+dy>=rows)return
+            at+=dy*columns+dx
+            focusTile()
+        }
+        Keys.onPressed:event=>{
+            if(event.key===Qt.Key_Home) {
+                at=home
+                reveal()
+            } else if(event.key===Qt.Key_Escape && canCancel)cancel()
+            else if([Qt.Key_Space,Qt.Key_Return,Qt.Key_Enter].includes(event.key)) {
+                if(!event.isAutoRepeat)activate()
+            } else if(!arrow(event.key))return
+            event.accepted=true
+        }
+        Rectangle {
+            anchors.fill:parent
+            visible:target.activeFocus
+            color:"#29ffeb92";border.color:"#182633"
+            border.pixelAligned:false; border.width:5/target.zoom;radius:width*.15
+            Rectangle {
+                anchors.fill:parent;anchors.margins:1/target.zoom
+                color:"transparent";border.color:"#ffeb92"
+                border.pixelAligned:false; border.width:3/target.zoom;radius:parent.radius
+            }
+        }
+    }
     required property var arcade
     readonly property var pane: arcade.pane
     readonly property var game: arcade.game

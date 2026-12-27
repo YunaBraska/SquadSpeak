@@ -281,7 +281,8 @@ Rectangle {
     onCanStackChanged:if(!canStack && surface===2)select(column,row,0)
     width:attached?parent.width:!selected?Math.min(570,studio.width-12):dismantle?Math.min(330,studio.width-12):side?250:studio.width-12
     readonly property bool materialWrap:width-12<(mode==="wall"?9:10)*34-2
-    height: attached?parent.height:!selected?(mode==="objects"?56:materialWrap?148:106):dismantle?118:side?studio.availableHeight-12:Math.min(Math.max(208,studio.availableHeight*(kind>=0?.47:.40)),kind<0?278:320)
+    readonly property int paletteHeight:materialWrap?136:94
+    height: attached?parent.height:!selected?(mode==="objects"?56:paletteHeight):dismantle?118:side?studio.availableHeight-12:Math.min(Math.max(208,studio.availableHeight*(kind>=0?.47:.40)),kind<0?278:320)
     readonly property bool compact:!side || height<500
     readonly property bool tight:compact && height<308 && swatches.visible
     anchors.right:parent.right;anchors.rightMargin:attached?0:!selected?(studio.width-width)/2:6
