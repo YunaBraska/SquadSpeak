@@ -2277,7 +2277,9 @@ Rectangle {
                         Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.muted;symbol:"mute";color:"white"
                             objectName:"studioMuted_"+actor.unitId;description:qsTranslate("VoiceAvatar","Muted") }
                         Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.deafened;symbol:"deafen";color:"white"
-                            description:qsTranslate("VoiceAvatar","Deafened") }
+                            objectName:"studioDeafened_"+actor.unitId;description:qsTranslate("VoiceAvatar","Deafened") }
+                        Glyph { width:18;height:18;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.playing;symbol:"game";color:"#a1ffed"
+                            objectName:"studioPlaying_"+actor.unitId;description:qsTranslate("ArcadeInfo","Arcade") }
                         Text {width:Math.min(138,implicitWidth);elide:Text.ElideMiddle;textFormat:Text.PlainText;font.pixelSize:13;font.bold:true
                             anchors.verticalCenter:parent.verticalCenter;color:"white";text:actor.member.name||"…" }
                         Text {objectName:"studioRest_"+actor.unitId;visible:actor.idle;text:"zZ";font.pixelSize:12;font.bold:true;color:"#c4daff"

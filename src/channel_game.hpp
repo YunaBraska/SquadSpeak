@@ -18,6 +18,7 @@ public:
         return arcade_ ? Arcade::protocols().value(arcade_->game) : QStringLiteral("channel-games");
     }
     [[nodiscard]] bool waiting() const { return phase_ == "waiting"; }
+    [[nodiscard]] bool playing() const { return active() && !waiting(); }
     [[nodiscard]] bool streaming() const {
         return arcade_ && phase_ == "playing" && (arcade_->game == "trail" || arcade_->game == "neon");
     }

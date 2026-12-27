@@ -531,7 +531,12 @@ bool LocalChannel::hostGameAction(QSslSocket* socket, const QJsonObject& command
                 if (selection.size() != 1 || !selection.value("input").isObject()) return false;
                 selection = selection.value("input").toObject();
             }
+            const bool wasPlaying = game->playing();
             result = game->act(id, round, peer->id, peer->name, action, selection, now);
+            // Reconnection and disconnection already refresh the room roster.
+            // A voluntary leave can transfer a seat to a bot without ending play.
+            if (result.changed && (wasPlaying != game->playing() || (wasPlaying && action == "leave")))
+                broadcastRoster();
         }
     }
     // Continuous controls are sampled together at the next simulation tick.
@@ -676,6 +681,7 @@ void LocalChannel::playComputers() {
             continue;
         }
         if (!game->computerPending()) continue;
+        const bool wasPlaying = game->playing();
         const auto result = game->advanceComputer(now);
         // Keep the cadence independent of publication cost. Do not replay a backlog after sleep.
         if (result.accepted && game->computerPending()) {
@@ -683,7 +689,10 @@ void LocalChannel::playComputers() {
             const auto deadline = action.value() + interval;
             computerDue_.insert(action.key(), deadline > now ? deadline : now + interval);
         }
-        if (result.changed || (!result.accepted && game->end("cancelled"))) publishGame(action.key());
+        if (result.changed || (!result.accepted && game->end("cancelled"))) {
+            if (wasPlaying != game->playing()) broadcastRoster();
+            publishGame(action.key());
+        }
     }
     refreshComputerTimer();
 }

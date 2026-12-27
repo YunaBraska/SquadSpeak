@@ -1093,6 +1093,7 @@ bool LocalChannel::validMembers(const QJsonValue& value) {
         if (!validId(id) || ids.contains(id) || !displayName(member.value("name"))
             || !member.value("available").isBool() || !member.value("muted").isBool()
             || (member.contains("music") && !member.value("music").isBool())
+            || (member.contains("playing") && !member.value("playing").isBool())
             || !validPresenceDetails(member) || (member.contains("sleeping") && !member.value("sleeping").isBool())) return false;
         ids.insert(id);
     }
@@ -3031,6 +3032,17 @@ QVariantList LocalChannel::blockedClients() const {
 QVariantList LocalChannel::hostParticipants() const {
     auto result = hostClients();
     result.removeIf([](const auto& member) { return !member.toMap().value("voice").toBool(); });
+    if (hostGames_.isEmpty()) return result;
+    for (auto& value : result) {
+        auto member = value.toMap();
+        const auto id = member.value("id").toString();
+        if (std::any_of(hostGames_.cbegin(), hostGames_.cend(), [&](const auto& game) {
+                return game.playing() && game.contains(id);
+            })) {
+            member.insert("playing", true);
+            value = member;
+        }
+    }
     return result;
 }
 

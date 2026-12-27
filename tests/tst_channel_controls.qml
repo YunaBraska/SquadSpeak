@@ -26423,6 +26423,50 @@ TestCase {
         }
     }
 
+    function test_studioNameplateShowsWhenAnotherResidentIsPlaying() {
+        resizeGameWindow(390,640)
+        const office=openFreshOffice(), host=channel.ownId, guest=remoteChannel.ownId
+        const plate=()=>visualChild(office,"studioNameplate_"+guest)
+        const playing=()=>visualChild(office,"studioPlaying_"+guest)
+        const muted=()=>visualChild(office,"studioMuted_"+guest)
+        const deafened=()=>visualChild(office,"studioDeafened_"+guest)
+        const priorMuted=remoteSession.muted, priorDeafened=remoteSession.deafened
+        verify(channel.decide(guest,true))
+        verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
+        try {
+            tryVerify(()=>remoteChannel.chatReady && !!plate())
+            verify(channel.officeAction(host,{op:"move",room:0,x:6,y:5}))
+            verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:5}))
+            verify(remoteSession.setMuted(true))
+            verify(remoteSession.setDeafened(true))
+            tryVerify(()=>!!deafened()?.visible)
+            tryVerify(()=>!!muted()?.visible)
+            verify(!playing()?.visible,"No game indicator before the guest starts a game")
+            verify(remoteChannel.gameAction("start",{id:"",round:0,game:"cloud",capacity:2,teams:2}))
+            tryVerify(()=>!!remoteChannel.currentGame.id)
+            const game={id:remoteChannel.currentGame.id,round:remoteChannel.currentGame.round}
+            tryCompare(remoteChannel.currentGame,"phase","waiting")
+            verify(!playing()?.visible,"A pending invitation is not an active match")
+            verify(remoteChannel.gameAction("launch",game))
+            tryVerify(()=>remoteChannel.currentGame.phase==="playing")
+            tryVerify(()=>playing()?.visible,3000,"Public office roster should show the guest as playing")
+            tryCompare(visualChild(office,"studioActor_"+host),"x",390)
+            tryCompare(visualChild(office,"studioActor_"+guest),"x",330)
+            const box=item=>item.mapToItem(office,Qt.rect(0,0,item.width,item.height))
+            tryVerify(()=>box(plate()).top>=0 && box(plate()).left>=0 && box(plate()).right<=office.width)
+            verify(muted().visible && deafened().visible)
+            verify(separateTargets(box(playing()),box(muted())) && separateTargets(box(playing()),box(deafened())))
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-playing-nameplate.png"))
+            verify(remoteChannel.gameAction("leave",{id:game.id,round:remoteChannel.currentGame.round}))
+            tryVerify(()=>remoteChannel.currentGame.phase!=="playing" && remoteChannel.currentGame.phase!=="duel" && !playing()?.visible)
+        } finally {
+            if(remoteChannel.joined)remoteChannel.leave()
+            remoteSession.setDeafened(priorDeafened)
+            remoteSession.setMuted(priorMuted)
+        }
+    }
+
     function test_studioWalkingAboveExpandedChat_data() {
         return [{tag:"portrait",w:390,h:790},{tag:"landscape",w:740,h:390}]
     }

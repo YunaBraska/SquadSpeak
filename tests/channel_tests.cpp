@@ -1119,6 +1119,7 @@ private slots:
         auto data=[&](Device& d){return d.channel.currentGame()["data"].toMap();};
         QTRY_VERIFY(!data(host)["towers"].toList().isEmpty());
         QTRY_COMPARE_WITH_TIMEOUT(other()["id"].toString(),guest.channel.ownId(),10000);
+        QTRY_VERIFY(participant(host.channel, guest.channel.ownId()).value("playing").toBool());
         QTRY_COMPARE(data(guest),data(host));
         QCOMPARE(guest.channel.currentGame()["id"],id);
         QVERIFY(guest.channel.currentGame()["teamVoice"].toBool());
@@ -1129,6 +1130,9 @@ private slots:
         QVERIFY(send(guest,"leave"));
         QTRY_VERIFY(other()["computer"].toBool());
         QTRY_VERIFY(guest.channel.currentGame().isEmpty());
+        QTRY_VERIFY(!participant(host.channel, guest.channel.ownId()).value("playing").toBool());
+        QVERIFY(!participant(host.channel, guest.channel.ownId()).isEmpty());
+        QVERIFY(participant(guest.channel, host.channel.ownId()).value("playing").toBool());
         QCOMPARE(host.channel.currentGame()["phase"].toString(),"playing");
     }
 
@@ -4258,7 +4262,14 @@ private slots:
         QVERIFY(late.channel.gameAction("join", {{"id", a}, {"round", 1}}));
         QTRY_VERIFY(!late.channel.chatError().isEmpty());
         QVERIFY(late.channel.games().isEmpty());
+        // A late arrival can see who is playing, but receives neither private board.
+        for (auto* d : {&host, &first, &second, &fourth})
+            QTRY_VERIFY(participant(late.channel, d->channel.ownId()).value("playing").toBool());
         QVERIFY(host.channel.gameAction("leave", {{"id", a}, {"round", 1}}));
+        QTRY_VERIFY(!participant(late.channel, first.channel.ownId()).value("playing").toBool());
+        QVERIFY(!participant(late.channel, host.channel.ownId()).value("playing").toBool());
+        QVERIFY(participant(late.channel, second.channel.ownId()).value("playing").toBool());
+        QVERIFY(participant(late.channel, fourth.channel.ownId()).value("playing").toBool());
         QTRY_COMPARE(first.channel.currentGame().value("winner").toString(), first.channel.ownId());
         QTRY_COMPARE(host.channel.currentGame().value("phase").toString(), QString("finished"));
         QCOMPARE(second.channel.currentGame().value("id").toString(), b);
