@@ -14086,6 +14086,11 @@ TestCase {
             const score=child(pane,"trailScore")
             verify(score.text.startsWith(names[seat]+" "),"Carry the team name from the lobby into play")
             const team=pane.players[seat].team
+            const local=child(pane,"snakeName_"+seat)
+            compare(local.text,Info.fieldName(pane.players[seat],pane.players),
+                    "A fixed arrow in the name contradicts the actual direction of travel")
+            verify(local.parent.border.width>=2 && child(pane,"trailCourse")?.visible,
+                   "Mark the local runner without adding a second direction")
             for(const [i,p] of pane.players.entries()) {
                 const tag=child(pane,"snakeName_"+i)
                 compare(Qt.colorEqual(tag.parent.color,score.color),p.team===team,

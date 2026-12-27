@@ -726,8 +726,8 @@ ArcadeBoard {
                     visible:!!slot || head.holder
                     readonly property real centerY:root.tall?head.x+head.width/2:head.y+head.height/2
                     y:(head.height-height)/2+(slot?.y ?? (centerY<40?1:-1))*(head.height/2+15)
-                    border.color: head.index===root.seat ? "white" : "#ffb79b"
-                    border.width: head.index===root.seat || field.contact===head.index ? 1 : 0
+                    border.color: head.index===root.seat ? "#fffcca" : "#ffb79b"
+                    border.width: head.index===root.seat ? 2 : field.contact===head.index ? 1 : 0
                     radius: 7; width:head.tagWidth; height: 17
                     // A light nameplate distinguishes a teammate even when
                     // the player colours are hard to tell apart.
@@ -745,7 +745,7 @@ ArcadeBoard {
                     }
                     Text { id: label; objectName: "snakeName_"+head.index; anchors.verticalCenter:parent.verticalCenter
                         x:flag.width+3; width:parent.width-6-flag.width
-                        text:(head.index===root.seat ? "▼ " : "")+Info.fieldName(head.player,root.pane.players)
+                        text:Info.fieldName(head.player,root.pane.players)
                         Accessible.name:head.name
                         textFormat: Text.PlainText; elide: Text.ElideMiddle; font.bold: true; font.pixelSize: 11
                         color: head.ally ? "#0c1127" : Info.playerColor(head.index) }
