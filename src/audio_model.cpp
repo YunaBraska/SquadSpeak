@@ -429,13 +429,15 @@ bool AudioModel::playEvent(const QString& kind, const QString& text, const QStri
     else if (gameCue(kind)) {
         if (deafened_ || testActive()) return false;
         if (!notifications_.empty()) {
-            // Never play stale shots after speech or a chat message. A critical hit
-            // may replace one ordinary shot, but must not build its own backlog.
+            // Never queue shots behind chat. A local ice storm can interrupt
+            // a card or volley, but still yields to damage warnings.
             const auto& current=notifications_.front().kind;
             if (notifications_.size()!=1 || !gameCue(current)) return false;
-            const bool critical=kind=="game-crystal" || kind=="game-trap";
-            if (!finale(kind) && kind!="game-start" &&
-                (!critical || finale(current) || current=="game-crystal" || current=="game-trap")) return false;
+            const auto warning = [](const QString& cue) { return cue == "game-crystal" || cue == "game-trap"; };
+            if (!finale(kind) && kind != "game-start") {
+                if (finale(current) || warning(current)) return false;
+                if (!warning(kind) && (kind != "game-freeze" || current == kind || current == "game-start")) return false;
+            }
         }
         // The event owns priority even when a board substitutes a different sound.
         if (!material.isEmpty() && !gameCue(material)) return false;

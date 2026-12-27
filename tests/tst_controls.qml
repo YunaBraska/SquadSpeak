@@ -196,6 +196,25 @@ Item {
             }
         }
 
+        function test_iceStormReplacesRoutineEffectsButLeavesWarningsAndChatAlone() {
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
+            for (const effect of ["game-fold", "game-tower"]) {
+                notifications.clear()
+                notificationsFinished.clear()
+                verify(fixtures.playEvent(effect, false))
+                verify(fixtures.playEvent("game-freeze", false))
+                verify(!fixtures.playEvent("game-freeze", false))
+                tryCompare(notificationsFinished, "count", 1, 2500)
+                compare(notifications.signalArguments.map(args => args[0] + "/" + args[1]),
+                        [effect + "/tone", effect + "/finished", "game-freeze/tone", "game-freeze/finished"])
+            }
+            for (const priority of ["game-crystal", "game-trap", "game-start", "game-win", "message"]) {
+                verify(fixtures.playEvent(priority, false))
+                verify(!fixtures.playEvent("game-freeze", false))
+                fixtures.cancelNotifications()
+            }
+        }
+
         function test_crystalCutsThroughAVolleyButNotThroughChat() {
             if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
             notifications.clear()
