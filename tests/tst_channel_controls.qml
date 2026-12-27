@@ -17106,6 +17106,12 @@ TestCase {
                     }
                 }
             }
+            if(["elements","frontier"].includes(data.game) && pane.game.capacity>2) {
+                const target=pane.game.capacity/2
+                const goal=visualChild(picture.parent,data.game==="elements"?"gameRule_0":"gameRule_12")
+                verify(goal?.visible && !goal.truncated && goal.text.includes(target+" → 0"),
+                       "Team victory requires defeating every opponent, in the lobby and during play")
+            }
             if(data.game!=="elements") {
                 const rule=visualChild(picture.parent,"gameRule_0")
                 verify(rule && rule.text.length && !rule.truncated)
@@ -18920,12 +18926,14 @@ TestCase {
                 else resizeGameWindow(w,h)
                 tryVerify(()=>(map.parent.width>map.parent.height)===(w>h))
                 checkTeams()
+                if(imageDirectory.length)
+                    verify(fixtures.saveWindow(view,imageDirectory+"/arcade-return-"+data.tag+".png"))
                 for(const [i,piece] of pane.game.board.entries()) {
                     if(piece.owner!==channel.ownId) continue
                     const cell=visualChild(board,"gameCell_"+i)
                     const pos=cell.mapToItem(map,0,0)
                     verify(pos.x>=0 && pos.y>=0 && pos.x+cell.width<=map.width+1 && pos.y+cell.height<=map.height+1,
-                           "Focus the player's pieces on zoom")
+                           "Keep piece "+i+" visible on the first frame back in portrait at "+pos)
                 }
                 const fighter=visualChild(board,"gamePiece_"+(own+1))
                 const inFrame=i=>{

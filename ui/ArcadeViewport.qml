@@ -186,7 +186,12 @@ Flickable {
         if (width<=0 || height<=0) return
         if (!manualView) frame(startClose)
         else if (enlarged && manualCenter) centerAt(manualCenter)
-        else if (enlarged) Qt.callLater(refit)
+        else if (enlarged) {
+            // Centre the first frame. The final formation and sidebars may
+            // settle later in this layout pass, after the viewport itself.
+            refit()
+            Qt.callLater(refit)
+        }
     }
     onManualViewChanged: if (manualView) rememberFocus(contentX,contentY)
     onDraggingChanged: if (dragging) { travel.stop(); manualView=true }

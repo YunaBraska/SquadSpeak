@@ -43,7 +43,9 @@ PanelDialog {
         }
     }
     function rules() {
+        const opposition = () => qsTranslate("GameExample","Enemy")+"   "+capacity/2+" → 0"
         switch (gameId) {
+        case "elements": return capacity>2 ? [["⚑",opposition()]] : []
         case "convoy": return [
             ["⚓ ×3", qsTranslate("ConvoyBoard","Position your ships")+"    ↻   ⇄"],
             ["①", qsTranslate("ConvoyBoard","One order per round")],
@@ -79,7 +81,7 @@ PanelDialog {
             ["↩ 75%", qsTranslate("ForestBoard","Sell")],
             ["◆ / ▤", qsTranslate("ArcadeInfo","Escort")+"   ⛨     ·     ↻  "+qsTranslate("Channels","Move")],
             ["▥ ↔", qsTranslate("StudioBuilder","Wall")+"  1 … 10    ·    "+qsTranslate("FrontierBoard","Catapult")+"  →  ▥"],
-            ["⚑", qsTr("Destroy the enemy castle")]]
+            capacity>2 ? ["♜",opposition()] : ["⚑",qsTr("Destroy the enemy castle")]]
         case "cloud": return [
             ["×4", qsTr("Place four units across two lanes")],
             ["↻", qsTr("Battles run automatically")],

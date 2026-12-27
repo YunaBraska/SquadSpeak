@@ -631,7 +631,11 @@ ColumnLayout {
             case 3: return qsTranslate("GamePane","Water extinguishes Fire")
             case 4: return qsTranslate("GamePane","Fire melts Ice")
             case 5: return qsTranslate("GamePane","Ice freezes Water")
-            default: return qsTranslate("GamePane","Choose Trap, then Core. Move one square. Capture the other Core to win.")
+            default:
+                if (example.capacity<=2)
+                    return qsTranslate("GamePane","Choose Trap, then Core. Move one square. Capture the other Core to win.")
+                return qsTranslate("GamePane","Place trap")+" → "+qsTranslate("GamePane","Place core")
+                       +"\n"+qsTranslate("Channels","Move")+" 1  ↑ ↓ ← →"
             }
         }
     }
