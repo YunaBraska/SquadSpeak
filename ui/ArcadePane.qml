@@ -641,6 +641,9 @@ Item {
     }
     Loader {
         id: field
+        // Hiding a window leaves its items visible in Qt Quick. Keep the match
+        // and selection loaded, but let boards retire their transient effects.
+        visible: Theme.windowPresented(Window.visibility)
         anchors.fill: parent
         clip: true
         enabled: !root.terminal && !root.reconnecting

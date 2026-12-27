@@ -197,7 +197,7 @@ ArcadeBoard {
             Text {
                 objectName: "lootOpening"
                 visible: !root.canTrade
-                readonly property bool offscreen: (root.hit || root.gold) && lootZoom.outsideEdge(effectLayer.tx,effectLayer.ty)>=0
+                readonly property bool offscreen: effectLayer.pinned
                 color: offscreen && impact.visible ? impact.color : "#fff1cc"
                 font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
                 Layout.fillWidth: true; Layout.minimumWidth: 0
@@ -369,7 +369,8 @@ ArcadeBoard {
                     y: (table.height-height)/2+(table.sides ?
                         position*Math.min(table.height/count,Math.max(height,felt.height/count)) :
                         (near ? 1 : -1)*Math.min((table.height-height)/2,felt.height*.47+height*.4))
-                    z: merchant ? 3 : 2
+                    readonly property bool pinned: index===root.d.victim && effectLayer.pinned
+                    z: pinned ? 6 : merchant ? 3 : 2
                     opacity: !life && !(root.busy && root.d.victim===index) ? .35 :
                         root.canTrade && !merchant && index!==root.seat ? .55 : 1
                     Rectangle {
@@ -383,8 +384,10 @@ ArcadeBoard {
                     }
                     Rectangle {
                         id: portraitFrame
-                        x: table.compact ? 1 : (parent.width-width)/2
-                        y: table.compact ? (parent.height-height)/2 : 0
+                        // Move the existing portrait, including speaking and mute state.
+                        x: guest.pinned ? effectLayer.tx-guest.x-width/2 : table.compact ? 1 : (parent.width-width)/2
+                        y: guest.pinned ? effectLayer.ty-guest.y-height/2 : table.compact ? (parent.height-height)/2 : 0
+                        scale: guest.pinned ? effectLayer.diameter/width : 1
                         width: table.compact ? Math.min(28,parent.height-2) : table.size
                         height: width; radius: width/2
                         color: "#422844"; border.width: table.compact ? 2 : 3
@@ -471,7 +474,7 @@ ArcadeBoard {
                 // Crouch before the breath, push towards the victim, then recoil.
                 readonly property real reach: !root.breathing ? 0 :
                     root.progress<root.launchAt ? -.07*Math.sin(Math.PI*(root.progress-root.wakeAt)/(root.launchAt-root.wakeAt))
-                    : .14*Math.sin(Math.PI*Math.min(1,effectLayer.t*2))-.065*Math.sin(Math.PI*effectLayer.t)
+                    : -.065*Math.sin(Math.PI*effectLayer.t)
                 anchors.horizontalCenterOffset:width*reach*(effectLayer.tx-effectLayer.width/2)/effectLayer.aimLength
                 anchors.verticalCenterOffset: !root.breathing ? width*.027*root.candleWave :
                     height*reach*(effectLayer.ty-effectLayer.height/2)/effectLayer.aimLength
@@ -644,17 +647,26 @@ ArcadeBoard {
                 id: effectLayer; anchors.fill: parent; z: 5
                 visible: (root.busy || root.effectRunning) && !!root.effect
                 readonly property var receiver: guests.itemAt(root.d.victim??-1)
-                readonly property real tx: receiver ? receiver.portrait.x : width/2
-                readonly property real ty: receiver ? receiver.portrait.y : height/2
+                // Keep one endpoint for the portrait, projectile and impact. Never
+                // move the camera or change the seat during a close-up.
+                readonly property point seatCentre: receiver ? receiver.portrait : Qt.point(width/2,height/2)
+                readonly property bool pinned: (root.hit || root.gold) && receiver &&
+                    lootZoom.outsideEdge(seatCentre.x,seatCentre.y)>=0
+                readonly property real diameter: 42/lootZoom.zoom
+                readonly property real inset: diameter*.72
+                readonly property real tx: !pinned ? seatCentre.x :
+                    Math.max(lootZoom.area.left+inset,Math.min(lootZoom.area.right-inset,seatCentre.x))
+                readonly property real ty: !pinned ? seatCentre.y :
+                    Math.max(lootZoom.area.top+inset,Math.min(lootZoom.area.bottom-inset,seatCentre.y))
                 readonly property real aimLength: Math.max(1,Math.hypot(tx-width/2,ty-height/2))
-                // The mouth is at (77%, 60%) in the awake portrait. Project it at
+                // The mouth is at (74%, 59%) in the awake portrait. Project it at
                 // release so the dragon's subsequent recoil never drags the shot.
                 readonly property real angle:dragon.rotation*Math.PI/180
-                readonly property real tip:dragon.mirror ? -.27 : .27
+                readonly property real tip:dragon.mirror ? -.24 : .24
                 readonly property real sx: root.gold ? chests.x+chests.px(root.d.target) :
-                    width/2+dragon.width*(tip*Math.cos(angle)-.10*Math.sin(angle))
+                    width/2+dragon.width*(tip*Math.cos(angle)-.09*Math.sin(angle))
                 readonly property real sy: root.gold ? chests.y+chests.py(root.d.target) :
-                    height/2+dragon.height*(tip*Math.sin(angle)+.10*Math.cos(angle))
+                    height/2+dragon.height*(tip*Math.sin(angle)+.09*Math.cos(angle))
                 readonly property real t: root.hit ?
                     Math.max(0,Math.min(1,(root.progress-root.launchAt)/(root.impactAt-root.launchAt))) :
                     Math.min(1,root.progress/root.arrival)
@@ -712,9 +724,11 @@ ArcadeBoard {
                 }
                 Rectangle {
                     id: aim
+                    objectName: "lootAimRing"
                     visible: root.breathing && !root.landed
                     x:effectLayer.tx-width/2; y:effectLayer.ty-height/2
-                    width: Math.min(58,table.width*.15); height:width; radius:width/2
+                    width: effectLayer.pinned ? effectLayer.diameter+10/lootZoom.zoom : Math.min(58,table.width*.15)
+                    height:width; radius:width/2
                     color:"transparent"; border.width:2; border.color:root.blast
                     opacity:.72
                     Text { anchors.centerIn:parent; text:root.effect==="ice"?"❄":root.effect==="water"?"≋":"✸"
@@ -722,23 +736,28 @@ ArcadeBoard {
                 }
                 ArcadeBurst {
                     visible: root.delivered || root.landed
-                    width: Math.min(142,table.width*.47); height: width
+                    width: effectLayer.pinned ? 2*effectLayer.diameter : Math.min(142,table.width*.47)
+                    height: width
                     x:effectLayer.tx-width/2; y:effectLayer.ty-height/2
                     progress:Math.max(0,(root.progress-root.arrival)/(1-root.arrival))
                     ink:root.gold?"#ffe68b":root.blast
                 }
                 Item {
                     width: 47; height: width
+                    scale: Math.min(1,1.15/lootZoom.zoom)
                     visible: root.hit ? root.progress>=root.launchAt && !root.landed : root.gold && !root.delivered
                     opacity: Math.min(1,(1-root.progress)*3)
                     x: effectLayer.sx+(effectLayer.tx-effectLayer.sx)*effectLayer.t-width/2
                     y: effectLayer.sy+(effectLayer.ty-effectLayer.sy)*effectLayer.t-height/2-shadow.elevation
                     SceneMotion.GroundShadow {
                         id:shadow
-                        visible:root.gold || root.hit
+                        visible:root.gold
                         anchors.horizontalCenter:parent.horizontalCenter
                         width:parent.width*.68; y:parent.height*.76+elevation
-                        elevation:Math.sin(effectLayer.t*Math.PI)*32
+                        readonly property real peak: !visible ? 0 : Info.flightArc(Qt.point(effectLayer.sx,effectLayer.sy),
+                            Qt.point(effectLayer.tx,effectLayer.ty),32,
+                            Math.abs(effectLayer.tx-effectLayer.sx)>Math.abs(effectLayer.ty-effectLayer.sy))
+                        elevation:Math.sin(effectLayer.t*Math.PI)*peak
                     }
                     Repeater {
                         model: root.hit ? 5 : 0
@@ -807,7 +826,7 @@ ArcadeBoard {
                     width: Math.min(implicitWidth,table.width-10)
                     fontSizeMode:Text.HorizontalFit; minimumPixelSize:13
                     visible: root.progress>=showAt
-                    opacity: Math.max(0,Math.min(1,(1-root.progress)/.18,1.35-(root.progress-showAt)*1.8))
+                    opacity: effectLayer.pinned ? 0 : Math.max(0,Math.min(1,(1-root.progress)/.18,1.35-(root.progress-showAt)*1.8))
                 }
             }
         }

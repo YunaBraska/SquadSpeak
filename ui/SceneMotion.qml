@@ -323,6 +323,8 @@ Item {
         readonly property bool running: move.running
         signal landed()
         visible: running
+        // Complete once so dynamically created rewards can release themselves.
+        onVisibleChanged: if (!visible && move.running) move.complete()
         x: from.x+(to.x-from.x)*progress-width/2
         readonly property real arc: 4*progress*(1-progress)
         y: from.y+(to.y-from.y)*progress-height/2-arc*lift

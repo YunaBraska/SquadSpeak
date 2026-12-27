@@ -343,7 +343,7 @@ ArcadeBoard {
         target: root.contactPending ? root.Window.window : null
         function onFrameSwapped() { root.contactPending = false }
     }
-    onVisibleChanged: if (!visible) { contactPending=false; opening.stop(); effects = []; impacts = []; arriving=[]; nextContact=null; coinModel.clear(); selectedCell = -1; invalidMark.stop(); invalidCell=-1 }
+    onVisibleChanged: if (!visible) { contactPending=false; opening.stop(); effects = []; impacts = []; arriving=[]; nextContact=null; coinModel.clear(); invalidMark.stop(); invalidCell=-1 }
     Timer {
         interval: forestAtmosphere.effectInterval
         running: forestAtmosphere.exposed && root.effectRunning

@@ -205,7 +205,9 @@ ArcadeBoard {
     }
     Timer {
         interval: 85; repeat: true
-        running: root.visible && root.game.phase==="playing" && root.d.phase===1 && root.pending.length>root.submitted
+        // The last points belong to the match even after the artist hides the window.
+        running: root.pending.length>root.submitted && root.author && !root.game.reconnecting &&
+                 root.game.phase==="playing" && root.d.phase===1
         onTriggered: {
             const batch=root.pending.slice(root.submitted,root.submitted+root.sketch.strokeBatch)
             if (batch.length && root.play({op:"ink",points:batch})) root.submitted+=batch.length

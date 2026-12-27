@@ -142,12 +142,6 @@ ArcadeBoard {
         const a=pos(i)
         return Qt.point(a.x+(p%9+.5)*u,a.y+(Math.floor(p/9)+.5)*u)
     }
-    // A parabolic arc adds up to four times its height to the vertical
-    // tangent. Keep the shot moving forward even across a short strait.
-    function flightArc(start,end,peak) {
-        const span=sideways ? Math.abs(end.x-start.x) : Math.abs(end.y-start.y)
-        return Math.min(peak,span*.2,Math.min(start.y,end.y)*.65)
-    }
     function pick(s) { slot=s; vertical=fleet[s][2]===9; cell=-1 }
     function frameBasin(i) {
         ocean.manualView=false
@@ -667,7 +661,7 @@ ArcadeBoard {
                 readonly property real f:Math.max(0,Math.min(1,age/root.travel))
                 readonly property real phase:age<root.travel ? f*.53 : .53+.47*Math.min(1,(age-root.travel)/root.wake)
                 visible:age>=0 && phase<1
-                readonly property real arc:root.flightArc(from,to,84)
+                readonly property real arc:Info.flightArc(from,to,84,root.sideways)
                 readonly property real dx:to.x-from.x
                 readonly property real dy:to.y-from.y
                 readonly property color tint:root.hues[0]
@@ -739,7 +733,7 @@ ArcadeBoard {
                         readonly property real t:Math.max(0,Math.min(1,(shell.phase-.18)/(collisionTime-.18)))
                         readonly property point launch:shell.cover ? root.point(shell.shot[1],shell.cover[2])
                             : Qt.point(shell.to.x+root.u*1.5,shell.to.y+root.u*1.5)
-                        readonly property real arc:root.flightArc(launch,shell.collision,22)
+                        readonly property real arc:Info.flightArc(launch,shell.collision,22,root.sideways)
                         readonly property real startX:launch.x
                         readonly property real startY:launch.y
                         Rectangle {

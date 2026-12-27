@@ -13,6 +13,13 @@ const materials = {
 // Keep speech, UI and outcomes centred. Only localisable contacts have a
 // stereo pair. The middle third stays stable while the camera tracks a unit.
 const directional = new Set(["game-tower","game-ward","game-mist","game-trap","game-freeze","game-extinguish","game-melt","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
+// A parabolic arc adds up to four times its height to the vertical
+// tangent. Keep short throws moving toward their destination.
+function flightArc(start,end,peak,sideways) {
+    const span=sideways ? Math.abs(end.x-start.x) : Math.abs(end.y-start.y)
+    return Math.min(peak,span*.2,Math.min(start.y,end.y)*.65)
+}
+
 function actionCue(game, kind, pan=0) {
     const sounds=materials[game]
     let sample=kind

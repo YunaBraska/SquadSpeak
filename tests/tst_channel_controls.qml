@@ -3690,6 +3690,10 @@ TestCase {
             return p.x>=0 && p.y>=0 && p.x<=camera.width && p.y<=camera.height
         }
         tryVerify(ready,1200,"The selected tower and its actions are visible together")
+        view.hide()
+        tryCompare(view,"visible",false)
+        view.show()
+        tryVerify(ready,1300,"Returning to this match keeps the tower under inspection")
         for(const open of [true,false]){
             mouseClick(chat)
             tryCompare(findChild(view,"chatPanel"),"visible",open)
@@ -9311,6 +9315,11 @@ TestCase {
             const heart=visualChild(host.contentItem,"lootImpactHeart")
             verify(!turnMarker.turnMarker,"Nobody can act during the dragon attack")
             verify(!current.visible,"Do not point at a player during a forced action")
+            const targetInside=()=>{
+                const r=turnMarker.mapToItem(camera,Qt.rect(0,0,turnMarker.width,turnMarker.height))
+                return r.left>=0 && r.right<=camera.width && r.top>=0 && r.bottom<=camera.height
+            }
+            verify(targetInside(),"A close-up must keep the actual recipient visible along the edge")
             verify(aim && aim.visible,"The dragon targets the affected player first")
             const origin=visualChild(host.contentItem,"trapOrigin_1")
             verify(origin && origin.visible,"The opened chest stays marked through the dragon strike")
@@ -9325,6 +9334,10 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/loot-dragon-aim.png"))
             }
             tryVerify(()=>heart.parent.t>.15 && heart.parent.t<.9,1200)
+            const ring=visualChild(host.contentItem,"lootAimRing")
+            const focus=ring.mapToItem(camera,Qt.rect(0,0,ring.width,ring.height))
+            verify(focus.left>=0 && focus.right<=camera.width && focus.top>=0 && focus.bottom<=camera.height,
+                   "The aim ring must fit next to the edge of the zoomed table")
             compare(aim.mirror,heart.parent.tx<heart.parent.width/2,"The dragon must face the seat it hits")
             const otherAim=visualChild(guest.contentItem,"lootDragonAim")
             const otherHeart=visualChild(guest.contentItem,"lootImpactHeart")
@@ -9336,6 +9349,10 @@ TestCase {
             }
             tryVerify(()=>heart.displayLife===life-1,1600,"The impact removes the visible heart")
             verify(hearts.Accessible.name.endsWith((life-1)+"/2"))
+            verify(targetInside())
+            const centre=turnMarker.mapToItem(heart.parent,turnMarker.width/2,turnMarker.height/2)
+            verify(Math.hypot(centre.x-heart.parent.tx,centre.y-heart.parent.ty)<2,
+                   "The impact and the player's portrait have to meet in the same place")
             compare(camera.zoom,zoom)
             verify(notice.text.includes("−1"),"A hit outside the viewport still shows the life loss")
             const rect=item=>item.mapToItem(heart.parent,Qt.rect(0,0,item.width,item.height))
@@ -11891,6 +11908,34 @@ TestCase {
         tryVerify(()=>guest.game.data.moves===1 && guest.game.data.units[0][0]===21)
     }
 
+    function test_relicReturnsToThePlayedCellWithoutReplayingTheJump() {
+        const {host,guest,tile,hostControl}=openRelicDuel()
+        const piece=hostControl("relicPiece_0"), start=tile(host,28), goal=tile(host,21)
+        gameFeedback.target=host
+        try {
+            clickAfterLayout(start)
+            clickAfterLayout(goal)
+            tryVerify(()=>piece.y<start.y && piece.y>goal.y)
+            gameFeedback.clear()
+            view.hide()
+            tryCompare(view,"visible",false)
+            compare(piece.y,goal.y,"Stop rendering the move once the window is hidden")
+            view.show()
+            tryVerify(()=>guest.game.data.moves===1 && goal.visible)
+            verify(waitForFrame(goal))
+            compare(piece.y,goal.y)
+            tryVerify(()=>tile(guest,9).enabled)
+            clickAfterLayout(tile(guest,9))
+            clickAfterLayout(tile(guest,16))
+            tryVerify(()=>host.game.data.moves===2 && goal.enabled)
+            compare(gameFeedback.signalArguments.filter(a=>a[0]==="game-move").length,1,
+                    "Only the new visible move has an arrival sound")
+        } finally {
+            gameFeedback.target=null
+            view.show()
+        }
+    }
+
     function test_relicElementPreviewShowsTheTargetBeforeTheAttack() {
         const {host,guest,hostControl,shot,panes,tile,leaveGame}=openRelicDuel()
         for(const pane of panes) {
@@ -11940,6 +11985,10 @@ TestCase {
         const home=tile(guest,guest.game.data.units[foe][0])
         verify(guest.game.data.units[foe][0]<7)
         tryCompare(survivor,"y",home.y)
+        tryVerify(()=>survivor.scale<1 && survivor.opacity>0 && survivor.opacity<1,1000,
+                  "Show the fighter regrouping at home after the knockback")
+        if(imageDirectory.length)verify(fixtures.saveWindow(controllerView,imageDirectory+"/relic-regroup.png"))
+        tryCompare(survivor,"scale",1)
         shot(controllerView,"relic-respawn")
         leaveGame()
     }
@@ -12984,8 +13033,12 @@ TestCase {
         const copy=()=>visualChild(guest.contentItem,"drawingPaper")
         tryVerify(()=>source()?.visible && copy()?.visible && source().width>100 && copy().width>100)
         for(const x of [.35,.65])mouseClick(source(),x*source().width,source().height/2)
-        tryVerify(()=>guest.game.data.strokes?.length===2)
-        tryVerify(()=>visualChild(copy(),"sketchNib")?.opacity===0)
+        try {
+            view.hide()
+            tryVerify(()=>guest.game.data.strokes?.length===2,1800,
+                      "The last taps must reach the reader even if the artist switches windows")
+        } finally { view.show() }
+        tryVerify(()=>source()?.visible && visualChild(copy(),"sketchNib")?.opacity===0)
         for(const paper of [source(),copy()]) {
             const red=x=>fixtures.renderedColor(paper,paper.width*x,paper.height/2).r
             tryVerify(()=>red(.35)<.55 && red(.65)<.55,1200,"Both people see both pen taps")
@@ -15226,6 +15279,16 @@ TestCase {
             }
             scene.ambientTime=at
         }
+        const playing=field()
+        try {
+            view.hide()
+            tryCompare(playing,"visible",false)
+            tryCompare(deviceTilt,"active",false)
+        } finally {
+            view.show()
+        }
+        tryVerify(()=>field()===playing && playing.visible && (!scene || scene.activeScene))
+        verify(waitForFrame(playing))
         systemAppearance.reducedMotion=false
         tryCompare(deviceTilt,"active",parallax)
         if(tabs.visible) {

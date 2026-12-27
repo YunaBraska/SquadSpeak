@@ -45,7 +45,9 @@ ArcadeBoard {
         if (actor<0 || !d.units[actor]) return
         const handoff=d.units[actor][0]===d.from
         const victim=handoff ? -1 : before.units.findIndex(u=>u[0]===d.to)
-        move={actor:actor, victim:victim, passing:handoff, from:d.from, to:d.to,
+        const source=center(d.from), target=center(d.to)
+        move={longStep:Math.hypot(target.x-source.x,target.y-source.y)>1.5,
+              actor:actor, victim:victim, passing:handoff, from:d.from, to:d.to,
               kind:d.units[actor][1], pickup:before.carrier!==d.carrier,
               delivered:before.carrier>=0 && d.carrier===-1 ? game.sides[Math.floor(actor/perSeat)] : -1,
               holder:before.carrier, stone:before.stone,
@@ -261,8 +263,10 @@ ArcadeBoard {
                 from: Qt.point(field.cx(root.move.from??0)+root.edge/2,field.cy(root.move.from??0)+root.edge/2)
                 to: Qt.point(field.cx(root.move.to??0)+root.edge/2,field.cy(root.move.to??0)+root.edge/2)
                 opacity:root.move.passing ? 1 : 0
-                duration:root.move.passing ? 620 : root.move.victim>=0 ? 490 : 420
-                lift: root.edge*.58; width:root.edge*.6; height:width; z:8
+                duration: (root.move.passing ? 620 : root.move.victim>=0 ? 490 : 420)
+                          + (root.move.longStep && !root.move.portal ? 200 : 0)
+                lift: Info.flightArc(from,to,root.edge*.58,from.y===to.y)
+                width:root.edge*.6; height:width; z:8
                 onLanded: {
                     if (!root.visible) return
                     const m=root.move
@@ -385,8 +389,12 @@ ArcadeBoard {
                 model: root.units.length
                 Item {
                     id: token
-                    opacity:root.emphasis(player)*(defeated ? 1-recoil : jumping && root.move.portal ? 1-flight.arc : 1)
-                    scale:defeated ? 1-.7*recoil : 1
+                    // Return to camp on the same clock as the impact. A new move
+                    // or a hidden board must never bring back an old reaction.
+                    readonly property real regroup: index===root.move.victim && !flight.running &&
+                        flash.running && flash.impact===root.move ? Math.max(0,1-flash.progress*1.7) : 0
+                    opacity:root.emphasis(player)*(defeated ? 1-recoil : jumping && root.move.portal ? 1-flight.arc : 1-.65*regroup)
+                    scale:defeated ? 1-.7*recoil : 1-.38*regroup*regroup
                     required property int index
                     readonly property int player: Math.floor(index/root.perSeat)
                     readonly property var row: root.units[index]||[0,0]
@@ -412,7 +420,8 @@ ArcadeBoard {
                         id:sole
                         anchors.horizontalCenter:parent.horizontalCenter
                         width:token.width*.67;y:token.height*.77
-                        elevation:token.jumping ? token.height*(token.index===root.d.carrier?.15:.31)*flight.arc : 0
+                        elevation:token.jumping ? Math.min(flight.lift,token.height*(token.index===root.carrying?.15:.31))*flight.arc
+                                                 : token.height*.24*token.regroup
                     }
                     Image {
                         anchors.fill: parent; anchors.margins: Math.max(2,width*.07)
@@ -424,7 +433,7 @@ ArcadeBoard {
                                     ((flight.to.x<flight.from.x?-1:1)*flight.arc*(flight.progress*38-14)) : 0
                             }
                         ]
-                        rotation:token.index===root.d.carrier ? -9 : 0
+                        rotation:token.index===root.carrying ? -9 : 0
                         Behavior on rotation {NumberAnimation{duration:180}}
                         sourceSize: Qt.size(128,128); source: "games/elements/"+root.elements[token.index===root.picked&&root.element>=0?root.element:token.row[1]]+".png"
                         fillMode: Image.PreserveAspectFit
