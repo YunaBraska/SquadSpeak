@@ -399,6 +399,8 @@ int ForestDefense::mobCell(const Mob& mob, int ahead) const {
 int ForestDefense::perGate(int wave) const {
     // Survivors can now visit every living team. Share the opening load across gates.
     const int party = (seats_ - 1) / teams_;
+    // A missed opening must leave a decision before the first boss. Both gates count.
+    if (seats_ == 2 && teams_ == 2 && wave <= 2) return wave + 1;
     const int extra = std::min(party, std::max(0, wave - 3));
     return std::min(waveLimit(seats_, teams_), (6 + wave + teams_ - 1) / teams_ +
                     (teams_ > 1 ? (wave - 1) / 4 : 0) + extra);
@@ -406,10 +408,14 @@ int ForestDefense::perGate(int wave) const {
 
 int ForestDefense::enemyType(int wave, int index) const {
     const int count = perGate(wave);
-    // Stagger late co-op bosses by a pair so they alternate approaches.
-    const int bosses = teams_ == 1 && wave >= 9 ? 1 + (seats_ - 1) / 3 : 1;
+    // Co-op changes approaches every pair. Rival gates alternate with each spawn.
     const int fromEnd = count - 1 - index;
-    if (wave % 3 == 0 && fromEnd < 2 * bosses && fromEnd % 2 == 0) return boss;
+    if (wave % 3 == 0) {
+        if (fromEnd == 0) return boss;
+        if (teams_ == 1 && wave >= 9 && fromEnd % 2 == 0 && fromEnd / 2 <= (seats_ - 1) / 3) return boss;
+        // Three spawn intervals apart puts the pair on opposite paths.
+        if (teams_ > 1 && seats_ >= 2 * teams_ && wave >= 6 && fromEnd == 3) return boss;
+    }
     if (wave == 1) return 0;
     // The preview and every gate use the same seeded formation, independent of player actions.
     const quint32 pattern = (random_ ^ (quint32(wave) * 0x9e3779b9u)) >> 16;

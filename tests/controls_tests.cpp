@@ -814,23 +814,27 @@ public slots:
     }
 
     Q_INVOKABLE QVariantList forestBreakthrough() const {
-        // Keep the approach and the first actual home breach from one real
-        // twelve-seat match. No synthetic enemies or timeouts in the UI test.
-        ChannelGame match(1);
+        // Keep 300 ms of lead-in to a real runner crossing. A change to an
+        // earlier wave must not invalidate an absolute recording timestamp.
+        ChannelGame match(40);
         const auto host=channel_->ownId();
-        if (!match.start(host,"Mira",0,500,{{"game","forest"},{"capacity",12},{"teams",4}})) return {};
+        if (!match.start(host,"Mira",0,500,{{"game","forest"},{"capacity",8},{"teams",4}})) return {};
         const auto id=match.view(host)["id"].toString();
         int now=1;
         if (!match.act(id,1,host,"Mira","launch",{},now).accepted) return {};
-        QVariantList frames;
+        std::array<QJsonObject,3> history;
+        int next=0;
         while (match.active() && now<400000) {
             const auto view=match.view(host);
             const auto data=view["data"].toObject();
-            if (data["tick"].toInt()==3670) frames.append(view.toVariantMap());
-            if (data["lives"].toArray().first().toInt()<12) {
-                frames.append(view.toVariantMap());
-                return frames;
+            const int w=data["width"].toInt();
+            for(const auto& entry:data["mobs"].toArray()) {
+                const auto mob=entry.toObject();
+                if(mob["type"]==1 && mob["path"]==3 && mob["cell"]==w*w/2 && mob["part"]==0)
+                    return {history[next].toVariantMap(),view.toVariantMap()};
             }
+            history[next]=view;
+            next=(next+1)%int(history.size());
             if (data["phase"]=="build" && data["ready"].toArray().first()==0) {
                 if (!match.act(id,view["round"].toInt(),host,"Mira","play",{{"op","ready"}},++now).accepted) return {};
             } else if (!match.computerPending() || !match.advanceComputer(now+=match.interval()).accepted) return {};
