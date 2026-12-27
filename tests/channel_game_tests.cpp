@@ -42,6 +42,32 @@ struct Match final {
     }
 };
 
+int firstEnglishSketch(const Arcade& game) {
+    const auto subject=game.view(0)["choices"].toArray().first().toString();
+    for(const auto& entry:PartyDeck::languages) if(QLatin1StringView(entry.code)=="en")
+        return QString::fromUtf8(entry.drawings).toUpper().split('|').indexOf(subject);
+    return -1;
+}
+
+bool drawSketch(Arcade& game, int shape, bool miniature=false) {
+    QJsonArray batch;
+    const auto& original=PartyDeck::sketches[shape];
+    for(int i=0;i<original.size();++i) {
+        int point=original[i];
+        if(miniature) {
+            const int v=std::abs(point)-1;
+            const int small=(v/500/2+5)*500+(v%500)/2+1;
+            point=point<0 ? -small : small;
+        }
+        batch.append(point);
+        if(batch.size()==Arcade::Party::strokeBatch || i+1==original.size()) {
+            if(!game.act(0,{{"op","ink"},{"points",batch}}))return false;
+            batch={};
+        }
+    }
+    return true;
+}
+
 // Find a real choice without depending on the order of the translated deck.
 bool selectPrompt(Arcade& game, const QString& word) {
     for (int seed=1;seed<=1500;++seed) {
@@ -1500,23 +1526,10 @@ private slots:
         if (turnPage) a.mode="flip";
         QVERIFY(a.arrangeSeats(2,2));
         a.launch(1,33);
-        const auto subject=a.view(0)["choices"].toArray().first().toString();
-        int shape=-1;
-        for(const auto& entry:PartyDeck::languages) if(QLatin1StringView(entry.code)=="en")
-            shape=QString::fromUtf8(entry.drawings).toUpper().split('|').indexOf(subject);
+        const int shape=firstEnglishSketch(a);
         QVERIFY(shape>=0);
         QVERIFY(a.act(0,{{"op","select"},{"index",0}}));
-        QJsonArray batch;
-        const auto& original=PartyDeck::sketches[shape];
-        for(int i=0;i<original.size();++i) {
-            const int v=std::abs(original[i])-1;
-            const int point=(v/500/2+5)*500+(v%500)/2+1;
-            batch.append(original[i]<0?-point:point);
-            if(batch.size()==Arcade::Party::strokeBatch || i+1==original.size()) {
-                QVERIFY(a.act(0,{{"op","ink"},{"points",batch}}));
-                batch={};
-            }
-        }
+        QVERIFY(drawSketch(a,shape,true));
         if (turnPage) {
             const auto ink=a.view(1)["strokes"].toArray();
             QVERIFY(a.act(0,{{"op","frame"}}));
@@ -1525,6 +1538,31 @@ private slots:
         }
         for(int i=0;i<245;++i) a.tick();
         QCOMPARE(a.view(0)["solved"].toArray()[1].toInt(),1);
+    }
+
+    void sketchReadersWaitForNewEvidenceBeforeGuessingAgain() {
+        Arcade game;
+        game.game="draw"; game.language="en"; game.duration=45;
+        QVERIFY(game.arrangeSeats(16,4));
+        game.launch(1,33);
+        const int shape=firstEnglishSketch(game);
+        QVERIFY(shape>=0);
+        QVERIFY(game.act(0,{{"op","select"},{"index",0}}));
+        QVERIFY(drawSketch(game,shape==0 ? 1 : 0));
+        for(int i=0;i<265;++i)game.tick();
+        const auto before=game.view(0);
+        for(int i=1;i<16;++i) {
+            QCOMPARE(before["solved"].toArray()[i].toInt(),0);
+            QCOMPARE(before["attempts"].toArray()[i].toInt(),1);
+        }
+        QVERIFY(game.act(0,{{"op","clear"}}));
+        QVERIFY(drawSketch(game,shape));
+        for(int i=0;i<70;++i)game.tick();
+        const auto after=game.view(0);
+        for(int i=1;i<16;++i) {
+            QCOMPARE(after["solved"].toArray()[i].toInt(),1);
+            QCOMPARE(after["attempts"].toArray()[i].toInt(),2);
+        }
     }
 
     void funkenhainBotsGrowTheirExistingRegions() {

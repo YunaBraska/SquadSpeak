@@ -13,6 +13,7 @@
 #include <bit>
 #include <cmath>
 #include <iterator>
+#include <optional>
 #include <variant>
 
 // One instance lives on the channel host. Only view() crosses the wire.
@@ -264,6 +265,10 @@ struct Arcade final {
         QVector<int> solved, attempts;
         QSet<int> correct;
         QJsonArray strokes, other, gallery;
+        // Host only. All readers see the same ink but decide independently.
+        struct Recognition { int shape, distance; };
+        std::optional<Recognition> reading;
+        QVector<int> lastGuess;
         QStringList extra;
         int author = 0, turn = 0, phase = 0, mistakes = 0, time = 0, round = 0, mark = -1;
         bool drawing = false;
