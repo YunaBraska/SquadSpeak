@@ -266,6 +266,26 @@ Item {
             }
         }
     }
+    // One static outline for a tapped portrait or an office device. Keep the
+    // corners equally thick on a square avatar and on a wide or tall fixture.
+    component Focus: SceneCanvas {
+        objectName:"focusBrackets"
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint:{
+            const c=getContext("2d");c.reset()
+            const arm=Math.min(11,Math.min(width,height)*.23)
+            c.beginPath()
+            for(const x of [2,width-2]) for(const y of [2,height-2]) {
+                c.moveTo(x+(x===2?arm:-arm),y)
+                c.lineTo(x,y)
+                c.lineTo(x,y+(y===2?arm:-arm))
+            }
+            c.lineJoin="round";c.lineCap="round"
+            c.lineWidth=4;c.strokeStyle="#151321";c.stroke()
+            c.lineWidth=2;c.strokeStyle="#ffdf74";c.stroke()
+        }
+    }
     component TurnMarker: Rectangle {
         anchors.fill: parent; anchors.margins:-3
         border.color:"#ffdc76";border.width:3;radius:width/2;color:"transparent";z:10

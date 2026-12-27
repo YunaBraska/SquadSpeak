@@ -67,14 +67,16 @@ Rectangle {
     }
     readonly property var consoles: room.items.filter(v=>!v[5] && sharedDevice(v,itemAction(v)))
     readonly property var labelsAbove: {
-        if(crowded)return {}
         // Pack measured labels at their destination. Movement between tiles
         // changes neither the chosen lane nor the local player's priority.
         const spans=[], lanes={}, result={}, roster=people
         let local
         for(let i=0;i<actors.count;++i) {
             const actor=actors.itemAt(i)
-            const p=actor && roster[actor.unitId]
+            // The camera culls actors during travel. Use intent, not viewport
+            // visibility, so panning never repacks the row of nameplates.
+            if(!actor || !actor.tag.wanted)continue
+            const p=roster[actor.unitId]
             if(!p)continue
             const left=p.x*60+actor.tag.x
             const span={id:actor.unitId,y:p.y,left,right:left+actor.tag.width}
@@ -262,6 +264,8 @@ Rectangle {
         if(role==="radio")return !!office.radio
         return true
     }
+    // Keep a hint legible in a phone overview without covering the adjacent tile.
+    readonly property real deviceHintScale:Math.min(1.8,Math.max(1,.92/scene.scale))
     // Group adjacent devices only when they perform the same action. A row
     // of cabinets needs one hint, but a whiteboard beside it needs its own.
     readonly property var idleDeviceBadges: {
@@ -1507,7 +1511,7 @@ Rectangle {
             }
         }
         // One marker follows the current target. Decorative props never pick it up.
-        Item {
+        SceneMotion.Focus {
             id:interaction
             objectName:"studioInteraction"
             property Item hoverTarget
@@ -1518,17 +1522,6 @@ Rectangle {
             anchors.margins:-3
             scale:target?.pressed ? .96 : 1
             Behavior on scale { NumberAnimation { duration:Theme.reducedMotion ? 0 : 110 } }
-            Repeater {
-                model:4
-                Item {
-                    required property int index
-                    x:index===1 || index===2 ? interaction.width : 0
-                    y:index>1 ? interaction.height : 0
-                    rotation:index*90
-                    Rectangle {width:11;height:3;radius:1.5;color:"#fff0a8"}
-                    Rectangle {width:3;height:11;radius:1.5;color:"#fff0a8"}
-                }
-            }
         }
         Repeater {
             model:SceneMotion.Slots { size:root.contents.length }
@@ -1770,11 +1763,11 @@ Rectangle {
                         Loader {
                             objectName:"studioActionBadge_"+obj.index
                             active:use.enabled && obj.visible && !obj.connection &&
-                                (use.selected || (!!root.idleDeviceBadges[obj.index] && scene.scale>=.52))
+                                (use.selected || (!!root.idleDeviceBadges[obj.index] && width*scale*scene.scale>=12))
                             visible:active
                             x:use.seat?-1:use.width-width+1;y:0
                             width:22;height:22
-                            scale:Math.min(1.35,Math.max(1,.92/scene.scale))
+                            scale:root.deviceHintScale
                             transformOrigin:use.seat?Item.TopLeft:Item.TopRight
                             sourceComponent:Rectangle {
                                 radius:width/2
@@ -2140,7 +2133,8 @@ Rectangle {
                 readonly property var outfit:person.look || Art.defaultLook(unitId)
                 readonly property bool self:unitId===root.own
                 readonly property real level:member.available && !member.muted ? root.memberLevel(unitId) : 0
-                readonly property bool talking:actor.level>.001
+                // The portrait already holds speech across short gaps and cancels it on mute.
+                readonly property bool talking:figure.speaking
                 readonly property bool walking:self?camera.moving:walk.moving
                 readonly property bool seated:!!person.sit && !walking
                 readonly property bool resting:seated && onBed
@@ -2186,7 +2180,7 @@ Rectangle {
                 }
                 Rectangle {
                     objectName:actor.self?"studioArrival":""
-                    visible:!actor.seated && (actor.self || actor.talking)
+                    visible:!actor.seated && actor.self
                     readonly property bool arrived:actor.self && arrivalMark.running && !root.build
                     x:-width/2;y:-height/2-1;width:arrived ? 62 : 52;height:arrived ? 26 : 20;radius:height/2
                     color:arrived ? "#65fff1a3" : "#3dfff5c3"
@@ -2223,7 +2217,9 @@ Rectangle {
                 }
                 Rectangle {
                     id:nameplate;objectName:"studioNameplate_"+actor.unitId
-                    visible:root.build || !root.crowded || actor.self || actor.talking || personHit.containsMouse || personHit.activeFocus
+                    readonly property bool wanted:root.build || !root.crowded || actor.self ||
+                                                  actor.talking || personHit.containsMouse || personHit.activeFocus
+                    visible:wanted
                     // Only compare passing labels to the local player. The roster
                     // already assigns separate lanes at the destination.
                     opacity:{
@@ -2268,21 +2264,30 @@ Rectangle {
                     // Use the gap below the sign, or move sideways in a shallow chat viewport.
                     readonly property bool overDevice:inFront && scene.y+(actor.y-130-height)*scene.scale>=0
                     y:(overDevice?-130:actor.person.look?.[4]?-81:-71)-height-(actor.seated?8:0)-above*35
-                    color:actor.talking?"#df195e48":actor.idle?"#d94c525a":"#de263645";radius:height/2
+                    // The local tag stays light, including while its owner speaks or rests.
+                    readonly property color ink:actor.self ? "#202737" : "white"
+                    color:actor.self ? "#fff2bf" : actor.talking ? "#155543" : actor.idle ? "#d94c525a" : "#de263645"
+                    radius:height/2
                     border.width:actor.talking || actor.self?1.5:0
-                    border.color:actor.talking?"#70ffc0":"#ffe0a0"
+                    border.color:actor.self ? "#42352c" : "#70ffc0"
                     Row {
                         id:labels;anchors.centerIn:parent;spacing:4;height:parent.height
-                        Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:root.build;symbol:"lock";color:"white" }
-                        Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.muted;symbol:"mute";color:"white"
+                        Glyph {
+                            objectName:"studioSpeech_"+actor.unitId
+                            width:17;height:17;anchors.verticalCenter:parent.verticalCenter
+                            visible:actor.talking;symbol:"speech";color:actor.self?"#105343":"#b6ffdc"
+                            description:qsTranslate("VoiceAvatar","Speaking")
+                        }
+                        Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:root.build;symbol:"lock";color:nameplate.ink }
+                        Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.muted;symbol:"mute";color:nameplate.ink
                             objectName:"studioMuted_"+actor.unitId;description:qsTranslate("VoiceAvatar","Muted") }
-                        Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.deafened;symbol:"deafen";color:"white"
+                        Glyph { width:15;height:15;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.deafened;symbol:"deafen";color:nameplate.ink
                             objectName:"studioDeafened_"+actor.unitId;description:qsTranslate("VoiceAvatar","Deafened") }
-                        Glyph { width:18;height:18;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.playing;symbol:"game";color:"#a1ffed"
+                        Glyph { width:18;height:18;anchors.verticalCenter:parent.verticalCenter;visible:!!actor.member.playing;symbol:"game";color:actor.self?nameplate.ink:"#a1ffed"
                             objectName:"studioPlaying_"+actor.unitId;description:qsTranslate("ArcadeInfo","Arcade") }
                         Text {width:Math.min(138,implicitWidth);elide:Text.ElideMiddle;textFormat:Text.PlainText;font.pixelSize:13;font.bold:true
-                            anchors.verticalCenter:parent.verticalCenter;color:"white";text:actor.member.name||"…" }
-                        Text {objectName:"studioRest_"+actor.unitId;visible:actor.idle;text:"zZ";font.pixelSize:12;font.bold:true;color:"#c4daff"
+                            anchors.verticalCenter:parent.verticalCenter;color:nameplate.ink;text:actor.member.name||"…" }
+                        Text {objectName:"studioRest_"+actor.unitId;visible:actor.idle;text:"zZ";font.pixelSize:12;font.bold:true;color:actor.self?nameplate.ink:"#c4daff"
                             anchors.verticalCenter:parent.verticalCenter}
                     }
                 }

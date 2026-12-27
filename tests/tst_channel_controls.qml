@@ -5217,14 +5217,17 @@ TestCase {
     }
     // The test host intentionally keeps its furniture across reconnects.
     function preserveTiles(studio,tiles) {
-        const at=([x,y,layer])=>studio.room.items.find(v=>v[0]===x && v[1]===y && (v[5]||0)===layer)
+        // The game can unload the scene. The host still owns its furniture.
+        const host=studio.office.host
+        const at=([x,y,layer])=>channel.office.rooms[0].items.find(v=>v[0]===x && v[1]===y && (v[5]||0)===layer)
         const originals=tiles.map(at)
         return function() {
+            compare(channel.office.host,host)
             tiles.forEach((tile,i)=>{
                 const [x,y,layer]=tile, item=originals[i]
                 if(JSON.stringify(at(tile))===JSON.stringify(item))return
                 const edit=item?{op:"place",room:0,item}:{op:"erase",room:0,x,y,layer}
-                verify(channel.officeAction(studio.office.host,edit))
+                verify(channel.officeAction(host,edit))
                 tryVerify(()=>JSON.stringify(at(tile))===JSON.stringify(item))
             })
         }
@@ -5503,6 +5506,68 @@ TestCase {
         tryVerify(()=>tabs.visible && !handle.visible && office.visible && panel.readable)
         checkDrawer()
     }
+    function test_studioSpeakerAndLocalPlayerRemainDistinctInACrowd() {
+        failOnWarning(/Studio.qml.*Unable to assign|Binding loop/)
+        resizeGameWindow(320,568)
+        openFreshOffice()
+        let studio, originalMeter
+        const previousMuted=remoteSession.muted
+        const guest=remoteChannel.ownId, host=channel.ownId
+        const guests=fixtures.officeGuests(23)
+        try {
+            verify(remoteSession.setMuted(false))
+            for(const client of [remoteChannel,...guests]) {
+                verify(channel.decide(client.ownId,true))
+                verify(client.join(host,"127.0.0.1",channel.servicePort))
+                tryVerify(()=>client.chatReady && client.joined)
+            }
+            tryVerify(()=>Object.keys(channel.office.people).length===25,9000)
+            verify(channel.officeAction(host,{op:"move",room:0,x:6,y:5}))
+            verify(remoteChannel.officeAction(host,{op:"move",room:0,x:7,y:5}))
+            studio=activeOffice(0)
+            originalMeter=studio.memberLevel
+            const item=name=>visualChild(studio,name)
+            const own=item("studioNameplate_"+host), tag=item("studioNameplate_"+guest)
+            tryVerify(()=>own?.visible && tag && !tag.visible)
+            tryVerify(()=>Math.abs(own.parent.x-390)<1 && Math.abs(tag.parent.x-450)<1 &&
+                Math.abs(own.parent.y-336)<1 && Math.abs(tag.parent.y-336)<1,6000,"Both people arrive side by side")
+            const face=item("studioPortrait_"+guest)
+            // Supply a metered level at the scene boundary without opening audio devices.
+            studio.memberLevel=id=>id===guest ? .25 : 0
+            tryVerify(()=>face.speaking && tag.visible)
+            studio.memberLevel=id=>0
+            verify(face.speaking && tag.visible,"A brief speech gap must not hide a speaker's name")
+            const wave=()=>item("studioSpeech_"+guest)
+            verify(wave()?.visible,"A speaker needs a visible cue independent of colour")
+            tryVerify(()=>!face.speaking && !tag.visible && !wave()?.visible)
+            studio.memberLevel=id=>id===guest ? .25 : 0
+            tryVerify(()=>tag.visible && wave()?.visible && tag.opacity===1)
+            verify(waitForFrame(view.contentItem))
+            const rect=tag.mapToItem(own,Qt.rect(0,0,tag.width,tag.height))
+            verify(separateTargets(Qt.rect(0,0,own.width,own.height),rect),"Keep both names readable")
+            verifyTextContrast(own.color,tag.color,"The local and speaking nameplates must be distinct in grayscale")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-speaker-crowd.png"))
+            verify(remoteSession.setMuted(true))
+            tryVerify(()=>!face.speaking && !tag.visible && !wave()?.visible)
+            const arcade=studio.room.items.findIndex(v=>v[2]===36)
+            verify(arcade>=0)
+            if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+            tryVerify(()=>Math.abs(item("studioScene").scale-studio.fit)<.01)
+            const cabinet=item("studioUse_"+arcade), picker=findChild(view,"arcadePicker")
+            tryVerify(()=>cabinet.visible && cabinet.enabled && item("studioActionBadge_"+arcade)?.visible,
+                      2000,"The room overview must still identify the Arcade machine")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-overview-crowd.png"))
+            mouseClick(cabinet)
+            tryCompare(picker,"opened",true)
+            picker.close()
+            tryCompare(picker,"visible",false)
+        } finally {
+            if(studio && originalMeter)studio.memberLevel=originalMeter
+            fixtures.officeGuests(0)
+            remoteSession.setMuted(previousMuted)
+        }
+    }
+
     function test_studioAudioUsesTheGameSpeakerStrip() {
         if (!deviceAudioTests) skip("Requires device audio")
         const previousVolume=audio.outputVolume, previousMuted=remoteSession.muted
@@ -5852,39 +5917,46 @@ TestCase {
         } finally {restore()}
     }
     function test_studioCabinetInvitesThroughTheChatArcade() {
+        const previousName=session.userName
         verify(session.setUserName("Magnificent Butterfly"))
         const {studio,child,press,shot,pick,has}=openStudioBuilder()
-        pick(6,4)
-        press("studioCategory_media")
-        press("studioPick_36")
-        tryVerify(()=>has(6,4,36,0))
-        press("studioDone")
-        tryVerify(()=>!studio.build)
-        const slot=studio.room.items.findIndex(v=>v[0]===6 && v[1]===4 && v[2]===36)
-        const cabinet=child("studioUse_"+slot)
-        verify(cabinet?.enabled && cabinet.height>=72,"The screen and the joystick both open Arcade")
-        shot("cabinet")
-        mouseClick(cabinet,cabinet.width/2,18)
-        const picker=findChild(view,"arcadePicker"),pane=findChild(view,"gamePane")
-        tryCompare(picker,"opened",true)
-        compare(picker.choices.length,Object.keys(channel.arcadeRules).length)
-        const title=visualChild(picker.contentItem,"arcadeTitle")
-        verify(!!title)
-        for(let i=0;i<3;i++)mouseClick(title,20,title.height/2)
-        tryVerify(()=>visualChild(picker.contentItem,"arcadeVisitor")?.visible)
-        if(imageDirectory.length) { wait(360); shot("surprise") }
-        verify(!channel.gameId)
-        picker.close()
-        tryCompare(picker,"visible",false)
-        const tag=child("studioNameplate_"+channel.ownId)
-        verify(!tag.contains(cabinet.mapToItem(tag,cabinet.width/2,cabinet.height-28)))
-        mouseClick(cabinet,cabinet.width/2,cabinet.height-28)
-        tryCompare(picker,"opened",true)
-        const cloud=visualChild(picker.contentItem,"pick_cloud")
-        verify(fixtures.pressAccessible(cloud))
-        tryVerify(()=>pane.visible && pane.game.game==="cloud" && pane.game.phase==="waiting")
-        verify(pane.act("leave"))
-        pane.finishClose()
+        const restore=preserveTiles(studio,[[6,4,0]])
+        try {
+            pick(6,4)
+            press("studioCategory_media")
+            press("studioPick_36")
+            tryVerify(()=>has(6,4,36,0))
+            press("studioDone")
+            tryVerify(()=>!studio.build)
+            const slot=studio.room.items.findIndex(v=>v[0]===6 && v[1]===4 && v[2]===36)
+            const cabinet=child("studioUse_"+slot)
+            verify(cabinet?.enabled && cabinet.height>=72,"The screen and the joystick both open Arcade")
+            shot("cabinet")
+            mouseClick(cabinet,cabinet.width/2,18)
+            const picker=findChild(view,"arcadePicker"),pane=findChild(view,"gamePane")
+            tryCompare(picker,"opened",true)
+            compare(picker.choices.length,Object.keys(channel.arcadeRules).length)
+            const title=visualChild(picker.contentItem,"arcadeTitle")
+            verify(!!title)
+            for(let i=0;i<3;i++)mouseClick(title,20,title.height/2)
+            tryVerify(()=>visualChild(picker.contentItem,"arcadeVisitor")?.visible)
+            if(imageDirectory.length) { wait(360); shot("surprise") }
+            verify(!channel.gameId)
+            picker.close()
+            tryCompare(picker,"visible",false)
+            const tag=child("studioNameplate_"+channel.ownId)
+            verify(!tag.contains(cabinet.mapToItem(tag,cabinet.width/2,cabinet.height-28)))
+            mouseClick(cabinet,cabinet.width/2,cabinet.height-28)
+            tryCompare(picker,"opened",true)
+            const cloud=visualChild(picker.contentItem,"pick_cloud")
+            verify(fixtures.pressAccessible(cloud))
+            tryVerify(()=>pane.visible && pane.game.game==="cloud" && pane.game.phase==="waiting")
+            verify(pane.act("leave"))
+            pane.finishClose()
+        } finally {
+            verify(session.setUserName(previousName))
+            restore()
+        }
     }
     function test_studioRadioAndScreenUseExistingHostControls() {
         view.width=1150;view.height=840
@@ -18580,7 +18652,23 @@ TestCase {
                 }
                 const teammate=visualChild(pane.contentItem,"arcadeAvatar_4")
                 mouseClick(teammate,teammate.width/2,teammate.height/2)
-                tryVerify(()=>visualChild(teammate,"selfRing")?.visible,500,"Select the middle teammate")
+                tryVerify(()=>visualChild(teammate,"focusBrackets")?.visible,500,"Select the middle teammate")
+                verify(!visualChild(teammate,"selfRing")?.visible,"Inspecting a teammate must not give them the local player's ring")
+                verify(visualChild(visualChild(pane.contentItem,"arcadeAvatar_0"),"selfRing")?.visible)
+                const corners=visualChild(teammate,"focusBrackets")
+                tryVerify(()=>{
+                    const at=corners.mapToItem(view.contentItem,2,2)
+                    const read=contentPixels()
+                    for(let y=-1;y<=1;++y)for(let x=0;x<=3;++x) {
+                        const pixel=read(at.x+x,at.y+y)
+                        if(pixel.r>.77 && pixel.g>.63 && pixel.b<.63)return true
+                    }
+                    return false
+                },1000,"Selection corners must actually be painted")
+                if(imageDirectory.length) {
+                    verify(waitForFrame(view.contentItem))
+                    verify(fixtures.saveWindow(view,imageDirectory+"/focus-"+data.tag+".png"))
+                }
                 const warnings=()=>[0,1,2,3].filter(i=>visualChild(pane.contentItem,"forestContact_"+i)?.visible)
                 if(viewport.enlarged) press(overview)
                 tryVerify(()=>!viewport.enlarged && warnings().length===0,1500,"The full map needs no offscreen pointers")
@@ -26450,14 +26538,14 @@ TestCase {
                 tryVerify(()=>visualChild(office,"studioActor_"+channel.ownId)?.opacity===1
                           && Math.abs(scene.scale-office.zoom)<.001 && plate()?.visible && showsText(plate(),name))
                 verify(waitForFrame(view.contentItem))
-                // The garden moves behind the translucent plate. Compare the bright glyphs only.
+                // Compare ink relative to the tag, independent of light or dark styling.
                 const image=contentPixels()
                 const label=plate()
                 const glyphs=[]
                 for(let x=label.width-36;x<label.width-6;x++)for(let y=5;y<label.height-5;y++) {
                     const p=label.mapToItem(view.contentItem,x,y)
                     const color=image(Math.round(p.x),Math.round(p.y))
-                    glyphs.push(Math.min(color.r,color.g,color.b)>.8)
+                    glyphs.push(Math.abs(luminance(color)-luminance(label.color))>.4)
                 }
                 if(first)verify(glyphs.filter((ink,i)=>ink!==first[i]).length>4,
                                 "The final digits must be distinguishable on the nameplate")

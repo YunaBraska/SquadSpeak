@@ -185,6 +185,9 @@ SceneCanvas {
         } else if (symbol === "person") {
             c.beginPath(); c.arc(12, 7, 4, 0, Math.PI * 2); c.stroke()
             c.beginPath(); c.arc(12, 21, 8, Math.PI, Math.PI * 2); c.stroke()
+        } else if (symbol === "speech") {
+            c.lineWidth=2.8
+            line([3,10,3,14]); line([7.5,6,7.5,18]); line([12,2,12,22]); line([16.5,7,16.5,17]); line([21,10,21,14])
         } else if (symbol === "signal") {
             line([5, 18, 5, 21]); line([10, 13, 10, 21]); line([15, 8, 15, 21]); line([20, 3, 20, 21])
         } else if (symbol === "remote") {

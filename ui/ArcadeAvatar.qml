@@ -37,10 +37,16 @@ VoiceAvatar {
     }
     Rectangle {
         objectName:"selfRing"
-        visible:root.mine || root.highlighted
-        anchors.fill:parent; anchors.margins:root.highlighted ? -3 : -1
+        visible:root.mine
+        anchors.fill:parent; anchors.margins:-1
         z:2; radius:width/2; color:"transparent"
-        border.color:root.highlighted ? "#ffdf74" : "white"; border.width:2
+        border.color:"white"; border.width:2
+    }
+    // Inspection is independent of ownership and the active turn.
+    Loader {
+        active:root.highlighted && root.visible
+        anchors.fill:parent; anchors.margins:-3; z:3
+        sourceComponent: SceneMotion.Focus {}
     }
     // Only the local portrait needs a score observer. A reconnect establishes
     // the starting value, so a snapshot never replays past contributions.
