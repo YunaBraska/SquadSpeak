@@ -14453,6 +14453,30 @@ TestCase {
         return {host,guest}
     }
 
+    function test_stormContactWinsOverBridgeNoiseInTheSameUpdate() {
+        const {host,guest}=launchStorm()
+        // Feed the two boards' public cue interface in opposite orders. No
+        // network timing can guarantee a simultaneous flank and island gain.
+        const first=visualChild(host.contentItem,"board_storm").item
+        const second=visualChild(guest.contentItem,"board_storm").item
+        gameFeedback.target=host
+        guestFeedback.target=guest
+        try {
+            gameFeedback.clear()
+            guestFeedback.clear()
+            first.cue("game-rigging",true,-.6)
+            first.cue("piece-core",false,.6)
+            second.cue("piece-core",false,.6)
+            second.cue("game-rigging",true,-.6)
+            verify(waitForFrame(view.contentItem))
+            for(const spy of [gameFeedback,guestFeedback]) {
+                compare(spy.count,1)
+                compare(spy.signalArguments[0][0],"piece-core")
+                fuzzyCompare(spy.signalArguments[0][1],.6,.001)
+            }
+        } finally { gameFeedback.target=null;guestFeedback.target=null }
+    }
+
     function test_stormPointAppearsOnTheHeldIslandForBothTeams() {
         resizeGameWindow(390,760)
         const {host,guest}=launchStorm()

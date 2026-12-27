@@ -111,8 +111,18 @@ Item {
     property double lastWarning: 0
     property double lastBreach: 0
     property string lastSound: ""
+    readonly property bool cuesActive: visible && !terminal && !reconnecting && !waiting
     function feedback(kind, ambient = false, pan = 0) {
-        if (!visible || terminal || reconnecting || waiting) return
+        // Let foreground contacts claim this update before the last nearby
+        // background sound. Qt coalesces calls to the same function.
+        if (ambient && kind!=="game-crystal") {
+            if (cuesActive && Date.now()-lastAmbient>=1250)
+                Qt.callLater(deliverCue,kind,pan,game.id)
+        } else deliverCue(kind,pan)
+    }
+    function deliverCue(kind,pan,source) {
+        const ambient=source!==undefined
+        if (!cuesActive || (ambient && game.id!==source)) return
         const now = Date.now(), id = game.game
         const failure = kind==="game-trap" || kind==="game-extinguish"
         // A click must not swallow a hit. Throttle repeated hits across a volley.
