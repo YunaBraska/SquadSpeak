@@ -7730,8 +7730,9 @@ TestCase {
             mouseClick(map,x,y,Qt.LeftButton,Qt.NoModifier,0)
             mouseClick(map,x,y,Qt.LeftButton,Qt.NoModifier,0)
         }
-        const second=pane.game.data.tideSeconds
-        tryVerify(()=>pane.game.data.tideSeconds!==second,3000)
+        // The host processes routes in order. A tide tick can precede the reply.
+        verify(pane.act("play",{input:{op:"route",from:0,to:7}}))
+        tryVerify(()=>lanes().includes(7),3000)
         compare(lanes().includes(1),data.drag,data.drag?"Panning along a lane must not delete it":"A second tap must not recreate it")
         if(data.drag) {
             mouseClick(map,x,y)
