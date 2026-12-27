@@ -11266,7 +11266,10 @@ TestCase {
         const choices=guest.game.data.choices
         const longest=choices.reduce((a,b)=>a.length>=b.length?a:b)
         const word=longest.toUpperCase()
-        verify(guest.act("play",{input:{op:"select",index:choices.indexOf(longest)}}))
+        const option=()=>visualChild(guest.contentItem,"secret_"+choices.indexOf(longest))
+        tryVerify(()=>!!option()?.visible && option().enabled)
+        compare(option().text,longest)
+        verify(fixtures.pressAccessible(option()))
         tryVerify(()=>host.game.data.phase===1 && !!host.contentItem)
         const answer=visualChild(host.contentItem,"partyAnswer")
         const submit=visualChild(host.contentItem,"partySubmit")
@@ -11335,6 +11338,28 @@ TestCase {
         verify(!child(guest,"partyClues")?.visible)
         capture(view,"reader")
         capture(controllerView,"sent")
+    }
+
+    function test_wordGuessHandlesKeyboardSubmitAndRepeatedLetters() {
+        const {host,guest,word,answer,submit}=openWordGuess()
+        const letter=word.match(/[A-Z]/)[0]
+        view.requestActivate()
+        tryVerify(()=>view.active)
+        answer.forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>answer.activeFocus)
+        keyClick(letter.charCodeAt(0))
+        verify(submit.enabled)
+        keyClick(Qt.Key_Return)
+        tryVerify(()=>host.game.data.effect==="letter" && answer.text.length===0)
+        const round=host.game.round
+        keyClick(letter.charCodeAt(0))
+        verify(!submit.enabled,"A duplicate letter cannot spend another attempt")
+        keyClick(Qt.Key_Return)
+        compare(host.game.round,round)
+        compare(answer.text.toUpperCase(),letter)
+        keyClick(Qt.Key_Backspace)
+        compare(answer.text,"")
+        verify(host.act("leave"))
     }
 
     function test_wordGuessSurvivesChatAndRotation() {
@@ -11742,8 +11767,8 @@ TestCase {
         tryVerify(()=>cell(38).activeFocus)
         for(let i=39;i<=41;i++)keyClick(Qt.Key_Right)
         tryVerify(()=>cell(41).activeFocus)
-        const edge=cell(41).mapToItem(camera,cell(41).width,0)
-        verify(edge.x<=camera.width+1,"The keyboard focus escaped the zoomed board")
+        tryVerify(()=>cell(41).mapToItem(camera,cell(41).width,0).x<=camera.width+1,
+                  1000,"The keyboard focus escaped the zoomed board")
         keyClick(Qt.Key_Right)
         verify(cell(41).activeFocus)
         for(let i=40;i>=38;i--)keyClick(Qt.Key_Left)
@@ -11758,6 +11783,11 @@ TestCase {
         compare(cell(target).Accessible.description,qsTranslate("GamePane","Place core"))
         const cursor=visualChild(host.contentItem,"gameKeyboardFocus")
         tryVerify(()=>!!cursor?.visible && cursor.tile===cell(target))
+        tryVerify(()=>{
+            const square=cell(target)
+            const box=square.mapToItem(camera,Qt.rect(0,0,square.width,square.height))
+            return box.left>=-1 && box.top>=-1 && box.right<=camera.width+1 && box.bottom<=camera.height+1
+        },1000,"A quick reversal keeps the intended core in view")
         shot(view,"elements-keys")
         keyClick(Qt.Key_Return)
         tryVerify(()=>host.game.setup && host.game.core===target && host.game.trap===38)
@@ -11828,9 +11858,13 @@ TestCase {
                     tryVerify(()=>unit.activeFocus)
                     keyClick(Qt.Key_Return)
                     tryCompare(p,"selected",square(seat,from),750)
+                    keyClick(Qt.Key_Up)
+                    tryVerify(()=>cell(seat,square(seat,to)).activeFocus)
                     keyClick(Qt.Key_Escape)
                     compare(p.selected,-1)
-                    verify(unit.activeFocus)
+                    verify(unit.activeFocus,"Cancel brings keyboard focus back to the fighter")
+                    verify(!cell(seat,square(seat,to)).activeFocusOnTab,
+                           "An empty cell is not a separate tab stop until it is a target")
                     compare(p.game.round,round)
                 }
             }

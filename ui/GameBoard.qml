@@ -229,8 +229,13 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 140 } }
                 Accessible.name: String.fromCharCode(65 + cell % root.columnsCount) + (Math.floor(cell / root.columnsCount) + 1) + ": "
                     + (piece.owner ? ((root.game.players || []).find(p => p.id === piece.owner) || {}).name + ", " + root.label(kind) : qsTranslate("GamePane", "Empty"))
+                // Tab follows actionable pieces and destinations. Arrows still
+                // traverse the board one square at a time for inspection.
+                readonly property bool destination: root.legal(cell)
+                activeFocusOnTab: activeFocus || !root.inArcade || candidate || lit || destination
+                Accessible.ignored: !!piece.void
                 Accessible.selected: root.selected === cell
-                Accessible.description: candidate ? root.placementHint : root.legal(cell)
+                Accessible.description: candidate ? root.placementHint : destination
                     ? (piece.owner ? qsTranslate("GameExample", "Enemy") : qsTranslate("Channels", "Move")) : ""
                 onClicked: {
                     const placingTrap=visualFocus && candidate && root.trap<0
@@ -243,7 +248,11 @@ Item {
                 }
                 Keys.onEscapePressed: event => {
                     event.accepted = root.selected >= 0
-                    if (event.accepted) root.cellPicked(root.selected)
+                    if (event.accepted) {
+                        const source=root.selected
+                        root.cellPicked(source)
+                        cells.itemAt(root.tile(source))?.forceActiveFocus(Qt.TabFocusReason)
+                    }
                 }
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
