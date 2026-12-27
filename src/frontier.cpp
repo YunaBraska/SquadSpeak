@@ -1048,11 +1048,15 @@ bool Frontier::tick(Arcade& a) {
             for(int x=std::max(0,int(p.x()-r-1)/span);x<=right;++x)
                 for(int i=heads[2*(y*stride+x)+team];i>=0;i=nextUnit[i]) visit(troops[i]);
     };
-    QVarLengthArray<Site*,maxSites*6> sitesBySide[2];
+    // Sight is shared until the end of combat. An earlier hit can still
+    // destroy a visible building before the next fighter acts.
+    QVarLengthArray<Site*,maxSites*6> visibleTargets[2];
     QVarLengthArray<QPointF,buildings[Wall].limit*6> walls[2];
     for(auto& b:sites) {
-        sitesBySide[b.owner%2].append(&b);
-        if(b.kind==Wall && b.hp>0 && b.job!=Construct) walls[b.owner%2].append(point(b.cell));
+        if(b.hp<=0) continue;
+        const int side=b.owner%2;
+        if(fog[1-side].at(b.cell).isUpper()) visibleTargets[1-side].append(&b);
+        if(b.kind==Wall && b.job!=Construct) walls[side].append(point(b.cell));
     }
     // Alternate who moves first. A group can cross the river only at bridges.
     for(int i=0;i<troops.size();++i) {
@@ -1080,8 +1084,8 @@ bool Frontier::tick(Arcade& a) {
         Site* target=nullptr;
         // A selected building takes precedence over a closer distraction.
         // Catapults can fire past a screen. They still need a sighted target.
-        if(!healer && u.kind==Catapult) for(auto* b:sitesBySide[1-side]) {
-            if(b->hp<=0 || !fog[side][b->cell].isUpper()) continue;
+        if(u.kind==Catapult) for(auto* b:visibleTargets[side]) {
+            if(b->hp<=0) continue;
             if(u.target()==b->cell && distance(point(b->cell),u.pos)<reach) {target=b;break;}
             if(engage(point(b->cell))) target=b;
         }
@@ -1089,8 +1093,8 @@ bool Frontier::tick(Arcade& a) {
             if(v.hp<=0 || v.id==u.id || (healer && v.hp>=fighters[v.kind].hp)) return;
             if(engage(v.pos,rival && v.id<rival->id)) rival=&v;
         });
-        if(!healer && !rival && !target) for(auto* b:sitesBySide[1-side])
-            if(b->hp>0 && fog[side][b->cell].isUpper() && engage(point(b->cell))) target=b;
+        if(!healer && !rival && u.kind!=Catapult) for(auto* b:visibleTargets[side])
+            if(b->hp>0 && engage(point(b->cell))) target=b;
         if(rival || target) {
             if(u.nextHit>a.clock) continue;
             const int where=rival?cellAt(rival->pos):target->cell;
