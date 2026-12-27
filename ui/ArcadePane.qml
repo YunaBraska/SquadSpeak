@@ -49,13 +49,17 @@ Item {
         ["cloud","storm","frontier","forest","neon","convoy","echo","islands"].includes(game.game) ?
             "game-triumph" : "game-win"
     readonly property bool grouped: teams && game.teams>1
-    // Relay shows team places throughout the match. Individual points still
-    // count towards the total and determine the order within a squad.
-    readonly property var relayTotals: {
-        if (!grouped || game.game!=="trail" || game.mode!=="baton") return null
+    // Relay ranks squads throughout the match. Word and sketch results
+    // compare means, so an extra player cannot decide the team standings.
+    readonly property var teamScores: {
+        if (!grouped || !(party && ended || game.game==="trail" && game.mode==="baton")) return null
         const totals=Array(game.teams).fill(0)
-        for(const p of players)totals[p.team]+=p.score
-        return totals
+        const counts=party ? Array(game.teams).fill(0) : null
+        for(const p of players) {
+            totals[p.team]+=p.score
+            if(counts)++counts[p.team]
+        }
+        return counts ? totals.map((total,i)=>total/Math.max(1,counts[i])) : totals
     }
     readonly property bool party: ["word","draw"].includes(game.game)
     property int swapSlot: -1
@@ -347,10 +351,14 @@ Item {
                     }
                     GridLayout {
                         id: variants
-                        readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
+                        readonly property var options: {
+                            const modes=root.pane.network.arcadeRules[root.game.game]?.modes || []
+                            return root.game.game==="word" ? modes.filter(mode=>label(mode)) : modes
+                        }
                         readonly property string current: root.game.mode || "classic"
+                        function label(mode) { return Info.variantName(mode,root.game.game,root.game.capacity) }
                         FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
-                        readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(Info.variantName(mode,root.game.game))))
+                        readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(label(mode))))
                         // Keep the choices in place while switching rules. Long names
                         // wrap inside a key instead of opening a separate caption.
                         columns: Math.max(1,Math.min(options.length,
@@ -371,7 +379,7 @@ Item {
                                 font: modeFont.font
                                 wrapMode: Text.Wrap
                                 text: modelData==="classic" && ["neon","trail"].includes(root.game.game)
-                                      ? qsTr("Points") : Info.variantName(modelData,root.game.game)
+                                      ? qsTr("Points") : variants.label(modelData)
                                 glyph: "arcade-"+modelData
                                 primary: variants.current===modelData
                                 onClicked: if (!primary) root.configure({mode:modelData})
@@ -382,7 +390,7 @@ Item {
                         objectName: "arcadeSelectedMode"
                         visible: !root.owner && variants.options.length>1 && variants.current!=="classic"
                         Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
-                        text:Info.variantName(variants.current,root.game.game)
+                        text:variants.label(variants.current)
                         color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
                     }
                     GridLayout {
@@ -704,7 +712,7 @@ Item {
             objectName: "arcadeResults"
             readonly property var rows: {
                 if(root.cancelled)return []
-                const totals=root.relayTotals
+                const totals=root.teamScores
                 // In a drawn duel, bonus points distinguish performance, not placement.
                 const tiedDuel=root.draw && !root.teams && root.players.length===2
                 const entries=root.players.map((p,i)=>({player:p,pos:i,won:root.won(p),
@@ -863,7 +871,7 @@ Item {
                     model: {
                         if(!standings.visible)return []
                         const order=Array.from({length:root.game.teams},(_,i)=>i)
-                        return root.relayTotals ? order.sort((a,b)=>root.relayTotals[b]-root.relayTotals[a]) : order
+                        return root.teamScores ? order.sort((a,b)=>root.teamScores[b]-root.teamScores[a]) : order
                     }
                     TeamLabel {
                         required property int modelData
@@ -872,14 +880,14 @@ Item {
                         champion: !!root.winner && root.winner.team===team
                         // Bridge credits are rounded per seat. Only the host's
                         // team counter preserves points split across players.
-                        readonly property int total: root.game.game==="storm" ? root.dataState.points[team]
-                            : root.relayTotals?.[team] ?? seats.reduce((s,p)=>s+p.score,0)
+                        readonly property real total: root.game.game==="storm" ? root.dataState.points[team]
+                            : root.teamScores?.[team] ?? seats.reduce((s,p)=>s+p.score,0)
                         team: modelData; height: 28
                         width: Math.min(root.width-6,implicitWidth+12)
                         label: !seats.length ? "" : (champion && standings.compact
                             ? qsTranslate("GameCard","%1 wins!").arg(root.teamName(team))
                             : root.teamName(team)) +
-                            (root.party ? "  Ø "+(total/seats.length).toFixed(1) : "  "+total+(root.game.game==="relic"?"/2":" ★"))
+                            (root.party ? "  Ø "+total.toLocaleString(Qt.locale(),"f",Number.isInteger(total*10)?1:2) : "  "+total+(root.game.game==="relic"?"/2":" ★"))
                     }
                 }
             }

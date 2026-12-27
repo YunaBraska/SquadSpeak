@@ -790,8 +790,8 @@ ArcadeBoard {
             objectName:"trailScore"
             readonly property string rule:root.mode==="classic" ? qsTranslate("ArcadePane","Points") : Info.variantName(root.mode,"trail")
             readonly property string title:root.squad>=0 ? root.arcade.teamName(root.squad) : rule
-            readonly property var standings:root.arcade.relayTotals || (root.game.players||[]).map(p=>p.score)
-            readonly property int total:standings[root.arcade.relayTotals?root.game.sides[root.seat]:root.seat]||0
+            readonly property var standings:root.arcade.teamScores || (root.game.players||[]).map(p=>p.score)
+            readonly property int total:standings[root.arcade.teamScores?root.game.sides[root.seat]:root.seat]||0
             text:(implicitText.implicitWidth<=width-leftPadding ? title+" " : "")+total
             color:root.squad>=0 ? Info.color(root.squad) : root.mode==="territory" ? Info.playerColor(root.seat) : "#ffe279"
             font.bold:true; font.pixelSize:14

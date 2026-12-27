@@ -11312,6 +11312,7 @@ TestCase {
         const score=visualChild(host.contentItem,"partyScore")
         verify(score?.visible && score.text===String(host.game.players[0].score),"The score stays visible when the team name is elided")
         const squad=visualChild(host.contentItem,"partyTeam")
+        compare(squad.text,host.game.players[0].name,"Show my name, not a fictional team in a duel")
         verify(squad?.visible && score.x>=squad.x+squad.width && score.x-(squad.x+squad.paintedWidth)<16,
                "Keep the score beside the team, separate from the points for solving the word")
         const potential=visualChild(host.contentItem,"guessReward")
@@ -13785,6 +13786,36 @@ TestCase {
         for(const [seat,player] of result.players.entries()) {
             const expected=1+totals.filter(s=>s>totals[player.team]).length
             compare(child("arcadeRank_"+seat).text,String(expected),"Same team rank in play and at the finish")
+            compare(child("arcadeStat_"+seat+"_0").text,String(player.score))
+        }
+    }
+
+    function test_partyPlacesUseTheTeamAverageEvenWhenTotalsDisagree_data() {
+        return [{tag:"word"},{tag:"draw"},{tag:"word-tie",tie:true},{tag:"draw-tie",tie:true}]
+    }
+    function test_partyPlacesUseTheTeamAverageEvenWhenTotalsDisagree(row) {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(390,760)
+        const game=fixtures.partyResult(row.tag.startsWith("draw"),!!row.tie)
+        compare(game.phase,"finished")
+        const points=[0,0]
+        for(const p of game.players)points[p.team]+=p.score
+        verify(points[0]>points[1])
+        if(row.tie)compare(2*points[0],3*points[1])
+        else verify(2*points[0]<3*points[1])
+        compare(game.winner,row.tie?"":game.players[1].id)
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("arcadeResultsTable")?.visible)
+        tryCompare(child("arcadeResults").parent,"opacity",1)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/party-end-"+row.tag+".png"))
+        const leaders=child("arcadeStanding_1"), rivals=child("arcadeStanding_0")
+        compare(leaders.champion,!row.tie)
+        if(!row.tie)verify(leaders.y<rivals.y || (leaders.y===rivals.y && leaders.x<rivals.x),
+                           "A smaller winning team comes first")
+        for(const [seat,player] of game.players.entries()) {
+            compare(child("arcadeRank_"+seat).text,row.tie || player.team===1 ? "1" : "2")
             compare(child("arcadeStat_"+seat+"_0").text,String(player.score))
         }
     }
@@ -16529,6 +16560,22 @@ TestCase {
             const variant=(["trail","neon"].includes(data.game) || pane.game.mode==="radio") && pane.game.mode && pane.game.mode!=="classic" ?
                              " · "+Info.variantName(pane.game.mode,data.game) : ""
             compare(help.title,title+variant)
+            if(data.game==="word" || data.game==="draw") {
+                const goal=visualChild(help.contentItem,"gameRule_"+(data.game==="draw"?2:3))
+                const team=pane.game.teams<pane.game.capacity
+                tryCompare(goal,"text",team?qsTranslate("GameHelp","Highest team average wins")
+                                          :qsTranslate("GameHelp","Most points wins"))
+            }
+            if(pane.game.mode==="hints") {
+                const tip=findChild(help,"gameRuleVariant")
+                const count=pane.game.capacity
+                compare(!!tip?.visible,count>2,"No extra hint or turn rule in a duel")
+                if(count>=3) {
+                    verify(tip.text.includes(count===3 ? qsTranslate("GamePane","%1's turn").arg("B") : "⇄"))
+                    compare(tip.text.includes(Info.variantName("hints")),count>=4)
+                    compare(tip.text.includes("A + A"),count>=5,"Two helpers need a team of three")
+                }
+            }
             verify(waitForPolish(view))
             const picture=findChild(help,"gameExample_"+data.game)
             verify(picture && picture.visible && picture.width>200 && picture.height>60, data.game+" visual example")
@@ -16695,6 +16742,25 @@ TestCase {
             const variant=visualChild(pane.contentItem,"arcadeMode_"+data.mode)
             clickAfterLayout(variant)
             tryVerify(()=>pane.game.mode===data.mode && variant.Accessible.checked)
+            if(data.mode==="hints" || data.mode==="relay") {
+                const key=id=>visualChild(pane.contentItem,"arcade"+id)
+                for(const size of (data.mode==="hints"?[3,2,3,4,5,4]:[3,4])) {
+                    press(key(size<pane.game.capacity?"Shrink":"Grow"))
+                    tryVerify(()=>pane.game.capacity===size)
+                    const choice=key("Mode_"+data.mode)
+                    compare(!!choice?.visible,size>2,"A duel has no extra guesser or teammates")
+                    if(size>2 && data.mode==="hints") {
+                        verify(choice.Accessible.checked)
+                        compare(choice.text.includes(Info.variantName("hints")),size>=4,
+                                "Only offer team clues when teammates can give them")
+                    }
+                    if(imageDirectory.length && data.mode==="hints" && size<4) {
+                        verify(waitForFrame(view.contentItem))
+                        verify(fixtures.saveWindow(view,imageDirectory+"/word-lobby-"+size+".png"))
+                    }
+                    readRules(true)
+                }
+            }
             verify(!visualChild(pane.contentItem,"arcadeSelectedMode").visible,
                    "Changing mode should not add another row under the buttons")
             if(imageDirectory.length) {

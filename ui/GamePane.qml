@@ -723,6 +723,7 @@ Pane {
         id: help
         gameId: root.game.game || ""
         capacity: root.game.capacity || 0
+        grouped: root.game.teams<capacity
         variant: root.game.mode || ""
         duration: root.game.duration || 0
         elements: board

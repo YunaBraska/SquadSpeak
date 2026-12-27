@@ -271,7 +271,9 @@ ArcadeBoard {
             Text { text: (root.d.round||1)+"/"+(root.d.total||1); color: "#decaf6"; font.bold: true }
             Label {
                 objectName:"partyTeam"
-                text:Info.teamName(root.game.id,root.game.sides?.[root.seat]||0)
+                text: root.arcade.grouped ? Info.teamName(root.game.id,root.game.sides?.[root.seat]||0)
+                                          : root.game.players?.[root.seat]?.name || ""
+                textFormat: Text.PlainText
                 color:Info.color(root.game.sides?.[root.seat]); Layout.minimumWidth:0; elide:Text.ElideRight; font.bold:true
             }
             ArcadeToken.Counter {

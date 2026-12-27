@@ -64,7 +64,7 @@ function neonSeconds(ticks) {
     return (ticks>30 ? (ticks/10).toLocaleString(Qt.locale(),"f",1) : Math.ceil(ticks/10))+" s"
 }
 function neonProtection() { return qsTranslate("GameHelp","Your first shot ends protection") }
-function variantName(id,game) {
+function variantName(id,game,capacity) {
     switch (id) {
     case "loops": return qsTranslate("ArcadeInfo","Loop hunt")
     case "territory": return qsTranslate("ArcadeInfo","Territory")
@@ -76,7 +76,12 @@ function variantName(id,game) {
     case "escort": return qsTranslate("ArcadeInfo","Escort")
     case "control": return qsTranslate("ArcadeInfo","Control point")
     case "rescue": return qsTranslate("EchoBoard","Rescue")
-    case "hints": return qsTranslate("ArcadeInfo","Team hints")
+    case "hints":
+        // One player guesses, one sets the word. A third can steal a guess
+        // after a miss. Only a team with a second member can offer clues.
+        if (capacity===2) return ""
+        if (capacity===3) return "A × → "+qsTranslate("GamePane","%1's turn").arg("B")
+        return qsTranslate("ArcadeInfo","Team hints")
     case "relay": return qsTranslate("ArcadeInfo","Sketch relay")
     case "flip": return qsTranslate("ArcadeInfo","Flipbook")
     case "radio": return qsTranslate("ArcadeInfo","Radio code")

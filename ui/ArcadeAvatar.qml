@@ -54,16 +54,19 @@ VoiceAvatar {
         }
     }
     readonly property var player: pane.players[seat] || ({})
-    readonly property var profile: player.computer ? ({}) : pane.member(identity)
+    // A score update replaces the player row, not the speaker. Only a
+    // change of control or identity needs a new profile and level binding.
+    readonly property bool automated: !!player.computer
+    readonly property var profile: automated ? ({}) : pane.member(identity)
     objectName: "arcadeAvatar_" + seat
     identity: player.id || ""
     name: player.name || ""
-    avatar: player.computer ? (pane.botPortraits[seat] || "mossling") : pane.avatar(identity)
+    avatar: automated ? (pane.botPortraits[seat] || "mossling") : pane.avatar(identity)
     circular: true
     animated: pane.animatedAvatars && visible
     // The speech indicator must expire even when the portrait uses a still frame.
     animationTime: visible ? pane.animationTime : 0
-    level: player.computer || !visible ? 0 : pane.memberLevel(identity)
+    level: automated || !visible ? 0 : pane.memberLevel(identity)
     available: profile.available !== false
     online: profile.online !== false
     muted: !!profile.muted; deafened: !!profile.deafened; sleeping: !!profile.sleeping

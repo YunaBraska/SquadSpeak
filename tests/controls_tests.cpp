@@ -757,6 +757,47 @@ public slots:
     }
     QString botId() const { return channel_ ? channel_->musicId() : QString{}; }
     // Run the real host to completion without waiting minutes for its wall clock.
+    // A real five-seat match. Three players collect more points in total, but
+    // the two-player team solves faster or misses less often in the first round.
+    Q_INVOKABLE QVariantMap partyResult(bool drawing, bool tie) const {
+        ChannelGame match(73);
+        const auto host=channel_->ownId();
+        const QStringList ids{host,QString(64,'b'),QString(64,'c'),QString(64,'d'),QString(64,'e')};
+        if(!match.start(host,"Mira",0,500,{{"game",drawing?"draw":"word"},{"teams",2},{"capacity",ids.size()}})) return {};
+        const auto id=match.view(host)["id"].toString();
+        int now=0;
+        auto act=[&](int i,const QString& action,QJsonObject input={}) {
+            return match.act(id,match.view(ids[i])["round"].toInt(),ids[i],
+                             QString("Fox %1").arg(i),action,input,++now).accepted;
+        };
+        auto advance=[&](int ticks) {
+            for(int i=0;i<ticks;++i)
+                if(!match.advanceComputer(now+=match.interval()).accepted) return false;
+            return true;
+        };
+        for(int i=1;i<ids.size();++i) if(!act(i,"join")) return {};
+        if(!act(0,"launch")) return {};
+        for(int round=0;round<ids.size();++round) {
+            const int author=match.view(host)["data"].toObject()["author"].toInt(-1);
+            if(author<0 || author>=ids.size() || !act(author,"play",{{"op","select"},{"index",0}})) return {};
+            const auto answer=match.view(ids[author])["data"].toObject()["mask"].toString();
+            const QJsonObject solve{{"op","guess"},{"text",answer}};
+            if(!drawing) {
+                if(!tie && round==0 && !act(round,"play",{{"op","guess"},{"text","Unlikely"}})) return {};
+                if(!act(round,"play",solve)) return {};
+            } else {
+                if(!act(author,"play",{{"op","ink"},{"points",QJsonArray{-1,5001}}})) return {};
+                for(int team:{1,0}) {
+                    if(!tie && round==0 && team==0 && !advance(20)) return {};
+                    for(int i=team;i<ids.size();i+=2)
+                        if(i!=author && !act(i,"play",solve)) return {};
+                }
+            }
+            if(!advance(48)) return {};
+        }
+        return match.view(host).toVariantMap();
+    }
+
     Q_INVOKABLE QVariantMap strategyResult(const QString& game) const {
         ChannelGame match(57);
         const auto host = channel_->ownId();

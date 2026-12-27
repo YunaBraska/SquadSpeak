@@ -10,6 +10,7 @@ PanelDialog {
     objectName: "gameInformation"
     required property string gameId
     required property int capacity
+    required property bool grouped
     property string variant: ""
     required property int duration
     required property GameBoard elements
@@ -120,19 +121,19 @@ PanelDialog {
         case "relic": return [
             ["↔", qsTr("Extra steps and element changes cost mana")],
             ["×2", qsTranslate("RelicBoard","Bring two relics home")]]
-        case "word": return [
-            ["?", qsTr("Choose a word for an opponent")],
-            [Info.clock(duration), qsTranslate("PartyBoard","Letter or word")],
-            ["♥ ×6", qsTr("Fewer mistakes earn more points")],
-            ["★", qsTr("Highest team average wins")]]
-        case "draw": if (variant==="relay") return [
-            ["✎  →  ?", qsTranslate("PartyBoard","Guess the drawing")],
-            [Info.clock(duration), Info.variantName("relay",gameId)],
-            ["★", qsTr("Highest team average wins")]]
-        return [
-            ["✎", qsTr("Draw while everyone else guesses")],
-            [Info.clock(duration), qsTr("Guess early for more points")],
-            ["★", qsTr("Highest team average wins")]]
+        case "word": case "draw": {
+            const goal=["★", grouped ? qsTr("Highest team average wins") : qsTr("Most points wins")]
+            if(gameId==="word") return [
+                ["?", qsTr("Choose a word for an opponent")],
+                [Info.clock(duration), qsTranslate("PartyBoard","Letter or word")],
+                ["♥ ×6", qsTr("Fewer mistakes earn more points")], goal]
+            if(variant==="relay") return [
+                ["✎  →  ?", qsTranslate("PartyBoard","Guess the drawing")],
+                [Info.clock(duration), Info.variantName("relay",gameId)], goal]
+            return [
+                ["✎", qsTr("Draw while everyone else guesses")],
+                [Info.clock(duration), qsTr("Guess early for more points")], goal]
+        }
         case "echo": return [
             ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],
             ["2 / 3", qsTr("Two clues reveal the answer")],
@@ -164,12 +165,17 @@ PanelDialog {
                     onPieceHeard: kind => help.pieceHeard(kind)
                 }
                 Label {
-                    visible: !!help.variant && !help.variantInTitle
+                    objectName: "gameRuleVariant"
+                    readonly property string modeName: Info.variantName(help.variant,help.gameId,help.capacity)
+                    visible: !!help.variant && !help.variantInTitle && !!modeName
                     Layout.fillWidth: true; color:Theme.text; font.bold:true; font.pixelSize:Theme.fontSize(18)
                     horizontalAlignment:Text.AlignHCenter
-                    text: Info.variantName(help.variant,help.gameId)+"\n"+(({hints:"A + A → ×     B → ✓     × → ⇄",
-                            relay:"✎ → ? → ✎ → ?",
-                            flip:"✎ 1 ⇄ ✎ 2"})[help.variant] || "")
+                    wrapMode: Text.Wrap
+                    readonly property string example: ({
+                        hints:help.capacity<4 ? "" : help.capacity===4 ? "A → ✓     × → ⇄" : "A + A → ×     B → ✓     × → ⇄",
+                        relay:"✎ → ? → ✎ → ?", flip:"✎ 1 ⇄ ✎ 2"
+                    })[help.variant] || ""
+                    text: example ? modeName+"\n"+example : modeName
                 }
                 Repeater {
                     id: instructions
