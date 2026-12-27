@@ -14926,6 +14926,34 @@ TestCase {
         compare(surface.position,60)
     }
 
+    Component {
+        id: winterLight
+        Rectangle {
+            width: 184; height: width; color: "#222222"; z: 10000
+            property alias area: landscape.scene
+            ArcadeLandscape {
+                id: landscape
+                scene: "bunker"; match: "journey-221"
+                created: Date.UTC(2026,0,26,12); ambientTime: created
+                ambience: false; reduceAmbience: true
+            }
+        }
+    }
+    function test_echoWinterLightChangesAtTheShelterDoor() {
+        // The same clear winter noon casts cool light outside and warm light underground.
+        const panel=createTemporaryObject(winterLight,view.contentItem)
+        verify(waitForFrame(panel))
+        function temperature() {
+            const c=fixtures.renderedColor(panel,panel.width/2,panel.height/2)
+            return c.r-c.b
+        }
+        tryVerify(()=>temperature()>.04)
+        panel.area="echo"
+        tryVerify(()=>temperature()<-.01,1200,"Winter light must replace the shelter glow")
+        panel.area="bunker"
+        tryVerify(()=>temperature()>.04,1200,"The bunker should recover its warm lighting")
+    }
+
     function test_arcadeMotionFollowsTheVisibleGame_data() {
         return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
     }

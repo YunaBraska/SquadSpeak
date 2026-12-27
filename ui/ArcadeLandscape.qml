@@ -96,22 +96,20 @@ SceneMotion {
         Behavior on y { enabled: root.activeScene; SmoothedAnimation { duration: 180; velocity: -1 } }
         SceneCanvas {
             width: 384; height: width
-            readonly property bool shafts: !root.indoors && !wet && root.scene!=="frontier"
+            readonly property bool shafts: !root.indoors && !root.rain && root.scene!=="frontier"
+            readonly property string tint: root.indoors ? "#ffb145" :
+                ["#ffef9a","#ffbd8b","#99d3ff","#d5faff"][root.season]
             smooth: shafts || GraphicsInfo.api!==GraphicsInfo.Software
-            readonly property int key: root.seed
-            readonly property int season: root.season
-            readonly property bool wet: root.rain
-            onWetChanged: requestPaint()
-            onSeasonChanged: requestPaint()
+            onShaftsChanged: requestPaint()
+            onTintChanged: requestPaint()
             scale: Math.max(root.width,root.height)*1.5/width
-            x: root.width*(root.indoors ? ((key & 16) ? .26 : .74) : .5+root.sunlight.direction*.42)-width/2
+            x: root.width*(root.indoors ? ((root.seed & 16) ? .26 : .74) : .5+root.sunlight.direction*.42)-width/2
             y: root.height*(root.indoors ? .5 : .28-root.sunlight.elevation*.19)-height/2
             opacity: root.indoors ? 1 : .24+.76*root.sunlight.light
-            onKeyChanged: requestPaint()
             onPaint: {
                 const c=getContext("2d"); c.reset()
                 const glow=c.createRadialGradient(192,192,0,192,192,192)
-                glow.addColorStop(0,root.indoors ? "#ffb145" : ["#ffef9a","#ffbd8b","#99d3ff","#d5faff"][season])
+                glow.addColorStop(0,tint)
                 glow.addColorStop(1,"transparent")
                 c.fillStyle=glow; c.globalAlpha=.22; c.fillRect(0,0,384,384)
                 if(!shafts) return
