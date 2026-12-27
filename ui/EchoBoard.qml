@@ -730,8 +730,7 @@ ArcadeBoard {
                      (root.rescued ? "♥ "+root.labels[3]+"   " : "")+
                      (root.lastSite===0?"⌕ +1  ":root.lastSite===1?root.depotBonus+"  ":
                         root.lastSite===3?"SOS +1   ◇ −2  ":!change?"✚ ±0":"")+
-                     (change!==0?(change>0?"+":"")+change+" ♥":"")+
-                     (lost>=0?"  × "+root.labels[lost]:"")
+                     (change!==0?(change>0?"+":"")+change+" ♥":"")
             }
         }
         Loadout {
@@ -1065,7 +1064,7 @@ ArcadeBoard {
                     SequentialAnimation {
                         id: impact
                         NumberAnimation { target: flash; property: "opacity"; from: 0; to: 1; duration: atmosphere.activeScene ? 90 : 0 }
-                        PauseAnimation { duration: 760 }
+                        PauseAnimation { duration: feedback.lost>=0 ? 1460 : 760 }
                         NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 280 }
                     }
                 }
@@ -1078,19 +1077,29 @@ ArcadeBoard {
                     opacity: flash.opacity
                     x: pos.x*map.width/1100-width/2
                     y: pos.y*map.height/680-height/2
-                    width: Math.min(46,Math.max(28,map.width*.083));height:width*.61
-                    radius: height/2; color:"#902b1517"; border.color:"#ffac63"; border.width:2
+                    width: Math.min(lostName.implicitWidth+18,Math.max(36,Math.min(map.width*.37,
+                        2*Math.min(pos.x,1100-pos.x)*map.width/1100-10)))
+                    height: Math.max(23,lostName.implicitHeight+6)
+                    radius: height/2; color:"#ef401e24"; border.color:"#ffac63"; border.width:2
                     Accessible.role: Accessible.StaticText
                     Accessible.name: site ? "× "+root.labels[feedback.lost] : ""
                     Loader {
                         active: loss.visible && atmosphere.activeScene
-                        anchors.centerIn:parent; width:parent.width*.95;height:width
+                        anchors.horizontalCenter:parent.horizontalCenter
+                        anchors.verticalCenter:parent.top
+                        width:parent.height*1.6;height:width
                         sourceComponent:SceneMotion.Blaze { sourceIndex:feedback.lost; clock:atmosphere }
                     }
                     Text {
-                        anchors.centerIn:parent; text:"×"; color:"#ffe4bc"
+                        id: lostName
+                        objectName: "echoLostSite"
+                        Accessible.ignored:true
+                        anchors.centerIn:parent; width:parent.width-10
+                        horizontalAlignment:Text.AlignHCenter
+                        text:loss.Accessible.name; color:"#ffe4bc"
                         style:Text.Outline;styleColor:"#642112"
-                        font.bold:true;font.pixelSize:Math.round(parent.width*.82)
+                        font.bold:true;font.pixelSize:root.compact?12:14
+                        fontSizeMode:Text.HorizontalFit; minimumPixelSize:10; elide:Text.ElideRight
                     }
                 }
                 Repeater {

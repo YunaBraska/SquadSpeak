@@ -136,6 +136,9 @@ Rectangle {
         if(!c)return false
         const expected=redo?c.before:c.after, target=redo?c.after:c.before
         if(JSON.stringify(readCell(c))!==JSON.stringify(expected))return false
+        // Undo can target a different tile from the one selected in the editor.
+        if(!c.wall && !c.floor && !c.layer && studio.catalog.seats.includes(expected[2])
+            && !studio.catalog.seats.includes(target[2]) && studio.seatedAt(c.x,c.y))return false
         if(!execute)return true
         const op=c.wall?{op:"wall",wall:[c.x,c.y,c.side,target]}:c.floor?{op:"tile",tile:[c.x,c.y,target]}:target.length?{op:"place",item:target}:
             {op:"erase",x:c.x,y:c.y,layer:c.layer}

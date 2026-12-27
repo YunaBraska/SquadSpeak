@@ -106,7 +106,7 @@ ArcadeBoard {
         // The last hit and the planning phase can arrive in the same snapshot.
         // Reuse the label without firing the impact animation or sound again.
         function summarize() {
-            if (planning && parent?.visible && value>=0 && value!==opening) display(value-opening)
+            if (planning && parent?.visible && value>=0 && value!==opening) display(value-opening,debrief.interval)
         }
     }
     // Keep both teams outside the pan area. The world itself keeps its size.

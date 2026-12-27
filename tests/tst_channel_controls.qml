@@ -2331,7 +2331,15 @@ TestCase {
         verify(loss?.visible && loss.Accessible.name.includes("Archiv"))
         const here=loss.mapToItem(pane.contentItem,loss.width/2,loss.height/2)
         verify(Math.hypot(here.x-before.x,here.y-before.y)<1,"Show the loss at the threatened building")
-        verify(!archive.visible && get("echoVisitOutcome").text.includes("Archiv"))
+        const result=get("echoVisitOutcome")
+        verify(!archive.visible && !result.text.includes("Archiv"),"Keep the reward and the lost site separate")
+        const cause=get("echoLostSite")
+        verify(cause?.visible && cause.text.includes("Archiv") && cause.text.includes("×"),
+               "Mark the specific lost place on the map")
+        verify(cause.color!==result.color && !cause.truncated,
+               "Keep the loss visually distinct from the reward")
+        const box=cause.mapToItem(pane.contentItem,0,0,cause.width,cause.height)
+        verify(box.left>=0 && box.right<=pane.contentItem.width,"Keep the site name on screen")
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/echo-lost-"+row.tag+".png"))
         tryVerify(()=>!loss.visible,2100)
         verify(marker.visible && pane.game.data.target!==0,"The new threat takes over after the visit")
@@ -4999,6 +5007,28 @@ TestCase {
         tryVerify(()=>visualChild(panel,"messageRow_"+id)?.inViewport, 5000, "The original message is in view")
         verify(!remoteChannel.joined)
     }
+    function test_studioGuestWithStackedBubblesCanReconnect() {
+        failOnWarning(/Studio.qml.*Cannot read property .* of null/)
+        const office=openFreshOffice(), guest=remoteChannel.ownId
+        verify(channel.decide(guest,true))
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>remoteChannel.chatReady && !!office.people[guest])
+        const lines=["Kaffee?","Auf der Terrasse","In fünf Minuten ☕"]
+        for (const text of lines) {
+            verify(remoteChannel.sendChat(text))
+            tryVerify(()=>channel.messages.some(m=>m.text===text))
+        }
+        tryVerify(()=>visualChild(office,"studioEarlier_"+guest+"_0")?.visible)
+        verify(fixtures.interruptGuestConnection())
+        tryVerify(()=>!office.people[guest])
+        tryVerify(()=>remoteChannel.chatReady && !!office.people[guest],12000)
+        for (const text of lines) {
+            tryVerify(()=>remoteChannel.messages.some(m=>m.text===text))
+            for (const client of [channel,remoteChannel])
+                compare(client.messages.filter(m=>m.text===text).length,1)
+        }
+    }
+
     function test_studioStackedMessagesOpenTheirOwnHistoryEntry() {
         view.width=390;view.height=790
         const office=openFreshOffice(),panel=findChild(view,"chatPanel")
@@ -7761,7 +7791,19 @@ TestCase {
                 const grid=child("studioFurniture")
                 const index=grid.model.indexOf(Number(name.slice("studioPick_".length)))
                 verify(index>=0,name)
-                grid.positionViewAtIndex(index,GridView.Contain)
+                // Wait for the colour strip and scroll the current catalogue, not a recycled tile.
+                verify(waitForFrame(view.contentItem),name)
+                verifyLayout(view)
+                grid.forceLayout()
+                tryVerify(()=>{
+                    const tile=grid.itemAtIndex(index)
+                    if(tile?.visible && tile.enabled && tile.objectName===name &&
+                       grid.contains(tile.mapToItem(grid,tile.width/2,tile.height/2)))return true
+                    grid.positionViewAtIndex(index,GridView.Contain)
+                    return false
+                },5000,name+" must be inside the scrollable catalogue")
+                mouseClick(grid.itemAtIndex(index))
+                return
             }
             tryVerify(()=>{
                 const item=child(name)
@@ -8055,7 +8097,10 @@ TestCase {
         press("studioBrush_-2")
         pick(4,3)
         const tools=child("studioFurniture")
-        verify(tools.mapToItem(studio,tools.width,0).x<=0,"A wide screen uses the left sidebar for building")
+        if (view.docked)
+            verify(tools.mapToItem(studio,tools.width,0).x<=0,"A docked window uses the left sidebar for building")
+        else
+            verify(tools.mapToItem(studio,0,0).y>=studio.height/2,"Compact building tools stay below the room")
         press("studioPick_0")
         tryVerify(()=>has(4,3,0,0))
         press("studioUndo")
@@ -8085,19 +8130,36 @@ TestCase {
             verify(channel.officeAction(host,{op:"place",room:0,item:[4,3,0,2,0]}))
             tryVerify(()=>has(4,3,0,0))
             pick(4,3)
+            const grid=child("studioFurniture")
+            tryVerify(()=>{
+                const table=child("studioPick_0")
+                return table?.visible && grid.contains(table.mapToItem(grid,table.width/2,table.height/2))
+            },3000,"Opening a furnished cell must reveal the selected item")
             press("studioPick_1")
             tryVerify(()=>has(4,3,1,0))
             verify(remoteChannel.officeAction(host,{op:"move",room:0,x:4,y:3,sit:true}))
             tryVerify(()=>!!studio.people[remoteChannel.ownId]?.sit)
-            press("studioUndo")
-            tryVerify(()=>!child("studioRedo").visible)
+            verify(!child("studioUndo").enabled,"Do not send a known invalid replacement to the host")
+            verify(!child("studioRedo").enabled)
             verify(has(4,3,1,0))
             const sitter=child("studioActor_"+remoteChannel.ownId)
             tryVerify(()=>sitter?.visible && sitter.opacity>0,2000,"Show who is using the selected seat")
             verify(!sitter.enabled,"The person must not intercept build gestures")
             verify(!child("studioErase").enabled && !child("studioPick_0").enabled,
                    "An occupied seat cannot be removed or replaced with a table")
+            tryVerify(()=>!child("studioPlaced").visible)
             shot("occupied")
+            verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:3}))
+            tryVerify(()=>!sitter.visible && child("studioUndo").enabled)
+            press("studioUndo")
+            tryVerify(()=>has(4,3,0,0) && child("studioRedo").enabled)
+            press("studioRedo")
+            tryVerify(()=>has(4,3,1,0))
+            // A second builder may have already sent a replacement before the seat filled.
+            verify(remoteChannel.officeAction(host,{op:"move",room:0,x:4,y:3,sit:true}))
+            tryVerify(()=>!!studio.people[remoteChannel.ownId]?.sit)
+            verify(channel.officeAction(host,{op:"place",room:0,item:[4,3,0,2,0]}))
+            tryVerify(()=>!child("studioRedo").visible)
             verify(studio.contents.some(v=>v[0]===4 && v[1]===3 && v[2]===1),
                    "The builder must keep showing the occupied chair after the host refuses the table")
             verify(!child("studioPlaced").visible,"A refused change must not show a success tick")
@@ -12682,6 +12744,88 @@ TestCase {
         return {host,guest}
     }
 
+    function startElementsWithGuest() {
+        const {host,guest}=joinArcadeFromChat({game:"elements",capacity:2,teams:2})
+        clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
+        const pair=[host,guest]
+        tryVerify(()=>pair.every(p=>p.game.phase==="preparing"))
+        verify(host.act("setup",{core:35,trap:41}))
+        verify(guest.act("setup",{core:0,trap:6}))
+        tryVerify(()=>pair.every(p=>p.game.phase==="playing"))
+        return pair
+    }
+
+    function test_elementsReturningBetweenMovesIsSilent() {
+        const [host,guest]=startElementsWithGuest()
+        guestFeedback.target=guest
+        try {
+            if (guest.myTurn) verify(guest.act("move",{from:7,to:14}))
+            tryVerify(()=>host.myTurn && guest.game.turn===host.identity)
+            const round=guest.game.round
+            guestFeedback.clear()
+            reconnectGuest(host,guest)
+            compare(guest.game.round,round)
+            verify(!guestFeedback.signalArguments.some(a=>a[0]==="game-move"),
+                   "A reconnect is not a move")
+            verify(host.act("move",{from:28,to:21}))
+            tryVerify(()=>guest.myTurn && guest.game.round>round)
+            compare(guestFeedback.signalArguments.filter(a=>a[0]==="game-move").length,1)
+        } finally { guestFeedback.target=null }
+    }
+
+    function test_elementsKeepsTheGuestsSecretChoiceDuringReconnection() {
+        const pair=startElementsWithGuest()
+        const [host,guest]=pair
+        const first=host.myTurn?host:guest, second=host.myTurn?guest:host
+        const square=(p,i)=>p===host?i:i%7+(5-Math.floor(i/7))*7
+        for(const [p,from,to] of [[first,28,21],[second,28,21],[first,21,14]]) {
+            tryVerify(()=>p.myTurn)
+            const round=p.game.round
+            verify(p.act("move",{from:square(p,from),to:square(p,to)}))
+            tryVerify(()=>pair.every(side=>side.game.round>round || side.game.phase==="duel"))
+        }
+        tryVerify(()=>pair.every(p=>p.choosing))
+        verify(guest.act("choose",{choice:"water"}))
+        tryVerify(()=>guest.game.choice==="water" && host.players[guest.localSeat].chosen)
+        reconnectGuest(host,guest)
+        compare(guest.game.choice,"water")
+        compare(host.game.choice,"")
+        verify(host.choosing)
+        verify(host.act("choose",{choice:"fire"}))
+        tryVerify(()=>pair.every(p=>p.game.lastBattle?.effect==="extinguish"))
+    }
+
+    function test_guestReturnsToTheSameBoardAfterTransportLoss_data() {
+        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+    }
+    function test_guestReturnsToTheSameBoardAfterTransportLoss(row) {
+        const {host,guest}=joinArcadeFromChat({game:row.game,capacity:2,teams:row.game==="echo"?1:2})
+        const id=host.game.id
+        clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
+        tryVerify(()=>[host,guest].every(p=>p.visible && p.game.id===id && ["preparing","playing"].includes(p.game.phase)))
+        reconnectGuest(host,guest)
+    }
+
+    function reconnectGuest(host,guest) {
+        const id=host.game.id, seat=guest.localSeat, player=guest.identity, team=guest.me.team
+        compare(player,remoteChannel.ownId)
+        const overlay=()=>visualChild(guest.contentItem,"arcadeReconnecting")
+        verify(fixtures.interruptGuestConnection())
+        tryVerify(()=>!remoteChannel.chatReady && !!overlay()?.visible)
+        verify(!visualChild(guest.contentItem,"arcadeResults")?.visible)
+        tryVerify(()=>host.players[seat].computer)
+        tryVerify(()=>remoteChannel.chatReady && guest.visible && guest.playing && !overlay()?.visible,12000)
+        // The host window also subscribes over a socket. Its copy may arrive last.
+        tryVerify(()=>host.players[seat]?.id===player)
+        for (const pane of [host,guest]) {
+            compare(pane.game.id,id)
+            compare(pane.players.filter(p=>p.id===player).length,1)
+            compare(pane.players[seat].id,player)
+            compare(pane.players[seat].team,team)
+            verify(!pane.players[seat].computer)
+        }
+    }
+
     Component {
         id: matchSummary
         // A replay must not intercept cleanup's lookup of the live game.
@@ -13788,6 +13932,14 @@ TestCase {
                 compare(scorer.kind,1)
             }
             verify(!visualChild(pane.contentItem,"cloudScorer_"+(1-side)+"_0"))
+        }
+        wait(1500)
+        for(const [side,pane] of [host,guest].entries()) {
+            verify(visualChild(pane.contentItem,"cloudScorer_"+side+"_0")?.visible)
+            for(const name of ["cloudLoss_"+(1-side),"arcadeGain_"+side]) {
+                const amount=visualChild(pane.contentItem,name)
+                verify(amount.visible && amount.opacity>.9,"Keep damage and personal credit with the scoring formation")
+            }
         }
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/cloud-recap.png"))
         tryVerify(()=>!visualChild(host.contentItem,"cloudScorer_0_0"))

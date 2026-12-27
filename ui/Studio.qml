@@ -939,7 +939,8 @@ Rectangle {
         id:bubble
         required property var entry
         readonly property string message:entry?.text||""
-        anchors.horizontalCenter:parent.horizontalCenter
+        // A departing actor detaches the repeated bubbles before destroying them.
+        anchors.horizontalCenter:parent?.horizontalCenter
         readonly property bool emoji:message.length<=12 && /[\u2600-\u27bf\ud83c-\ud83e]/.test(message) && !/[a-zA-Z0-9 ]/.test(message)
         visible:!!entry && !root.build && !root.focused
         z:500;color:entry?.mention?"#fff0bd":"#fffaf8";radius:12
@@ -947,7 +948,7 @@ Rectangle {
         Accessible.role:Accessible.Button
         Accessible.name:message || qsTranslate("ChatPanel","Image attached")
         function openMessage() {
-            if(!entry)return
+            if(!entry || !parent)return
             const sequence=entry.sequence
             const next=Object.assign({},root.speech)
             delete next[parent.key]
@@ -977,7 +978,7 @@ Rectangle {
         Text {
             id:body;anchors.top:preview.bottom;anchors.horizontalCenter:parent.horizontalCenter
             width:Math.max(1,parent.width-22);height:text?implicitHeight:0
-            color:"#28253b";text:(bubble.parent.offscreen && bubble.parent.speaker?bubble.parent.speaker+"  ·  ":"")+parent.message; textFormat:Text.PlainText
+            color:"#28253b";text:(bubble.parent?.offscreen && bubble.parent.speaker?bubble.parent.speaker+"  ·  ":"")+parent.message; textFormat:Text.PlainText
             wrapMode:Text.Wrap;maximumLineCount:3;elide:Text.ElideRight;font.pixelSize:bubble.emoji?29:Theme.fontSize(14)
         }
     }

@@ -180,11 +180,11 @@ Pane {
         if (!gameId) return
         const previous = game
         const next = network.gameView(hostId, gameId, identity)
-        // The socket closes before the next host snapshot. Keep the existing
-        // board through the handshake, even if the room reconnects first.
+        // The host reserves a seat from launch, including setup and duels.
+        // Keep the board until its snapshot arrives. An open lobby releases the seat.
         if (next.phase === "cancelled" && next.reason === "disconnected" && next.arcade
             && next.id === previous.id && current.joinedHostId === hostId
-            && (previous.reconnecting || (previous.phase === "playing" && !next.connected)))
+            && (previous.reconnecting || (playing && previous.phase !== "waiting" && !next.connected)))
             next.reconnecting = true
         game = next
         if (previous.phase !== game.phase) rejectedOrder.stop()
@@ -206,7 +206,8 @@ Pane {
             if (newBattle && choosing && ["tie", "choose"].includes(battle.effect)) feedback("game-choose")
             if (game.phase !== previous.phase && game.phase === "finished") {
                 pendingResultId = game.id
-            } else if (game.game === "elements" && !newBattle && game.phase === "playing" && (previous.phase !== "playing" || game.round !== previous.round))
+            } else if (game.game === "elements" && !newBattle && game.phase === "playing"
+                       && (previous.phase === "preparing" || game.round !== previous.round))
                 feedback("game-move")
         }
         if (dismissOnFinish && !playing) finishClose()

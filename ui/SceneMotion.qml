@@ -197,10 +197,11 @@ Item {
         signal indicated()
         readonly property bool active: linger.running || fade.running
         Component.onCompleted: previous=value
-        function display(delta) {
+        function display(delta, duration=1100) {
             amount=delta
             fade.stop()
             opacity=1
+            linger.interval=duration
             linger.restart()
         }
         onValueChanged: {
@@ -222,7 +223,7 @@ Item {
         color: amount<0 ? "#ffac91" : "#ffdf80"
         style: Text.Outline; styleColor: "#20182e"
         Timer {
-            id: linger; interval: 1100
+            id: linger
             onTriggered: if (change.parent.visible) fade.start()
         }
         NumberAnimation { id: fade; target: change; property:"opacity"; to:0; duration:320 }
