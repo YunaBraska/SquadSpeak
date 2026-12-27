@@ -271,16 +271,15 @@ ArcadeBoard {
             Text { text: (root.d.round||1)+"/"+(root.d.total||1); color: "#decaf6"; font.bold: true }
             Label {
                 objectName:"partyTeam"
-                text: root.arcade.grouped ? Info.teamName(root.game.id,root.game.sides?.[root.seat]||0)
-                                          : root.game.players?.[root.seat]?.name || ""
-                textFormat: Text.PlainText
+                visible: root.arcade.grouped
+                text: visible ? Info.teamName(root.game.id,root.game.sides?.[root.seat]||0) : ""
                 color:Info.color(root.game.sides?.[root.seat]); Layout.minimumWidth:0; elide:Text.ElideRight; font.bold:true
             }
             ArcadeToken.Counter {
                 objectName:"partyScore"; mark:"classic"
                 text:root.game.players?.[root.seat]?.score||0
                 color:Info.color(root.game.sides?.[root.seat])
-                Accessible.name:qsTranslate("ArcadePane","Points")+" "+text
+                Accessible.name:(root.game.players?.[root.seat]?.name||"")+" · "+qsTranslate("ArcadePane","Points")+" "+text
             }
             Item { Layout.fillWidth:true }
             ActionButton { hints:false

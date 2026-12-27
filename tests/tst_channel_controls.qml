@@ -11311,10 +11311,8 @@ TestCase {
         verify(answer && submit && feedback)
         const score=visualChild(host.contentItem,"partyScore")
         verify(score?.visible && score.text===String(host.game.players[0].score),"The score stays visible when the team name is elided")
-        const squad=visualChild(host.contentItem,"partyTeam")
-        compare(squad.text,host.game.players[0].name,"Show my name, not a fictional team in a duel")
-        verify(squad?.visible && score.x>=squad.x+squad.width && score.x-(squad.x+squad.paintedWidth)<16,
-               "Keep the score beside the team, separate from the points for solving the word")
+        verify(!visualChild(host.contentItem,"partyTeam")?.visible,"No extra name above the active player in a duel")
+        verify(score.Accessible.name.includes(host.game.players[0].name))
         const potential=visualChild(host.contentItem,"guessReward")
         compare(potential.text,"+"+host.game.data.value)
         const timer=visualChild(host.contentItem,"roundClock")
