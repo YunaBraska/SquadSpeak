@@ -34,6 +34,8 @@ ArcadeBoard {
     readonly property int cols: 9*across+(sideways?3:offset)
     readonly property int rows: 11*down+(setup || sideways ? 0 : 3)
     readonly property real u: Math.max(1,Math.min((ocean.width-10)/cols,(ocean.height-4)/rows))
+    // Use the same detail tier at berth and during recoil.
+    readonly property int hullUnit: u*ocean.zoom>56 ? 80 : 40
     readonly property real box: 9*u
     readonly property real header: Math.min(31,u*1.94)
     readonly property real leftEdge: (ocean.width-cols*u)/2
@@ -278,7 +280,7 @@ ArcadeBoard {
                 objectName:"convoyHull_"+salvo.captain+"_"+salvo.slot
                 readonly property int kind:battery.hull?.[0]??0
                 readonly property string tint:root.ink(salvo.captain)
-                width:120;height:44;scale:root.u/40
+                width:3*root.hullUnit;height:1.1*root.hullUnit;scale:root.u/root.hullUnit
                 x:-width/2-salvo.kick*salvo.dx
                 y:-height/2-salvo.kick*salvo.dy
                 rotation:battery.vertical?90:0
@@ -287,7 +289,7 @@ ArcadeBoard {
                 onVisibleChanged:if(visible)requestPaint()
                 onPaint: {
                     const c=getContext("2d");c.reset()
-                    Art.ship(c,width/2,height/2,40,kind,false,tint)
+                    Art.ship(c,width/2,height/2,root.hullUnit,kind,false,tint)
                 }
             }
         }
@@ -311,7 +313,9 @@ ArcadeBoard {
                     id: chart
                     // Fixed resolution tiers keep a pinch from repainting all
                     // twelve sectors on every change of scale.
-                    width:zone.width*ocean.zoom<150 ? 216 : 360
+                    width:zone.width*ocean.zoom<150 ? 216
+                        : root.hullUnit>40 && zone.hulls.length && ocean.inView(zone.x,zone.y,zone.width)
+                          ? 9*root.hullUnit : 360
                     height:width;scale:zone.width/width;transformOrigin: Item.TopLeft
                     // A change on a different coast must not repaint this sector.
                     readonly property var plans: (root.d.orders||[]).filter(o=>o[2]===zone.who)
@@ -423,8 +427,7 @@ ArcadeBoard {
                 function aimAt(p) {
                     root.target=who
                     root.cell=p
-                    const here=root.point(who,p)
-                    if(ocean.enlarged && !ocean.inView(here.x,here.y))ocean.reveal(here)
+                    ocean.reveal(root.point(who,p),root.u)
                 }
                 onActiveFocusChanged: {
                     if(activeFocus && inRange)aimAt(40)

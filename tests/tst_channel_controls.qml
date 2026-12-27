@@ -8724,22 +8724,69 @@ TestCase {
         tryVerify(()=>channel.currentGame.id===id && channel.currentGame.players.length===2)
     }
 
-    function openIslands(n, width, height) {
+    function openSeaGame(game,n,width,height) {
         resizeGameWindow(width,height)
         verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
         tryVerify(()=>channel.joined && channel.chatReady)
         view.chatExpanded=true
-        verify(channel.gameAction("start",{id:"",round:0,game:"islands",capacity:n,teams:n}))
+        verify(channel.gameAction("start",{id:"",round:0,game,capacity:n,teams:game==="islands"?n:2}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         verify(pane.act("launch"))
-        tryVerify(()=>!!visualChild(pane.contentItem,"port_0")?.visible)
+        tryVerify(()=>!!visualChild(pane.contentItem,game==="islands"?"port_0":"convoySea_0")?.visible)
         verify(waitForFrame(view.contentItem))
         return pane
     }
 
+    function test_keyboardRevealsTheWholeMapTarget_data() {
+        return [{tag:"harbour",game:"islands"},{tag:"salvo",game:"convoy"}]
+    }
+    function test_keyboardRevealsTheWholeMapTarget(row) {
+        failOnWarning(/Cannot set activeFocusOnTab/)
+        const harbour=row.game==="islands"
+        const pane=openSeaGame(row.game,4,390,760)
+        const child=name=>visualChild(pane.contentItem,name)
+        const name=harbour?"port_1":"convoySea_0"
+        tryVerify(()=>child(name)?.width>10)
+        const target=child(name), map=child("arcadeViewport_"+row.game)
+        verify(waitForFrame(view.contentItem))
+        // With the full chart visible, zoom until only half the port or cell is visible.
+        for(let i=0;i<4 && map.enlarged;i++)mouseWheel(map,map.width/2,map.height/2,0,-360)
+        tryVerify(()=>!map.enlarged)
+        const center=()=>target.mapToItem(map,target.width/2,target.height/2)
+        const initial=center(), factor=Math.pow(1.2,6)
+        const edge=initial.x<map.width/2 ? 3 : map.width-3
+        const pivot=(factor*initial.x-edge)/(factor-1)
+        for(let i=0;i<2;++i)mouseWheel(map,pivot,initial.y,0,360)
+        const radius=()=>target.width*map.zoom/(harbour ? 2 : 18)
+        const clipped=()=>Math.min(center().x,map.width-center().x)<radius()-.5
+        tryVerify(()=>map.enlarged && map.contains(center()) && clipped(),1000,"Start with a partially visible target")
+        target.forceActiveFocus(Qt.TabFocusReason)
+        if(!harbour)keyClick(Qt.Key_Home)
+        tryVerify(()=>target.activeFocus && !clipped(),950,"The focus ring needs room on both sides")
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/"+row.game+"-shown.png"))
+        }
+        if(harbour) {
+            keyClick(Qt.Key_Space)
+            tryVerify(()=>pane.game.data.ports[0][4].includes(1))
+            tryVerify(()=>child("port_0").activeFocus,750,"Continue from the sending harbour")
+            keyClick(Qt.Key_Enter)
+            tryVerify(()=>target.activeFocusOnTab,750,"Select the home island from the number pad")
+            keyClick(Qt.Key_Tab)
+            tryVerify(()=>target.activeFocus)
+            keyClick(Qt.Key_Space)
+            tryVerify(()=>!pane.game.data.ports[0][4].includes(1))
+            tryVerify(()=>child("port_0").activeFocus)
+        } else {
+            verify(child("convoyReticle").visible)
+            compare(pane.game.data.wave,0)
+        }
+    }
+
     function test_islandMarkedDestinationRemovesOnlyItsRoute() {
-        const pane=openIslands(4,390,760)
+        const pane=openSeaGame("islands",4,390,760)
         const port=i=>visualChild(pane.contentItem,"port_"+i)
         const routes=()=>pane.game.data.ports[0][4]
         mouseClick(port(1))
@@ -8760,7 +8807,7 @@ TestCase {
     }
 
     function test_islandLineGesturesRespectTheVisibleOrder(data) {
-        const pane=openIslands(4,view.width,view.height)
+        const pane=openSeaGame("islands",4,view.width,view.height)
         const child=name=>visualChild(pane.contentItem,name)
         const map=child("arcadeViewport_islands")
         const center=i=>{const p=child("port_"+i);return p.mapToItem(map,p.width/2,p.height/2)}
@@ -8792,7 +8839,7 @@ TestCase {
     }
 
     function test_islandRapidOrdersKeepBothCoastsIndependent() {
-        const pane=openIslands(8,320,640)
+        const pane=openSeaGame("islands",8,320,640)
         const child=name=>visualChild(pane.contentItem,name)
         const port=i=>child("port_"+i)
         const routes=()=>pane.game.data.ports[0][4]
@@ -8894,7 +8941,7 @@ TestCase {
     }
 
     function test_islandDuelCoastsLeaveWaterAroundOtherPorts(data) {
-        const pane=openIslands(2,data.w,data.h)
+        const pane=openSeaGame("islands",2,data.w,data.h)
         const child=name=>visualChild(pane.contentItem,name)
         const map=child("arcadeViewport_islands")
         const port=i=>child("port_"+i)
@@ -8929,7 +8976,7 @@ TestCase {
     }
 
     function test_islandRouteCanBeInspectedAndReleasedOverWater() {
-        const pane=openIslands(4,view.width,view.height)
+        const pane=openSeaGame("islands",4,view.width,view.height)
         const child=name=>visualChild(pane.contentItem,name)
         const map=child("arcadeViewport_islands")
         const center=i=>{const p=child("port_"+i);return p.mapToItem(map,p.width/2,p.height/2)}
@@ -8961,7 +9008,7 @@ TestCase {
     }
 
     function test_islandDragShowsTheDestinationAndCanBeAbandoned() {
-        const pane=openIslands(4,390,760)
+        const pane=openSeaGame("islands",4,390,760)
         const child=name=>visualChild(pane.contentItem,name)
         const map=child("arcadeViewport_islands")
         const center=i=>{const p=child("port_"+i);return p.mapToItem(map,p.width/2,p.height/2)}
@@ -8988,7 +9035,7 @@ TestCase {
     }
 
     function test_islandOpeningFitsDirectTouchAndAccessibleActions(data) {
-        const pane=openIslands(data.seats,data.w,data.h)
+        const pane=openSeaGame("islands",data.seats,data.w,data.h)
         const child=name=>visualChild(pane.contentItem,name)
         const map=child("arcadeViewport_islands")
         const goal=child("port_1")
@@ -9029,7 +9076,7 @@ TestCase {
 
     function test_islandTapCreatesAndRemovesRoute() {
         verify(session.setLanguage("de"))
-        const pane=openIslands(4,390,760)
+        const pane=openSeaGame("islands",4,390,760)
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>child("port_0")?.visible)
         const ports=pane.game.data.ports

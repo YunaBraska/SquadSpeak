@@ -166,6 +166,8 @@ ArcadeBoard {
             wake.launch()
             bearingTime.restart()
         } else if(ports[to]?.[2]===seat)selected=to
+        if(from>=0 && selected<0 && harbours.itemAt(to)?.activeFocus)
+            harbours.itemAt(from)?.forceActiveFocus(Qt.TabFocusReason)
     }
     function routeAt(x,y) {
         let best=13/ocean.zoom, result=null
@@ -363,6 +365,7 @@ ArcadeBoard {
             time: root.fraction
         }
         Repeater {
+            id: harbours
             model: root.ports.length
             Item {
                 id: port; objectName: "port_"+index
@@ -451,6 +454,11 @@ ArcadeBoard {
                     id: capture; anchors.centerIn:parent; width:port.width*2; height:width
                     ink:port.ink
                 }
+                // The captain, garrison and route symbol stay legible in front of the focus ring.
+                Rectangle {
+                    anchors.fill:parent;radius:width/2;color:"transparent";visible:port.activeFocus
+                    border.color:"#fffbc9";border.width:2
+                }
                 Loader {
                     active: port.owner>=0 && root.flagships[port.owner]===port.index
                     x: -width*.13; y: 0; width: Math.min(port.width*.4,Math.max(14,port.width*.30)); height: width
@@ -514,7 +522,7 @@ ArcadeBoard {
                     }
                 }
                 readonly property bool actionable:target || connected || owner===root.seat
-                activeFocusOnTab:actionable
+                activeFocusOnTab:actionable || activeFocus
                 Accessible.role:Accessible.Button
                 Accessible.ignored:!actionable
                 Accessible.name:qsTranslate("ArcadePane","Islands")+" "+(index+1)
@@ -523,14 +531,12 @@ ArcadeBoard {
                     +(connected?" · "+qsTranslate("Channels","Remove"):target?" · "+qsTranslate("Channels","Add"):"")
                 Accessible.selected:chosen
                 Accessible.onPressAction:if(actionable)root.choose(index)
-                Keys.onSpacePressed:if(actionable)root.choose(index)
-                Keys.onReturnPressed:if(actionable)root.choose(index)
-                onActiveFocusChanged:if(activeFocus && ocean.enlarged && !ocean.inView(root.px(index),root.py(index)))
-                    ocean.reveal(root.chart[index])
-                Rectangle {
-                    anchors.fill:parent;radius:width/2;color:"transparent";visible:port.activeFocus
-                    border.color:"#fffbc9";border.width:2
+                Keys.onPressed: event=>{
+                    if(!actionable || (event.key!==Qt.Key_Space && event.key!==Qt.Key_Return && event.key!==Qt.Key_Enter))return
+                    event.accepted=true
+                    if(!event.isAutoRepeat)root.choose(index)
                 }
+                onActiveFocusChanged:if(activeFocus)ocean.reveal(root.chart[index],width)
                 MouseArea {
                     anchors.fill: parent
                     enabled:port.actionable

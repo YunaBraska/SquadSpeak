@@ -122,9 +122,23 @@ Flickable {
             contentY=top
         }
     }
-    function reveal(point) {
-        manualView=true
+    function reveal(point, size=0) {
+        // Focus needs the full control. Map markers without a size explicitly request centering.
+        if (size>0 && !enlarged) return
         cancelFlick()
+        if (size>0) {
+            const half=size/2
+            if (point.x-half>=area.left && point.x+half<=area.right &&
+                point.y-half>=area.top && point.y+half<=area.bottom) {
+                // A second key press can overtake a pan to the previous target.
+                if (travel.running) {
+                    travel.stop()
+                    rememberFocus(contentX,contentY)
+                }
+                return
+            }
+        }
+        manualView=true
         positionAt(insetX+point.x*zoom-width/2, insetY+point.y*zoom-height/2,true)
     }
     ParallelAnimation {

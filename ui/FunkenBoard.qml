@@ -109,13 +109,9 @@ ArcadeBoard {
     onInspectedChanged:revealCell(inspected)
     function revealCell(cell,minimal=false) {
         if(cell<0 || !viewport.enlarged)return
-        const rect=viewport.area
         const x=(cell%n-plan.left)*unit, y=(Math.floor(cell/n)-plan.top)*unit
-        if(!minimal) {
-            if(x<rect.left || x+unit>rect.right || y<rect.top || y+unit>rect.bottom)
-                viewport.reveal(Qt.point(x+unit/2,y+unit/2))
-            return
-        }
+        if(!minimal)return viewport.reveal(Qt.point(x+unit/2,y+unit/2),unit)
+        const rect=viewport.area
         // After a resize the proposed tile needs its neighbours for the edge comparison.
         const space=Math.max(0,(Math.min(rect.width,rect.height)-unit)/2)
         const margin=Math.min(space,unit*(cell===selected ? 1.05 : .35))

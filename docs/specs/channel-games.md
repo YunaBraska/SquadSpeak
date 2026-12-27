@@ -235,8 +235,9 @@ A lock means that feature cannot take a guard. You can only
 place a guard on the tile you are playing. Tapping an old tile shows
 its value and leaders. You can still claim an unoccupied open district
 by connecting a new tile and placing your guard on the new part.
-An arrow shows returning guards. Tap the check mark or the same square again to confirm. Only confirmation
-sends a move to the host. The score, sound and turn marker change together
+An arrow shows returning guards. Tapping the same square keeps the preview.
+To cancel, tap the selected hand tile or press Escape. Only the check mark
+sends the move to the host. The score, sound and turn marker change together
 when the tile lands. The landing remains visible with reduced interface
 motion. A reconnect that skips moves restores the board directly.
 
@@ -687,7 +688,13 @@ in the header switches to a close view and the frame fits the whole board.
 In Inselreiche, tap a home port and a marked destination or drag from the
 port. The destination lights up before release. Drop on open water to
 cancel. Tap the route or select its source and tap the destination marked
-× to remove it. Start a pan on open water. These camera changes stay on the device. When switching between matches,
+× to remove it. Start a pan on open water. With a keyboard, use Tab to
+choose a harbour and Enter or Space to select it. Focus returns to the
+source after adding or removing a route.
+
+In Inselreiche, Nebelkonvoi, Schatzschlaf and Funkenhain the camera brings
+the whole focused port, target cell, chest or tile into view when zoomed
+in. Camera changes stay on the device. When switching between matches,
 the new board reads its first frame and camera target directly from the
 incoming match, even if the screen dimensions stay unchanged.
 
