@@ -9683,6 +9683,21 @@ TestCase {
             }
             if(wave===1) {
                 tryVerify(()=>!!pick(1,"convoyIntercept_0")?.visible)
+                const incoming=pick(1,"convoyShot_0")
+                const distance=(x,y)=>Math.hypot(incoming.to.x-x,incoming.to.y-y)
+                verify(distance(incoming.x,incoming.y)<distance(incoming.from.x,incoming.from.y),
+                       "Incoming fire must approach the hull from the strait, never fly back over enemy waters")
+                const timer=pick(1,"convoyEscortWindow_0")
+                const bar=timer.mapToItem(incoming.parent,Qt.rect(0,0,timer.width,timer.height))
+                const meeting=incoming.collision
+                if(pick(1,"convoyBoard").sideways)
+                    verify(bar.bottom<meeting.y-6 || bar.top>meeting.y+6,"Leave the firing line clear")
+                else
+                    verify(bar.right<meeting.x-6 || bar.left>meeting.x+6,"Leave the firing line clear")
+                const flight=visualChild(guest.contentItem,"convoyFlight_0")
+                const shell=flight.children.find(c=>c.border?.width===2)
+                verify(shell && shell.border.color.r>shell.border.color.b,
+                       "Incoming fire must stay warm against the blue interceptor on either team")
                 photo(controllerView,"shield")
                 compare(state(1).stats[1][4],1)
                 compare(state(1).stats[1][0],7)

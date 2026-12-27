@@ -142,6 +142,12 @@ ArcadeBoard {
         const a=pos(i)
         return Qt.point(a.x+(p%9+.5)*u,a.y+(Math.floor(p/9)+.5)*u)
     }
+    // A parabolic arc adds up to four times its height to the vertical
+    // tangent. Keep the shot moving forward even across a short strait.
+    function flightArc(start,end,peak) {
+        const span=sideways ? Math.abs(end.x-start.x) : Math.abs(end.y-start.y)
+        return Math.min(peak,span*.2,Math.min(start.y,end.y)*.65)
+    }
     function pick(s) { slot=s; vertical=fleet[s][2]===9; cell=-1 }
     function frameBasin(i) {
         ocean.manualView=false
@@ -655,10 +661,10 @@ ArcadeBoard {
                 readonly property real f:Math.max(0,Math.min(1,age/root.travel))
                 readonly property real phase:age<root.travel ? f*.53 : .53+.47*Math.min(1,(age-root.travel)/root.wake)
                 visible:age>=0 && phase<1
-                readonly property real arc:Math.min(84,Math.min(from.y,to.y)*.65)
+                readonly property real arc:root.flightArc(from,to,84)
                 readonly property real dx:to.x-from.x
                 readonly property real dy:to.y-from.y
-                readonly property string tint:incoming ? Info.color(1-root.side) : root.ink(shot[0])
+                readonly property color tint:root.hues[0]
                 readonly property bool defended:shot[3]===3
                 readonly property var cover:incoming && (defended || shot[3]===4)
                     ? root.d.covers?.find(row=>row[0]===sequence) : undefined
@@ -708,7 +714,7 @@ ArcadeBoard {
                         gradient:Gradient {orientation:Gradient.Horizontal;GradientStop {position:0;color:"transparent"} GradientStop {position:1;color:shell.tint}}
                     }
                     Rectangle {width:shell.mine?28:20;height:width;x:-width/2;y:x;radius:width/2;color:Qt.alpha(shell.tint,.22)
-                        border.color:shell.mine?"#ffe09a":"transparent"}
+                        border.color:shell.mine?"#ffe09a":shell.incoming?"transparent":root.ink(shell.shot[0])}
                     Rectangle {
                         x:-7;y:-4;width:14;height:8;radius:4
                         color:"#ffefb5";border.color:shell.tint;border.width:2
@@ -727,13 +733,17 @@ ArcadeBoard {
                         readonly property real t:Math.max(0,Math.min(1,(shell.phase-.18)/(collisionTime-.18)))
                         readonly property point launch:shell.cover ? root.point(shell.shot[1],shell.cover[2])
                             : Qt.point(shell.to.x+root.u*1.5,shell.to.y+root.u*1.5)
+                        readonly property real arc:root.flightArc(launch,shell.collision,22)
                         readonly property real startX:launch.x
                         readonly property real startY:launch.y
                         Rectangle {
                             objectName:"convoyEscortWindow_"+shell.sequence
                             visible:interceptorShot.t<1
-                            x:shell.collision.x-shell.x-interceptorShot.x-width/2
-                            y:shell.collision.y-shell.y-interceptorShot.y+root.u*.58
+                            // Keep the countdown beside the flight path, towards open screen space.
+                            x:shell.collision.x-shell.x-interceptorShot.x
+                                +(root.sideways ? -width/2 : shell.collision.x<ocean.width/2 ? 13 : -width-13)
+                            y:shell.collision.y-shell.y-interceptorShot.y
+                                +(!root.sideways ? -height/2 : shell.collision.y<ocean.height/2 ? 13 : -height-13)
                             width: Math.min(44,Math.max(20,root.u*1.25)); height:5; radius:2.5
                             color:"#dc0c2136"
                             Rectangle {
@@ -743,7 +753,7 @@ ArcadeBoard {
                             }
                         }
                         x:startX+(shell.collision.x-startX)*t-shell.x
-                        y:startY+(shell.collision.y-startY)*t-Math.sin(t*Math.PI)*22-shell.y
+                        y:startY+(shell.collision.y-startY)*t-4*t*(1-t)*arc-shell.y
                         Repeater {
                             model:5
                             Rectangle {
@@ -757,10 +767,10 @@ ArcadeBoard {
                             }
                         }
                         Rectangle {
-                            x:-5;y:-5;width:10;height:10;radius:5
+                            x:-6;y:-6;width:12;height:12;radius:6
                             visible:interceptorShot.t<1
-                            color:"#91eaff"
-                            border.color:"white";border.width:2
+                            color:"#0c2136"
+                            border.color:"#91eaff";border.width:3
                         }
                         ArcadeBurst {
                             width:root.u*3;height:width
