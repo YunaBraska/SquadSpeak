@@ -1292,7 +1292,7 @@ Rectangle {
         readonly property real footLine:Math.max(topLimit+safeY*scale,
             Math.min(bottomLimit-safeY*scale,root.frameHeight/2+16*scale))
         function follow(center,position,limit) {
-            if (arriving || !camera.ready || !camera.animate || Theme.reducedMotion || root.overview) return position
+            if (arriving || !camera.ready || !camera.animate || root.overview) return position
             const delta=position-center
             return center+Math.sign(delta)*Math.max(0,Math.abs(delta)-limit)*(camera.moving?.5:1)
         }

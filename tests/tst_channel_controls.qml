@@ -6860,7 +6860,11 @@ TestCase {
         compare(scene.x,x)
     }
 
-    function test_studioCameraFollowsOnlyBeyondTheSafeArea() {
+    function test_studioCameraFollowsOnlyBeyondTheSafeArea_data() {
+        return [{tag:"regular",mode:"off"}, {tag:"reduced",mode:"on"}]
+    }
+    function test_studioCameraFollowsOnlyBeyondTheSafeArea(data) {
+        verify(session.setMotionMode(data.mode))
         view.width=1280; view.height=840
         const studio=openFreshOffice(), host=channel.ownId
         const scene=visualChild(studio,"studioScene"), actor=visualChild(studio,"studioActor_"+host)
