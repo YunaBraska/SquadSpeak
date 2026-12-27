@@ -5586,7 +5586,8 @@ TestCase {
         }
     }
 
-    function builderScreens(desktopRows) {
+    function builderScreens(desktopRows=[{tag:"small",w:320,h:568},{tag:"phone",w:390,h:760},
+                                         {tag:"wide",w:1280,h:850},{tag:"landscape",w:760,h:390}]) {
         if(Qt.platform.os==="ios" || Qt.platform.os==="android")
             return [{tag:"portrait",horizontal:false},{tag:"landscape",horizontal:true}]
         return desktopRows
@@ -8380,18 +8381,34 @@ TestCase {
         press("studioDone")
     }
 
-    function test_studioBuildWardrobeFromTheFloor() {
+    function test_studioBuildWardrobeFromTheFloor_data() {
+        return builderScreens()
+    }
+    function test_studioBuildWardrobeFromTheFloor(row) {
         const {studio,child,press,shot,pick,has}=openStudioBuilder()
         const restore=preserveTiles(studio,[[4,5,0]])
         try {
-            resizeGameWindow(390,790)
+            sizeBuilder(row)
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
             pick(4,5)
             tryVerify(()=>!!child("studioPick_87")?.visible)
             compare(child("studioFurniture").model[0],87)
             verify(waitForFrame(view.contentItem))
-            shot("wardrobe")
+            const tools=["studioBrush_-2","studioBuildFloors","studioBuildWalls","studio_rooms"]
+            const positions=()=>tools.map(name=>{
+                const tab=child(name)
+                return [tab.glyph,Math.round(tab.mapToItem(view.contentItem,tab.width/2,0).x)]
+            })
+            const before=positions()
+            shot("wardrobe-"+row.tag)
             press("studioPick_87")
+            tryVerify(()=>has(4,5,87,0) && child("studioUndo").enabled)
+            verify(waitForPolish(view))
+            shot("placed-"+row.tag)
+            compare(positions(),before,"Undo must not move or rename the building tools")
+            press("studioUndo")
+            tryVerify(()=>!has(4,5,87,0))
+            press("studioRedo")
             tryVerify(()=>has(4,5,87,0))
             press("studioDone")
             tryCompare(studio,"tool","")
@@ -8642,8 +8659,7 @@ TestCase {
     }
 
     function test_builderKeepsEditingToolsReachableWithFurnitureSelected_data() {
-        return builderScreens([{tag:"small",w:320,h:568},{tag:"phone",w:390,h:760},
-                {tag:"wide",w:1280,h:850},{tag:"landscape",w:760,h:390}])
+        return builderScreens()
     }
     function test_builderKeepsEditingToolsReachableWithFurnitureSelected(row) {
         const {studio,child,press,shot,pick,has}=openStudioBuilder()

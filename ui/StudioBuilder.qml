@@ -283,7 +283,6 @@ Rectangle {
     readonly property bool materialWrap:width-12<(mode==="wall"?9:10)*34-2
     height: attached?parent.height:!selected?(mode==="objects"?56:materialWrap?148:106):dismantle?118:side?studio.availableHeight-12:Math.min(Math.max(208,studio.availableHeight*(kind>=0?.47:.40)),kind<0?278:320)
     readonly property bool compact:!side || height<500
-    readonly property bool tabsTight:width-reserved<207
     readonly property bool tight:compact && height<308 && swatches.visible
     anchors.right:parent.right;anchors.rightMargin:attached?0:!selected?(studio.width-width)/2:6
     anchors.bottom:parent.bottom;anchors.bottomMargin:attached?0:6+studio.toolbarInset
@@ -344,7 +343,8 @@ Rectangle {
             Shortcut {sequences:[StandardKey.Redo];enabled:forward.visible && forward.enabled;onActivated:forward.clicked()}
         }
     }
-    readonly property real reserved:done.width+6+(history.visible && (!selected || tight || width>=304)?history.width:0)
+    // Keep the tabs under the same finger when the first edit reveals undo.
+    readonly property real reserved:done.width+6+(!dismantle && (!selected || tight || width>=304)?history.width:0)
     Chip {
         id:done
         objectName:"studioDone";glyph:"close";width:Theme.touchTarget;height:width;z:2
@@ -354,30 +354,39 @@ Rectangle {
     ColumnLayout {
         anchors.fill:parent;anchors.margins:dock.compact?4:10;spacing:dock.compact?2:6
         RowLayout {
+            id:tools
             visible:!dock.selected || !dock.dismantle
             Layout.fillWidth:true;Layout.rightMargin:dock.reserved;spacing:3
+            FontMetrics {id:toolFont;font:objectsTab.font}
+            readonly property real space:width-(roomsTab.visible?roomsTab.implicitWidth+spacing:0)
+            readonly property real surfaces:floorTab.preferred+spacing+(wallTab.visible?wallTab.preferred+spacing:0)
+            readonly property bool compactSurfaces:space<objectsTab.implicitWidth+surfaces
             Layout.minimumHeight:dock.selected && !dock.tight?Theme.touchTarget:34
             Chip {
-                objectName:"studioBrush_-2"
-                readonly property bool compactIcon:dock.width-dock.reserved<291
-                Layout.fillWidth:!compactIcon;Layout.preferredWidth:compactIcon?36:contentItem.implicitWidth+16
+                id:objectsTab;objectName:"studioBrush_-2"
+                readonly property bool compactIcon:tools.space<tools.surfaces+Math.ceil(toolFont.advanceWidth(text))+12
+                Layout.fillWidth:!compactIcon;Layout.preferredWidth:compactIcon?implicitWidth:contentItem.implicitWidth+12
                 glyph:compactIcon?"furnish":""
                 text:qsTranslate("Studio","Objects");picked:dock.mode==="objects"
                 enabled:!dock.dismantle || dock.mode==="objects"
                 onClicked:dock.chooseMode("objects")
             }
             Chip {
-                objectName:"studioBuildFloors";Layout.fillWidth:true
-                visible:!dock.dismantle;text:qsTr("Floor");glyph:dock.tabsTight?"floor":"";picked:dock.mode==="floor"
+                id:floorTab;objectName:"studioBuildFloors";Layout.fillWidth:true
+                readonly property real preferred:Math.max(implicitWidth,Math.ceil(toolFont.advanceWidth(text))+12)
+                Layout.preferredWidth:tools.compactSurfaces?implicitWidth:preferred
+                visible:!dock.dismantle;text:qsTr("Floor");glyph:tools.compactSurfaces?"floor":"";picked:dock.mode==="floor"
                 onClicked:dock.chooseMode("floor")
             }
             Chip {
-                objectName:"studioBuildWalls";Layout.fillWidth:true
-                visible:!dock.dismantle && dock.studio.canRestyle;text:qsTr("Wall");glyph:dock.tabsTight?"wall":"";picked:dock.mode==="wall"
+                id:wallTab;objectName:"studioBuildWalls";Layout.fillWidth:true
+                readonly property real preferred:Math.max(implicitWidth,Math.ceil(toolFont.advanceWidth(text))+12)
+                Layout.preferredWidth:tools.compactSurfaces?implicitWidth:preferred
+                visible:!dock.dismantle && dock.studio.canRestyle;text:qsTr("Wall");glyph:tools.compactSurfaces?"wall":"";picked:dock.mode==="wall"
                 onClicked:dock.chooseMode("wall")
             }
             Chip {
-                objectName:"studio_rooms";glyph:"blueprint";text:qsTranslate("Studio","Rooms")
+                id:roomsTab;objectName:"studio_rooms";glyph:"blueprint";text:qsTranslate("Studio","Rooms")
                 visible:dock.studio.canEdit || dock.studio.canRemoveRoom || dock.studio.linksAllowed
                 onClicked:{dock.studio.previousRooms=dock.studio.rooms.length;dock.studio.panel("rooms")}
             }
