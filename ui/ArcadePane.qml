@@ -266,7 +266,10 @@ Item {
                 clip: true
                 interactive: contentHeight>height
                 flickableDirection: Flickable.VerticalFlick
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: ScrollBar {
+                    id: optionBar
+                    policy: lobby.split && lobbyOptions.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+                }
                 ArcadeBanner {
                     id: lobbyBanner
                     gameId: root.game.game || ""
@@ -279,7 +282,7 @@ Item {
                 ColumnLayout {
                     id: settings
                     y: lobbyBanner.visible ? lobbyBanner.height+lobby.rowSpacing : 0
-                    width: lobbyOptions.width
+                    width: lobbyOptions.width-(lobby.split ? optionBar.implicitWidth : 0)
                     spacing: lobby.rowSpacing
                     Label {
                         objectName:"echoBriefing"
@@ -359,50 +362,8 @@ Item {
                             Accessible.name: qsTranslate("Channels","Language")
                         }
                     }
-                    GridLayout {
-                        id: variants
-                        readonly property var options: {
-                            const modes=root.pane.network.arcadeRules[root.game.game]?.modes || []
-                            return root.game.game==="word" ? modes.filter(mode=>label(mode)) : modes
-                        }
-                        readonly property string current: root.game.mode || "classic"
-                        function label(mode) { return Info.variantName(mode,root.game.game,root.game.capacity) }
-                        FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
-                        readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(label(mode))))
-                        // Keep the choices in place while switching rules. Long names
-                        // wrap inside a key instead of opening a separate caption.
-                        columns: Math.max(1,Math.min(options.length,
-                            Math.floor((lobbyOptions.width+columnSpacing)/(Math.min(Math.ceil(widest)+40,146)+columnSpacing))))
-                        visible: root.owner && options.length>1
-                        Layout.fillWidth: true; columnSpacing: 4; rowSpacing: 4
-                        Repeater {
-                            model: variants.visible ? variants.options : []
-                            LobbyChoice {
-                                required property string modelData
-                                required property int index
-                                objectName: "arcadeMode_"+modelData
-                                Layout.columnSpan: index===variants.options.length-1 ? variants.columns-index%variants.columns : 1
-                                Layout.minimumWidth: Theme.touchTarget
-                                Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
-                                Layout.fillHeight: true
-                                padding: 5
-                                font: modeFont.font
-                                wrapMode: Text.Wrap
-                                text: modelData==="classic" && ["neon","trail"].includes(root.game.game)
-                                      ? qsTr("Points") : variants.label(modelData)
-                                glyph: "arcade-"+modelData
-                                primary: variants.current===modelData
-                                onClicked: if (!primary) root.configure({mode:modelData})
-                            }
-                        }
-                    }
-                    Label {
-                        objectName: "arcadeSelectedMode"
-                        visible: !root.owner && variants.options.length>1 && variants.current!=="classic"
-                        Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
-                        text:variants.label(variants.current)
-                        color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
-                    }
+                    // On short screens the mode list can grow past the fold.
+                    // Keep the time control with the other fixed-size settings.
                     GridLayout {
                         id: times
                         objectName: "arcadeTimeLimit"
@@ -413,7 +374,7 @@ Item {
                         TextMetrics { id: timeFont; font: timeLabel.font; text:"0:00" }
                         readonly property real buttonWidth: Math.max(52,Math.ceil(timeFont.advanceWidth)+14)
                         readonly property bool stacked: choices>1 &&
-                            Math.ceil(timeLabel.implicitWidth)+choices*(buttonWidth+columnSpacing)>lobbyOptions.width
+                            Math.ceil(timeLabel.implicitWidth)+choices*(buttonWidth+columnSpacing)>settings.width
                         columns: choices+(stacked ? 0 : 1)
                         Label {
                             id: timeLabel
@@ -451,6 +412,51 @@ Item {
                             color: root.palette.windowText
                             font.bold: true
                         }
+                    }
+                    GridLayout {
+                        id: variants
+                        readonly property var options: {
+                            const modes=root.pane.network.arcadeRules[root.game.game]?.modes || []
+                            return root.game.game==="word" ? modes.filter(mode=>label(mode)) : modes
+                        }
+                        readonly property string current: root.game.mode || "classic"
+                        function label(mode) { return Info.variantName(mode,root.game.game,root.game.capacity) }
+                        FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
+                        readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(label(mode))))
+                        // Keep the choices in place while switching rules. Long names
+                        // wrap inside a key instead of opening a separate caption.
+                        columns: Math.max(1,Math.min(options.length,
+                            // The glyph uses 24px, plus 5px padding on either side.
+                            Math.floor((settings.width+columnSpacing)/(Math.min(Math.ceil(widest)+34,146)+columnSpacing))))
+                        visible: root.owner && options.length>1
+                        Layout.fillWidth: true; columnSpacing: 4; rowSpacing: 4
+                        Repeater {
+                            model: variants.visible ? variants.options : []
+                            LobbyChoice {
+                                required property string modelData
+                                required property int index
+                                objectName: "arcadeMode_"+modelData
+                                Layout.columnSpan: index===variants.options.length-1 ? variants.columns-index%variants.columns : 1
+                                Layout.minimumWidth: Theme.touchTarget
+                                Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
+                                Layout.fillHeight: true
+                                padding: 5
+                                font: modeFont.font
+                                wrapMode: Text.Wrap
+                                text: modelData==="classic" && ["neon","trail"].includes(root.game.game)
+                                      ? qsTr("Points") : variants.label(modelData)
+                                glyph: "arcade-"+modelData
+                                primary: variants.current===modelData
+                                onClicked: if (!primary) root.configure({mode:modelData})
+                            }
+                        }
+                    }
+                    Label {
+                        objectName: "arcadeSelectedMode"
+                        visible: !root.owner && variants.options.length>1 && variants.current!=="classic"
+                        Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
+                        text:variants.label(variants.current)
+                        color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
                     }
                 }
             }

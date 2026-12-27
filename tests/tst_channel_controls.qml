@@ -17091,6 +17091,9 @@ TestCase {
                 compare(choice.primary,seconds===presets[1])
                 const pos=choice.mapToItem(view.contentItem,0,0)
                 verify(pos.x>=0 && pos.x+choice.width<=view.width && choice.width>=50 && choice.height>=35)
+                const board=visualChild(pane.contentItem,"arcadePlayfield")
+                const top=choice.mapToItem(board,0,0).y
+                verify(top>=0 && top+choice.height<=board.height,"The time choice must fit above the footer")
             }
             const control=visualChild(pane.contentItem,"arcadeDuration_"+selected)
             mouseClick(control)
