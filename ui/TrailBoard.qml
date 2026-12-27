@@ -27,9 +27,6 @@ ArcadeBoard {
     readonly property var stats: d.stats?.[seat] || []
     // The drawer can shrink the arena, but must never rotate its steering axes.
     readonly property bool tall: Window.height>Window.width*1.35
-    function runnerName(name) {
-        return game.capacity>8 && name.startsWith("#") ? "#"+name.split(" ").pop() : name
-    }
     // The head and neck can be on opposite edges at a wrap.
     function bearing(body) {
         const first=body[0], neck=body[1] ?? first
@@ -740,7 +737,8 @@ ArcadeBoard {
                     }
                     Text { id: label; objectName: "snakeName_"+head.index; anchors.verticalCenter:parent.verticalCenter
                         x:flag.width+3; width:parent.width-6-flag.width
-                        text:head.index===root.seat ? "▼ "+head.name : root.runnerName(head.name)
+                        text:(head.index===root.seat ? "▼ " : "")+Info.fieldName(head.player,root.pane.players)
+                        Accessible.name:head.name
                         textFormat: Text.PlainText; elide: Text.ElideMiddle; font.bold: true; font.pixelSize: 11
                         color: head.ally ? "#0c1127" : Info.playerColor(head.index) }
                 }
@@ -829,9 +827,9 @@ ArcadeBoard {
                 }
                 Text {
                     objectName:"trailCause"
-                    readonly property string runner:root.game.players?.[fracture.source%16]?.name || ""
-                    text:fracture.source===root.seat ? "↻" : root.runnerName(runner)
-                    Accessible.name:runner
+                    readonly property var runner:root.pane.players[fracture.source%16]
+                    text:fracture.source===root.seat ? "↻" : Info.fieldName(runner,root.pane.players)
+                    Accessible.name:runner?.name || ""
                     textFormat:Text.PlainText
                     Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight
                     color:Info.playerColor(fracture.source%16);font.bold:true;font.pixelSize:13

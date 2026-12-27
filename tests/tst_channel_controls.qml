@@ -9658,6 +9658,86 @@ TestCase {
         leaveGame()
     }
 
+    Component { id: nameWidthProbe; TextMetrics {} }
+
+    function test_fieldNamesRetainTheDistinctPart_data() {
+        return [
+            {tag:"trail",game:"trail",tokens:["Nora","Nova"]},
+            {tag:"fleet",game:"convoy",tokens:["Nora","Nova"]},
+            {tag:"suffix",game:"convoy",tokens:["01","02"]}
+        ]
+    }
+    function test_fieldNamesRetainTheDistinctPart(row) {
+        const original=[session.userName,remoteSession.userName]
+        const fleet=row.game==="convoy"
+        const names=row.tokens.map(t=>row.tag==="suffix" ? "Mira García-Winterfeld "+t : "Mira "+t+" Winterfeld")
+        try {
+            if(view.touchControls)orientChat(false)
+            else resizeGameWindow(320,568)
+            verify(session.setUserName(names[0]))
+            verify(remoteSession.setUserName(names[1]))
+            const {host,guest}=joinArcadeFromChat({game:row.game,capacity:fleet?12:16,teams:fleet?2:16})
+            verify(host.act("launch"))
+            tryVerify(()=>host.game.phase==="playing" && guest.game.phase==="playing")
+            if(fleet) {
+                for(const pane of [host,guest])verify(pane.act("play",{input:{op:"ready"}}))
+                tryVerify(()=>host.game.data.wave===1)
+            }
+            const metrics=createTemporaryObject(nameWidthProbe,view)
+            const label=i=>visualChild(host.contentItem,(fleet?"convoyCaptain_":"snakeName_")+i)
+            tryVerify(()=>label(0)?.width>0 && label(1)?.width>0)
+            if(imageDirectory.length) {
+                wait(650)
+                verify(fixtures.saveWindow(view,imageDirectory+"/names-"+row.tag+".png"))
+            }
+            verify(waitForFrame(view.contentItem))
+            for(const i of [0,1]) {
+                const item=label(i)
+                compare(item.Accessible.name,names[i])
+                metrics.font=item.font
+                metrics.text=item.text
+                metrics.elide=item.elide
+                metrics.elideWidth=item.width
+                verify(metrics.elidedText.includes(row.tokens[i]),
+                       "Keep "+row.tokens[i]+" visible in "+metrics.elidedText)
+            }
+            const bots=new Set()
+            for(let i=2;i<host.players.length;i++) {
+                const name=host.players[i].name
+                compare(label(i).text,"#"+name.split(" ").pop())
+                compare(label(i).Accessible.name,name)
+                verify(!bots.has(label(i).text))
+                bots.add(label(i).text)
+            }
+            if(fleet) {
+                const camera=visualChild(host.contentItem,"arcadeViewport_convoy")
+                for(const i of [1,0]) {
+                    clickAfterLayout(label(i))
+                    tryCompare(camera,"enlarged",true)
+                    tryCompare(label(i),"text",names[i])
+                    const basin=visualChild(host.contentItem,"convoySea_"+i)
+                    const inside=item=>{
+                        const r=item.mapToItem(camera,Qt.rect(0,0,item.width,item.height))
+                        return r.left>=-1 && r.top>=-1 && r.right<=camera.width+1 && r.bottom<=camera.height+1
+                    }
+                    tryVerify(()=>!label(i).truncated && inside(label(i)) && inside(basin),1600,
+                              "Keep the selected captain and all 81 cells on screen")
+                    if(imageDirectory.length) {
+                        verify(waitForFrame(view.contentItem))
+                        verify(fixtures.saveWindow(view,imageDirectory+"/focus-"+row.tag+"-"+i+".png"))
+                    }
+                    clickAfterLayout(label(i))
+                    tryCompare(camera,"enlarged",false)
+                    compare(host.game.data.wave,1)
+                    compare(host.game.data.orders?.length||0,0,"Zooming must not spend an order")
+                }
+            }
+        }finally {
+            verify(session.setUserName(original[0]))
+            verify(remoteSession.setUserName(original[1]))
+        }
+    }
+
     function test_convoyCountdownStaysClearOfTheFleetInArabic() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(320,568)

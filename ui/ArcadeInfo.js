@@ -160,6 +160,21 @@ function mark(c,id,x,y,size,ink) {
 function art(i) { return "games/arcade/" + i + ".png" }
 function clock(seconds) { return Math.floor(seconds/60)+":"+(seconds%60 < 10 ? "0":"")+seconds%60 }
 
+// Middle elision hides the only distinguishing word in e.g. Mira Juno Winterfeld
+// and Mira Nova Winterfeld. Use that word on compact markers only.
+function fieldName(player,players) {
+    const name=player?.name || ""
+    const first=name.indexOf(" "), last=name.lastIndexOf(" ")
+    // The host reserves distinct animal names before it fills vacant seats.
+    if(player?.computer && players.length>8 && last>0)return "#"+name.slice(last+1)
+    if(first<1 || last<=first+1)return name
+    const prefix=name.slice(0,first+1), suffix=name.slice(last)
+    const distinct=name.slice(first+1,last).trim()
+    if(!distinct || players.some(p=>p.name===distinct))return name
+    return players.some(p=>p.name && p.name!==name && p.name.startsWith(prefix) && p.name.endsWith(suffix))
+        ? distinct : name
+}
+
 function turnLabel(players,seat,turn) {
     return turn===seat ? qsTranslate("GamePane","Your turn") :
         qsTranslate("GamePane","%1's turn").arg(players?.[turn]?.name||"")

@@ -125,6 +125,8 @@ ArcadeBoard {
         return available
     }
     function friendly(i) { return game.sides?.[i]===side }
+    function plateBelow(i) { return !setup && !sideways && friendly(i) }
+    function plateHeight(zoom) { return Math.min(27,u*zoom*1.86) }
     function ink(i) { return Info.color(game.sides?.[i] ?? 0) }
     function sea(i,p) { return p>=0 && p<81 && !!(d.water?.[i]?.[Math.floor(p/9)] & (1<<(p%9))) }
     function hull(i,p) {
@@ -229,8 +231,10 @@ ArcadeBoard {
         onManualViewChanged: if (manualView) captain=-1
         home: {
             const a=root.pos(startClose ? captain : root.seat)
-            const label=startClose ? root.header : 0
-            return Qt.point((a.x+root.box/2)/Math.max(1,width),(a.y+(root.box-label)/2)/Math.max(1,height))
+            // The plate stays at screen scale. Include it on the same side as the tap target.
+            const label=startClose ? (root.plateHeight(detailZoom)+1)/detailZoom : 0
+            const middle=a.y+(root.box+(root.plateBelow(captain) ? label : -label))/2
+            return Qt.point((a.x+root.box/2)/Math.max(1,width),middle/Math.max(1,height))
         }
     }
     ArcadeViewport.Surface {
@@ -482,8 +486,8 @@ ArcadeBoard {
                 Rectangle {
                     id: nameplate
                     anchors.horizontalCenter:parent.horizontalCenter
-                    readonly property bool below: zone.ally && !root.setup && !root.sideways
-                    width:Math.min(zone.width*ocean.zoom-4,192); height:Math.min(27,root.u*ocean.zoom*1.86)
+                    readonly property bool below: root.plateBelow(zone.who)
+                    width:Math.min(zone.width*ocean.zoom-4,192); height:root.plateHeight(ocean.zoom)
                     scale:1/ocean.zoom;transformOrigin: below ? Item.Top : Item.Bottom
                     y:below ? zone.height+1/ocean.zoom : -height-1/ocean.zoom; radius:height/2; color:"#dc091e2e"
                     border.width:root.aiming && root.target===zone.who ? 2 : 1
@@ -495,11 +499,17 @@ ArcadeBoard {
                         width:parent.height; height:width; confirmed: !!(root.d.ready & (1<<zone.who))
                     }
                     Text {
+                        objectName:"convoyCaptain_"+zone.who
                         x:parent.height+6; width:parent.width-x-9; height:parent.height*.74
                         horizontalAlignment:Text.AlignLeft;verticalAlignment:Text.AlignVCenter
-                        text:root.pane.players[zone.who]?.name || "";textFormat:Text.PlainText
+                        readonly property var captain:root.pane.players[zone.who]
+                        text:ocean.enlarged || root.setup ? captain?.name || "" : Info.fieldName(captain,root.pane.players)
+                        Accessible.name:captain?.name || ""
+                        textFormat:Text.PlainText
                         font.bold:true;font.pixelSize:Math.min(12,parent.height*.48)
-                        color:zone.who===root.seat?"#ffe6a4":"#e6f4f6"; elide:Text.ElideRight
+                        fontSizeMode:ocean.enlarged ? Text.HorizontalFit : Text.FixedSize
+                        minimumPixelSize:10
+                        color:zone.who===root.seat?"#ffe6a4":"#e6f4f6"; elide:Text.ElideMiddle
                     }
                     Row {
                         x:parent.height+6;y:parent.height*.73;spacing:2
