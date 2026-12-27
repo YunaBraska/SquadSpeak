@@ -345,26 +345,34 @@ Item {
                             Accessible.name: qsTranslate("Channels","Language")
                         }
                     }
-                    RowLayout {
+                    GridLayout {
                         id: variants
                         readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
                         readonly property string current: root.game.mode || "classic"
                         FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
                         readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(Info.variantName(mode,root.game.game))))
-                        readonly property bool labelled: width >= options.length * (widest + 44 + spacing)
+                        // Keep the choices in place while switching rules. Long names
+                        // wrap inside a key instead of opening a separate caption.
+                        columns: Math.max(1,Math.min(options.length,
+                            Math.floor((lobbyOptions.width+columnSpacing)/(Math.min(Math.ceil(widest)+40,146)+columnSpacing))))
                         visible: root.owner && options.length>1
-                        Layout.fillWidth: true; spacing: options.length>5 ? 2 : 4
+                        Layout.fillWidth: true; columnSpacing: 4; rowSpacing: 4
                         Repeater {
                             model: variants.visible ? variants.options : []
                             LobbyChoice {
                                 required property string modelData
+                                required property int index
                                 objectName: "arcadeMode_"+modelData
-                                Layout.minimumWidth: 0
-                                padding: variants.labelled ? 8 : 2
+                                Layout.columnSpan: index===variants.options.length-1 ? variants.columns-index%variants.columns : 1
+                                Layout.minimumWidth: Theme.touchTarget
+                                Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
+                                Layout.fillHeight: true
+                                padding: 5
                                 font: modeFont.font
-                                text: Info.variantName(modelData,root.game.game)
+                                wrapMode: Text.Wrap
+                                text: modelData==="classic" && ["neon","trail"].includes(root.game.game)
+                                      ? qsTr("Points") : Info.variantName(modelData,root.game.game)
                                 glyph: "arcade-"+modelData
-                                iconOnly: !variants.labelled
                                 primary: variants.current===modelData
                                 onClicked: if (!primary) root.configure({mode:modelData})
                             }
@@ -372,7 +380,7 @@ Item {
                     }
                     Label {
                         objectName: "arcadeSelectedMode"
-                        visible: variants.options.length>1 && variants.current!=="classic" && (!root.owner || !variants.labelled)
+                        visible: !root.owner && variants.options.length>1 && variants.current!=="classic"
                         Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
                         text:Info.variantName(variants.current,root.game.game)
                         color:root.palette.windowText; font.bold:true; elide:Text.ElideRight

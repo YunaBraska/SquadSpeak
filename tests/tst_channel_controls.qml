@@ -16614,8 +16614,21 @@ TestCase {
             tryVerify(()=>pane.game.teams===2 && squads.Accessible.checked && !solo.Accessible.checked)
         }
         if (data.mode) {
-            press(visualChild(pane.contentItem,"arcadeMode_"+data.mode))
-            tryVerify(()=>pane.game.mode===data.mode)
+            const modes=channel.arcadeRules[data.game].modes
+            verify(waitForPolish(view))
+            for(const id of modes) {
+                const choice=visualChild(pane.contentItem,"arcadeMode_"+id)
+                verify(choice.visible && !choice.iconOnly && choice.text.length>0,
+                       "Show the rule before the host changes it: "+id)
+                verify(choice.width>=44 && choice.height>=44)
+                verify(choice.contentItem.height+1>=choice.contentItem.implicitHeight,
+                       "Keep wrapped rule names inside their buttons: "+id)
+            }
+            const variant=visualChild(pane.contentItem,"arcadeMode_"+data.mode)
+            clickAfterLayout(variant)
+            tryVerify(()=>pane.game.mode===data.mode && variant.Accessible.checked)
+            verify(!visualChild(pane.contentItem,"arcadeSelectedMode").visible,
+                   "Changing mode should not add another row under the buttons")
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-lobby-"+data.tag+".png"))
