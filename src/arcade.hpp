@@ -210,6 +210,8 @@ struct Arcade final {
             QPointF p;
             int kind;
         };
+        // Every seat sees the same arena until the next movement or shed.
+        mutable QJsonObject arena;
         QVector<Snake> snakes;
         QVector<Fruit> fruit;
         QPointF gold, token;

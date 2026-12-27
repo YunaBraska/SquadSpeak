@@ -9,7 +9,8 @@
 // Bodies inside the existing length-prefixed TLS stream. Binary tags cannot
 // start a JSON object. The chat envelope carries the original opaque AEAD bytes.
 namespace ChannelWire {
-inline constexpr quint8 Chat = 0x81, Delta = 0x82, Positions = 0x83, Move = 0x84, PlanPart = 0x85;
+inline constexpr quint8 Chat = 0x81, Delta = 0x82, Positions = 0x83, Move = 0x84, PlanPart = 0x85, CompressedDelta = 0x86;
+inline constexpr int minMotion = 320, maxMotion = 16384, maxPackedMotion = 2048;
 inline constexpr int maxMoves = 128, maxUnitColumns = 32, maxUnitRows = 1024;
 
 inline QByteArray chat(const QString& epoch, const QByteArray& sealed) {
@@ -48,7 +49,7 @@ inline QByteArray move(const QJsonObject& action) {
 // The game identifier and server clock repeat on every simulation step.
 // Only dense, rectangular integer unit lists use the short form. Sparse
 // edits and new fields retain the same delta semantics as other game data.
-inline QByteArray payload(const QJsonObject& value) {
+inline QByteArray payload(const QJsonObject& value, bool motionZip=false) {
     auto json = [](const QJsonObject& object) { return QJsonDocument(object).toJson(QJsonDocument::Compact); };
     if (value["kind"] != "game" || value.size() != 4 || !value["delta"].isObject() ||
         !value.contains("id") || !value.contains("now")) return json(value);
@@ -84,10 +85,32 @@ inline QByteArray payload(const QJsonObject& value) {
             delta.insert("data",data);
         } else bytes.truncate(header);
     }
-    return bytes.append(json(delta));
+    bytes.append(json(delta));
+    // Only motion deltas. A score update can be numbers or a complete roster.
+    // Keep chat, player details and full snapshots outside this path.
+    if (motionZip && bytes.size() >= minMotion && bytes.size() <= maxMotion &&
+        (data.contains("snakes") || data.contains("pilots") || !units.isEmpty())) {
+        const auto scores=delta.value("players").toArray();
+        for (const auto& score : scores)
+            if (!score.isDouble()) return bytes;
+        const auto packed=qCompress(bytes,1);
+        if (!packed.isEmpty() && packed.size() <= maxPackedMotion && packed.size()+1 < bytes.size())
+            return QByteArray(1,char(CompressedDelta)).append(packed);
+    }
+    return bytes;
 }
 
-inline QJsonObject unpack(const QByteArray& plain) {
+inline QJsonObject unpack(const QByteArray& encoded, bool motionZip=false) {
+    auto plain=encoded;
+    if (!encoded.isEmpty() && quint8(encoded.front()) == CompressedDelta) {
+        // Qt treats the four-byte size as an allocation hint. Bound both the
+        // compressed input and the hint before inflation, then verify the result.
+        if (!motionZip || encoded.size() < 6 || encoded.size() > maxPackedMotion+1) return {};
+        const auto size=qFromBigEndian<quint32>(encoded.constData()+1);
+        if (size < minMotion || size > maxMotion) return {};
+        plain=qUncompress(encoded.mid(1));
+        if (plain.size() != size || quint8(plain.front()) != Delta) return {};
+    }
     if (plain.isEmpty() || quint8(plain.front()) != Delta) return QJsonDocument::fromJson(plain).object();
     if (plain.size() < 30) return {};
     const auto id = QUuid::fromRfc4122(plain.mid(1,16));

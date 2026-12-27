@@ -779,6 +779,15 @@ ArcadeBoard {
                 if(z<.15)return
                 const x=width/2+(dy*cos-dx*sin)*focal/z
                 if(x<0||x>=width||z>depth[Math.floor(x/step)])return
+                if(i<0) {
+                    // Anchor the ring to the same ground plane as the floor grid.
+                    // Only the icon is size-limited. Never clamp the world point.
+                    const offset=(.5+view.elevation-root.elevation(v[1]))*focal/z
+                    const size=Math.max(13,Math.min(76,focal/z*.69*.42))
+                    if(horizon+offset+size*.22>=0 && horizon+offset-2*size<=height)
+                        sprites.push({x,z,idx:i,v,size,offset})
+                    return
+                }
                 // Keep the eye line on the silhouette at close range. The pilot
                 // size is capped, so cap the elevation shift with the same scale.
                 const size=Math.min(root.height*.48,focal/z*.69)
@@ -814,11 +823,17 @@ ArcadeBoard {
                 if(t.idx<0){
                     // Put pickups on the floor, outside the silhouette of a distant pilot.
                     const kind=t.v[2], ink=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][kind]
-                    const h=Math.max(13,Math.min(76,s*.42)), w=h*.78
-                    const floor=Math.min(height-horizon-t.offset-h*.72-2,Math.max(26,s*.6))
-                    // Control points can share a cell with an energy pickup.
+                    const h=s, w=h*.78
+                    // The marker shares the pickup's footprint and leaves the reticle clear.
                     const shared=kind===3 && root.d.gems?.some(g=>g[0]===t.v[0] && g[1]===t.v[1])
-                    c.translate(shared ? (t.x>width*.5?-1:1)*w*1.52 : 0,floor)
+                    if(shared) {
+                        c.lineWidth=2; c.strokeStyle=ink
+                        c.beginPath(); c.ellipse(-w*1.13,-h*.28,w*2.26,h*.56); c.stroke()
+                        Info.mark(c,root.game.mode,w*1.14,-h*.28,h*.58,ink)
+                        c.restore()
+                        continue
+                    }
+                    c.translate(0,-h*.515)
                     c.fillStyle="#a0060c22"; c.beginPath(); c.ellipse(-w*.86,h*.31,1.72*w,h*.41); c.fill()
                     c.lineWidth=1.5; c.strokeStyle=ink; c.stroke()
                     c.fillStyle=ink; c.globalAlpha=.22; c.beginPath(); c.ellipse(-w*.6,h*.32,w*1.2,h*.26); c.fill(); c.globalAlpha=1

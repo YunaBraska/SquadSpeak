@@ -3611,6 +3611,32 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-return.png"))
     }
 
+    function test_frontierVolleyKeepsDistinctTrajectoriesVisible() {
+        const {host}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
+        verify(host.act("launch"))
+        tryVerify(()=>host.game.phase==="playing")
+        const game=host.game
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const camera=visualChild(pane.contentItem,"arcadeViewport_frontier")
+        tryVerify(()=>camera?.enlarged)
+        verify(waitForFrame(view.contentItem))
+        const at=game.data.home
+        // Several archers standing on one tile can release identical arrows
+        // in one host tick. A different target must still get its own shot.
+        const shots=[[at-2,at,3],[at-2,at,3],[at-2,at+1,3],[at-2,at,6]]
+        const data=Object.assign({},game.data,{shots})
+        pane.game=Object.assign({},game,{data,round:game.round+1})
+        const missiles=visualChild(pane.contentItem,"frontierVolley")
+        verify(!!missiles)
+        tryVerify(()=>missiles.children.length>0,1000)
+        compare(missiles.children.length,3)
+        if(imageDirectory.length) {
+            wait(105)
+            verify(fixtures.saveWindow(view,imageDirectory+"/frontier-volley.png"))
+        }
+        tryVerify(()=>missiles.children.length===0,1200)
+    }
+
     function test_frontierDefenderRecoilsAfterTheBladeReachesTheVillage() {
         resizeGameWindow(390,760)
         const {host,guest}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
@@ -11241,6 +11267,8 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/picker-"+row.tag+".png"))
         for(const [i,id] of popup.choices.entries()) {
             const info=visualChild(shelf,"arcadeFormat_"+id)
+            const sizes=channel.arcadeRules[id].sizes
+            compare(game(i).count,sizes[0]+"–"+sizes[sizes.length-1],id)
             const banner=game(i).contentItem
             verify(info.visible && info.mapToItem(banner,0,0).x>=3 &&
                    info.mapToItem(banner,info.width,0).x<=banner.width-3,id+" shows the entire player count and timer")
@@ -12057,6 +12085,47 @@ TestCase {
         if(Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
             resizeGameWindow(620,360)
             check()
+        }
+    }
+
+    function test_elementsEightSeatPhoneKeepsTheCampZoomDuringPlay() {
+        resizeGameWindow(320,640)
+        const {host,guest}=joinArcadeFromChat({game:"elements",capacity:8,teams:2})
+        const panes=[host,guest]
+        verify(host.act("launch"))
+        tryVerify(()=>panes.every(p=>p.game.phase==="preparing"))
+        for(const pane of panes) {
+            const own=[]
+            for(let i=0;i<pane.game.board.length;++i)
+                if(pane.game.board[i].owner===pane.identity)own.push(i)
+            verify(own.length>=2,"Each human needs a camp for setup")
+            verify(pane.act("setup",{trap:own[0],core:own[1]}))
+        }
+        tryVerify(()=>panes.every(p=>p.game.phase==="playing"))
+        for(const pane of panes) {
+            const map=visualChild(pane.contentItem,"arcadeViewport_elements")
+            const board=visualChild(pane.contentItem,"board_elements")
+            tryVerify(()=>board.tileSize*map.zoom>=40,1500,
+                      "Keep edge fighters at touch scale when the match starts")
+            const turnSeat=pane.players.findIndex(player=>player.id===pane.game.turn)
+            verify(turnSeat>=0 && visualChild(pane.contentItem,"arcadeAvatar_"+turnSeat)?.turnMarker,
+                   "Keep the acting player identified above the close-up")
+            verify(waitForFrame(pane.Window.window.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(pane.Window.window,
+                imageDirectory+(pane===host?"/elements-eight-phone-play-host.png":"/elements-eight-phone-play-guest.png")))
+            const zoom=visualChild(pane.contentItem,"arcadeZoom")
+            if(!map.enlarged) {
+                verify(board.tileSize>=40 && zoom.Accessible.name===qsTranslate("GamePane","Zoom in"))
+                continue
+            }
+            verify(zoom.visible && zoom.Accessible.name===qsTranslate("GamePane","Fit to screen"),
+                   "The full-board overview stays one accessible action away")
+            verify(fixtures.pressAccessible(zoom))
+            tryVerify(()=>!map.enlarged)
+            compare(zoom.Accessible.name,qsTranslate("GamePane","Zoom in"))
+            verify(waitForFrame(pane.Window.window.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(pane.Window.window,
+                imageDirectory+(pane===host?"/elements-eight-phone-overview-host.png":"/elements-eight-phone-overview-guest.png")))
         }
     }
 
@@ -14035,6 +14104,20 @@ TestCase {
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("trailArena")?.visible && !!child("trailCourse")?.visible)
         return child
+    }
+
+    function test_trailKeepsTheLocalRunnerReadableInACrowdedRace() {
+        const child=openTrail(16,false)
+        const tags=Array.from({length:16},(_,i)=>child("snakeName_"+i).parent)
+        tryVerify(()=>tags[0].visible && tags.some((tag,i)=>i>0 && tag.visible))
+        tryVerify(()=>!visualChild(child("arcadeAvatar_0"),"portraitFallback")?.visible)
+        const arena=child("trailArena")
+        verify(waitForFrame(arena))
+        if(Math.min(arena.width,arena.height)<450) {
+            verify(tags.filter(t=>t.visible).length<=8,"Keep room for steering and pickups at phone scale")
+            verify(!Qt.colorEqual(tags[0].color,tags[1].color),"Distinguish my name without reading it")
+        }
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-16.png"))
     }
 
     function test_trailOpeningChatNeverTurnsTheArenaOrChangesSteering() {
@@ -16203,6 +16286,43 @@ TestCase {
         snapshot("landing")
         walk(1,home)
         tryVerify(()=>field.projection.elevation===0)
+    }
+
+    function test_neonCellsStayOnTheFloorWhenApproaching() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(390,760)
+        const live=startNeonDuel("control")
+        enterNeonLane(live)
+        const snap=live.game
+        // Replay three points along the actual open lane. The energy cell at
+        // the centre must stand on its tile even when icon growth is capped.
+        for(const z of [1.1, 2, 6]) {
+            const data=Object.assign({},snap.data)
+            data.gems=snap.data.gems.filter(g=>g[0]===13.5 && g[1]===13.5)
+            compare(data.gems.length,1)
+            data.pilots=snap.data.pilots.map(p=>p.slice())
+            data.pilots[0].splice(0,3,13.5-z,13.5,0)
+            data.pilots[1][0]=-1
+            const replay=createTemporaryObject(matchSummary,view.contentItem,
+                                                {game:Object.assign({},snap,{data}),identity:snap.owner})
+            const part=id=>visualChild(replay.contentItem,id)
+            tryVerify(()=>!!part("neonField")?.projection)
+            const field=part("neonField")
+            tryCompare(part("board_neon").item,"opacity",1)
+            verify(waitForFrame(view.contentItem))
+            const foot=field.mapToItem(view.contentItem,field.width/2,field.height*.51+field.projection.focal*.5/z)
+            const pixel=contentPixels()
+            const radius=Math.min(76,Math.max(13,field.projection.focal*.69*.42/z))*.78*.86
+            let edge=false
+            for(let y=-3;y<=3;++y)for(let x=-3;x<=3;++x){
+                const c=pixel(foot.x-radius+x,foot.y+y)
+                if(c.b>.86 && c.g>.81 && c.r<.58)edge=true
+            }
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/cell-"+z+".png"))
+            verify(edge,"The energy ring must touch the tile centre at depth "+z)
+            replay.destroy()
+            wait(0)
+        }
     }
 
     function test_neonReadySightLeavesBothIncomingWarningsVisible() {

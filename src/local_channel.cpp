@@ -46,6 +46,7 @@ const QStringList protocolCapabilities = [] {
     QStringLiteral("room-management"), QStringLiteral("udp-audio"), QStringLiteral("udp-screen"), QStringLiteral("adaptive-audio"), QStringLiteral("audio-64"), QStringLiteral("audio-stereo"), QStringLiteral("screen-share"), QStringLiteral("screen-audio"),
     QStringLiteral("binary-chat"), QStringLiteral("office"), QStringLiteral("office-pets"), QStringLiteral("remote-control"), QStringLiteral("extended-retention"), QStringLiteral("private-chat"), QStringLiteral("channel-games")};
     capabilities.append("office-plan-parts");
+    capabilities.append("motion-zip");
     for (const auto& title : Arcade::titles()) capabilities.append(Arcade::protocols().value(title.id));
     return capabilities;
 }();

@@ -137,9 +137,9 @@ void LocalChannel::rotateChatKey() {
 }
 
 bool LocalChannel::writeSealed(QSslSocket* socket, const QJsonObject& payload, const QString& epoch,
-                               const QByteArray& key, const QByteArray& context, bool binary) {
+                               const QByteArray& key, const QByteArray& context, bool binary, bool motionZip) {
     if (binary) {
-        const auto sealed = TlsIdentity::seal(ChannelWire::payload(payload), key, context);
+        const auto sealed = TlsIdentity::seal(ChannelWire::payload(payload, motionZip), key, context);
         return writeEncodedMessage(socket, ChannelWire::chat(epoch, sealed));
     }
     // Released clients negotiate the original text chat envelope.
@@ -151,14 +151,17 @@ bool LocalChannel::writeChat(QSslSocket* socket, const QJsonObject& payload, con
     if (!conversation.isEmpty())
         return writeMessage(socket, {{"type", "privateChat"}, {"conversation", conversation}, {"payload", payload}});
     const auto context = "SquadSpeak/chat/v1/" + channelId().toUtf8() + '/' + hostChatEpoch_.toUtf8() + "/host";
+    const auto peer=peers_.constFind(socket);
+    if(peer==peers_.cend()) return false;
+    const auto& capabilities=peer->capabilities;
     auto compatible = payload;
-    if (compatible.value("kind") == "message" && !peers_.value(socket).capabilities.contains("extended-retention")) {
+    if (compatible.value("kind") == "message" && !capabilities.contains("extended-retention")) {
         const auto record = ChatHistory::forReader(compatible.value("record").toObject(), false);
         if (record.value("expires").toInteger() <= compatible.value("now").toInteger()) return true;
         compatible.insert("record", record);
     }
     return writeSealed(socket, compatible, hostChatEpoch_, hostChatKey_, context,
-                       peers_.value(socket).capabilities.contains("binary-chat"));
+                       capabilities.contains("binary-chat"), capabilities.contains("motion-zip"));
 }
 
 bool LocalChannel::sendChatCommand(const QJsonObject& payload) {
@@ -290,7 +293,7 @@ bool LocalChannel::clientChat(Client& c, const QJsonObject& message, const QByte
             if (bytes.isEmpty()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat data."));
             const auto context = "SquadSpeak/chat/v1/" + c.id.toUtf8() + '/' + c.chatEpoch.toUtf8() + "/host";
             const auto plain = TlsIdentity::open(bytes, c.chatKey, context);
-            payload = sealed.isEmpty() ? QJsonDocument::fromJson(plain).object() : ChannelWire::unpack(plain);
+            payload = sealed.isEmpty() ? QJsonDocument::fromJson(plain).object() : ChannelWire::unpack(plain,c.capabilities.contains("motion-zip"));
             const auto kind = payload.value("kind").toString();
             if (!validMessageType(kind)) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat response."));
             if (!knownChatKinds.contains(kind)) return true;

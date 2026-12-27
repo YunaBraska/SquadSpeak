@@ -210,20 +210,24 @@ void Frontier::setup(Arcade& a) {
     sight();
 }
 
-void Frontier::sight() {
-    for (auto& map : knownTerrain) map = {};
+void Frontier::sight(int sides) {
     // Terrain uses ASCII tile codes. Lower-case tiles retain explored ground.
     // Work on contiguous rows and detach each mask only once per update.
-    QChar* masks[]={fog[0].data(),fog[1].data()};
+    QChar* masks[2]={};
     const QChar* terrain=ground.constData();
-    for (auto* mask:masks)
+    for(int side=0;side<2;++side) {
+        if(!(sides & (1<<side))) continue;
+        knownTerrain[side]={};
+        auto* mask=masks[side]=fog[side].data();
         for(int i=0;i<ground.size();++i) {
             const auto code=mask[i].unicode();
             if(code>=u'A' && code<=u'Z') mask[i]=QChar(char16_t(code+u'a'-u'A'));
         }
+    }
     const auto reveal=[&](int owner,int cell,int r){
-        const int cx=cell%width, cy=cell/width;
         auto* mask=masks[owner%2];
+        if(!mask) return;
+        const int cx=cell%width, cy=cell/width;
         for(int y=std::max(0,cy-r);y<=std::min(cy+r,height-1);++y) {
             const int dy=y-cy, span=int(std::sqrt(r*r-dy*dy));
             const int start=y*width+std::max(0,cx-span);
@@ -547,7 +551,7 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
         const int time=studied(t.tech,Castle)?spec.price.ticks*4/5:spec.price.ticks;
         for(int at=std::min(cell,end);at<=std::max(cell,end);at+=step)
             sites.append({s,kind,at,spec.hp/2,Construct,a.clock+time});
-        sight();
+        sight(1<<(s%2));
         return true;
     }
     if(in.size()!=((op=="train" || op=="rally")?3:2)) return false;
@@ -588,7 +592,7 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
             const bool depot=b.kind==Keep || b.kind==Sawmill;
             sites.removeAt(&b-sites.data());
             if(depot) assignHaul(s);
-            sight();
+            sight(1<<(s%2));
             return true;
         }
         Task job;
@@ -924,7 +928,8 @@ bool Frontier::command(Arcade& a,int s) {
 }
 
 bool Frontier::tick(Arcade& a) {
-    bool changed=false, updateSight=false;
+    bool changed=false;
+    int changedSight=0;
     shots.clear();
     // Allies share vision. Dispatch the nearest available scout once per side.
     const auto centre=point(monument);
@@ -963,7 +968,7 @@ bool Frontier::tick(Arcade& a) {
             const int wood=std::min(9999-t.wood,tribute+(mining?0:amount+bonus));
             if(!blocked && route.resource>=0 && !--deposits[route.resource]) {
                 ground[route.resource]='G';
-                updateSight=true;
+                changedSight=3;
                 for(int owner=0;owner<towns.size();++owner) {
                     const auto& haul=towns[owner].haul;
                     if(haul[0].resource==route.resource || haul[1].resource==route.resource) assignHaul(owner);
@@ -997,7 +1002,7 @@ bool Frontier::tick(Arcade& a) {
                     else {
                         spawn(b.owner,kind,b.cell);
                         if(b.rally>=0) direct(troops.last(),b.rally,routesTo(b.rally));
-                        updateSight=true;
+                        changedSight|=1<<(b.owner%2);
                     }
                     if(!b.recruits.isEmpty()) {
                         b.due=a.clock+fighters[b.recruits.first()].price.ticks;
@@ -1091,6 +1096,7 @@ bool Frontier::tick(Arcade& a) {
         }
         if(!target) nearby(u.pos,healer?side:1-side,reach,[&](Troop& v){
             if(v.hp<=0 || v.id==u.id || (healer && v.hp>=fighters[v.kind].hp)) return;
+            if(!healer && !fog[side].at(cellAt(v.pos)).isUpper()) return;
             if(engage(v.pos,rival && v.id<rival->id)) rival=&v;
         });
         if(!healer && !rival && u.kind!=Catapult) for(auto* b:visibleTargets[side])
@@ -1173,7 +1179,7 @@ bool Frontier::tick(Arcade& a) {
                 }
             }
             changed|=before!=u.pos;
-            if(previous!=cellAt(u.pos)) updateSight=true;
+            if(previous!=cellAt(u.pos)) changedSight|=1<<side;
         }
     }
     for(const auto& ruin:std::as_const(sites)) if(ruin.hp<=0 && ruin.kind==Castle) {
@@ -1184,7 +1190,7 @@ bool Frontier::tick(Arcade& a) {
             town.home=keep.cell;
             town.approach.clear();
             town.alive=true;
-            updateSight=true;
+            changedSight=3;
             break;
         }
     }
@@ -1211,7 +1217,7 @@ bool Frontier::tick(Arcade& a) {
     if(claim==-capturePoints) holder=1;
     changed |= oldClaim!=claim || oldHolder!=holder;
     if(!changed) return false;
-    if(troops.removeIf([&](const Troop& u){return u.hp<=0 || !towns[u.owner].alive;})) updateSight=true;
+    if(troops.removeIf([&](const Troop& u){return u.hp<=0 || !towns[u.owner].alive;})) changedSight=3;
     int lostDepots=0;
     if(sites.removeIf([&](const Site& b){
         if(b.hp>0 && towns[b.owner].alive) return false;
@@ -1219,7 +1225,7 @@ bool Frontier::tick(Arcade& a) {
         return true;
     })) {
         for(int s=0;s<towns.size();++s) if((lostDepots>>s)&1) assignHaul(s);
-        updateSight=true;
+        changedSight=3;
     }
     int survivor[2]={-1,-1};
     for(int s=0;s<a.capacity;++s) if(towns[s].alive) survivor[s%2]=s;
@@ -1227,7 +1233,7 @@ bool Frontier::tick(Arcade& a) {
         a.finished=true;
         a.winner=std::max(survivor[0],survivor[1]);
     }
-    if(updateSight) sight();
+    if(changedSight) sight(changedSight);
     return true;
 }
 

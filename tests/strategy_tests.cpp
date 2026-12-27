@@ -1401,6 +1401,40 @@ private slots:
         }
     }
 
+    void frontierArchersRequireAScoutBeyondTheirOwnSight() {
+        Arcade game;
+        game.game="frontier";
+        QVERIFY(game.arrangeSeats(2,2));
+        game.launch(2,401);
+        Frontier world;
+        world.setup(game);
+        game.clock=2;
+        auto& town=world.towns[0];
+        town.tech|=1<<Frontier::Sawmill;
+        town.specialists|=1<<Frontier::Archer;
+        const QPointF centre(world.monument%world.width,world.monument/world.width);
+        // The target is within the upgraded bow range, outside the five-tile view.
+        world.troops={{1,0,Frontier::Archer,57,centre,0,{}},
+                      {2,1,Frontier::Soldier,92,centre+QPointF(5,2),0,{}}};
+        const auto build=[&](int cell) {
+            return world.act(game,0,{{"op","build"},{"kind",Frontier::Wall},{"cell",cell}});
+        };
+        QVERIFY(build(town.home+1));
+        QVERIFY(world.act(game,1,{{"op","build"},{"kind",Frontier::Wall},{"cell",world.towns[1].home+1}}));
+        QCOMPARE(world.view(game,0)["units"].toArray().size(),1);
+        world.tick(game);
+        const auto defenders=world.view(game,1)["units"].toArray();
+        QCOMPARE(defenders.size(),1);
+        QCOMPARE(defenders.at(0).toArray().at(5).toInt(),92);
+        world.troops.append({3,0,Frontier::Soldier,92,centre+QPointF(3,1),0,{}});
+        QVERIFY(build(town.home-1));
+        ++game.clock;
+        world.tick(game);
+        const auto hits=world.view(game,0)["shots"].toArray();
+        QVERIFY(!hits.isEmpty());
+        QCOMPARE(hits.first().toArray()[2].toInt(),int(Frontier::Archer));
+    }
+
     void frontierAutomaticBuildingHitsRequireAlliedSight() {
         bool fought=false;
         for(int seed=1;seed<=12;++seed) {
@@ -2844,6 +2878,28 @@ private slots:
                 }
             }
             QVERIFY2(entrances.size()>=4, "Changing the seed must change the routes");
+        }
+    }
+
+    void neonDuelOffersBothSidesTheSameEscapeSupplies() {
+        for(int seed=1;seed<=32;++seed) {
+            Arcade game;
+            game.game="neon";game.duration=120;
+            QVERIFY(game.arrangeSeats(2,2));
+            game.launch(2,seed);
+            const auto view=game.view(0);
+            const auto gems=view["gems"].toArray(), rows=view["map"].toArray();
+            int repairs=0, boosts=0;
+            for(const auto item:gems) {
+                const auto g=item.toArray();
+                if(g[2]==0) continue;
+                const auto x=g[0].toDouble(), y=g[1].toDouble();
+                QVERIFY(rows[int(y)].toString().at(int(x))=='.');
+                QVERIFY(gems.contains(QJsonArray{rows.size()-x,rows.size()-y,g[2]}));
+                if(g[2]==1) ++repairs;
+                if(g[2]==2) ++boosts;
+            }
+            QVERIFY(repairs>=2 && boosts>=2);
         }
     }
 

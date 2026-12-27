@@ -799,7 +799,7 @@ private:
     void rotateChatKey();
     void sendChatKey(QSslSocket* socket);
     static bool writeSealed(QSslSocket* socket, const QJsonObject& payload, const QString& epoch,
-                            const QByteArray& key, const QByteArray& context, bool binary);
+                            const QByteArray& key, const QByteArray& context, bool binary, bool motionZip=false);
     bool writeChat(QSslSocket* socket, const QJsonObject& payload, const QString& conversation = {});
     void retryChat(Client& client);
     void publishChat(const QJsonObject& record);

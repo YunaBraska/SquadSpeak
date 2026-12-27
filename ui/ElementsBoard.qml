@@ -67,9 +67,10 @@ ArcadeBoard {
             if (board.selected>=0) return tileCenter(board.selected)
             return formationCenter(board.identity) || Qt.point(.5,.5)
         }
-        // The eleven-column board still fits across a 320-point phone.
-        // Leave both flanks visible until the player chooses a closer view.
-        startClose: board.settingUp && board.columnsCount>7 && mapWidth/board.columnsCount<28
+        // Keep larger boards on the local camp through actions and duels.
+        // The zoom action still exposes the full field on demand.
+        startClose: (board.settingUp || root.game.phase==="playing" || root.game.phase==="duel") &&
+            board.columnsCount>7 && mapWidth/board.columnsCount<(board.columnsCount===23 ? 40 : 28)
         onStartCloseChanged: if (visible && !manualView) frame(startClose)
         onVisibleChanged: if (visible && !manualView) frame(startClose)
         GameBoard {

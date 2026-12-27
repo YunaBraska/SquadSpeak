@@ -441,6 +441,36 @@ private slots:
         QTRY_VERIFY(energy(guest.channel) > before);
     }
 
+    void motionCompressionIsOptionalAndBounded() {
+        QJsonArray rows;
+        for(int i=0;i<16;++i) rows.append(QJsonArray{400+i,QString(80,'B')});
+        QJsonObject delta{{"data",QJsonObject{{"snakes",rows}}}};
+        QJsonObject update{{"kind","game"},{"id",QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                           {"now",1750000000000LL},{"delta",delta}};
+        const auto ordinary=ChannelWire::payload(update), packed=ChannelWire::payload(update,true);
+        QVERIFY(packed.size()<ordinary.size()/2);
+        QCOMPARE(ChannelWire::unpack(packed,true),update);
+        QCOMPARE(ChannelWire::unpack(ordinary,true),update);
+        QVERIFY(ChannelWire::unpack(packed).isEmpty());
+        QVERIFY(ChannelWire::unpack(packed.left(5),true).isEmpty());
+        auto bad=packed;
+        qToBigEndian<quint32>(0xffffffffu,bad.data()+1);
+        QVERIFY(ChannelWire::unpack(bad,true).isEmpty());
+        qToBigEndian<quint32>(ordinary.size()-1,bad.data()+1);
+        QVERIFY(ChannelWire::unpack(bad,true).isEmpty());
+        QVERIFY(ChannelWire::unpack(packed.leftJustified(ChannelWire::maxPackedMotion+2,'x'),true).isEmpty());
+        delta.insert("players",QJsonArray{12,34});
+        update.insert("delta",delta);
+        const auto scored=ChannelWire::payload(update,true);
+        QVERIFY(scored.size()<ordinary.size()/2);
+        QCOMPARE(ChannelWire::unpack(scored,true),update);
+        delta.insert("players",QJsonArray{QJsonObject{{"name","Player"}}});
+        update.insert("delta",delta);
+        QCOMPARE(ChannelWire::payload(update,true),ChannelWire::payload(update));
+        update.insert("kind","message");
+        QCOMPARE(ChannelWire::payload(update,true),ChannelWire::payload(update));
+    }
+
     void channelWirePreservesSparseAndDenseGameChanges() {
         const auto id=QUuid::createUuid().toString(QUuid::WithoutBraces);
         const QJsonArray units{QJsonArray{1,2,-32768},QJsonArray{3,4,32767}};
@@ -495,7 +525,7 @@ private slots:
         QTest::newRow("islands") << QString("islands") << 4;
         QTest::newRow("forest") << QString("forest") << 8;
         QTest::newRow("storm") << QString("storm") << 8;
-        for(int n:{2,4,6,8}) QTest::addRow("frontier-%d",n) << QString("frontier") << n;
+        for(int n:{2,4,6,8,12}) QTest::addRow("frontier-%d",n) << QString("frontier") << n;
         QTest::newRow("echo") << QString("echo") << 2;
         QTest::newRow("funken") << QString("funken") << 2;
     }
@@ -743,6 +773,9 @@ private slots:
             if (game.revision > 1)
                 QTest::newRow(qPrintable(game.id + "-older")) << protocol(game.revision - 1) << game.id << false;
         }
+        QTest::newRow("trail-with-compression")
+            << QJsonArray{"binary-chat", "channel-games", Arcade::protocols().value("trail"), "motion-zip"}
+            << QString("trail") << true;
         QJsonArray library{"binary-chat", "channel-games"};
         for (int i = 0; i < 60; ++i) library.append(QString("arcade.extra%1.1").arg(i));
         library.append("arcade.cloud.1");
@@ -760,6 +793,7 @@ private slots:
         QFETCH(bool, compatible);
         QFETCH(QJsonArray, capabilities);
         const bool binary = capabilities.contains("binary-chat");
+        bool compressed=false;
         QJsonArray more;
         while (capabilities.size()>32) more.prepend(capabilities.takeAt(capabilities.size()-1));
         QTemporaryDir dir;
@@ -790,7 +824,8 @@ private slots:
                 const auto context = "SquadSpeak/chat/v1/" + host.channel.ownId().toUtf8() + '/' + key.value("epoch").toString().toUtf8() + "/host";
                 const auto data = TlsIdentity::open(binary ? body.mid(17) : QByteArray::fromBase64(message.value("data").toString().toLatin1()),
                     QByteArray::fromBase64(key.value("key").toString().toLatin1()), context);
-                payloads.append(QJsonDocument::fromJson(data).object());
+                if(!data.isEmpty() && quint8(data.front())==ChannelWire::CompressedDelta) compressed=true;
+                payloads.append(ChannelWire::unpack(data,capabilities.contains("motion-zip")));
             }
         });
         socket.connectToHostEncrypted("127.0.0.1", host.channel.port());
@@ -800,7 +835,7 @@ private slots:
         if (!more.isEmpty()) hello.insert("moreCapabilities",more);
         socket.write(wireFrame(hello));
         QTRY_VERIFY(!key.isEmpty());
-        const int seats = mode == "relic" ? 2 : 4;
+        const int seats = mode == "relic" ? 2 : mode == "trail" ? 16 : 4;
         QVERIFY(host.channel.gameAction("start", {{"id", ""}, {"round", 0}, {"game", mode},
                                                    {"capacity", seats}, {"teams", Arcade::teamCount(mode, seats)}}));
         QTRY_COMPARE(host.channel.currentGame()["phase"].toString(), "waiting");
@@ -834,6 +869,13 @@ private slots:
                              }),
                  compatible);
         QTRY_COMPARE(host.channel.currentGame()["players"].toList().size(), compatible ? 2 : 1);
+        if (compatible && mode == "trail") {
+            QVERIFY(host.channel.gameAction("launch", {{"id",game["id"]},{"round",host.channel.currentGame()["round"]}}));
+            QTRY_VERIFY(std::any_of(payloads.cbegin(),payloads.cend(),[&](const auto& p) {
+                return p["delta"].toObject()["data"].toObject()["snakes"].toArray().size()==seats;
+            }));
+            QCOMPARE(compressed,capabilities.contains("motion-zip"));
+        }
         if (compatible && mode == "relic") {
             QVERIFY(host.channel.gameAction("resize", {{"id", game["id"]}, {"round", game["round"]}, {"capacity", 4}}));
             QTRY_COMPARE(host.channel.currentGame()["capacity"].toInt(), 4);

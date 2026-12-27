@@ -124,7 +124,7 @@ Popup {
                         padding: 3; text: Info.title(modelData)
                         readonly property var config: root.rules[modelData]
                         readonly property var seats: config.sizes
-                        readonly property string count: (seats[seats.length-1]-seats[0]+1!==seats.length && seats.length<=4) ? seats.join("·") : seats[0]+"–"+seats[seats.length-1]
+                        readonly property string count: seats[0]+"–"+seats[seats.length-1]
                         readonly property bool teams:config.teams>1 && config.teams<config.capacity
                         readonly property bool flexible:modelData==="forest" || modelData==="neon" || config.modes.includes("baton")
                         readonly property string format: modelData==="funken" ? "star" : config.teams===1 ? "arcade-rescue" :

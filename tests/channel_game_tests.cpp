@@ -241,6 +241,50 @@ private slots:
         QCOMPARE(m.view()["duel"].toObject()["to"].toInt(-1),9);
     }
 
+    void relicOddGroupsOnlyNeedOneComputerToCompleteTheLastPair() {
+        for(int n : {3,5,7}) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","relic"},{"teams",(n+1)/2},{"capacity",n+1}}));
+            m.id=m.view()["id"].toString();
+            for(int i=1;i<n;++i)
+                QVERIFY(m.game.act(m.id,1,QString(64,QChar('0'+i)),"Guest","join",{},m.now++).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto view=m.view();
+            QVERIFY(ChannelGame::validView(view));
+            const auto players=view["players"].toArray();
+            QCOMPARE(players.size(),n+1);
+            QCOMPARE(std::count_if(players.begin(),players.end(),[](const QJsonValue& p) {
+                return p.toObject()["computer"].toBool();
+            }),1);
+        }
+    }
+
+    void relicSecondRaceLeavesRoomToIntercept() {
+        for(int seed=1;seed<=32;++seed) {
+            Arcade a;
+            a.game="relic";
+            QVERIFY(a.arrangeSeats(2,2));
+            a.launch(2,seed);
+            for(int i=0;i<2;++i) a.substitutes.insert(i,QString{});
+            while(!a.finished && !a.scores[0] && !a.scores[1] && a.clock<1200) a.tick();
+            if(a.finished) continue;
+            const auto data=a.view(0);
+            const auto pieces=data["units"].toArray();
+            const auto closest=[&](int pos) {
+                int best=99;
+                for(auto row:pieces) {
+                    const int p=row.toArray()[0].toInt();
+                    best=std::min(best,std::abs(pos%7-p%7)+std::abs(pos/7-p/7));
+                }
+                return best;
+            };
+            const int stone=data["stone"].toInt(-1);
+            QVERIFY(stone>=14 && stone<28);
+            for(int j=14;j<28;++j)
+                QVERIFY2(closest(stone)>=std::min(2,closest(j)),"A free central lane exists away from the waiting fighters");
+        }
+    }
+
     void relicSubstituteCutsOffAnUncatchableCarrier() {
         Match m(6);
         QVERIFY(m.game.start(owner,"Host",0,500,{{"game","relic"},{"capacity",2},{"teams",2}}));

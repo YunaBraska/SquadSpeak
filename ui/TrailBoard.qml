@@ -288,6 +288,20 @@ ArcadeBoard {
                 if(i===carrier || i===root.seat || i===contact)continue
                 if(!sides || sides[i]!==squad)order.push(i)
             }
+            // At phone scale retain people and nearby bots. Measure across
+            // seams and favour visible tags so a tie does not flicker.
+            const local=paths[root.seat]?.a
+            if(local && !sides && n>8 && Math.min(span,depth)<450) {
+                const distance=paths.map(({a},i)=>{
+                    if(i===root.seat || i===contact || !root.pane.players[i]?.computer)return -1
+                    const x=Math.abs(a.x-local.x), y=Math.abs(a.y-local.y)
+                    return Math.hypot(Math.min(x,span-x),Math.min(y,depth-y))-(prior[i]?r*2:0)
+                })
+                order.sort((i,j)=>distance[i]-distance[j])
+                while(order.length>8 && distance[order[order.length-1]]>=0) {
+                    if(prior[order.pop()])changed=true
+                }
+            }
             for(const i of order) {
                 const {a,b}=paths[i]
                 const half=(heads.itemAt(i)?.tagWidth || 110)/2
@@ -731,7 +745,7 @@ ArcadeBoard {
                     radius: 7; width:head.tagWidth; height: 17
                     // A light nameplate distinguishes a teammate even when
                     // the player colours are hard to tell apart.
-                    color: head.ally ? points.color : "#d60c1127"
+                    color: head.ally ? points.color : head.index===root.seat ? "#fff582" : "#d60c1127"
                     Loader {
                         id:flag
                         active:head.holder
@@ -748,7 +762,7 @@ ArcadeBoard {
                         text:Info.fieldName(head.player,root.pane.players)
                         Accessible.name:head.name
                         textFormat: Text.PlainText; elide: Text.ElideMiddle; font.bold: true; font.pixelSize: 11
-                        color: head.ally ? "#0c1127" : Info.playerColor(head.index) }
+                        color: head.ally || head.index===root.seat ? "#0c1127" : Info.playerColor(head.index) }
                 }
             }
         }

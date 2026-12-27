@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Squad.Scene 1.0
 import "ArcadeInfo.js" as Info
 import "FrontierArt.js" as Art
 import "FrontierTerrain.js" as World
@@ -348,7 +349,13 @@ ArcadeBoard {
         if(d.shots?.length && scenery?.travelActive && missiles) {
             blows=new Map()
             attacks=new Map()
+            // Coincident projectiles obscure the same pixels. Count all hits
+            // in the simulation but draw each trajectory once per volley.
+            const paths=new Set()
             for(const shot of d.shots) {
+                const key=(shot[0]*cols*rows+shot[1])*people.length+shot[2]
+                if(paths.has(key))continue
+                paths.add(key)
                 if(shot[2]>0) attacks.set(shot[0]*people.length+shot[2],shot[1])
                 const bolt=missiles.fire(shot)
                 if(bolt && bolt.kind!==5 && !blows.has(bolt.end))blows.set(bolt.end,bolt)
@@ -409,8 +416,8 @@ ArcadeBoard {
             camera:viewport
             LayoutMirroring.enabled:false
             LayoutMirroring.childrenInherit:true
-            // The full texture is threaded. Draw only the village with the same
-            // seeded terrain painter until the full map can replace it.
+            // The full texture is threaded. A turn towards an ongoing battle can
+            // precede its first frame. Paint that destination, even on reconnect.
             Rectangle {
                 id:firstGround
                 anchors.fill:parent; visible:!land.ready
@@ -422,15 +429,22 @@ ArcadeBoard {
                 Loader {
                     id:village
                     active:parent.visible
-                    readonly property int radius:5
+                    readonly property int radius:viewport.landmark.x<0 ? 5 : Math.min(10,Math.ceil(Math.max(
+                        viewport.width/root.tile,viewport.height/root.rowHeight)/(2*viewport.detailZoom))+1)
+                    readonly property int targetCell:viewport.landmark.x<0 ? root.home :
+                        Math.min(root.cols-1,Math.floor(viewport.landmark.x*root.cols))+
+                        Math.min(root.rows-1,Math.floor(viewport.landmark.y*root.rows))*root.cols
+                    onTargetCellChanged:if(item)item.requestPaint()
                     width:land.step*(2*radius+1); height:Math.round(land.step*.4)*2*(2*radius+1)
-                    x:root.px(root.home)-(radius+.5)*root.tile; y:root.py(root.home)-(radius+.5)*root.rowHeight
+                    x:root.px(targetCell)-(radius+.5)*root.tile; y:root.py(targetCell)-(radius+.5)*root.rowHeight
                     transform:Scale { xScale:field.width/land.width; yScale:field.height/land.height }
                     sourceComponent: SceneCanvas {
                         onPaint: {
-                            const c=getContext("2d"), x=root.home%root.cols, y=Math.floor(root.home/root.cols)
+                            const c=getContext("2d"), x=village.targetCell%root.cols, y=Math.floor(village.targetCell/root.cols)
                             const radius=village.radius
                             c.reset()
+                            c.fillStyle=firstGround.color
+                            c.fillRect(0,0,width,height)
                             c.scale(width/((radius*2+1)*72),height/((radius*2+1)*57))
                             c.translate((radius-x)*72,(radius-y)*57)
                             World.reveal(c,land.known,"",root.cols,land.seed,root.homes,root.statue,
@@ -1069,6 +1083,7 @@ ArcadeBoard {
             }
             Item {
                 id:missiles
+                objectName:"frontierVolley"
                 z:4
                 signal volley(var attacks)
                 function fire(shot) {
@@ -1108,26 +1123,37 @@ ArcadeBoard {
                         y:root.py(start)+dy*reach-root.tile*(.16+(melee?0:kind===6?.95:.2)*4*progress*(1-progress))
                         rotation: Math.atan2(dy,dx)*180/Math.PI
                         opacity:Math.min(1,(1-progress)*5)
-                        Rectangle {
-                            anchors.verticalCenter:parent.verticalCenter;anchors.right:parent.right
-                            visible:!bolt.melee
-                            width:root.tile*(bolt.kind===6?.63:.36);height:root.tile*(bolt.arrow?.035:.089)
-                            color:bolt.ink;radius:height/2
-                        }
                         Loader {
-                            active:bolt.melee
-                            objectName:active ? "frontierMelee_"+bolt.end : ""
+                            objectName:bolt.melee ? "frontierMelee_"+bolt.end : ""
                             anchors.centerIn:parent
-                            // The map can be only a few pixels per tile before camera zoom.
-                            width:64;height:width;scale:root.tile*1.1/width
-                            rotation:bolt.progress*142-78
-                            sourceComponent:SceneMotion.Sweep {}
+                            width:64;height:width
+                            scale:root.tile*(bolt.melee ? 1.1 : bolt.kind===6 ? .86 : .62)/width
+                            rotation:bolt.melee ? bolt.progress*142-78 : 0
+                            sourceComponent:bolt.melee ? blade : projectile
                         }
-                        Rectangle {
-                            visible:!bolt.melee
-                            width:root.tile*(bolt.kind===6?.23:.12);height:width
-                            radius:bolt.arrow?0:width/2;rotation:45;anchors.centerIn:parent
-                            color:bolt.kind===6?"#4d5159":bolt.ink;border.color:"white";border.width:root.tile*.014
+                        Component { id:blade; SceneMotion.Sweep {} }
+                        Component {
+                            id:projectile
+                            // Render at a stable resolution before the map zoom.
+                            // The tips sit at the impact point even at overview scale.
+                            SceneFigure {
+                                pixels:64
+                                design:"frontier/shot/"+bolt.kind
+                                onPaintPose:c=>{
+                                    if(bolt.arrow) {
+                                        c.path([3,40,16,42,38,42,32,31,61,48,32,65,38,54,16,54,3,56,9,48],
+                                               "#562f25","#361923",3)
+                                        c.path([6,42,37,46,35,38,57,48,35,58,37,51,6,54,14,48],
+                                               "#fff2bc","",0)
+                                    } else {
+                                        const siege=bolt.kind===6
+                                        c.path([2,48,39,34,48,48,39,62],siege?"#eefa7320":bolt.ink,"",0)
+                                        c.oval(45,48,16,16,bolt.ink,"#402838")
+                                        c.oval(46,47,10,10,siege?"#353647":"#fff7e2","")
+                                        c.oval(44,42,5,4,siege?"#a8b1c6":"white","")
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -93,6 +93,7 @@ QPointF Arcade::Trail::spawn(Arcade& a) const {
 }
 
 void Arcade::Trail::setup(Arcade& a) {
+    arena={};
     width=widthFor(a.capacity);
     height=heightFor(a.capacity);
     snakes.resize(a.capacity);
@@ -119,6 +120,7 @@ bool Arcade::Trail::shed(int seat) {
         debris.append({q.body[q.body.size() - 1 - i], seat, 90});
     while (debris.size() > 24) debris.removeFirst();
     q.body.resize(q.body.size() - count);
+    arena={};
     q.cooldown = 60;
     return true;
 }
@@ -133,6 +135,7 @@ bool Arcade::Trail::act(Arcade& a, int s, const QJsonObject& in) {
 }
 
 bool Arcade::Trail::tick(Arcade& a) {
+    arena={};
     const bool loops = a.mode == "loops", territory = a.mode == "territory",
                shedding = a.mode == "shed", baton = a.mode == "baton",
                bounty = a.mode == "bounty", sym = a.mode == "symbiosis";
@@ -542,6 +545,7 @@ bool Arcade::Trail::tick(Arcade& a) {
     return true;
 }
 QJsonObject Arcade::Trail::view(const Arcade& a, int) const {
+    if (!arena.isEmpty()) return arena;
     QJsonArray rows, items, stats;
     for (const auto& s : snakes) {
         // Each displayed link spans at most 14 pixels per sampled segment.
@@ -551,6 +555,7 @@ QJsonObject Arcade::Trail::view(const Arcade& a, int) const {
         auto previous = s.body.first();
         const int head = int(previous.x()) + width * int(previous.y());
         QString path;
+        path.reserve(2*((s.body.size()-1)/stride));
         for (int j = stride; j < s.body.size(); j += stride) {
             const auto next = s.body[j];
             path += QChar(bias + int(std::remainder(int(next.x()) - int(previous.x()), width)));
@@ -590,6 +595,7 @@ QJsonObject Arcade::Trail::view(const Arcade& a, int) const {
             abilities.append(QJsonArray{(q.cooldown + 9) / 10,q.partner,(q.bond + 9) / 10});
         result.insert("abilities", abilities);
     }
+    arena=result;
     return result;
 }
 
@@ -731,6 +737,31 @@ void Arcade::Neon::setup(Arcade& a) {
             occupied.insert(best);
             gems.append({{best%n+.5,best/n+.5},0});
         }
+    }
+    if (a.capacity == 2 && !missionDuel) {
+        // Equal access to supplies from either start. Keep repairs on the
+        // flanks and the damage boost away from the protected spawn pads.
+        QVector<int> cells;
+        for (int y=1;y<mid;++y) for (int x=1;x<n-1;++x) {
+            const int cell=x+n*y;
+            if (map[y][x]=='.' && map[n-1-y][n-1-x]=='.' &&
+                !occupied.contains(cell) && !occupied.contains(n*n-1-cell))
+                cells.append(cell);
+        }
+        Arcade::shuffle(cells,a.random);
+        for (int kind : {2,1,1,0}) {
+            const auto candidate=std::find_if(cells.begin(),cells.end(),[&](int cell) {
+                const QPointF pos(cell%n+.5,cell/n+.5);
+                if (kind==1 && std::abs(cell/n-mid)<3) return false;
+                if (kind==2 && (std::abs(cell/n-mid)<5 || length(pos-spawns[0])<6 || length(pos-spawns[1])<6)) return false;
+                return std::none_of(gems.cbegin(),gems.cend(),[&](const Gem& g){return length(g.p-pos)<3;});
+            });
+            if (candidate==cells.end()) continue;
+            const int x=*candidate%n, y=*candidate/n;
+            gems.append({{x+.5,y+.5},kind});
+            gems.append({{n-x-.5,n-y-.5},kind});
+        }
+        return;
     }
     int reserved=gems.size()-1;
     for (int i = 1; i < 10 + a.capacity; ++i) {
@@ -993,6 +1024,20 @@ bool Arcade::Neon::tick(Arcade& a) {
                 goal=length(rally-p.p)>3 ? rally : p.p;
                 nearest=length(goal-p.p);
                 visible=false;
+            }
+            // A wounded pilot on repair cooldown can break for a public
+            // health pickup. Don't drop a mission or turn away from a close shot.
+            if (a.mode=="classic" && p.hp==1 && p.heal && p.energy &&
+                (!visible || (nearest>5 && bot.style!=BotProfile::Bold))) {
+                double best=visible ? 5. : 9.;
+                for (const auto& g:std::as_const(gems)) {
+                    if (g.wait || g.kind!=1) continue;
+                    const double d=length(g.p-p.p);
+                    if (d>=best || (visible && !clear(p.p,g.p))) continue;
+                    nearest=best=d;
+                    goal=g.p;
+                    visible=false;
+                }
             }
             if (p.energy < 8 && (!p.energy || nearest == 1e6)) {
                 for (const auto& g : std::as_const(gems)) {

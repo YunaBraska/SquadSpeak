@@ -62,7 +62,7 @@ private:
     bool barrier(int cell) const { return ground[cell]=='W' || ground[cell]=='R'; }
     QVector<int> routesTo(int goal) const;
     bool direct(Troop& unit,int goal,const QVector<int>& next) const;
-    void sight();
+    void sight(int sides=3);
     int pressure[2]={};
     bool paying(int side) const { return holder==side && pressure[side]>pressure[1-side]; }
     bool underSiege(int s) const;

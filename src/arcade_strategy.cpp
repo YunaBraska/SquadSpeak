@@ -639,8 +639,23 @@ bool Arcade::Relic::act(Arcade& a, int s, const QJsonObject& in) {
         carrier = -1;
         QVector<int> open;
         if (n == 2) {
-            for (int j = 14; j < 28; ++j)
-                if (available(j)) open.append(j);
+            // Start the next race out of immediate reach when possible.
+            // Among those cells, prefer one both sides can contest.
+            int best = INT_MIN;
+            for (int j = 14; j < 28; ++j) {
+                int nearest[2] = {99,99};
+                for (int k = 0; k < units.size(); ++k) {
+                    int& d = nearest[k / perSeat];
+                    d = std::min(d, distance(j, units[k].pos, n));
+                }
+                const int gap = std::min(nearest[0], nearest[1]);
+                if (!gap) continue;
+                const int priority = (gap >= 2 ? 10 : 0) - std::abs(nearest[0]-nearest[1]);
+                if (priority < best) continue;
+                if (priority > best) open.clear();
+                open.append(j);
+                best = priority;
+            }
         } else {
             int best = INT_MAX;
             for (int k = 0; k < 81; ++k) {
