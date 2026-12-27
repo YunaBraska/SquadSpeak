@@ -832,8 +832,11 @@ acknowledgement. Two sequences of the same length may have different ink.
   in the results. Readers can type ahead. They can send only while the
   drawing contains ink. Clearing the page preserves their draft.
   A bot starts a new template if it cannot draw the
-  previous caption. Flipbook switches between two canvases. Readers
-  alternate the frames locally unless reduced motion is enabled.
+  previous caption. In Flipbook, only the artist sees the new blank page.
+  Readers keep the drawing on screen until both pages have ink. The frames
+  then alternate locally even with reduced motion. Readers can also step
+  through them by hand. Bots use the previous page while the active one
+  has too few points to recognize a shape.
 - Neon Tag also offers a core to hold, an escort route, rotating control
   points and rescue markers. Hits give no points in these modes. Carrying
   the core earns a point every 3.5 seconds. A hit drops it. Uncontested

@@ -12984,12 +12984,25 @@ TestCase {
         verify(fixtures.pressAccessible(flip()))
         tryVerify(()=>!host.game.data.strokes.length && !guest.game.data.strokes.length)
         compare(guest.game.data.other,first)
-        const second=line(50)
+        verify(waitForFrame(paper))
+        compare(artist().points,[])
+        compare(paper.points,first)
+        verify(!visualChild(guest.contentItem,"previewSketchFrame").visible,
+               "An empty page belongs to the artist, not the playback")
+        let second=line(50)
+        if(first.length===second.length) {
+            mouseClick(artist(),70,30)
+            tryVerify(()=>guest.game.data.strokes.length>first.length)
+            second=guest.game.data.strokes.slice()
+        }
+        const pen=visualChild(paper,"sketchNib")
+        tryVerify(()=>pen.visible && pen.opacity>0)
         verify(first[0]!==second[0])
         systemAppearance.reducedMotion=true
         tryCompare(paper,"points",second)
         tryCompare(paper,"points",first,1800,"System motion settings must not freeze a player's animation")
         tryCompare(paper,"points",second,1800)
+        compare(pen.opacity,0,"Playback must not impersonate a new pen stroke")
         const step=visualChild(guest.contentItem,"previewSketchFrame")
         verify(step && step.visible,"Manual frame inspection remains available")
         verify(fixtures.pressAccessible(step))

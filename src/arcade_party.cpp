@@ -775,7 +775,10 @@ bool Arcade::Party::tick(Arcade& a) {
         }
     }
     // A bot can compare visible pen strokes with every template. It has no answer input.
-    if (drawing && elapsed >= 100 && strokes.size() >= 12) {
+    // Readers can still see the previous frame while the artist starts the next.
+    constexpr int minimumPoints = 12;
+    const auto& ink = strokes.size() >= minimumPoints ? strokes : other;
+    if (drawing && elapsed >= 100 && ink.size() >= minimumPoints) {
         // Independent, repeatable reaction windows. No reader gets priority from
         // their seat, and a full table does not have to guess one seat at a time.
         int best = INT_MAX;
@@ -796,7 +799,7 @@ bool Arcade::Party::tick(Arcade& a) {
                                    [](const auto& ink){return normalizedInk(ink);});
                     return result;
                 }();
-                const auto shape=normalizedInk(strokes);
+                const auto shape=normalizedInk(ink);
                 if(shape.isEmpty()) break;
                 for (int iSketch = 0; iSketch < vocabulary.size(); ++iSketch) {
                     int distance = 0;
@@ -812,7 +815,7 @@ bool Arcade::Party::tick(Arcade& a) {
                 }
             }
             const int tolerance = (bot.style == BotProfile::Bold ? 8 : 5) + bot.skill;
-            if (best < strokes.size() * tolerance || (a.mode == "relay" && elapsed>=250))
+            if (best < ink.size() * tolerance || (a.mode == "relay" && elapsed>=250))
                 answered |= act(a, reader, {{"op","guess"}, {"text",guess}});
         }
         if (answered) return true;

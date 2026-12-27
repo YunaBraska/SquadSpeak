@@ -1488,9 +1488,16 @@ private slots:
         QVERIFY(deductions>0);
     }
 
+    void sketchBotCanRecognizeSmallDrawingsAwayFromTheCentre_data() {
+        QTest::addColumn<bool>("turnPage");
+        QTest::newRow("single page") << false;
+        QTest::newRow("drawing on the other page") << true;
+    }
     void sketchBotCanRecognizeSmallDrawingsAwayFromTheCentre() {
+        QFETCH(bool, turnPage);
         Arcade a;
         a.game="draw"; a.language="en"; a.duration=45;
+        if (turnPage) a.mode="flip";
         QVERIFY(a.arrangeSeats(2,2));
         a.launch(1,33);
         const auto subject=a.view(0)["choices"].toArray().first().toString();
@@ -1509,6 +1516,12 @@ private slots:
                 QVERIFY(a.act(0,{{"op","ink"},{"points",batch}}));
                 batch={};
             }
+        }
+        if (turnPage) {
+            const auto ink=a.view(1)["strokes"].toArray();
+            QVERIFY(a.act(0,{{"op","frame"}}));
+            QVERIFY(a.view(1)["strokes"].toArray().isEmpty());
+            QCOMPARE(a.view(1)["other"].toArray(),ink);
         }
         for(int i=0;i<245;++i) a.tick();
         QCOMPARE(a.view(0)["solved"].toArray()[1].toInt(),1);

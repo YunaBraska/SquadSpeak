@@ -154,8 +154,8 @@ ArcadeBoard {
         }
     }
     property bool previewFrame: false
-    readonly property bool canPreview: visible && flip && !!d.other?.length && (!author || d.phase===2)
-    onCanPreviewChanged: if (!canPreview) previewFrame=false
+    readonly property bool spectator: flip && (!author || d.phase===2)
+    readonly property bool canPreview: visible && spectator && !!d.other?.length && !!d.strokes?.length
     Timer {
         id: flipbook
         interval: 510; repeat:true
@@ -456,7 +456,11 @@ ArcadeBoard {
                 width: Math.min(parent.width,parent.height*400/260); height: width*260/400
                 anchors.centerIn: parent
                 visible: root.drawing && root.d.phase!==0
-                points: root.previewFrame ? (root.d.other||[]) : (root.d.strokes||[]).concat(root.pending)
+                points: {
+                    const page=root.d.strokes||[]
+                    if(root.spectator && root.d.other?.length && (root.previewFrame || !page.length))return root.d.other
+                    return root.pending.length ? page.concat(root.pending) : page
+                }
                 // Follow the last continuous mark without repainting the entire page.
                 SceneMotion.Trace {
                     id: underline
@@ -474,14 +478,16 @@ ArcadeBoard {
                     }
                     ink:"#d2913c";duration:640
                     onRevealChanged:if(reveal && count>=2)launch()
-                    onCountChanged:if(count && nib.visible)inkFade.restart()
                 }
                 // The public pen tip follows the newest ink, never the artist's
                 // pointer before the stroke. Don't redraw the paper while fading.
                 Glyph {
                     id:nib; objectName:"sketchNib"
                     symbol:"pen"; color:"#a75426";width:21;height:21
-                    visible:root.drawing && !root.author && root.d.phase===1 && underline.count>0
+                    // Turning a page swaps the arrays. Only new ink should wake the pen.
+                    readonly property int inkCount: (root.d.strokes?.length||0)+(root.d.other?.length||0)
+                    onInkCountChanged: if(visible) inkFade.restart()
+                    visible:root.drawing && !root.author && root.d.phase===1 && !root.previewFrame && !!root.d.strokes?.length
                     opacity:0
                     x:underline.to.x-width*.125
                     y:underline.to.y-height*.875
