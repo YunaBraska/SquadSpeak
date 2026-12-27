@@ -742,6 +742,63 @@ ArcadeBoard {
                     if(transition===PointerDevice.UngrabExclusive && root.mode==="wall")root.placeWall()
                 }
             }
+            // One cursor for the whole grid. Navigation is local until the
+            // player activates the destination through the normal order path.
+            ArcadeBoard.DirectionSurface {
+                id: cursor
+                objectName:"frontierCursor"
+                property int at:root.home
+                z:6
+                width:root.tile;height:root.rowHeight
+                x:root.px(at)-width/2;y:root.py(at)-height/2
+                enabled:root.alive
+                activeFocusOnTab:true
+                Accessible.role:Accessible.Table
+                Accessible.name:Info.title("frontier")
+                Accessible.description:{
+                    const coords=(at%root.cols+1)+" · "+(Math.floor(at/root.cols)+1)
+                    if(!activeFocus)return coords
+                    const building=root.sites.find(b=>b[0]===at && b[1]===root.seat)
+                    return building ? root.buildings[building[2]]+" · "+coords : coords
+                }
+                function activate() {
+                    if(!enabled || !visible)return
+                    forceActiveFocus(Qt.TabFocusReason)
+                    viewport.revealControl(cursor)
+                    root.pick(at)
+                }
+                Accessible.onPressAction:activate()
+                onActiveFocusChanged:if(activeFocus)viewport.revealControl(cursor)
+                onStep:(dx,dy)=>{
+                    if(!enabled || !visible)return
+                    const col=at%root.cols+dx,row=Math.floor(at/root.cols)+dy
+                    if(col<0 || col>=root.cols || row<0 || row>=root.rows)return
+                    at=row*root.cols+col
+                    forceActiveFocus(Qt.TabFocusReason)
+                    viewport.revealControl(cursor)
+                }
+                Keys.onPressed:event=>{
+                    if(event.key===Qt.Key_Home) {
+                        at=root.home
+                        viewport.revealControl(cursor)
+                    } else if(event.key===Qt.Key_Escape && root.mode!=="main")root.reset()
+                    else if([Qt.Key_Space,Qt.Key_Return,Qt.Key_Enter].includes(event.key)) {
+                        if(!event.isAutoRepeat)activate()
+                    } else if(!arrow(event.key))return
+                    event.accepted=true
+                }
+                Rectangle {
+                    anchors.fill:parent
+                    visible:cursor.activeFocus
+                    color:"#29ffeb92";border.color:"#182633"
+                    border.pixelAligned:false; border.width:4/viewport.zoom;radius:width*.15
+                    Rectangle {
+                        anchors.fill:parent;anchors.margins:1/viewport.zoom
+                        color:"transparent";border.color:"#ffeb92"
+                        border.pixelAligned:false; border.width:2/viewport.zoom;radius:parent.radius
+                    }
+                }
+            }
             TapHandler {
                 gesturePolicy:TapHandler.DragThreshold
                 // Remember the fighter under the finger at press time. Resolve the
@@ -750,6 +807,7 @@ ArcadeBoard {
                 onPressedChanged: {
                     if(!pressed)return
                     pressedUnit=0
+                    if(cursor.activeFocus)cursor.focus=false
                     if(root.directing)return
                     const p=point.position
                     const reach=point.device.type===PointerDevice.TouchScreen && !root.distant ? 22/viewport.zoom : 0

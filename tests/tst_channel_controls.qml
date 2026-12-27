@@ -3121,6 +3121,10 @@ TestCase {
         tryVerify(focused,1300,"The camera stays on the statue in portrait")
     }
 
+    function viewportShowsTile(viewport,item) {
+        const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
+        return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
+    }
     function launchFrontierDuel(width,height) {
         resizeGameWindow(width,height)
         const {host}=joinArcadeFromChat({game:"frontier",capacity:2,teams:2})
@@ -3128,6 +3132,50 @@ TestCase {
         verify(host.act("launch"))
         tryVerify(()=>host.game.phase==="playing" && !!child("frontierOverview")?.visible)
         return {host,child,camera:child("arcadeViewport_frontier"),field:child("frontierWorld")}
+    }
+
+    function test_frontierCursorCanCancelABuildAndSendTheArmy() {
+        const {host,child,camera}=launchFrontierDuel(390,760)
+        const marker=child("frontierCursor")
+        verify(!!marker && marker.enabled,"One map control reaches both buildings and open land")
+        const home=host.game.data.home, w=host.game.data.w
+        view.requestActivate()
+        tryVerify(()=>view.active)
+        verify(fixtures.pressAccessible(marker))
+        tryVerify(()=>!!child("frontier_research")?.visible)
+        verify(fixtures.scrollAccessible(marker,Qt.Key_Up))
+        verify(fixtures.pressAccessible(marker))
+        tryVerify(()=>!!child("frontier_build_1")?.visible)
+        tryVerify(()=>marker.activeFocus,800,"Keyboard focus went to "+view.activeFocusItem)
+        keyClick(Qt.Key_Escape)
+        tryVerify(()=>!!child("frontier_army")?.visible)
+        verify(!host.game.data.sites.some(b=>b[0]===home-w))
+        for(const name of ["frontier_army","frontier_group_0"]) {
+            tryVerify(()=>!!child(name)?.visible)
+            verify(fixtures.pressAccessible(child(name)))
+        }
+        marker.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Home)
+        keyClick(Qt.Key_Up)
+        keyClick(Qt.Key_Return)
+        tryVerify(()=>host.game.data.units.some(u=>u[1]===0 && u[6]===home-w))
+        for(let i=0;i<8;i++)keyClick(Qt.Key_Right)
+        tryVerify(()=>viewportShowsTile(camera,marker),1200,"Follow the field without dragging the map")
+        tryVerify(()=>{
+            const pixel=contentPixels()
+            const top=marker.mapToItem(view.contentItem,marker.width/2,0)
+            // Fractional device scaling can split the stroke across pixels.
+            return [1,2,3].some(y=>{
+                const edge=pixel(top.x,top.y+y)
+                return edge.r>.72 && edge.g>.66 && edge.r-edge.b>.2
+            })
+        },750,"Keep the focus outline visible when zoomed into fog")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-cursor.png"))
+        keyClick(Qt.Key_Home)
+        tryVerify(()=>viewportShowsTile(camera,marker),1200,"Home returns to the castle")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-key-home.png"))
+        keyClick(Qt.Key_Return)
+        tryVerify(()=>!!child("frontier_research")?.visible)
     }
 
     function test_frontierBattleFollowsBothFingersWhileZooming() {
@@ -10583,7 +10631,7 @@ TestCase {
                 compare(field.preview.guard,1)
                 if(k>=0 && field.preview.allowed===3) {
                     const proposal=visualChild(field,"funkenPreview")
-                    tryVerify(()=>groveShowsTile(field.camera,proposal))
+                    tryVerify(()=>viewportShowsTile(field.camera,proposal))
                     const landmark=()=>fixtures.renderedColor(proposal,proposal.width*.24,proposal.height*.25)
                     verify(waitForFrame(view.contentItem))
                     const before=landmark()
@@ -10637,7 +10685,7 @@ TestCase {
             const total=host.players[0].score+points
             tryCompare(visualChild(host.contentItem,"funkenPreview"),"opacity",1)
             const preview=visualChild(field,"funkenPreview")
-            tryVerify(()=>groveShowsTile(field.camera,preview),1200,"Reveal the chosen tile before confirming")
+            tryVerify(()=>viewportShowsTile(field.camera,preview),1200,"Reveal the chosen tile before confirming")
             if(i===14 && imageDirectory.length) {
                 verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/funken-preview.png"))
@@ -10667,10 +10715,6 @@ TestCase {
         verify(host.act("leave"))
     }
 
-    function groveShowsTile(viewport,item) {
-        const r=item.mapToItem(viewport,Qt.rect(0,0,item.width,item.height))
-        return r.x>=-.5 && r.x+r.width<=viewport.width+.5 && r.y>=-.5 && r.y+r.height<=viewport.height+.5
-    }
     function openFullGrove() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
@@ -10692,7 +10736,7 @@ TestCase {
         const zoom=child("arcadeZoom")
         verify(viewport && zoom && field)
         tryVerify(()=>viewport.enlarged && viewport.zoom*field.unit>=42)
-        const inside=item=>groveShowsTile(viewport,item)
+        const inside=item=>viewportShowsTile(viewport,item)
         const clippedSpace=()=>field.frontier.map(cell=>child("funkenCell_"+cell)).find(item=>!inside(item))
         return {host,child,field,viewport,zoom,inside,clippedSpace}
     }
@@ -11979,7 +12023,7 @@ TestCase {
             pressArcadeControl(player,"funkenCell_"+site)
             const place=widget(player,"funkenPlace")
             tryVerify(()=>place.visible && place.enabled)
-            tryVerify(()=>groveShowsTile(field.camera,widget(player,"funkenCell_"+site)),900,"Show the whole proposed tile")
+            tryVerify(()=>viewportShowsTile(field.camera,widget(player,"funkenCell_"+site)),900,"Show the whole proposed tile")
             verify(!widget(player,"funkenLastTile")?.visible,"The new proposal takes priority")
             if(turn===1)shot(controllerView,"grove-preview")
             const other=1-seat, payout=widget(player,"funkenPayout_"+other)
@@ -12017,7 +12061,7 @@ TestCase {
                     tryCompare(widget(p,"arcadeTurnAvatar"),"seat",1-seat)
                     compare(!!widget(p,"personalTurn")?.visible,p===panes[1-seat])
                     const plot=widget(p,"funkenInspectCell_"+site)
-                    tryVerify(()=>groveShowsTile(boards[p.localSeat].camera,plot),900,"Show the new tile on both screens at turn "+turn+" for seat "+p.localSeat)
+                    tryVerify(()=>viewportShowsTile(boards[p.localSeat].camera,plot),900,"Show the new tile on both screens at turn "+turn+" for seat "+p.localSeat)
                     const marker=widget(p,"funkenLastTile")
                     verify(marker?.visible && plot.contains(marker.mapToItem(plot,marker.width/2,marker.height/2)),
                            "Keep the most recent tile marked after contact")
