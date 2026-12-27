@@ -372,7 +372,7 @@ Item {
                     }
                     Label {
                         objectName: "arcadeSelectedMode"
-                        visible: variants.options.length>1 && (!root.owner || !variants.labelled)
+                        visible: variants.options.length>1 && variants.current!=="classic" && (!root.owner || !variants.labelled)
                         Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
                         text:Info.variantName(variants.current,root.game.game)
                         color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
@@ -387,13 +387,13 @@ Item {
                         TextMetrics { id: timeFont; font: timeLabel.font; text:"0:00" }
                         readonly property real buttonWidth: Math.max(52,Math.ceil(timeFont.advanceWidth)+14)
                         readonly property bool stacked: choices>1 &&
-                            timeLabel.implicitWidth+choices*(buttonWidth+columnSpacing)>width
+                            Math.ceil(timeLabel.implicitWidth)+choices*(buttonWidth+columnSpacing)>lobbyOptions.width
                         columns: choices+(stacked ? 0 : 1)
                         Label {
                             id: timeLabel
                             Layout.columnSpan: times.stacked ? times.columns : 1
                             Layout.fillWidth: true
-                            Layout.minimumWidth: 0
+                            Layout.minimumWidth: times.choices>1 && !times.stacked ? implicitWidth : 0
                             text: root.party ? qsTr("Time per round") : qsTr("Game time")
                             color: root.palette.windowText
                             wrapMode: Text.Wrap
@@ -405,7 +405,7 @@ Item {
                                 readonly property int seconds: root.game.durations?.[index] || 0
                                 objectName: "arcadeDuration_"+seconds
                                 Layout.fillWidth: times.stacked
-                                Layout.preferredWidth: times.stacked ? 1 : Math.min(82,settings.width*.21)
+                                Layout.preferredWidth: times.stacked ? 1 : times.buttonWidth
                                 Layout.minimumWidth: times.buttonWidth
                                 padding: 4
                                 flat: !primary
@@ -435,7 +435,7 @@ Item {
                 Flickable {
                     id: lobbyScroll
                     objectName: "arcadeSlots"
-                    Layout.minimumHeight: Math.min(root.height*.32, slots.seatHeight + (root.grouped ? slots.flagHeight+slots.spacing : 0))
+                    Layout.minimumHeight: Math.min(root.height*.32, slots.playerHeight + (root.grouped ? slots.flagHeight+slots.spacing : 0))
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     contentHeight: slots.height+10
                     flickableDirection: Flickable.VerticalFlick
@@ -461,6 +461,8 @@ Item {
                         columns: groups===4 && fit===3 ? 2 : Math.min(groups,fit)
                         readonly property real groupWidth: (widthLimit-(columns-1)*spacing)/Math.max(1,columns)
                         readonly property real flagHeight: root.canSwap ? Theme.touchTarget : 32
+                        readonly property bool narrow: root.grouped && groupWidth<Math.max(184,Theme.fontSize(130))
+                        readonly property real playerHeight: narrow ? Math.max(62,Math.min(78,Theme.fontSize(46))) : seatHeight
                         readonly property real seatHeight: Math.max(root.game.capacity>=10 ? 46 : 49,
                                                                    Math.min(78,Math.round(root.height*.083),groupWidth*.32))
                         Repeater {
@@ -529,7 +531,9 @@ Item {
                                         readonly property var player: root.players[seatId]
                                         readonly property int side: root.grouped ? group.index : 0
                                         width: group?.width ?? 0
-                                        height: slots.seatHeight
+                                        // Keep both teams side by side. Give the name the space beside the portrait.
+                                        readonly property bool narrow: !!player && slots.narrow
+                                        height: player ? slots.playerHeight : slots.seatHeight
                                         readonly property bool destination: !player && group.vacancy>=0
                                         readonly property bool selected: root.movingSeat===seatId
                                         enabled: player ? root.canSwap : destination || slots.moveVacancy
@@ -576,21 +580,32 @@ Item {
                                                 }
                                             }
                                         }
-                                        contentItem: RowLayout {
+                                        contentItem: GridLayout {
+                                            columnSpacing:4; rowSpacing:0
                                             Loader {
                                                 active: place.visible && !!place.player
-                                                Layout.preferredWidth: place.height*.69; Layout.preferredHeight: place.height*.69
+                                                Layout.row:0; Layout.column:0
+                                                Layout.preferredWidth: place.narrow ? 32 : place.height*.69
+                                                Layout.preferredHeight: Layout.preferredWidth
                                                 sourceComponent: Portrait { pos: place.seatId }
                                                 Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; description: place.text }
                                             }
                                             ArcadeIdentity {
+                                                Layout.row:0; Layout.column:1; Layout.rowSpan:place.narrow ? 2 : 1
                                                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0
                                                 seat: place.seatId; mine: place.mine; name: place.text; occupied: !!place.player
                                                 match: root.game.id
                                                 team: root.grouped && (place.player || lobbyScroll.contentHeight>lobbyScroll.height) ? place.side : -1
                                                 nameSize: Math.min(18,Math.max(13,Math.round(place.width/14)))
                                             }
-                                            Label { visible: place.enabled; text: place.selected ? "✓" : place.player ? "⇄" : place.destination ? "+" : "↻"; color: root.palette.windowText }
+                                            Label {
+                                                visible:place.enabled
+                                                Layout.row:place.narrow ? 1 : 0; Layout.column:place.narrow ? 0 : 2
+                                                Layout.alignment:Qt.AlignCenter
+                                                font.pixelSize:Math.min(18,Theme.fontSize(15))
+                                                text:place.selected ? "✓" : place.player ? "⇄" : place.destination ? "+" : "↻"
+                                                color:root.palette.windowText
+                                            }
                                         }
                                     }
                                 }

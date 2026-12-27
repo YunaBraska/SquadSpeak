@@ -341,7 +341,7 @@ Pane {
             Layout.fillWidth:true; Layout.minimumWidth:0
             Layout.preferredHeight:gameHeader.controlSize
             fontSizeMode:Text.Fit; minimumPixelSize:12; verticalAlignment:Text.AlignVCenter
-            wrapMode:Text.WordWrap; maximumLineCount:2; elide:Text.ElideRight
+            wrapMode:Text.Wrap; elide:Text.ElideRight
             textFormat:Text.PlainText
             Accessible.name:text
         }
@@ -406,6 +406,7 @@ Pane {
                         id: progress
                         objectName:"arcadeProgress"
                         visible:text.length>0
+                        horizontalAlignment:Text.AlignLeft
                         Layout.rightMargin:4; Layout.minimumWidth:0; Layout.fillWidth:true
                         color:root.ink; font.bold:true
                         font.pixelSize:heading.stacked ? Math.min(17,Theme.fontSize(13)) : Theme.fontSize(root.width<440 ? 13 : 15)

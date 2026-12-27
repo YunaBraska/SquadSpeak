@@ -4206,6 +4206,8 @@ PanelWindow {
                 ActionButton {
                     id: voiceConnection
                     objectName: "voiceConnection"
+                    implicitHeight: Theme.touchTarget
+                    padding: 4
                     Layout.fillWidth: true; Layout.minimumWidth: root.splitChat ? 38 : 100
                     enabled: !!root.current.joined || root.atHome
                     text: root.atHome ? root.channelLabel(root.inspectedChannel) : root.current.joined ? [root.voiceScope, root.channelLabel(root.voiceChannel) || qsTr("Connected to voice")].filter(Boolean).join(" · ") : qsTr("Not connected")
@@ -4218,7 +4220,18 @@ PanelWindow {
                     contentItem: RowLayout {
                         spacing: 4
                         Glyph { symbol: root.studioSelected ? "doors" : root.teamVoice ? "lock" : "headphones"; color: root.current.joined ? root.scenePalette.highlight : root.scenePalette.placeholderText }
-                        Label { id: voiceChannelName; objectName: "voiceChannelName"; color: root.current.joined ? root.scenePalette.windowText : root.scenePalette.placeholderText; text: root.inGameVoice && root.width<580 ? root.channelLabel(root.voiceChannel) || voiceConnection.text : voiceConnection.text; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft }
+                        Label {
+                            id: voiceChannelName
+                            objectName: "voiceChannelName"
+                            color: root.current.joined ? root.scenePalette.windowText : root.scenePalette.placeholderText
+                            text: root.inGameVoice && root.width<580 ? root.channelLabel(root.voiceChannel) || voiceConnection.text : voiceConnection.text
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            Layout.fillHeight: true; Layout.minimumHeight: 0
+                            textFormat: Text.PlainText
+                            horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter
+                            fontSizeMode: Text.Fit; minimumPixelSize: 12
+                            wrapMode: Text.WordWrap; elide: Text.ElideRight
+                        }
                     }
                     background: Rectangle {
                         radius: Theme.controlRadius

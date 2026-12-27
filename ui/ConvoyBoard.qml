@@ -910,13 +910,15 @@ ArcadeBoard {
         width:parent.width;height:32;color:"#102d40"
         Glyph {
             objectName:"convoyWave"
-            x:8;anchors.verticalCenter:parent.verticalCenter
+            anchors.left:parent.left;anchors.leftMargin:8;anchors.verticalCenter:parent.verticalCenter
             visible:!root.setup
             symbol:"arcade-clockwise";color:"#ffda92"
             description:qsTranslate("ForestBoard","Wave %1").arg(root.d.wave)
         }
         Text {
-            x:root.setup ? 10 : 30;anchors.verticalCenter:parent.verticalCenter;color:"#ffda92";font.pixelSize:15;font.bold:true
+            objectName:"convoyFleetCount"
+            anchors.left:parent.left;anchors.leftMargin:root.setup ? 10 : 30;anchors.verticalCenter:parent.verticalCenter
+            color:"#ffda92";font.pixelSize:15;font.bold:true
             text:root.setup ? "⚓  3" : root.d.wave
             Accessible.ignored:!root.setup
         }
@@ -952,9 +954,10 @@ ArcadeBoard {
                      root.kind>=2 ? root.pane.players[root.seat]?.name || "" : root.kind===0 && (root.d.orders.some(o=>o[1]===1) || root.d.echoes.some(e=>e[3] && e[4] && e[0]!==root.seat)) ? "◎ → "+root.names[0] : qsTranslate("GameExample","Enemy"))
         }
         Text {
+            objectName:"convoyTime"
             visible:root.d.left>0
             anchors.right:parent.right;anchors.rightMargin:8;anchors.verticalCenter:parent.verticalCenter
-            text:root.d.left+" s";color:root.d.left<=10?"#ff9b88":"#a2cde2";font.bold:true
+            text:Info.clock(root.d.left);color:root.d.left<=10?"#ff9b88":"#a2cde2";font.bold:true
         }
     }
     Rectangle {

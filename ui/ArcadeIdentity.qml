@@ -35,7 +35,7 @@ Item {
         font.bold: identity.mine || identity.winner
         color: identity.occupied ? palette.windowText : palette.placeholderText
         wrapMode: Text.Wrap
-        elide: Text.ElideRight; maximumLineCount: 2
+        elide: Text.ElideRight
         fontSizeMode: Text.Fit; minimumPixelSize: 10
         verticalAlignment: Text.AlignVCenter
     }

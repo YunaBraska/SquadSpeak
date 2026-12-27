@@ -204,12 +204,12 @@ ArcadeBoard {
     Button {
         id: radar
         objectName: "neonRadar"
-        x: 8; y: 8
+        anchors.left:parent.left; anchors.top:parent.top; anchors.margins:8
         z: 2; checkable: true; focusPolicy: Qt.TabFocus
         // Keep the map and its objective strip above the thumb and clear of the sight.
         readonly property real abovePad: root.height-movePad.width-26-root.objectiveHeight
         readonly property real aboveSight: root.height*.51-42-root.objectiveHeight
-        readonly property real availableSize: Math.max(44,Math.min(vitals.x-16,abovePad,
+        readonly property real availableSize: Math.max(44,Math.min(root.width-vitals.width-3*anchors.margins,abovePad,
                                                          Math.max(root.width*.5-34,aboveSight)))
         // Even with the objective strip in landscape, tapping must visibly enlarge the map.
         width: checked ? Math.min(root.radarSize*1.72,availableSize)
@@ -1082,7 +1082,8 @@ ArcadeBoard {
     Row {
         readonly property real below: radar.y+radar.height+4
         readonly property bool alongside: below+height+6>movePad.y
-        x:alongside ? radar.x+radar.width+6 : radar.x
+        anchors.left: alongside ? radar.right : radar.left
+        anchors.leftMargin: alongside ? 6 : 0
         y:alongside ? radar.y : below
         spacing: 3
         Repeater {

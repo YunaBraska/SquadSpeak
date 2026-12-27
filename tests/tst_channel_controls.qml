@@ -3811,13 +3811,14 @@ TestCase {
 
     function test_turnShowsBothPartsOfThePlayersNameAtLargeText_data() {
         return [{tag:"narrow",language:"en",name:"Quiet Otter"},
+                {tag:"hyphenated",language:"de",name:"Mira García-Winterfeld"},
                 {tag:"arabicName",language:"de",name:"عمر علي"},
                 {tag:"arabicUI",language:"ar",name:"Quiet Otter"}]
     }
     function test_turnShowsBothPartsOfThePlayersNameAtLargeText(row) {
         verify(session.setLanguage(row.language))
         if(view.touchControls)orientChat(false)
-        else resizeGameWindow(row.tag==="narrow" ? 320 : 960,640)
+        else resizeGameWindow(row.tag==="narrow" || row.tag==="hyphenated" ? 320 : 960,640)
         const original=session.userName
         try {
             verify(session.setUserName(row.name))
@@ -9657,6 +9658,29 @@ TestCase {
         leaveGame()
     }
 
+    function test_convoyCountdownStaysClearOfTheFleetInArabic() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,568)
+        const {host,guest}=joinArcadeFromChat({game:"convoy",capacity:12,teams:2})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        function checkCountdown(stage) {
+            tryVerify(()=>!!child("convoyTime")?.visible)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/fleet-"+stage+".png"))
+            const time=child("convoyTime"), status=child("convoyStatus")
+            verify(time.x+time.width<=status.x)
+            for(const counter of [child("convoyWave"),child("convoyFleetCount")])
+                if(counter.visible)verify(counter.x>=status.x+status.width,"Time and fleet must stay on opposite sides")
+        }
+        tryVerify(()=>!!child("convoyBoard")?.visible && guest.game.phase==="playing")
+        verify(session.setLanguage("ar"))
+        checkCountdown("setup")
+        for (const pane of [host,guest])verify(pane.act("play",{input:{op:"ready"}}))
+        tryVerify(()=>host.game.data.wave===1)
+        checkCountdown("orders")
+    }
+
     function test_convoyEscortInterceptsBeforeHullImpact() {
         verify(fixtures.startHost())
         verify(channel.decide(remoteChannel.ownId,true))
@@ -12172,11 +12196,11 @@ TestCase {
         verify(hints?.visible && hints.Accessible.checkable && !hints.Accessible.checked)
         if(view.width>=390) verify(!hints.iconOnly,"Name the modes when two labels fit across the lobby")
         const summary=visualChild(guest.contentItem,"arcadeSelectedMode")
-        verify(summary.visible && summary.text.length>0)
+        verify(!summary.visible,"The classic game is already named in the header")
         mouseClick(hints)
-        tryVerify(()=>summary.text===hints.text && hints.Accessible.checked)
+        tryVerify(()=>summary.visible && summary.text===hints.text && hints.Accessible.checked)
         mouseClick(hostControl("arcadeMode_classic"))
-        tryVerify(()=>!hints.Accessible.checked && summary.text!==hints.text)
+        tryVerify(()=>!hints.Accessible.checked && !summary.visible)
         const launch=visualChild(host.contentItem,"arcadeLaunch")
         compare(launch.glyph,"play")
         compare(launch.Accessible.name,qsTranslate("ArcadePane","Start game"))
@@ -15099,18 +15123,29 @@ TestCase {
         const reticle=visualChild(host.contentItem,"neonReticle")
         const vitals=visualChild(host.contentItem,"neonVitals")
         const rect=item=>item.mapToItem(pad.parent,Qt.rect(0,0,item.width,item.height))
-        for(const [w,h] of [[640,320],[568,320],[812,390],[320,568],[390,760],[1120,760]]) {
+        const points=visualChild(host.contentItem,"arcadeProgress")
+        const flag=visualChild(host.contentItem,"arcadeObjective")
+        for(const [w,h,rtl] of [[640,320],[568,320],[812,390],[320,568],[390,760],[1120,760],
+                                [320,568,true],[640,320,true]]) {
             resizeGameWindow(w,h)
+            if(rtl && w===320)verify(session.setLanguage("ar"))
+            verifyLayout(view)
+            const suffix=(rtl?"ar-":"")+w
+            const left=points.effectiveHorizontalAlignment===Text.AlignRight ?
+                       rect(points).right-points.paintedWidth : rect(points).left
+            const gap=rtl ? rect(flag).left-left-points.paintedWidth : left-rect(flag).right
+            verify(flag.visible && Math.abs(gap)<=10,"Keep the score beside its flag")
             const small=radar.width
             const arrow=visualChild(radar,"neonHeading")
             const centered=()=>Math.abs(arrow.x+arrow.width/2-radar.width/2)<1 &&
                                Math.abs(arrow.y+arrow.height/2-radar.width/2)<1
             verify(arrow.visible && centered(),"Local radar stays centered on the pilot")
-            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/local-"+w+".png"))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/local-"+suffix+".png"))
+            verify(separateTargets(rect(radar),rect(vitals)),"The radar must leave hearts and armour visible")
             mouseClick(radar)
             tryVerify(()=>radar.checked && radar.width>small+8)
             verify(waitForFrame(view.contentItem))
-            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/radar-"+w+".png"))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/radar-"+suffix+".png"))
             const box=rect(radar)
             verify(!centered(),"Full map locates the pilot at the actual spawn")
             verify(box.height>box.width,"The objective is part of the interactive map")
@@ -15519,6 +15554,80 @@ TestCase {
             verify(!marked("elementsAttack_1"))
         }
         compare(JSON.stringify(pane.game.board),unchanged)
+    }
+
+    function test_teamSeatsKeepSimilarNamesDistinctAfterLanguageChange() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,568)
+        const previous=[session.userName,remoteSession.userName]
+        const names=["Mira García-Winterfeld","Mira García-Winterfels"]
+        try {
+            verify(session.setLanguage("de"))
+            verify(session.setTextScale(200))
+            verify(session.setUserName(names[0]))
+            verify(remoteSession.setUserName(names[1]))
+            const {host}=joinArcadeFromChat({game:"draw",capacity:16,teams:4})
+            const node=key=>visualChild(host.contentItem,key)
+            const roster=node("arcadeSlots")
+            for(const language of ["de","ar"]) {
+                if(language==="ar")verify(session.setLanguage(language))
+                verify(waitForFrame(view.contentItem))
+                if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/teams-"+language+".png"))
+                for(const key of ["arcadeGrow","arcadeShrink","arcadeDuration_30","arcadeDuration_60"]) {
+                    const control=node(key)
+                    const box=control.mapToItem(host.contentItem,Qt.rect(0,0,control.width,control.height))
+                    verify(box.left>=-1 && box.right<=host.contentItem.width+1,
+                           key+" at "+box+" must fit within "+host.contentItem.width)
+                }
+                const slots=names.map((name,i)=>{
+                    const label=node("arcadeSeatName_"+i)
+                    compare(label.text,name)
+                    verify(!label.truncated && label.paintedHeight<=label.height+1,
+                           "Show the distinguishing letter of "+name)
+                    const badge=node("arcadeSeatTeam_"+i)
+                    verify(badge.visible && !badge.truncated)
+                    const seat=node("arcadeSlot_"+i)
+                    const box=seat.mapToItem(roster,Qt.rect(0,0,seat.width,seat.height))
+                    verify(box.top>=-1 && box.bottom<=roster.height+1,"Both players must remain reachable")
+                    return box
+                })
+                verify(slots[0].right<=slots[1].left || slots[1].right<=slots[0].left)
+                if(language==="de") {
+                    if(!view.touchControls)resizeGameWindow(402,778)
+                    verifyLayout(view)
+                    const label=node("arcadeTimeLimit").children.find(c=>c.text===qsTranslate("ArcadePane","Time per round"))
+                    verify(label?.visible && label.lineCount===1,"Keep the round time label on one line")
+                    if(!view.touchControls)resizeGameWindow(320,568)
+                }
+                verify(!node("arcadeSelectedMode").visible,"Show the game title just once")
+            }
+        } finally {
+            verify(session.setUserName(previous[0]))
+            verify(remoteSession.setUserName(previous[1]))
+        }
+    }
+
+    function test_artistNameStaysAboveTheDrawingPaper() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,568)
+        const previous=session.userName
+        try {
+            verify(session.setUserName("Mira García-Winterfeld"))
+            verify(session.setTextScale(200))
+            const {host}=joinArcadeFromChat({game:"draw",capacity:2,teams:2})
+            verify(host.act("launch"))
+            const node=name=>visualChild(host.contentItem,name)
+            tryVerify(()=>!!node("partyRoleName_0")?.visible)
+            verify(waitForFrame(view.contentItem))
+            const artist=node("partyRoleName_0"), focus=node("partyFocus")
+            compare(artist.text,session.userName)
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/artist.png"))
+            const top=artist.mapToItem(focus,0,0).y
+            verify(top>=-1 && top+artist.paintedHeight<=focus.height+1 && !artist.truncated,
+                   "Keep the whole name above the paper")
+        } finally {
+            verify(session.setUserName(previous))
+        }
     }
 
     function test_arcadeSoloLobbyKeepsSimilarPlayerNamesDistinct() {
@@ -24772,6 +24881,32 @@ TestCase {
         tryCompare(dialog,"opened",false)
         compare(field.text,"")
         tryVerify(()=>visualChild(view.contentItem,"studio")?.office.host===remoteChannel.ownId)
+    }
+
+    function test_roomNameFitsBesideVoiceControlsAtLargeText() {
+        if(view.touchControls)orientChat(false)
+        else resizeGameWindow(320,568)
+        verify(session.setTextScale(200))
+        const office=openFreshOffice()
+        tryVerify(()=>visualChild(office,"studioActor_"+channel.ownId)?.opacity===1)
+        const label=findChild(view,"voiceChannelName")
+        const room=findChild(view,"voiceConnection")
+        for (const [language,name] of [["de","Kleiner Garten"],["ar","Wildwood"]]) {
+            verify(session.setLanguage(language))
+            verify(channel.setChannelName(name))
+            tryCompare(label,"text",name)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/footer-"+language+".png"))
+            verify(!label.truncated && label.paintedWidth<=label.width+1 && label.paintedHeight<=label.height+1,
+                   "Keep the room name readable without opening its menu")
+            for(const other of ["mute","deafen","openSettings"]) {
+                const neighbour=findChild(view,other)
+                const box=item=>item.mapToItem(view.footer,Qt.rect(0,0,item.width,item.height))
+                verify(neighbour.visible && separateTargets(box(room),box(neighbour)))
+            }
+        }
+        tapControl(room)
+        tryCompare(findChild(view,"studioRoomMenu"),"opened",true)
     }
 
     function test_studioRoomNameOpensFooterMenuWithoutHeader() {
