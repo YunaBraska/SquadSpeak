@@ -13428,6 +13428,27 @@ TestCase {
         compare(contact.parent.border.width,0)
     }
 
+    function test_relayResumesAtTheLatestHeadWithoutReplayingAHit() {
+        const first=fixtures.trailFrame(115,"baton"), hit=fixtures.trailFrame(116,"baton")
+        const resumed=fixtures.trailFrame(144,"baton")
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:first,identity:first.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("trailArena")?.visible)
+        verifyRelayPortraits(pane)
+        pane.game=hit
+        tryVerify(()=>!!child("trailCollisionOwner")?.visible)
+        pane.visible=false
+        pane.game=resumed
+        pane.visible=true
+        verify(waitForFrame(view.contentItem))
+        verify(!child("trailCollisionOwner")?.visible && child("trailScore").visible,
+               "An old collision must not cover the current score after returning")
+        const head=child("arcadeAvatar_0"), field=child("trailArena")
+        const pos=resumed.data.snakes[0][0]
+        verify(Math.abs(head.x+head.width/2-pos%resumed.data.w*field.width/resumed.data.w)<1)
+        verify(Math.abs(head.y+head.height/2-Math.floor(pos/resumed.data.w)*field.height/resumed.data.h)<1)
+    }
+
     function test_trailBonusIsMarkedOnlyDuringScoring_data() {
         return [{tag:"phone",w:320,h:568},{tag:"wide",w:1080,h:700}]
     }

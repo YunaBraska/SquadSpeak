@@ -72,7 +72,9 @@ ArcadeBoard {
         steerGate.pending=false
         steerGate.stop()
         steerHint.stop()
-    }
+        feedback.complete()
+        fractureMark.complete()
+    } else present(false)
     // Expand once on receipt. Paint only interpolates the last two complete frames.
     function unpack(row,index) {
         const stats=d.stats[index], first=row[0], path=row[1], points=[first]
@@ -87,15 +89,19 @@ ArcadeBoard {
         return [points,...stats]
     }
     readonly property bool effectRunning: feedback.running || fractureMark.running || fraction<1
-    onDChanged: {
-        if(!d.snakes) return
-        old=current;current=d.snakes.map(unpack)
+    onDChanged: if(visible)present(true)
+    function present(animate) {
+        if(!d.snakes || !bodies) return
+        // Resume from the latest complete frame. Hidden contacts and pickups
+        // have already happened and cannot be interpolated across the gap.
+        old=animate ? current : []
+        current=d.snakes.map(unpack)
         // Only a magnet pull can move the same pickup (120 × .42 per tick).
         // A respawn or wrap starts in place, never across the whole arena.
         // Most ticks only move snakes. Keep the pickup delegates and their
         // position bindings idle until a fruit changes or a pull settles.
-        const previous=pickups, scores=fruitScores
-        let changed=previous.length!==d.fruit.length
+        const previous=animate ? pickups : [], scores=fruitScores
+        let changed=pickups.length!==d.fruit.length
         const nextPickups=d.fruit.map((to,i)=>{
             const last=previous[i], from=last?.to
             const kind=scores || to[2]>=3 ? to[2] : 0
@@ -108,7 +114,7 @@ ArcadeBoard {
         })
         if(changed)pickups=nextPickups
         const next=mode==="baton" ? (d.token?.[2]??-1) : -1
-        if(visible && old.length && next>=0 && previousHolder!==next) {
+        if(old.length && next>=0 && previousHolder!==next) {
             const a=heads.itemAt(previousHolder),b=heads.itemAt(next)
             if(a && b) {
                 baton.from=Qt.point(a.x+a.width/2,a.y+a.height/2)
@@ -121,7 +127,7 @@ ArcadeBoard {
         }
         previousHolder=next
         const score=game.players?.[seat]?.score || 0
-        if(visible && old[seat] && current[seat]){
+        if(old[seat] && current[seat]){
             if(old[seat][3]<current[seat][3]) {
                 const body=old[seat][0]
                 fracture.pos=current[seat][0][0]
@@ -162,11 +168,11 @@ ArcadeBoard {
             }
         }
         previousScore=score
-        stepStart=scenery.animateFor(100)
+        stepStart=animate && old.length ? scenery.animateFor(100) : 0
         refreshTrails()
     }
     readonly property var trailInks:Array.from({length:game.capacity||0},(_,i)=>Info.playerColor(i))
-    onTrailInksChanged: if(current.length && bodies) refreshTrails()
+    onTrailInksChanged: if(visible && current.length && bodies) refreshTrails()
     function refreshTrails() {
         Qt.callLater(field.layoutTags)
         bodies.snapshot(current,old,trailInks,seat,
