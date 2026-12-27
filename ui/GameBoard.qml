@@ -214,7 +214,14 @@ Item {
                 // away a trap or core through the absence of a highlight.
                 readonly property bool lit: {
                     if(!root.inArcade || !piece.owner || root.effectRunning || !root.game.connected) return false
-                    if(root.settingUp) return candidate
+                    if(root.settingUp) {
+                        if(!candidate) return false
+                        // Only the square boards have camps on the sides.
+                        // Suggest a forward trap and a sheltered core. Both ranks stay playable.
+                        const w=root.columnsCount
+                        const rear=cell<w || cell>=root.cellCount-w || (w>7 && (cell%w===0 || cell%w===w-1))
+                        return preview || rear===(root.trap>=0)
+                    }
                     if(root.game.phase==="duel") return root.choosing && root.fighter===cell
                     return root.game.phase==="playing" && piece.owner===root.game.turn &&
                         kind!=="trap" && kind!=="core" && (root.selected<0 || root.selected===cell) &&

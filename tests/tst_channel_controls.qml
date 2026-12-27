@@ -11933,11 +11933,20 @@ TestCase {
             const step=widget(p,"elementsPlacement")
             verify(step?.visible && step.Accessible.name===qsTranslate("GamePane","Place trap"),
                    "The first step names the trap")
-            if(!seat)shot(view,"elements-trap")
+            const front=seat?10:31, rear=seat?3:38
+            const glows=i=>!!widget(p,"fighterGlow_"+i)?.visible
+            verify(glows(front) && !glows(rear),"Suggest a trap in the exposed rank")
+            verify(cell(seat,rear).enabled,"A suggestion must not restrict placement")
+            if(!seat) {
+                tryCompare(hostControl("arcadeViewport_elements").parent,"opacity",1)
+                shot(view,"elements-trap")
+            }
             clickAfterLayout(cell(seat,seat?6:41))
             compare(step.Accessible.name,qsTranslate("GamePane","Place core"))
             verify(!widget(p,"fighterGlow_"+(seat?6:41))?.visible,"A placed trap no longer invites selection")
             verify(widget(p,"fighterGlow_"+(seat?0:35))?.visible,"Show where the core can go")
+            verify(glows(rear) && !glows(front),"Guide the core behind the front rank")
+            verify(cell(seat,front).enabled)
             if(!seat)shot(view,"elements-core")
             clickAfterLayout(cell(seat,seat?0:35))
         }
