@@ -11053,6 +11053,24 @@ TestCase {
         tryVerify(()=>host.game.data.moves>0)
     }
 
+    function test_funkenDistinguishesMyTileFromTheReturnOfMyTurn() {
+        const {host,child,field}=openFullGrove()
+        verify(fixtures.pressAccessible(child("funkenCell_"+field.frontier[0])))
+        tryVerify(()=>field.ready)
+        gameFeedback.target=host
+        try {
+            gameFeedback.clear()
+            verify(fixtures.pressAccessible(child("funkenPlace")))
+            tryVerify(()=>host.game.data.moves===8 && field.mine,18000)
+            const contacts=gameFeedback.signalArguments.map(args=>args[0])
+            verify(contacts.length>=2,"Hear both the placement and the handoff")
+            verify(["game-fold","piece-core"].includes(contacts[0]),"Confirm my placement at contact")
+            verify(["game-move","piece-core"].includes(contacts[contacts.length-1]),"Announce the return of control")
+            verify(contacts.slice(1,-1).every(kind=>kind==="piece-core"),
+                   "Only scoring events interrupt the intervening turns")
+        } finally { gameFeedback.target=null }
+    }
+
     function test_arcadeFunkenEightSeatsCompeteAndRematch() {
         const {host,child,field,viewport,zoom}=openFullGrove()
         const id=host.game.id
