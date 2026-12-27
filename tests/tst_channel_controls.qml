@@ -11948,6 +11948,44 @@ TestCase {
         verify(!early,"Do not credit the relic before its carrier reaches home")
     }
 
+    function test_lootWaitingShowsTheOtherPersonAndTheirTask() {
+        const {host,guest,hostControl,id,shot}=openArcadeDuelFromGarden("loot")
+        const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
+        tryVerify(()=>!!invitation()?.visible)
+        mouseClick(findChild(invitation(),"gameJoin"))
+        tryVerify(()=>host.players.length===2 && guest.visible)
+        const seats=channel.arcadeRules.loot.sizes.slice(-1)[0]
+        while(host.game.capacity<seats) {
+            const previous=host.game.capacity
+            clickAfterLayout(hostControl("arcadeGrow"))
+            tryVerify(()=>host.game.capacity>previous)
+        }
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        const both=[host,guest]
+        tryVerify(()=>both.every(p=>!!visualChild(p.contentItem,"lootDraft")?.visible))
+        const pending=()=>hostControl("lootPending_1")
+        function waitingForGuest(action,label) {
+            tryVerify(()=>!!pending()?.visible)
+            compare(pending().Accessible.name,host.players[1].name+" · "+action)
+            compare(hostControl("lootOpening").text,"✓ 1/2")
+            verify(hostControl("readyMark_0").visible)
+            for(let i=0;i<seats;++i)compare(!!hostControl("lootPending_"+i)?.visible,i===1)
+            shot(view,"loot-waiting-"+label)
+        }
+        for(const pane of both) {
+            const draft=visualChild(pane.contentItem,"lootDraft")
+            for(let i=0;i<3;i++) clickAfterLayout(visualChild(draft,"lootCard_"+i))
+            if(pane===host)waitingForGuest(qsTranslate("LootBoard","Choose three cards"),"cards")
+        }
+        tryVerify(()=>both.every(p=>p.game.data.stage==="place"))
+        verify(!pending()?.visible)
+        clickAfterLayout(hostControl("chest_0"))
+        waitingForGuest(qsTranslate("LootBoard","Place a trap"),"trap")
+        clickAfterLayout(visualChild(guest.contentItem,"chest_1"))
+        tryVerify(()=>both.every(p=>p.game.data.stage==="open"))
+        verify(!pending()?.visible)
+    }
+
     function test_lootSurvivorGetsTheWinAndBothPlayersCanReturnToTheTable() {
         const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("loot")
         const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)

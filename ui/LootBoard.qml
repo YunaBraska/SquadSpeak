@@ -51,7 +51,39 @@ ArcadeBoard {
     readonly property var labels: Info.lootLabels()
     readonly property var hints: Info.lootHints()
     readonly property bool offering: drafting && hand.length>0 && !!d.life?.[seat]
-    // The offer and both travelling cards use the same backs. Neither face is public.
+    // Bots set their traps only after every human has chosen. Never wait on them in the UI.
+    readonly property var planningSeats: (drafting ? !offering : d.stage==="place" && !placing) ?
+        (game.players||[]).map((_,i)=>i).filter(i=>d.life?.[i] && !game.players[i].computer) : []
+    component ChestMark: Rectangle {
+        required property bool trap
+        anchors.top:parent.top; anchors.right:parent.right
+        width:16; height:width; radius:width/2
+        color:trap ? "#c12747" : "#1d9765"; border.color:"white"
+        Text {
+            anchors.centerIn:parent; color:"white"; font.bold:true
+            font.pixelSize:parent.width*.86; text:parent.trap ? "!" : "✓"
+        }
+    }
+    Component { id: choosing; CardPair {} }
+    Component {
+        id: laying
+        ArcadeToken {
+            kind:"chest"
+            ChestMark { trap:true; width: Math.min(15,parent.height*.64) }
+        }
+    }
+    component CardPair: Item {
+        id: pair
+        Repeater {
+            model: pair.visible ? 2 : 0
+            TradeBack {
+                width: pair.width*.45; x: index*width+1
+                anchors.verticalCenter: pair.verticalCenter
+                rotation:index?10:-10
+            }
+        }
+    }
+    // No face is public during the draft or while trading.
     component TradeBack: Rectangle {
         required property int index
         height:width*1.4
@@ -170,15 +202,14 @@ ArcadeBoard {
                 font.bold: true; font.pixelSize: 14; textFormat: Text.PlainText
                 Layout.fillWidth: true; Layout.minimumWidth: 0
                 horizontalAlignment: Text.AlignHCenter; elide: offscreen ? Text.ElideLeft : Text.ElideRight
-                readonly property bool waiting: root.drafting || (root.d.stage==="place" && !root.placing)
                 text: offscreen ? root.game.players[root.d.victim].name+(impact.visible ? "  "+impact.text : "") :
-                      waiting ? "✓ "+(root.d.ready||[]).filter((v,i)=>v && root.d.life?.[i]).length+"/"+
-                                (root.d.life||[]).filter(v=>v>0).length :
+                      root.planningSeats.length ? "✓ "+root.planningSeats.filter(i=>root.d.ready?.[i]).length+
+                                "/"+root.planningSeats.length :
                       root.placing ? qsTr("Place a trap") : root.refilling ? "" :
                       root.suggesting ? root.labels[11]+" → ?" :
                       root.d.briber!==undefined && root.d.briber!==root.d.turn ? root.labels[10]+" · "+(root.game.players[root.d.turn]?.name||"") :
                       ""
-                Accessible.name: waiting ? qsTranslate("GamePane","Waiting for the other player")+" "+text :
+                Accessible.name: root.planningSeats.length ? qsTranslate("GamePane","Waiting for the other player")+" "+text :
                     text || (root.actor<0 ? "" : Info.turnLabel(root.game.players,root.seat,root.actor))
             }
             Row {
@@ -351,6 +382,7 @@ ArcadeBoard {
                         border.color: guest.activeTurn || guest.merchant ? "#ffe39b" : table.compact ? Info.playerColor(guest.index) : "#7c505f"
                     }
                     Rectangle {
+                        id: portraitFrame
                         x: table.compact ? 1 : (parent.width-width)/2
                         y: table.compact ? (parent.height-height)/2 : 0
                         width: table.compact ? Math.min(28,parent.height-2) : table.size
@@ -362,16 +394,32 @@ ArcadeBoard {
                             anchors.fill: parent; anchors.margins: parent.border.width
                             pane: root.pane; seat: guest.index; turnMarker: guest.activeTurn
                             planning: root.placing
-                            confirmed: root.d.stage!=="open" && guest.life>0 && !!root.d.ready?.[guest.index]
+                            confirmed: guest.life>0 && !player.computer &&
+                                       (root.drafting || root.d.stage==="place") && !!root.d.ready?.[guest.index]
                         }
+                    }
+                    Loader {
+                        id: pending
+                        objectName: "lootPending_"+guest.index
+                        active: root.planningSeats.includes(guest.index) && !root.d.ready?.[guest.index]
+                        visible: active
+                        width: table.compact ? 22 : Math.min(34,table.size*.77)
+                        height: table.compact ? 17 : width*.82
+                        x: table.compact ? playerName.x+(playerName.width-width)/2 :
+                           Math.min(guest.width-width-1,portraitFrame.x+portraitFrame.width-5)
+                        y: table.compact ? playerName.y+playerName.height : table.size-height
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: active ? playerName.fullName+" · "+(root.drafting ? qsTr("Choose three cards") : qsTr("Place a trap")) : ""
+                        sourceComponent: root.drafting ? choosing : laying
                     }
                     Text {
                         id: playerName
                         x: table.compact ? 29 : 3
-                        y: table.compact ? (parent.height-height-stats.height)/2 : table.size
+                        readonly property real detailHeight: table.compact && pending.active ? pending.height : stats.height
+                        y: table.compact ? (parent.height-height-detailHeight)/2 : table.size
                         width: parent.width-x-3; elide: Text.ElideRight
                         horizontalAlignment: Text.AlignHCenter
-                        height: Math.min(table.wrapNames ? 28 : 13,parent.height-stats.height-(table.compact ? 2 : table.size+1))
+                        height: Math.min(table.wrapNames ? 28 : 13,parent.height-detailHeight-(table.compact ? 4 : table.size+1))
                         verticalAlignment: Text.AlignVCenter
                         wrapMode: table.wrapNames ? Text.WordWrap : Text.NoWrap
                         maximumLineCount: table.wrapNames ? 2 : 1
@@ -385,6 +433,7 @@ ArcadeBoard {
                     }
                     Row {
                         id: stats
+                        visible: !table.compact || !pending.active
                         scale: Math.min(1,playerName.width/Math.max(1,width))
                         y: playerName.y+playerName.height; anchors.horizontalCenter: playerName.horizontalCenter; spacing: table.compact ? 1 : 3
                         ArcadeToken.Hearts {
@@ -399,17 +448,10 @@ ArcadeBoard {
                             readonly property int total: root.game.players?.[guest.index]?.score||0
                             text: root.gold && !root.delivered && root.d.victim===guest.index ? Math.max(0,total-1) : total
                         }
-                        Item {
+                        CardPair {
                             objectName:"lootOffer_"+guest.index
                             visible:guest.merchant
                             width:22;height:13
-                            Repeater {
-                                model:parent.visible ? 2 : 0
-                                TradeBack {
-                                    width:10;x:index*10+1
-                                    rotation:index?10:-10
-                                }
-                            }
                         }
                     }
                     TapHandler {
@@ -580,13 +622,7 @@ ArcadeBoard {
                                 width:Math.max(17,Math.min(26,chest.width*.49)); height:width
                                 sourceComponent: ArcadeAvatar { pane:root.pane; seat:chest.author }
                             }
-                            Rectangle {
-                                visible: chest.stateCode>0
-                                anchors.top:parent.top; anchors.right:parent.right
-                                width:16; height:width; radius:8; color:chest.stateCode===2 ? "#c12747" : "#1d9765"
-                                border.color:"white"
-                                Text { anchors.centerIn:parent; color:"white"; font.bold:true; text:chest.stateCode===2?"!":"✓" }
-                            }
+                            ChestMark { visible: chest.stateCode>0; trap: chest.stateCode===2 }
                         }
                         onClicked: {
                             if (root.suggesting) root.play({op:"whisper",box:index})
