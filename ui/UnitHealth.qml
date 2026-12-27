@@ -17,9 +17,10 @@ Item {
     readonly property bool damaged: level < 1
     property real previous: -1
     readonly property real level: Math.max(0, Math.min(1, fraction))
-    onLevelChanged: {
-        if (previous>level && parent.visible) hit()
-        previous=level
+    // Armour can absorb a blow while the health strip still reads 100%.
+    onFractionChanged: {
+        if (previous>fraction && parent.visible) hit()
+        previous=fraction
     }
     // At village zoom the whole strip can be less than one map pixel tall.
     // Rasterise at display size so rounding a map pixel cannot hide the next rank.

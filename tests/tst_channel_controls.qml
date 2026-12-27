@@ -13884,6 +13884,42 @@ TestCase {
         tryCompare(clash,"progress",1,850)
     }
 
+    function test_stormArmourStillShowsAnAbsorbedBlow() {
+        const {host,guest}=launchStorm()
+        const send=(pane,kind,lane)=>{
+            mouseClick(visualChild(pane.contentItem,"stormCard_"+kind))
+            mouseClick(visualChild(pane.contentItem,"stormLane_"+lane))
+        }
+        const supply=host.game.data.terrain.indexOf(0)
+        const fight=host.game.data.terrain.indexOf(1)
+        send(host,1,supply)
+        tryVerify(()=>host.game.data.control[supply]===0,5000)
+        mouseClick(visualChild(host.contentItem,"stormSupply_1"))
+        tryVerify(()=>host.game.data.supply===2)
+        send(host,2,fight)
+        send(guest,0,fight)
+        const warrior=pane=>pane.game.data.units.find(u=>u[1]===0 && u[2]===fight)
+        tryVerify(()=>warrior(guest)?.[5]===29)
+        // The windows can present different frames of the same exchange.
+        const recoiled=[false,false]
+        for (const [i,pane] of [host,guest].entries()) {
+            const field=visualChild(pane.contentItem,"stormField")
+            const giant=field.children.find(c=>c.uid===warrior(pane)[0])
+            const body=giant.children.find(c=>c instanceof StrategyUnit)
+            const sprite=body.children.find(c=>c instanceof ArcadeFigure)
+            const armour=body.children.find(c=>c.text==="⬡")
+            verify(armour?.visible)
+            verify(armour.y+armour.height/2>=body.height*.33,
+                   "Keep the guard symbol away from the opposing fighter's face")
+            sprite.frameChanged.connect(()=>{
+                if(sprite.frame===9 && armour.visible) recoiled[i]=true
+            })
+        }
+        tryVerify(()=>warrior(guest)?.[5]<29,6500)
+        verify(warrior(guest)[5]>25,"The first hit leaves part of the shield intact")
+        tryVerify(()=>recoiled.every(Boolean),700,"A blow absorbed by armour must read on both boards")
+    }
+
     function test_stormOnlyTheDefeatedFighterFallsOnBothBoards() {
         const {host,guest}=launchStorm()
         // A giant counters a sprout on neutral ground. The reserve must stay behind it.

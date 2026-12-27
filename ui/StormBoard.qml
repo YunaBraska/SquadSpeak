@@ -580,7 +580,13 @@ ArcadeBoard {
                     health: actor.hp / actor.life
                     selected: actor.owner === root.seat
                     showMarker: actor.pointer
-                    shield: actor.hp > actor.life
+                    Text {
+                        visible: actor.hp>actor.life
+                        text: "⬡"; color: "#a4f5ff"; style: Text.Outline; styleColor: "#23566b"
+                        font.bold: true; font.pixelSize: fighter.width*.37
+                        x: actor.own ? -width*.2 : fighter.width-width*.8
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                     transformOrigin:Item.Bottom
                     rotation:(mirrored?-1:1)*9*actor.parry
                 }
