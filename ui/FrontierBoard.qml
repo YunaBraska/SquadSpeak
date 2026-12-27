@@ -1356,7 +1356,7 @@ ArcadeBoard {
     SceneMotion.Handoff {
         id:lumber
         objectName:"frontierLumber"
-        visible:running && root.villageDetail
+        inView:!!parent?.visible && root.villageDetail
         clearAbove:hud.height
         from:field.mapToItem(root,root.px(root.home),root.py(root.home))
         to:hud.mapToItem(root,hud.width*.35,hud.height/2)

@@ -163,8 +163,8 @@ ArcadeBoard {
             cue("game-move")
             wake.startPort=from
             wake.goalPort=to
-            wake.launch()
             bearingTime.restart()
+            wake.launch()
         } else if(ports[to]?.[2]===seat)selected=to
         if(from>=0 && selected<0 && harbours.itemAt(to)?.activeFocus)
             harbours.itemAt(from)?.forceActiveFocus(Qt.TabFocusReason)
@@ -346,7 +346,7 @@ ArcadeBoard {
             lift: 0; duration: 950; z: 4
             rotation: Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI
             width: 36; height: 28
-            visible: running && bearingTime.running
+            inView: !!parent?.visible && bearingTime.running
             opacity: Math.min(1,progress*6,(1-progress)*5)
             Rectangle {
                 height: 5; radius: 2.5; width: 26

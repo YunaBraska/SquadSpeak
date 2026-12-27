@@ -138,7 +138,6 @@ ArcadeBoard {
         from:root.drawing ? paperFrame.mapToItem(root,paperFrame.width*.5,paperFrame.height*.2)
                           : owl.mapToItem(root,owl.width*.6,owl.height*.67)
         to:target?target.mapToItem(root,target.height/2,target.height/2):from
-        visible: running
         onRecipientChanged: if(recipient>=0 && root.visible && (root.drawing || owl.visible) && target) launch()
         SceneCanvas {
             anchors.fill:parent

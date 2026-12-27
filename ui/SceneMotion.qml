@@ -323,8 +323,10 @@ Item {
         readonly property bool running: move.running
         signal landed()
         visible: running
-        // Complete once so dynamically created rewards can release themselves.
-        onVisibleChanged: if (!visible && move.running) move.complete()
+        // Visibility depends on running. End the flight from its surroundings
+        // instead, so completion cannot recursively change its own visibility.
+        property bool inView: !!parent?.visible
+        onInViewChanged: if (!inView && move.running) move.complete()
         x: from.x+(to.x-from.x)*progress-width/2
         readonly property real arc: 4*progress*(1-progress)
         y: from.y+(to.y-from.y)*progress-height/2-arc*lift
@@ -337,7 +339,7 @@ Item {
             y:flight.height*.8+elevation/flight.scale
         }
         function launch() {
-            if (!parent.visible) { landed(); return }
+            if (!inView) { landed(); return }
             move.restart()
         }
         NumberAnimation {

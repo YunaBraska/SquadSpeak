@@ -8893,6 +8893,7 @@ TestCase {
     }
 
     function test_islandMarkedDestinationRemovesOnlyItsRoute() {
+        failOnWarning(/Binding loop detected for property "visible"/)
         const pane=openSeaGame("islands",4,390,760)
         const port=i=>visualChild(pane.contentItem,"port_"+i)
         const routes=()=>pane.game.data.ports[0][4]
@@ -8906,6 +8907,8 @@ TestCase {
         mouseClick(goal,goal.width*.83,goal.height*.16)
         tryVerify(()=>!routes().includes(1),1000,"The cross at the destination must remove that line")
         verify(routes().includes(7))
+        const wake=visualChild(pane.contentItem,"islandRouteWake")
+        verify(wake.visible,"Removing an older route must keep the new departure in motion")
         verify(visualChild(pane.contentItem,"islandEndpoint_1").visible)
     }
 
