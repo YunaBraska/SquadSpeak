@@ -9077,6 +9077,28 @@ TestCase {
         }
     }
 
+    function test_islandReturnKeepsTheRouteWithoutReplayingLaunchEffects() {
+        const pane=openSeaGame("islands",4,390,760)
+        const child=name=>visualChild(pane.contentItem,name)
+        const board=child("board_islands")
+        const bearing=child("islandBearing")
+        mouseClick(child("port_1"))
+        tryVerify(()=>bearing.visible && child("islandRouteWake").visible)
+        try {
+            view.hide()
+            tryCompare(board,"visible",false)
+        } finally { view.show() }
+        tryVerify(()=>board.visible)
+        verify(waitForFrame(view.contentItem))
+        verify(!bearing.visible && !child("islandRouteWake").visible,"Returning must not announce an old sailing order")
+        verify(pane.game.data.ports[0][4].includes(1))
+        mouseClick(child("port_0"))
+        tryVerify(()=>child("islandRouteSlots")?.visible)
+        const dest=child("port_1")
+        mouseClick(dest,dest.width*.83,dest.height*.16)
+        tryVerify(()=>!pane.game.data.ports[0][4].includes(1))
+    }
+
     function test_islandMarkedDestinationRemovesOnlyItsRoute() {
         failOnWarning(/Binding loop detected for property "visible"/)
         const pane=openSeaGame("islands",4,390,760)

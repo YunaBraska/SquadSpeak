@@ -64,7 +64,7 @@ ArcadeBoard {
     property var ships: []
     property double departure: 0
     readonly property real fraction: scenery.fraction(departure,100)
-    function updateFleet() { fleet.snapshot(ships,chart,inks,selected) }
+    function updateFleet() { if(visible)fleet.snapshot(ships,chart,inks,selected) }
     Timer {
         id:reframe;interval:0
         onTriggered:if(root.visible && ocean.startClose && !ocean.manualView && root.chart.length)ocean.frame(true)
@@ -83,12 +83,17 @@ ArcadeBoard {
         if(compactChart && visible && chart.length)reframe.restart()
     }
     onInksChanged: if(fleet && ships.length) updateFleet()
-    onDChanged: {
-        if(oldTide>=0 && oldTide!==d.tide) effects.restart()
+    onVisibleChanged:if(!visible) {
+        effects.stop()
+        bearingTime.stop()
+    } else present(false)
+    onDChanged:if(visible)present(true)
+    function present(animate) {
+        if(animate && oldTide>=0 && oldTide!==d.tide) effects.restart()
         oldTide=d.tide ?? -1
         // Pair in travel order on each route. Arrivals leave from the front of the queue.
         const prev=new Map()
-        for (const boat of ships) {
+        if(animate)for (const boat of ships) {
             const key=(boat[0]*root.ports.length+boat[1])*root.game.capacity+boat[2]
             if (!prev.has(key)) prev.set(key,[])
             prev.get(key).push(boat[3])
@@ -98,7 +103,7 @@ ArcadeBoard {
             while(queue?.length && queue[0]>boat[3])queue.shift()
             return [boat[0],boat[1],boat[2],boat[3],queue?.shift() ?? boat[3]]
         })
-        departure=ships.length && visible ? scenery.animateFor(100) : 0
+        departure=ships.length && animate ? scenery.animateFor(100) : 0
         updateFleet()
     }
     function px(i) { return chart[i]?.x ?? 0 }
@@ -429,7 +434,7 @@ ArcadeBoard {
                 }
                 property int previousOwner:-1
                 onOwnerChanged: {
-                    if (owner>=0 && root.d.started) {
+                    if (root.visible && owner>=0 && root.d.started) {
                         if(port.initialized){effects.restart();capture.restart();flag.restart()}
                         if (initialized && (owner===root.seat || previousOwner===root.seat))
                             root.cueAt(owner===root.seat?"piece-core":"game-extinguish",port,width/2,height/2)
