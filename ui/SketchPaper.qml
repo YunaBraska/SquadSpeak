@@ -6,12 +6,85 @@ SceneCanvas {
     // A held pointer belongs to the old sheet. Finish that stroke once and
     // wait for a fresh press before interpreting coordinates on the new one.
     component Pen: MouseArea {
+        id: pen
         anchors.fill: parent
         property bool lifted: false
+        property bool label: false
+        property ArcadeViewport viewport
+        signal labelAt(real px, real py)
+        signal endStroke(bool cancel)
+        // The cursor uses paper coordinates. Only actual ink reaches the network.
+        ArcadeBoard.DirectionSurface {
+            id: tip
+            objectName: "paperCursor"
+            property int column: 20
+            property int row: 13
+            property bool down: false
+            readonly property real px: column*pen.width/40
+            readonly property real py: row*pen.height/26
+            width: 20; height: width
+            x: px-width/2; y: py-height/2
+            enabled: pen.enabled
+            activeFocusOnTab: enabled
+            Accessible.ignored: !enabled
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTranslate("Studio","Pen")+" "+column+", "+row
+            Accessible.checkable: !pen.label
+            Accessible.checked: down
+            Accessible.onPressAction: toggle()
+            function stop(cancel) {
+                if(!down)return
+                down=false
+                pen.endStroke(cancel)
+            }
+            function toggle() {
+                if(!visible || !enabled || pen.pressed)return
+                forceActiveFocus(Qt.TabFocusReason)
+                pen.viewport?.revealControl(tip)
+                if(pen.label)pen.labelAt(px,py)
+                else if(down)stop(false)
+                else { down=true; pen.sample(px,py,true) }
+            }
+            onActiveFocusChanged: if(activeFocus)pen.viewport?.revealControl(tip);else stop(true)
+            onStep: (dx,dy)=>{
+                if(!visible || !enabled || pen.pressed)return
+                forceActiveFocus(Qt.TabFocusReason)
+                const u=Math.max(0,Math.min(40,column+dx)), v=Math.max(0,Math.min(26,row+dy))
+                if(u===column && v===row)return
+                column=u; row=v
+                pen.viewport?.revealControl(tip)
+                if(down)pen.sample(px,py,false)
+            }
+            Keys.onPressed: event=>{
+                if(event.key===Qt.Key_Escape && down)stop(true)
+                else if([Qt.Key_Space,Qt.Key_Return,Qt.Key_Enter].includes(event.key)) {
+                    if(!event.isAutoRepeat)toggle()
+                } else if(!arrow(event.key))return
+                event.accepted=true
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: tip.activeFocus
+                radius: width/2
+                color: tip.down ? "#c04048" : "#254e88"
+                border.width: 2; border.color: "white"
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width*(tip.down ? .42 : .22); height: width
+                    radius: tip.down ? 1 : width/2; color: "white"
+                }
+            }
+        }
         signal sample(real px, real py, bool start)
         onWidthChanged: if(pressed)lifted=true
         onHeightChanged: if(pressed)lifted=true
-        onPressed: mouse=>{lifted=false; sample(mouse.x,mouse.y,true)}
+        onPressed: mouse=>{
+            tip.stop(false)
+            if(tip.activeFocus)tip.focus=false
+            lifted=false
+            sample(mouse.x,mouse.y,true)
+        }
+        onClicked: mouse=>{if(!lifted && label)labelAt(mouse.x,mouse.y)}
         onPositionChanged: mouse=>{if(pressed && !lifted)sample(mouse.x,mouse.y,false)}
     }
     property int penStride: 0

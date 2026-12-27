@@ -7646,6 +7646,41 @@ TestCase {
         })
         if(view.touchControls)orientChat(false)
     }
+    function test_studioWhiteboardPlacesAndCancelsLinesWithoutDragging() {
+        withFreshWhiteboard(child=>{
+            mouseClick(child("studioLine"))
+            const paper=child("studioPaper"), pen=child("paperCursor")
+            verify(!!pen && pen.enabled,"Keyboard and switch users can reach the whiteboard")
+            const ink=()=>channel.office.rooms[0].ink||[]
+            pen.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Space)
+            keyClick(Qt.Key_Left)
+            tryVerify(()=>paper.points.length===2)
+            keyClick(Qt.Key_Escape)
+            tryVerify(()=>!paper.points.length && !ink().length)
+            verify(paper.visible && pen.activeFocus)
+            verify(fixtures.pressAccessible(pen))
+            verify(fixtures.scrollAccessible(pen,Qt.Key_Down))
+            verify(fixtures.pressAccessible(pen))
+            tryVerify(()=>ink().length===2)
+            verify(ink()[0]<0 && ink()[1]>0)
+            mouseClick(child("studioPaperUndo"))
+            tryVerify(()=>!ink().length)
+            const camera=child("arcadeViewport_paper")
+            const centre=paper.mapToItem(camera,paper.width/2,paper.height/2)
+            mouseWheel(camera,centre.x,centre.y,0,240)
+            tryVerify(()=>camera.zoom>1.3)
+            keyClick(Qt.Key_Tab)
+            pen.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Return)
+            for(let i=0;i<16;++i)keyClick(Qt.Key_Right)
+            tryVerify(()=>pen.mapToItem(camera,pen.width,0).x<=camera.width+1)
+            keyClick(Qt.Key_Return)
+            tryVerify(()=>ink().length===2)
+            mouseClick(child("studioPaperClose"))
+        })
+    }
+
     function test_studioWhiteboardZoomKeepsShapesAndTextInBoardCoordinates() {
         resizeGameWindow(1120,760)
         withFreshWhiteboard(child=>{
@@ -13087,6 +13122,39 @@ TestCase {
         tap()
         tryVerify(()=>guest.game.data.strokes?.length===1)
         verify(guest.game.data.strokes[0]<0)
+    }
+
+    function test_sketchReaderReceivesSeparateKeyboardAndPointerStrokes() {
+        const [host,guest]=startSketchWithGuest("relay")
+        const artist=key=>visualChild(host.contentItem,key)
+        tryVerify(()=>!!artist("secret_0")?.visible)
+        clickAfterLayout(artist("secret_0"))
+        const pen=()=>artist("paperCursor")
+        tryVerify(()=>!!pen()?.enabled && pen().visible,1200,"The artist can focus the pen")
+        tryVerify(()=>!!visualChild(guest.contentItem,"drawingPaper")?.visible)
+        verify(!visualChild(guest.contentItem,"paperCursor")?.enabled)
+        view.requestActivate()
+        tryVerify(()=>view.active)
+        pen().forceActiveFocus(Qt.TabFocusReason)
+        tryVerify(()=>pen().activeFocus && artist("drawingPaper").width>100)
+        keyClick(Qt.Key_Space)
+        verify(pen().Accessible.checked)
+        compare(artist("drawingPaper").points.length,1)
+        keyClick(Qt.Key_Right)
+        keyClick(Qt.Key_Down)
+        keyClick(Qt.Key_Escape)
+        keyClick(Qt.Key_Left)
+        const page=()=>guest.game.data.strokes||[]
+        compare(artist("drawingPaper").points.length,3)
+        tryVerify(()=>page().length===3)
+        verify(page()[0]<0 && page()[1]>0 && page()[2]>0)
+        verify(fixtures.pressAccessible(pen()))
+        verify(fixtures.scrollAccessible(pen(),Qt.Key_Right))
+        const sheet=artist("drawingPaper")
+        mouseClick(sheet,sheet.width*.2,sheet.height*.3)
+        tryVerify(()=>page().length===6)
+        verify(page()[3]<0 && page()[4]>0 && page()[5]<0,"A mouse tap cannot extend a keyboard stroke")
+        compare(sheet.points,page())
     }
 
     function test_sketchTapsLeaveSeparateDotsAfterThePenHasFaded() {

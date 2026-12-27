@@ -3137,7 +3137,10 @@ Rectangle {
                         }
                         Timer {id:flush;interval:80;onTriggered:paper.sendPreview()}
                         SketchPaper.Pen {
-                            cursorShape:pad.mode==="label"?Qt.IBeamCursor:Qt.CrossCursor
+                            viewport:boardView
+                            label:pad.mode==="label"
+                            cursorShape:label?Qt.IBeamCursor:Qt.CrossCursor
+                            onEndStroke:cancel=>paper.finish(cancel)
                             enabled:pad.mode!=="pan"
                             onSample:(px,py)=>{if(pad.mode!=="label")paper.sample(px,py)}
                             onLiftedChanged:if(lifted && pad.mode!=="label")paper.finish(false)
@@ -3147,9 +3150,8 @@ Rectangle {
                                 paper.sample(mouse.x,mouse.y)
                                 paper.finish(false)
                             }
-                            onClicked:mouse=>{
-                                if(lifted || pad.mode!=="label")return
-                                caption.origin=Qt.point(Math.round(400*mouse.x/width),Math.min(240,Math.round(260*mouse.y/height)))
+                            onLabelAt:(px,py)=>{
+                                caption.origin=Qt.point(Math.round(400*px/width),Math.min(240,Math.round(260*py/height)))
                                 caption.clear();caption.visible=true;caption.forceActiveFocus()
                             }
                         }
