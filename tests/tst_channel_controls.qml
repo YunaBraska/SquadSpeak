@@ -10582,8 +10582,17 @@ TestCase {
                 press("funkenGuard_1")
                 compare(field.preview.guard,1)
                 if(k>=0 && field.preview.allowed===3) {
+                    const proposal=visualChild(field,"funkenPreview")
+                    tryVerify(()=>groveShowsTile(field.camera,proposal))
+                    const landmark=()=>fixtures.renderedColor(proposal,proposal.width*.24,proposal.height*.25)
+                    verify(waitForFrame(view.contentItem))
+                    const before=landmark()
                     press("funkenGuard_2")
                     compare(field.preview.guard,2)
+                    verify(waitForFrame(view.contentItem))
+                    const after=landmark()
+                    verify(Math.abs(before.r-after.r)+Math.abs(before.b-after.b)<.14,
+                           "A guard on a village or a farm must leave the landmark visible")
                     const rotate=visualChild(field,"funkenRotate")
                     if(rotate.visible && rotate.enabled) {
                         press("funkenRotate")
@@ -10627,6 +10636,8 @@ TestCase {
             compare(district.gaps.reduce((sum,mask)=>sum+mask.toString(2).split("1").length-1,0),district.open)
             const total=host.players[0].score+points
             tryCompare(visualChild(host.contentItem,"funkenPreview"),"opacity",1)
+            const preview=visualChild(field,"funkenPreview")
+            tryVerify(()=>groveShowsTile(field.camera,preview),1200,"Reveal the chosen tile before confirming")
             if(i===14 && imageDirectory.length) {
                 verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/funken-preview.png"))
@@ -10730,8 +10741,12 @@ TestCase {
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-rotated.png"))
         for(let i=0;i<(field.card[1]?3:2);++i) {
-            const caption=visualChild(child("funkenGuard_"+i),"funkenGuardCaption")
+            const choice=child("funkenGuard_"+i)
+            const caption=visualChild(choice,"funkenGuardCaption")
             verify(!caption.truncated,caption.text+" must fit within "+caption.width+" × "+caption.height)
+            const content=choice.contentItem
+            const extent=content.mapToItem(choice,content.childrenRect)
+            verify(extent.bottom<=choice.height-3,"Leave space below the guard, terrain and score: "+extent.bottom)
         }
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(320,680)
@@ -10744,6 +10759,66 @@ TestCase {
         tapControl(child("funkenPlace"))
         tryVerify(()=>host.game.data.moves>0)
     }
+    function test_arcadeFunkenKeyboardMovesBetweenPlayableSites() {
+        const {host,child,field,inside}=openFullGrove()
+        const offer=[0,1,2].map(n=>child("funkenPiece_"+n)).find(item=>item.enabled)
+        offer.forceActiveFocus(Qt.TabFocusReason)
+        keyClick(Qt.Key_Space)
+        const focused=()=>field.frontier.map(i=>child("funkenCell_"+i)).find(item=>item.activeFocus)
+        tryVerify(()=>!!focused() && inside(focused()),1200,"The hand leads to a playable site")
+        const first=focused()
+        const candidates=field.frontier.map(i=>child("funkenCell_"+i))
+        const next=candidates.find(item=>item.x>first.x) ? Qt.Key_Right :
+                   candidates.find(item=>item.x<first.x) ? Qt.Key_Left :
+                   candidates.find(item=>item.y>first.y) ? Qt.Key_Down : Qt.Key_Up
+        keyClick(next)
+        tryVerify(()=>!!focused() && focused()!==first && inside(focused()),1200,"Arrow follows an available site")
+        const target=focused()
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>child("funkenGuard_"+field.preview.guard)?.activeFocus)
+        compare(host.game.data.moves,0)
+        keyClick(Qt.Key_Escape)
+        tryVerify(()=>target.activeFocus && inside(target))
+        keyClick(Qt.Key_Space)
+        for(let i=0;i<10 && !child("funkenPlace").activeFocus;++i)keyClick(Qt.Key_Tab)
+        verify(child("funkenPlace").activeFocus)
+        keyClick(Qt.Key_Space)
+        tryVerify(()=>host.game.data.moves>0)
+    }
+
+    function test_arcadeFunkenInspectionUsesTheCastleOwnersBanner() {
+        const {host,field,child}=openFullGrove()
+        for(const owner of [0,1]) {
+            const castle=field.tiles.find(tile=>tile[4]===owner)
+            verify(fixtures.pressAccessible(child("funkenInspectCell_"+(castle[0]+castle[1]*field.n))))
+            const landmark=child("funkenInspectedLandmark")
+            tryVerify(()=>landmark.visible && landmark.width>0)
+            tryVerify(()=>{
+                const flag=fixtures.renderedColor(landmark,landmark.width*.29,landmark.height*.17)
+                return owner===0 ? flag.b>flag.r+.15 : flag.r>flag.b+.15
+            },1000,"The banner belongs to castle "+owner+" even while someone else is playing")
+            verify(fixtures.pressAccessible(child("funkenInspectClose")))
+        }
+        compare(host.game.data.moves,0)
+    }
+
+    function test_arcadeFunkenHandMatchesTheLandscape() {
+        const {host,child,field}=openFullGrove()
+        const sky=child("arcadeLandscape")
+        const card=child("handTile_0")
+        const soil=()=>fixtures.renderedColor(card,card.width*.19,card.height*.13)
+        tryVerify(()=>card.width>40 && card.visible)
+        // The two hemispheres have opposite winters. Exercise both start dates.
+        const winter=Date.UTC(2026,sky.seed&1?6:0,15)
+        sky.created=winter
+        tryCompare(field,"season",3)
+        tryVerify(()=>soil().b>.62,1600,"Snow must be visible on the tile before placement")
+        sky.created=Date.UTC(2026,sky.seed&1?0:6,15)
+        tryCompare(field,"season",1)
+        tryVerify(()=>soil().b<.58,1600,"Summer grass matches the map")
+        verify(host.act("leave"))
+    }
+
     function test_arcadeFunkenAccessibleSelectionRevealsClippedLand() {
         const {host,child,field,inside,clippedSpace}=openFullGrove()
         const plots=field.tiles.map(row=>child("funkenInspectCell_"+(row[0]+row[1]*field.n)))

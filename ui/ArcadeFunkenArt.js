@@ -77,17 +77,23 @@ function crystal(c,x,y,r) {
 }
 function castle(c,x,y,seat) {
     c.save();c.translate(x,y)
-    oval(c,0,0,30,7,"rgba(75,99,83,0.467)")
-    poly(c,[-22,-1,-22,-22,-5,-30,19,-22,19,-2,-2,4],"#b8b59c")
-    poly(c,[-2,4,-2,-22,19,-22,19,-2],"#878e7b")
-    for(const tx of [-19,12]) {
-        poly(c,[tx-5,-2,tx-5,-32,tx+5,-32,tx+5,-2],"#c6c2a7")
-        poly(c,[tx+1,-2,tx+1,-32,tx+5,-32,tx+5,-2],"#959a84")
-        poly(c,[tx-7,-32,tx,-42,tx+7,-32],"#657d7e")
-        line(c,[tx,-40,tx,-49],"#6d6655",1.5)
-        poly(c,[tx,-49,tx+10,-46,tx,-43],Info.playerColor(seat))
+    const banner=Info.playerColor(seat)
+    oval(c,4,0,29,8,"rgba(34,54,59,.42)")
+    poly(c,[-21,-1,-21,-21,0,-32,19,-21,19,-1,-2,4],"#ffdfa1")
+    poly(c,[-2,4,-2,-18,19,-21,19,-1],"#b58961")
+    poly(c,[-17,-19,-2,-35,15,-19,-1,-16],"#286081")
+    poly(c,[-17,-19,-2,-35,-1,-16],"#5c9ab4")
+    for(const tx of [-19,14]) {
+        poly(c,[tx-6,0,tx-6,-30,tx+6,-30,tx+6,0],"#ffe7b6")
+        poly(c,[tx+1,0,tx+1,-30,tx+6,-30,tx+6,0],"#b58961")
+        poly(c,[tx-9,-27,tx,-40,tx+9,-27],"#203d58")
+        poly(c,[tx-9,-27,tx,-40,tx,-27],"#4b84a4")
+        line(c,[tx,-38,tx,-49],"#493f39",1.6)
+        poly(c,[tx,-50,tx+14,-46,tx,-41],banner)
+        line(c,[tx-2,-21,tx-2,-17],"#493f39",2.5)
     }
-    poly(c,[-6,2,-6,-9,-3,-13,1,-9,1,2],"#675f50")
+    poly(c,[-7,3,-7,-9,-2,-13,3,-9,3,3],"#583732")
+    line(c,[-2,-9,-2,2],"#b8744f",1.7)
     c.restore()
 }
 function has(land,x,y) { return !!land[y]?.[x] }
@@ -194,12 +200,13 @@ function feature(c,kind,mask,seat,seed,season=1) {
     }
 }
 // Full tile used for the offer and the placement ghost.
-function tile(c,kind,mask,seat,seed) {
-    c.save();ground(c,kind,seed);feature(c,kind,mask,seat,seed);c.restore()
+function tile(c,kind,mask,seat,seed,season) {
+    c.save();ground(c,kind,seed,season);feature(c,kind,mask,seat,seed,season);c.restore()
 }
 // The same artwork is clipped to the connected coastline on the map.
 // Foot positions in a 100 × 100 tile, shared with the return animation.
-const guardFoot=[null,{x:56,y:87},{x:25,y:54}]
+// The top left corner shows the village or crop. Keep its guard opposite it.
+const guardFoot=[null,{x:56,y:87},{x:77,y:52}]
 function guard(c,x,y,scale,seat) {
     c.save();c.translate(x,y);c.scale(scale,scale)
     oval(c,0,-3,19,4,"#5731453b")
@@ -210,6 +217,9 @@ function guard(c,x,y,scale,seat) {
         c.strokeStyle=color;c.lineWidth=w;c.stroke()
         oval(c,0,-33,10,10,ink);c.stroke()
     }
+    // A light shoulder and shaded base give even small pawns a clear facing.
+    poly(c,[5,-23,10,-20,15,-4,-14,-4,3,-9],"rgba(12,28,58,.38)")
+    line(c,[-8,-19,-12,-8],"rgba(255,255,255,.62)",2.5)
     oval(c,-3,-35,3,3,"#aaffffff")
     c.restore()
 }

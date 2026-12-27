@@ -165,6 +165,24 @@ ArcadeBoard {
             spot?.forceActiveFocus(Qt.TabFocusReason)
         } else event.accepted=false
     }
+    // Score only legal destinations, and only on a key press. Islands can
+    // have wide gaps, so an empty adjacent square must not trap focus.
+    function focusSite(from=null,dx=0,dy=0) {
+        const area=viewport.area
+        const x=from ? from.x : area.x+(area.width-unit)/2
+        const y=from ? from.y : area.y+(area.height-unit)/2
+        let target=null, distance=Infinity
+        for(let i=0;i<spots.count;++i) {
+            const spot=spots.itemAt(i)
+            if(!spot)continue
+            const u=spot.x-x,v=spot.y-y
+            if(from && u*dx+v*dy<=0)continue
+            const sideways=u*dy-v*dx
+            const score=u*u+v*v+2*sideways*sideways
+            if(score<distance) { target=spot;distance=score }
+        }
+        target?.forceActiveFocus(Qt.TabFocusReason)
+    }
     function choose(cell) {
         inspected=-1
         // A second tap still previews. Only the confirm button spends the guard.
@@ -281,6 +299,10 @@ ArcadeBoard {
                     Accessible.selectable:true
                     Accessible.selected:modelData===root.selected
                     onVisualFocusChanged:if(visualFocus)root.revealCell(modelData)
+                    Keys.onLeftPressed:root.focusSite(spot,-1,0)
+                    Keys.onRightPressed:root.focusSite(spot,1,0)
+                    Keys.onUpPressed:root.focusSite(spot,0,-1)
+                    Keys.onDownPressed:root.focusSite(spot,0,1)
                     background:Rectangle{
                         radius:Math.min(12,width*.18)
                         color:spot.aiming?"#30f2d896":"transparent"
@@ -319,7 +341,7 @@ ArcadeBoard {
                     Accessible.name:Art.symbols[modelData[2]]+" "+String.fromCharCode(65+modelData[0])+(modelData[1]+1)
                     background:Rectangle {
                         readonly property bool outside:!!root.district.cells && !root.districtCells.has(plot.cell)
-                        color:plot.hovered || plot.visualFocus ? "#30f2d896" : outside ? "#850e2432" : "transparent"
+                        color:plot.hovered || plot.visualFocus ? "#30f2d896" : outside ? "#640e2432" : "transparent"
                         radius:outside ? 0 : Math.min(12,width*.18)
                         border.width:plot.modelData[6] && root.highlightedSeat===plot.modelData[4] ?
                             Math.max(2/viewport.zoom,plot.width*.055) : 0
@@ -379,9 +401,12 @@ ArcadeBoard {
                 transformOrigin:Item.TopLeft;scale:root.unit/width
                 opacity:root.ready?1:0
                 terrainId:root.card[0];mask:root.direction
-                Pawn {visible:!!root.preview.guard;seat:root.seat;width:parent.width*.43
-                    x:parent.width*(root.preview.guard===2?.04:.35)
-                    y:parent.height*(root.preview.guard===2?.04:.38)}
+                Pawn {
+                    readonly property var foot:Art.guardFoot[root.preview.guard]||Art.guardFoot[1]
+                    visible:!!root.preview.guard;seat:root.seat;width:parent.width*.43
+                    x:parent.width*foot.x/100-width/2
+                    y:parent.height*foot.y/100-height*45/48
+                }
             }
             // Selection follows the same feature before and after placement.
             // Repaint its members only. The large terrain texture remains cached.
@@ -519,6 +544,8 @@ ArcadeBoard {
             id:inspectHeader
             x:6;y:3;width:parent.width-12;height:44;spacing:4
             TileImage {
+                objectName:"funkenInspectedLandmark"
+                banner:terrainId===9 ? root.inspectedTile[4] : 0
                 terrainId:root.inspectedTile?.[2]??0;mask:root.inspectedTile?.[3]??0
                 Layout.preferredWidth:28;Layout.preferredHeight:28
             }
@@ -637,13 +664,14 @@ ArcadeBoard {
     component TileImage: SceneCanvas {
         required property int terrainId
         required property int mask
-        readonly property string key:[terrainId,mask,root.d.turn].join("/")
+        property int banner:0
+        readonly property string key:[terrainId,mask,banner,root.season].join("/")
         onKeyChanged:requestPaint()
         onWidthChanged:requestPaint()
         onHeightChanged:requestPaint()
         onPaint:{
             const c=getContext("2d");c.reset();c.scale(width/100,height/100)
-            Art.tile(c,terrainId,mask,root.d.turn||0,terrainId*713)
+            Art.tile(c,terrainId,mask,banner,terrainId*713,root.season)
         }
     }
     // A second line is only needed when the portraits no longer fit.
@@ -808,11 +836,11 @@ ArcadeBoard {
             deferred ? "⌛ "+deferred : root.signed(root.preview.choices[option])
         text:caption+" "+change
         contentItem:Column {
-            spacing:1
-            topPadding:Math.max(1,(height-44)/2)
+            spacing:0
+            topPadding:Math.max(1,Math.floor((height-40)/2))
             Text {
                 objectName:"funkenGuardCaption"
-                width:parent.width-4;x:2;height:22
+                width:parent.width-4;x:2;height:21
                 text:feature.caption;font.pixelSize:12;font.bold:true
                 wrapMode:Text.WordWrap;maximumLineCount:2
                 fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
@@ -824,7 +852,7 @@ ArcadeBoard {
                 spacing:3
                 Loader {
                     active:feature.visible && feature.emblem>=0
-                    width:active?20:0;height:20
+                    width:active?16:0;height:16
                     sourceComponent:TileImage {terrainId:feature.emblem;mask:10}
                     opacity:feature.enabled?1:.45
                 }
@@ -832,8 +860,9 @@ ArcadeBoard {
                 Glyph {visible:!feature.enabled;symbol:"lock";width:16;height:16;color:"white"}
                 Text {
                     visible:text.length>0;text:feature.change
-                    anchors.verticalCenter:parent.verticalCenter
+                    height:18;verticalAlignment:Text.AlignVCenter
                     font.pixelSize:feature.width<59?11:14;font.bold:true
+                    fontSizeMode:Text.VerticalFit;minimumPixelSize:10
                     color:feature.highlighted?"#fff1a8":"#d6ece6"
                 }
             }
@@ -939,7 +968,8 @@ ArcadeBoard {
                     onClicked:{
                         if(retract) { root.selected=-1;return }
                         root.choice=index;root.turns=0;root.showSpots=true;root.inspected=-1
-                        if(root.selected>=0) root.orient(root.selected,0)
+                        if(root.selected>=0)root.orient(root.selected,0)
+                        if(visualFocus && !root.ready)root.focusSite()
                     }
                     background:Item {}
                     contentItem:Item {
