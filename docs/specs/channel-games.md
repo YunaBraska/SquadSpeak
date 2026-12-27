@@ -962,8 +962,12 @@ Queued TLS bytes still arrive in order.
 
 Discrete play actions queue locally up to 32 entries with one outstanding
 player serial. A rejection, phase change or disconnect clears stale work.
-Neon and trail steering remain sampled. Elements uses its existing turn
-checks. Drawing previews include unacknowledged points until confirmation.
+Neon Tag and Tangletrail can send several inputs from the same view. The
+host accepts up to 16 serials of lag. On seat recovery it advances beyond
+that window so delayed input from before the disconnect cannot steer the
+player. Neon Tag also releases held movement until the next walk command.
+Elements uses its existing turn checks. Drawing previews include
+unacknowledged points until confirmation.
 The client combines adjacent unsent drawing samples into batches of up
 to 12 points. Clearing the canvas removes trailing unsent strokes. In
 Grenzlande, consecutive unsent destinations for the same selection and

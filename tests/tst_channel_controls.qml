@@ -11408,6 +11408,32 @@ TestCase {
         return Object.assign(trip,{panes})
     }
 
+    function test_returningGuestCanSteerAgain_data() {
+        return [{tag:"neon"},{tag:"trail"}]
+    }
+    function test_returningGuestCanSteerAgain(row) {
+        const {guest,id,hostControl,shot,leaveGame}=joinDuelFromGarden(row.tag)
+        const child=name=>visualChild(guest.contentItem,name)
+        const pad=()=>child(row.tag==="neon"?"neonMovePad":"trailArena")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>guest.game.phase==="playing" && pad()?.visible)
+        const seat=guest.localSeat
+        verify(fixtures.interruptGuestConnection())
+        tryVerify(()=>child("arcadeReconnecting")?.visible)
+        verify(!child("arcadeResults")?.visible)
+        tryVerify(()=>remoteChannel.chatReady && guest.game.id===id && guest.game.phase==="playing" &&
+                  !child("arcadeReconnecting")?.visible && pad()?.enabled,12000)
+        compare(guest.localSeat,seat)
+        const before=guest.game.round, target=pad()
+        const finger=touchEvent(target)
+        finger.press(0,target,target.width*.5,target.height*.2).commit()
+        try {
+            tryVerify(()=>guest.game.round>before,2000,"The host must accept fresh steering after the seat returns")
+        } finally { finger.release(0,target,target.width*.5,target.height*.2).commit() }
+        shot(controllerView,row.tag+"-resumed")
+        leaveGame()
+    }
+
     function verifyElementsTeamsOutsideMap(pane,map) {
         const portraits=pane.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
         tryVerify(()=>portraits.every(a=>a?.visible && visualChild(a,"portraitFallback")?.visible===false),

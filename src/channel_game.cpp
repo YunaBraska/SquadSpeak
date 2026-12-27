@@ -9,6 +9,7 @@
 #include <limits>
 
 namespace {
+constexpr int steeringWindow = 16;
 constexpr int campWidth = 7;
 constexpr int pairedCampInset = 3;
 
@@ -153,7 +154,7 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
         if (action == "join" || action == "computer" || player == players_.end()) return {};
         if (action == "play" && phase_ == "playing" &&
             (round == player->serial ||
-             (streaming() && round > 0 && round < player->serial && player->serial - round <= 16)) &&
+             (streaming() && round > 0 && round < player->serial && player->serial - round <= steeringWindow)) &&
             arcade_->game != "elements") {
             if (!arcade_->act(int(player - players_.begin()), selection)) {
                 // A code can be retried on this turn. Never reveal which symbol failed.
@@ -326,7 +327,8 @@ bool ChannelGame::resume(const QString& identity) {
     a.substitutes.remove(seat);
     auto& p = players_[seat];
     p.id = identity;
-    ++p.serial;
+    // Keep an entire burst of steering samples from the previous connection out of range.
+    p.serial += streaming() ? steeringWindow + 1 : 1;
     // A held direction belongs to the previous controller. Only fresh input can renew it.
     if (auto* neon = std::get_if<Arcade::Neon>(&a.board)) neon->pilots[seat].moveUntil = 0;
     if (auto* forest = std::get_if<ForestDefense>(&a.board)) forest->control(seat,false);

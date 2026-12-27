@@ -17,6 +17,11 @@ struct Match final {
     QString id;
     qint64 now = 1000;
     explicit Match(quint32 seed) : game(seed) {}
+    bool launchPair(const QString& mode) {
+        if (!game.start(owner,"Host",0,100,{{"game",mode},{"capacity",2},{"teams",2}})) return false;
+        id=view()["id"].toString();
+        return act(1,"join").accepted && act(0,"launch").accepted;
+    }
     bool prepare(int core0 = 35, int trap0 = 36, int core1 = 0, int trap1 = 1) {
         if (!game.start(owner, "Owner", now++, 123456)) return false;
         id = game.view(owner).value("id").toString();
@@ -713,10 +718,7 @@ private slots:
 
     void convoyTimeoutAvoidsWaterClearedByTeamSonar() {
         Match m(19);
-        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",2},{"teams",2}}));
-        m.id=m.view()["id"].toString();
-        QVERIFY(m.act(1,"join").accepted);
-        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.launchPair("convoy"));
         const auto data=[&](){return m.view()["data"].toObject();};
         const auto play=[&](int seat,const QJsonObject& in) {
             return m.act(seat,"play",in,m.view(seat ? guest : owner)["round"].toInt()).accepted;
@@ -749,10 +751,7 @@ private slots:
 
     void convoyMissDistinguishesAdjacentShipsFromEmptyWater() {
         Match m(73);
-        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",2},{"teams",2}}));
-        m.id=m.view()["id"].toString();
-        QVERIFY(m.act(1,"join").accepted);
-        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.launchPair("convoy"));
         const auto rival=m.view(guest)["data"].toObject();
         const auto water=rival["water"].toArray()[1].toArray();
         const auto line=rival["fleets"].toArray()[1].toArray();
@@ -841,10 +840,7 @@ private slots:
 
     void convoyShieldsAndDecoysInterceptOneVolleyEach() {
         Match m(18);
-        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","convoy"},{"capacity",2},{"teams",2}}));
-        m.id=m.view()["id"].toString();
-        QVERIFY(m.act(1,"join").accepted);
-        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.launchPair("convoy"));
         const auto data=[&](){return m.view()["data"].toObject();};
         const auto ships=data()["fleets"].toArray()[0].toArray();
         const int home=ships[0].toArray()[1].toInt();
@@ -1931,10 +1927,7 @@ private slots:
     void neonRejoiningRequiresFreshMovement() {
         QFETCH(int,botSteps);
         Match m(32);
-        QVERIFY(m.game.start(owner, "Host", 0, 100, {{"game","neon"},{"capacity",2},{"teams",2}}));
-        m.id=m.view()["id"].toString();
-        QVERIFY(m.act(1,"join").accepted);
-        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.launchPair("neon"));
         const auto pilot=[&]{ return m.view(guest)["data"].toObject()["pilots"].toArray().at(1).toArray(); };
         const auto walk=[&]{
             return m.act(1,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",pilot().at(2)}},
@@ -1951,6 +1944,34 @@ private slots:
         QVERIFY(walk());
         QVERIFY(m.game.advanceComputer(m.now++).accepted);
         QVERIFY(pilot().at(0)!=arrival.at(0) || pilot().at(1)!=arrival.at(1));
+    }
+
+    void steeringBurstMustComeFromTheCurrentConnection_data() {
+        QTest::addColumn<QString>("mode");
+        QTest::newRow("neon") << QString("neon");
+        QTest::newRow("trail") << QString("trail");
+    }
+    void steeringBurstMustComeFromTheCurrentConnection() {
+        QFETCH(QString,mode);
+        Match m(32);
+        QVERIFY(m.launchPair(mode));
+        const auto turn=[&]{ return m.view(guest)["round"].toInt(); };
+        const auto steer=[&](int round, double angle) {
+            QJsonObject input{{"op","steer"},{"angle",angle}};
+            if (mode=="neon") input={{"op","walk"},{"angle",angle},{"x",0},{"y",1}};
+            return m.act(1,"play",input,round).accepted;
+        };
+        for (int visit=0;visit<2;++visit) {
+            const int previous=turn();
+            QVERIFY(m.game.end("disconnected",guest));
+            QVERIFY(m.game.resume(guest));
+            const int current=turn();
+            QVERIFY(!steer(previous,1.3));
+            QCOMPARE(turn(),current);
+            // Consecutive commands issued against the same fresh snapshot still work.
+            QVERIFY(steer(current,0.5));
+            QVERIFY(steer(current,0.8));
+        }
     }
 
     void arcadeDisconnectedSeatKeepsPlayingAndRejectsLateInputs_data() { arcadeRosterCases(); }
