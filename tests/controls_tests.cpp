@@ -559,19 +559,23 @@ public slots:
         return {{"role", int(accessible->role())}, {"checked", bool(accessible->state().checked)},
             {"checkable", bool(accessible->state().checkable)}};
     }
-    bool pressAccessible(QObject* object) {
+    bool performAccessible(QObject* object, const QString& name) {
         auto* accessible = QAccessible::queryAccessibleInterface(object);
         auto* action = accessible ? accessible->actionInterface() : nullptr;
-        if (!action || !action->actionNames().contains(QAccessibleActionInterface::pressAction())) return false;
-        action->doAction(QAccessibleActionInterface::pressAction());
+        if (!action || !action->actionNames().contains(name)) return false;
+        action->doAction(name);
         return true;
     }
-    bool toggleAccessible(QObject* object) {
-        auto* accessible = QAccessible::queryAccessibleInterface(object);
-        auto* action = accessible ? accessible->actionInterface() : nullptr;
-        if (!action || !action->actionNames().contains(QAccessibleActionInterface::toggleAction())) return false;
-        action->doAction(QAccessibleActionInterface::toggleAction());
-        return true;
+    bool pressAccessible(QObject* object) { return performAccessible(object, QAccessibleActionInterface::pressAction()); }
+    bool toggleAccessible(QObject* object) { return performAccessible(object, QAccessibleActionInterface::toggleAction()); }
+    bool scrollAccessible(QObject* object, int key) {
+        switch (key) {
+        case Qt::Key_Left: return performAccessible(object, QAccessibleActionInterface::scrollLeftAction());
+        case Qt::Key_Right: return performAccessible(object, QAccessibleActionInterface::scrollRightAction());
+        case Qt::Key_Up: return performAccessible(object, QAccessibleActionInterface::scrollUpAction());
+        case Qt::Key_Down: return performAccessible(object, QAccessibleActionInterface::scrollDownAction());
+        default: return false;
+        }
     }
     bool advanceTime() { now_ += 600001; return true; }
     bool setSupporter(bool enabled, bool remote = false) {

@@ -851,7 +851,7 @@ ArcadeBoard {
                     }
                 }
             }
-            Item {
+            ArcadeBoard.DirectionSurface {
                 id: board
                 parent: viewport.contentItem
                 objectName: "forestMap"
@@ -862,25 +862,27 @@ ArcadeBoard {
                 focus: true
                 Accessible.role: Accessible.Table
                 Accessible.name: qsTr("Forest defense map")
+                readonly property int focusCell: cursor.visible ? cursor.cell :
+                    openingSpot.visible ? openingSpot.cell : Math.floor(root.roads.length / 2)
+                Accessible.description: cursor.visible ?
+                    (root.cellX(cursor.cell)+1)+" · "+(root.cellY(cursor.cell)+1) : ""
+                Accessible.onPressAction: if(visible)root.selectCell(focusCell)
+                onStep: (dx,dy)=>{
+                    if(!visible)return
+                    const x=root.cellX(focusCell)+dx, y=root.cellY(focusCell)+dy
+                    if(x<0 || y<0 || x>=root.side || y>=root.side)return
+                    root.selectedCell=-1
+                    root.cursorCell=root.cellAt(x,y)
+                    viewport.revealControl(cursor)
+                }
                 Keys.onPressed: event => {
-                    const cell = root.cursorCell>=0 ? root.cursorCell :
-                                 openingSpot.visible ? openingSpot.cell : Math.floor(root.roads.length / 2)
-                    let x = root.cellX(cell), y = root.cellY(cell)
-                    if (event.key === Qt.Key_Left && x > 0) --x
-                    else if (event.key === Qt.Key_Right && x < root.side-1) ++x
-                    else if (event.key === Qt.Key_Up && y > 0) --y
-                    else if (event.key === Qt.Key_Down && y < root.side-1) ++y
-                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) {
-                        root.selectCell(cell); event.accepted = true; return
-                    } else if (event.key === Qt.Key_Escape) {
-                        root.selectedCell = -1; root.cursorCell = -1; event.accepted = true; return
-                    } else return
-                    root.selectedCell = -1
-                    root.cursorCell = root.cellAt(x,y)
-                    const px = x*board.tile-viewport.contentX, py = y*board.tile-viewport.contentY
-                    if (px<0 || px+board.tile>viewport.width || py<0 || py+board.tile>viewport.height)
-                        viewport.centerAt(Qt.point((x+.5)/root.side,(y+.5)/root.side))
-                    event.accepted = true
+                    if (arrow(event.key)) event.accepted=true
+                    else if ([Qt.Key_Return,Qt.Key_Enter,Qt.Key_Space].includes(event.key)) {
+                        if(!event.isAutoRepeat)root.selectCell(focusCell)
+                        event.accepted=true
+                    } else if (event.key===Qt.Key_Escape) {
+                        root.selectedCell=-1; root.cursorCell=-1; event.accepted=true
+                    }
                 }
                 SceneCanvas {
                     id: terrain
@@ -1488,6 +1490,8 @@ ArcadeBoard {
                     }
                 }
                 Rectangle {
+                    id:cursor
+                    objectName:"forestCursor"
                     visible: cell >= 0
                     readonly property int cell: root.selectedCell>=0 ? root.selectedCell : root.cursorCell
                     x: root.cellX(cell)*board.tile

@@ -295,7 +295,7 @@ ArcadeBoard {
         }
         Repeater {
             model: root.setup ? 1 : root.count
-            Item {
+            ArcadeBoard.DirectionSurface {
                 id: zone
                 required property int index
                 readonly property int who: root.setup ? root.seat : index
@@ -423,7 +423,7 @@ ArcadeBoard {
                 activeFocusOnTab:inRange || activeFocus
                 Accessible.role:Accessible.Table
                 Accessible.name:root.pane.players[who]?.name || ""
-                Accessible.description:activeFocus && root.target===who ? statusText.text : ""
+                Accessible.description:root.aiming && root.target===who ? statusText.text : ""
                 function aimAt(p) {
                     root.target=who
                     root.cell=p
@@ -433,19 +433,25 @@ ArcadeBoard {
                     if(activeFocus && inRange)aimAt(40)
                     else if(root.target===who)root.cell=-1
                 }
+                onStep:(dx,dy)=>{
+                    if(!inRange || !visible)return
+                    const p=root.target===who && root.aiming ? root.cell : 40
+                    const x=p%9+dx, y=Math.floor(p/9)+dy
+                    if(x>=0 && x<9 && y>=0 && y<9)aimAt(y*9+x)
+                }
+                function confirm() {
+                    if(!inRange || !visible)return
+                    if(root.target!==who || !root.aiming)aimAt(40)
+                    else root.locate(who,root.cell)
+                }
+                Accessible.onPressAction: confirm()
                 Keys.onPressed: event=>{
                     if(!inRange)return
-                    const p=root.target===who && root.aiming ? root.cell : 40
-                    if(event.key===Qt.Key_Left)aimAt(p%9 ? p-1 : p)
-                    else if(event.key===Qt.Key_Right)aimAt(p%9===8 ? p : p+1)
-                    else if(event.key===Qt.Key_Up)aimAt(p>=9 ? p-9 : p)
-                    else if(event.key===Qt.Key_Down)aimAt(p<72 ? p+9 : p)
-                    else if(event.key===Qt.Key_Home)aimAt(40)
+                    if(event.key===Qt.Key_Home)aimAt(40)
                     else if(event.key===Qt.Key_Escape)root.cell=-1
                     else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter || event.key===Qt.Key_Space) {
-                        if(root.target!==who || !root.aiming)aimAt(40)
-                        else if(!event.isAutoRepeat)root.locate(who,p)
-                    } else return
+                        if(!event.isAutoRepeat)confirm()
+                    } else if(!arrow(event.key))return
                     event.accepted=true
                 }
                 function cellAt(pos) {

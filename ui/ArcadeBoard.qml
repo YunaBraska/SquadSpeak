@@ -1,8 +1,26 @@
-pragma ComponentBehavior: Bound
 import QtQuick
 
 Item {
     id: boardRoot
+    // Directions are always screen-relative. Each game maps them into its
+    // own world, including a rotated map or a portrait arena.
+    component DirectionSurface: Item {
+        signal step(int dx, int dy)
+        function arrow(key) {
+            switch(key) {
+            case Qt.Key_Left: step(-1,0); break
+            case Qt.Key_Right: step(1,0); break
+            case Qt.Key_Up: step(0,-1); break
+            case Qt.Key_Down: step(0,1); break
+            default: return false
+            }
+            return true
+        }
+        Accessible.onScrollLeftAction: step(-1,0)
+        Accessible.onScrollRightAction: step(1,0)
+        Accessible.onScrollUpAction: step(0,-1)
+        Accessible.onScrollDownAction: step(0,1)
+    }
     required property var arcade
     readonly property var pane: arcade.pane
     readonly property var game: arcade.game

@@ -3752,6 +3752,19 @@ TestCase {
         } else mouseClick(marker)
         tryVerify(()=>!!child("forestBuild_frost")?.enabled)
         verify(!spot()?.visible)
+        const step=x<n-1 ? 1 : -1
+        const follow=step>0 ? Qt.Key_Right : Qt.Key_Left, back=step>0 ? Qt.Key_Left : Qt.Key_Right
+        if(!view.touchControls) {
+            map.forceActiveFocus()
+            keyClick(follow)
+        } else verify(fixtures.scrollAccessible(map,follow))
+        const cursor=child("forestCursor")
+        tryVerify(()=>cursor?.visible && Math.abs(cursor.x-(x+step)*map.width/n)<1 &&
+                        Math.abs(cursor.y-y*map.height/n)<1,1200,"Move from the selected site, not a new suggestion")
+        verify(fixtures.scrollAccessible(map,back))
+        tryVerify(()=>Math.abs(cursor.x-x*map.width/n)<1)
+        verify(fixtures.pressAccessible(map))
+        tryVerify(()=>!!child("forestBuild_frost")?.enabled)
         clickAfterLayout(child("forestBuild_frost"))
         tryVerify(()=>pane.game.data.towers.some(t=>t.cell===cell && t.owner===0 && t.kind==="frost"))
         verify(!spot()?.visible)
@@ -10110,9 +10123,8 @@ TestCase {
     function test_convoyDeployAndFire(row) {
         failOnWarning(/ConvoyBoard.qml:.*TypeError/)
         if(row.narrow)verify(session.setLanguage("de"))
-        if(Qt.platform.os!=="android" && Qt.platform.os!=="ios") {
-            view.width=row.narrow?390:1320;view.height=row.narrow?760:890
-        }
+        if(view.touchControls)orientChat(!row.narrow)
+        else resizeGameWindow(row.narrow?390:1320,row.narrow?760:890)
         verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
         tryVerify(()=>channel.joined && channel.chatReady)
         view.chatExpanded=true
@@ -10188,8 +10200,14 @@ TestCase {
                 field.forceActiveFocus(Qt.TabFocusReason)
                 keyClick(Qt.Key_Right)
                 tryVerify(()=>child("convoyStatus").text.includes("F5"))
+                verify(fixtures.scrollAccessible(field,Qt.Key_Up))
+                tryVerify(()=>child("convoyStatus").text.includes("F4"))
+                verify(!pane.game.data.resolving,"Moving the aim must not fire a shot")
                 keyClick(Qt.Key_Escape)
                 verify(!child("convoyReticle").visible && !pane.game.data.resolving)
+                verify(fixtures.pressAccessible(field))
+                tryVerify(()=>child("convoyReticle").visible && field.Accessible.description.includes("E5"))
+                verify(!pane.game.data.resolving,"The first press restores the aim after cancellation")
                 for(let dx=p%9-4;dx!==0;dx-=Math.sign(dx))keyClick(dx>0?Qt.Key_Right:Qt.Key_Left)
                 for(let dy=Math.floor(p/9)-4;dy!==0;dy-=Math.sign(dy))keyClick(dy>0?Qt.Key_Down:Qt.Key_Up)
                 if(p===40)keyClick(Qt.Key_Home)
@@ -11967,15 +11985,17 @@ TestCase {
             tryCompare(view,"visible",false)
             compare(piece.y,goal.y,"Stop rendering the move once the window is hidden")
             view.show()
-            tryVerify(()=>guest.game.data.moves===1 && goal.visible)
+            view.requestActivate()
+            tryVerify(()=>view.active && guest.game.data.moves===1 && goal.visible)
             verify(waitForFrame(goal))
             compare(piece.y,goal.y)
+            const arrivals=()=>gameFeedback.signalArguments.filter(a=>a[0]==="game-move").length
+            compare(arrivals(),0,"No belated sound when returning to the board")
             tryVerify(()=>tile(guest,9).enabled)
             clickAfterLayout(tile(guest,9))
             clickAfterLayout(tile(guest,16))
             tryVerify(()=>host.game.data.moves===2 && goal.enabled)
-            compare(gameFeedback.signalArguments.filter(a=>a[0]==="game-move").length,1,
-                    "Only the new visible move has an arrival sound")
+            compare(arrivals(),1,"Only the new visible move has an arrival sound")
         } finally {
             gameFeedback.target=null
             view.show()
@@ -13528,6 +13548,9 @@ TestCase {
             verify(aim.visible && faces(aim,1,0),"Translate the key into the current screen orientation")
             tryVerify(()=>faces(child("trailCourse"),1,0),1200)
         }
+        verify(fixtures.scrollAccessible(arena,wide?Qt.Key_Down:Qt.Key_Left))
+        verify(aim.visible && faces(aim,0,1),"Assistive directions follow the screen, even after rotation")
+        tryVerify(()=>faces(child("trailCourse"),0,1),1200)
         if(view.touchControls && wide)orientChat(false)
     }
 

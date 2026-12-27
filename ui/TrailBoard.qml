@@ -55,8 +55,9 @@ ArcadeBoard {
         if(play({op:"steer",angle:heading}))steerGate.start()
     }
     Keys.onPressed: event=>{
-        const i=[Qt.Key_Right,Qt.Key_Down,Qt.Key_Left,Qt.Key_Up,Qt.Key_D,Qt.Key_S,Qt.Key_A,Qt.Key_W].indexOf(event.key)
-        if (i>=0 && !event.isAutoRepeat) {steer((i%4-(tall?1:0))*Math.PI/2);event.accepted=true}
+        if(event.isAutoRepeat)return
+        const i=[Qt.Key_D,Qt.Key_S,Qt.Key_A,Qt.Key_W].indexOf(event.key)
+        event.accepted=field.arrow(i<0?event.key:[Qt.Key_Right,Qt.Key_Down,Qt.Key_Left,Qt.Key_Up][i])
     }
     // Merge events from the same input frame, then keep the last direction
     // in each host step. A result arriving in that frame supersedes the turn.
@@ -179,9 +180,12 @@ ArcadeBoard {
         // Keep the light and tilt. Only animate particles when there is a visible margin.
         ambience:field.width*field.height<width*height*.8
     }
-    Item {
+    ArcadeBoard.DirectionSurface {
         id: field
         objectName:"trailArena"
+        Accessible.role:Accessible.Pane
+        Accessible.name:qsTranslate("Channels","Move")
+        onStep:(dx,dy)=>{if(visible)root.steer(Math.atan2(dy,dx)-(root.tall?Math.PI/2:0))}
         readonly property real hudHeight:root.mode==="shed" ? 50 : 36
         readonly property real pickupScale: Math.max(.41,Math.min(.9,width/root.arenaW))
         readonly property var pickupSizes: [21,30,33,56,56].map(size=>size*pickupScale)
