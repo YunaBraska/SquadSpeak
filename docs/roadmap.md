@@ -90,6 +90,65 @@ and leaving. A furniture checkmark follows confirmation from the room.
   for Grenzlande (80 s, peak gap 84 ms). These short runs cover active play.
   Sustained load on physical phones remains open.
 
+### A shared place to work and play
+
+**Proposed order after game and host qualification.** The following items
+are a backlog, not shipped capabilities. Keep private LAN use independent of
+an account service. Provide the same actions from accessible room controls
+and furniture, using the same permissions, retention and storage.
+
+1. **Everyday work.** Test simultaneous joins behind a shared public address
+   without dropping admission controls. Search across rooms a person can
+   still read. Add replies, threads, mentions and notifications, pins and
+   personal activity. Verify backup and restore, key storage, silent-host
+   CPU and resource use under mixed load. Define room-scoped file access,
+   expiry and size limits before offering general file exchange.
+2. **Life in the office.** Start with notices, inbox and service status.
+   Then presence, optional coffee breaks, meetings and game nights.
+   Local automations should start with opt-in, read-only events.
+   A GitHub connector can run where the user's credentials already live.
+   Scope output to an approved room, keep secrets out of room state and
+   logs, suppress duplicates and support immediate revocation. No arbitrary
+   remote commands, plugin store or general-purpose workflow engine.
+3. **Managed organisations.** Link devices to people. Define room roles,
+   central suspension, an audit log, SSO and directory lifecycle. Prove
+   monitoring, restore and recovery objectives before choosing an HA design.
+   Test a host outage during a live session and avoid two writable owners.
+
+| Office object | Existing action or proposed use |
+| --- | --- |
+| Mailbox | Personal mentions, whispers and assignments. Only the recipient sees previews. |
+| Noticeboard | Room pins and decisions. |
+| Wall calendar | Scheduled meetings, absences and game nights. |
+| Filing cabinet | Room documents and shared links. |
+| Status screen | GitHub, CI and service health with private details filtered. |
+| Reception bell | Guest requests and invitations using room admission. |
+| Coffee machine | Invite available colleagues to an optional break. |
+| Focus light | Available, busy and focused. No automatic microphone changes. |
+| Ballot box | Open the planned host poll described in U170. |
+| Kanban board | Tasks and assignees. |
+| Team board | Shared goals and achievements. |
+| Arcade cabinet | Start existing games and later schedule tournaments. |
+| Community garden | Unlock decorations together with no access or play advantage. |
+
+**Identity proposal for discussion.** In an opt-in managed host, use one
+host-local member ID for room grants. Bind several independently verified
+device keys to it. Removing a lost phone revokes its sessions only. Suspending
+the member denies every linked device, including reconnects, and disconnects
+active sessions. Keep device-level consent for remote control. Existing
+personal spaces retain device-based admission.
+
+For SSO, let the host verify a sign-in and link a unique
+[issuer and subject](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)
+to that member. Use a single registered relying party per organisation
+to avoid treating pairwise subjects from different clients as identical.
+Use the [system browser and PKCE](https://www.rfc-editor.org/rfc/rfc8252)
+for a native flow, with no embedded client secret. Require a verified device
+binding and explicit approval to link existing accounts. Never merge histories
+or transfer permissions by email or display name. Define deprovisioning,
+offline grace and emergency recovery before enabling SSO. A successful
+sign-in alone cannot report a later termination.
+
 ## TeamSpeak interoperability
 
 U173 capture quality and keyboard suppression remain under investigation.
