@@ -750,7 +750,7 @@ public slots:
             }
         return sampled > 30 ? double(mismatched) / sampled : 1;
     }
-    bool startRemoteHost() { return remoteChannel_->listen(QHostAddress::LocalHost); }
+    bool startRemoteHost() { return listenTestChannel(*remoteChannel_); }
     bool publishLevels(const QVariantMap& levels) { return channel_->publishLevels(levels); }
     bool publishSystem(const QString& text) { return channel_->sendSystemMessage(text); }
     bool setBotMusicState(const QString& name, const QString& state, bool active, const QString& host = {}) {
@@ -935,7 +935,7 @@ public slots:
         }
         return false;
     }
-    Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
+    Q_INVOKABLE bool startHost() { return listenTestChannel(*channel_); }
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) {
         return waitForMediaAdmission() && ::joinSavedVoice(*channel_, hostId);

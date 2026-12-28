@@ -89,35 +89,6 @@ UdpRange reserveUdpRange(int count, const QHostAddress& address) {
     return {};
 }
 
-bool listenWithReservedUdp(QTcpServer& server, QUdpSocket& udp, QString* error = nullptr, quint16 firstPort = 0) {
-    udp.close(); server.close();
-    if (!firstPort) {
-        if (!server.listen(QHostAddress::LocalHost, 0)) {
-            if (error) *error = server.errorString();
-            return false;
-        }
-        firstPort = server.serverPort();
-    }
-    firstPort = std::max<quint16>(1024, firstPort);
-    QString lastError;
-    auto port = firstPort;
-    do {
-        // TCP and UDP availability differ. Visit each candidate once instead
-        // of repeatedly accepting an OS-selected port blocked for UDP.
-        if (server.isListening() || server.listen(QHostAddress::LocalHost, port)) {
-            if (udp.bind(QHostAddress::LocalHost, port, QUdpSocket::DontShareAddress)) {
-                if (error) error->clear();
-                return true;
-            }
-            lastError = udp.errorString();
-        } else lastError = server.errorString();
-        udp.close(); server.close();
-        port = port == 65535 ? 1024 : quint16(port + 1);
-    } while (port != firstPort);
-    if (error) *error = QString("No shared TCP/UDP test port is available: %1").arg(lastError);
-    return false;
-}
-
 struct Device final {
     VoiceSession session;
     LocalChannel channel;
@@ -132,32 +103,8 @@ struct Device final {
     bool joinAndWait(LocalChannel& host) {
         return waitForMediaAdmission() && join(host) && waitForVoiceJoin(channel, host.ownId());
     }
-    bool listenWithUdp(const QHostAddress& address = QHostAddress::LocalHost, quint16 firstPort = 0) {
-        if (!firstPort) {
-            QTcpServer reservation;
-            if (!reservation.listen(address, 0)) {
-                qWarning() << "Unable to reserve device access port:" << reservation.errorString();
-                return false;
-            }
-            firstPort = reservation.serverPort();
-        }
-        firstPort = std::max<quint16>(1024, firstPort);
-        auto port = firstPort;
-        do {
-            // Windows excludes whole ranges independently for TCP and UDP.
-            // Walk distinct candidates instead of asking TCP for another port
-            // which may still be inside the same UDP exclusion range.
-            QTcpServer reservation;
-            QUdpSocket mediaReservation;
-            if (reservation.listen(address, port)
-                && mediaReservation.bind(address, port, QUdpSocket::DontShareAddress)) {
-                reservation.close();
-                if (channel.startService(address, port)) return channel.listen(address, port);
-            }
-            port = port == 65535 ? 1024 : quint16(port + 1);
-        } while (port != firstPort);
-        qWarning() << "No shared TCP/UDP test port is available:" << channel.status();
-        return false;
+    bool listenWithUdp(quint16 firstPort = 0) {
+        return listenTestChannel(channel, firstPort);
     }
 };
 #if QT_CONFIG(process)
@@ -7335,7 +7282,7 @@ private slots:
         }
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Owner"), client(dir.filePath("client"), "Viewer"), speaker(dir.filePath("speaker"), "Speaker");
-        QVERIFY(host.listenWithUdp(QHostAddress::LocalHost, firstPort)); QVERIFY(client.listenWithUdp());
+        QVERIFY(host.listenWithUdp(firstPort)); QVERIFY(client.listenWithUdp());
         if (occupiedTcp.isListening()) QVERIFY(host.channel.port() != occupiedTcp.serverPort());
         for (const auto& socket : occupiedRange)
             QVERIFY(host.channel.port() != socket->localPort());
