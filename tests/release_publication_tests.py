@@ -693,7 +693,10 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
             r"YunaBraska/YunaBraska/\.github/workflows/wc_app_delivery\.yml@[0-9a-f]{40}",
         )
         self.assertIn("artifact_name: release-assets-${{ github.sha }}", workflow)
-        self.assertIn("release_notes_file: release-notes.md", workflow)
+        self.assertNotIn("release-notes.md", workflow)
+        self.assertIn("release_notes_prefix:", workflow)
+        self.assertIn("squadspeak-third-party-sources.tar.gz", workflow)
+        self.assertIn("/archive/${{ github.sha }}.tar.gz", workflow)
         self.assertNotIn("gh release ", workflow)
 
     def test_publication_rejects_prerelease_version(self):

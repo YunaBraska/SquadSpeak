@@ -13343,7 +13343,12 @@ int main(int argc, char** argv) {
         return controlledProcess(application);
     }
 #endif
-    ChannelTests tests;
-    return QTest::qExec(&tests, argc, argv);
+    // Qt's asynchronous DNS results rely on aboutToQuit and deferred deletion.
+    // Run the fixture inside the application loop so it gets normal shutdown.
+    QTimer::singleShot(0, &application, [&] {
+        ChannelTests tests;
+        application.exit(QTest::qExec(&tests, argc, argv));
+    });
+    return application.exec();
 }
 #include "channel_tests.moc"
