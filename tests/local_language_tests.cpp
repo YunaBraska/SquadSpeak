@@ -171,7 +171,7 @@ private slots:
         QVERIFY(language.configureChannel("a", false, "", true, "de"));
         language.setMembers({QVariantMap{{"id", "alice"}, {"language", "en"}}, QVariantMap{{"id", "bob"}},
                             QVariantMap{{"id", "carol"}, {"language", "de"}}}, "a");
-        QCOMPARE(current->requests.size(), size_t(1));
+        QTRY_COMPARE_WITH_TIMEOUT(current->requests.size(), size_t(1), 10000);
         const auto listening = current->requests.begin()->first;
         std::array<float, 960> frame; frame.fill(0.2f);
         language.processVoice("alice", frame, 0); QCOMPARE(frame.front(), 0.2f);
@@ -197,6 +197,7 @@ private slots:
         QVERIFY(language.configureChannel("b", false, "", true, "de"));
         const QVariantList members{QVariantMap{{"id", "alice"}, {"language", "en"}}};
         language.setMembers(members, "a");
+        QTRY_COMPARE_WITH_TIMEOUT(current->requests.size(), size_t(1), 10000);
         const auto first = current->requests.begin()->first;
         reply(first, {{"kind", "ready"}});
         reply(first, {{"kind", "text"}, {"text", "Previous conversation"}, {"final", true}});
@@ -379,6 +380,7 @@ private slots:
     void prepareAndTranslateInstalledModels() {
         LocalLanguage language;
         QTRY_VERIFY_WITH_TIMEOUT(language.available(), 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(!language.voices().isEmpty(), 20000);
         auto voices = language.voices();
         const auto german = std::find_if(voices.begin(), voices.end(), [](const auto& entry) {
             return entry.toMap().value("language").toString().startsWith("de");

@@ -96,7 +96,10 @@ private:
     void notify();
     QString settingsFile_, error_, channel_;
     std::function<qint64()> wallClock_;
-    QVariantList voices_ = SpeechOutput::voices();
+    QVariantList voices_;
+#ifdef Q_OS_DARWIN
+    bool fetchingVoices_ = false;
+#endif
     QJsonObject preferences_, capabilities_;
     QHash<QString, QVariantMap> results_;
     std::map<qint64, Translation> translations_;

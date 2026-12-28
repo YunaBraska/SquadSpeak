@@ -9,6 +9,11 @@
 #include <QRegularExpression>
 #include <QDesktopServices>
 #include <QGuiApplication>
+#ifdef Q_OS_DARWIN
+#include <QFuture>
+#include <QPromise>
+#include <dispatch/dispatch.h>
+#endif
 #include <algorithm>
 #include <cmath>
 #if defined(SQUAD_LOCAL_LANGUAGE_NATIVE)
@@ -83,6 +88,11 @@ LocalLanguage::LocalLanguage(QString settingsFile, QObject* parent, std::functio
         connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
             if (state == Qt::ApplicationActive) { refresh(); refreshVoices(); }
         });
+#ifdef Q_OS_DARWIN
+    refreshVoices();
+#else
+    voices_ = SpeechOutput::voices();
+#endif
     deadline_.setInterval(250);
     connect(&deadline_, &QTimer::timeout, this, [this] {
         QList<qint64> expired;
@@ -181,12 +191,32 @@ void LocalLanguage::refresh() {
 #endif
 }
 void LocalLanguage::refreshVoices() {
-    const auto voices = SpeechOutput::voices();
-    if (voices == voices_) return;
-    voices_ = voices;
-    restartMembers();
-    emit capabilitiesChanged();
-    notify();
+    const auto update = [this](const QVariantList& voices) {
+        if (voices == voices_) return;
+        voices_ = voices;
+        restartMembers();
+        emit capabilitiesChanged();
+        notify();
+    };
+#ifdef Q_OS_DARWIN
+    // AVSpeechSynthesisVoice can wait for an OS service on first launch.
+    // Qt delivers the result to the owning event loop, even offscreen,
+    // and cancels this continuation if the model has been destroyed.
+    if (fetchingVoices_) return;
+    fetchingVoices_ = true;
+    const auto request = std::make_shared<QPromise<QVariantList>>();
+    request->start();
+    request->future().then(this, [this, update](const QVariantList& voices) {
+        fetchingVoices_ = false;
+        update(voices);
+    });
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        request->addResult(SpeechOutput::voices());
+        request->finish();
+    });
+#else
+    update(SpeechOutput::voices());
+#endif
 }
 bool LocalLanguage::openSettings(bool speech) {
 #if defined(Q_OS_MACOS)
