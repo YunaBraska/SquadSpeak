@@ -29,6 +29,8 @@ constexpr int maximumSources = 2 * 1024 * 1024 / 64;
 constexpr qsizetype maximumPendingAudio = 512 * 1024;
 constexpr int maximumOpus = 4000;
 constexpr int maximumDatagram = 1200;
+constexpr int probeInterval = 100, probeDeadline = 300;
+constexpr int quietInterval = 1000, quietDeadline = 1500;
 bool sourceId(const QString& id) {
     return id.size() == 64 && std::all_of(id.begin(), id.end(), [](QChar c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
@@ -62,6 +64,12 @@ struct MediaTransport::State final {
     QHash<quint32, Stream> outgoing, incoming;
     QElapsedTimer clock;
     qint64 acknowledged = -10000, probeAt = -1, probeSent = -1000, qualityAt = 0;
+    // Silence changes only the keepalive cadence. Speech resumes under
+    // the original loss deadline, using TLS until an old path is confirmed.
+    qint64 lastVoice = 0;
+    bool quiet(qint64 now) const {
+        return medium == Medium::Audio && acknowledged >= lastVoice && now - lastVoice >= quietInterval;
+    }
     quint32 probe = 0, received = 0, expected = 0;
     quint64 reportedReceived = 0, reportedExpected = 0;
     bool descriptionSeen = false, failed = false;
@@ -457,7 +465,9 @@ void MediaTransport::restartUdp() {
 
 bool MediaTransport::udpActive() const {
     const auto& s = *state_;
-    return !s.failed && s.channel && s.channel->isOpen() && s.clock.elapsed() - s.acknowledged < 300;
+    const auto now = s.clock.elapsed();
+    return !s.failed && s.channel && s.channel->isOpen() &&
+           now - s.acknowledged < (s.quiet(now) ? quietDeadline : probeDeadline);
 }
 
 bool MediaTransport::receive(const QJsonObject& message) {
@@ -561,6 +571,9 @@ bool MediaTransport::send(const QString& source, const QByteArray& opus, int mis
         found = s.outgoing.find(ssrc);
         if (found == s.outgoing.end() || found->source != source) return false;
     }
+    const auto now = s.clock.elapsed();
+    if (s.quiet(now) && !s.failed && timer_.interval() > 5) timer_.start(5);
+    s.lastVoice = now;
     auto& stream = *found;
     stream.sequence = quint16(stream.sequence + missing + 1); stream.timestamp += quint32(missing + 1) * 960;
     if (stream.confirmed && udpActive() && opus.size() + 12 <= maximumDatagram) {
@@ -610,6 +623,7 @@ void MediaTransport::accept(quint32 ssrc, quint16 sequence, const QByteArray& op
     if (serial <= stream.delivered || stream.pending.contains(serial) || (stream.highest >= 0 && serial < stream.highest - 6)) {
         ++s.lateFrames; return;
     }
+    s.lastVoice = s.clock.elapsed();
     if (datagram) { ++s.received; s.expected += quint32(stream.highest < 0 ? 1 : std::max<qint64>(0, serial - stream.highest)); }
     stream.highest = std::max(stream.highest, serial);
     if (stream.pending.size() == 6) {
@@ -635,7 +649,7 @@ void MediaTransport::packet(const QByteArray& bytes, qint64 arrived) {
             s.received = s.expected = 0; s.write(keepAlive, answer);
         } else if (quint8(bytes[7]) == 1 && serial == s.probe && s.probeAt >= 0) {
             const auto now = s.clock.elapsed(), rtt = now - s.probeAt;
-            const bool recovered = now - s.acknowledged >= 300;
+            const bool recovered = now - s.acknowledged >= probeDeadline;
             s.acknowledged = now; s.probeAt = -1;
             s.reportedReceived += qFromBigEndian<quint32>(bytes.constData() + 16);
             s.reportedExpected += qFromBigEndian<quint32>(bytes.constData() + 20);
@@ -688,7 +702,8 @@ void MediaTransport::tick() {
         }
         pending |= !stream.pending.empty();
     }
-    timer_.setInterval(pending ? 5 : 100);
+    const bool quiet = active && s.quiet(now);
+    timer_.setInterval(pending ? 5 : quiet ? 250 : probeInterval);
     for (const auto& frame : ready) {
         const auto stream = s.incoming.constFind(frame.ssrc);
         if (stream != s.incoming.cend() && stream->source == frame.source)
@@ -699,9 +714,9 @@ void MediaTransport::tick() {
         if (!s.offerer && s.failed && std::all_of(s.incoming.begin(), s.incoming.end(), [](const auto& stream) { return stream.pending.empty(); })) timer_.stop();
         return;
     }
-    if (s.probeAt >= 0 && now - s.probeAt < 300) return;
-    if (now - s.probeSent < 100) return;
-    if (now - s.acknowledged >= 300 && now - s.qualityAt >= 750) { s.qualityAt = now; emit quality(-1); if (!s.owner) return; }
+    if (s.probeAt >= 0 && now - s.probeAt < probeDeadline) return;
+    if (now - s.probeSent < (quiet && s.probeAt < 0 ? quietInterval : probeInterval)) return;
+    if (!active && s.probeAt >= 0 && now - s.qualityAt >= 750) { s.qualityAt = now; emit quality(-1); if (!s.owner) return; }
     s.probeAt = s.probeSent = now;
     QByteArray probe(24, '\0'); probe[0] = char(0x80); probe[1] = char(204);
     qToBigEndian<quint16>(5, probe.data() + 2); probe.replace(8, 4, "SQSP");

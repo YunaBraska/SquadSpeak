@@ -49,7 +49,7 @@ class DatagramLink final : public QObject {
     quint16 target_ = 0, client_ = 0;
 public:
     bool blocked = false, corrupt = false;
-    int audioPackets = 0, dropEvery = 0;
+    int audioPackets = 0, dropEvery = 0, controlPackets = 0;
     bool bindingAnswered = false;
     QByteArray lastAudio, lastBinding;
     // Bind every relay before probing the host port so it cannot take that port itself.
@@ -62,6 +62,7 @@ public:
                 if (!downstream) client_ = quint16(datagram.senderPort());
                 if (blocked) continue;
                 auto bytes = datagram.data();
+                if (bytes.size() >= 8 && quint8(bytes[1]) == 204) ++controlPackets;
                 if (downstream && bytes.size() >= 20 && bytes.first(2) == QByteArray::fromHex("0101"))
                     bindingAnswered = true;
                 if (!downstream && bytes.size() >= 20 && bytes.first(2) == QByteArray::fromHex("0001"))
@@ -642,6 +643,36 @@ private slots:
         QVERIFY(waitForEvents([&] { return std::any_of(impaired.begin(), impaired.end(),
             [](const auto& event) { return event.first().toInt() > 0; }); }, 3000));
     }
+    void quietVoiceLinkThrottlesProbesAndResumesWithoutLosingSpeech() {
+        DatagramLink link;
+        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
+        squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
+        squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
+        bool valid = true;
+        connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& m) { valid &= client.receive(m); });
+        connect(&client, &squad::MediaTransport::signaling, &host, [&](const auto& m) { valid &= host.receive(m); });
+        QSignalSpy heard(&client, &squad::MediaTransport::audio);
+        QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 10000);
+        const auto frame = speech();
+        QVERIFY(host.send(first, frame));
+        QTRY_COMPARE(heard.size(), 1);
+        QTest::qWait(1600);
+        link.controlPackets = 0;
+        QTest::qWait(2200);
+        qInfo() << "Idle control datagrams in 2.2 s" << link.controlPackets;
+        QVERIFY(link.controlPackets > 0 && link.controlPackets <= 16);
+        QVERIFY(host.udpActive() && client.udpActive());
+        QVERIFY(host.send(first, frame));
+        QTRY_COMPARE(heard.size(), 2);
+        QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 2000);
+        const int sent = link.audioPackets;
+        QVERIFY(host.send(first, frame));
+        QTRY_COMPARE(heard.size(), 3);
+        QCOMPARE(link.audioPackets, sent + 1);
+        QCOMPARE(heard.last().at(2).toInt(), 0);
+        QVERIFY(valid);
+    }
+
     void sourceAcknowledgmentPrecedesDatagrams_data() {
         QTest::addColumn<bool>("expiredProbe");
         QTest::newRow("current-probe") << false;

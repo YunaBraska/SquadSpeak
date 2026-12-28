@@ -705,6 +705,14 @@ Forward both TCP and UDP when exposing a host through a router. A blocked UDP pa
 retains bounded TLS audio and recovers when UDP becomes usable again. Legacy peers
 continue using the original TLS frames. Chat and administration remain on TLS.
 
+An active audio path probes every 100 ms with a 300 ms deadline. A confirmed
+path without incoming or outgoing speech for one second probes every second
+instead. An outstanding probe still times out after 300 ms. Resuming speech
+immediately restores the active deadline. The first frame uses bounded TLS
+if the last acknowledgement is stale. The handover keeps the same sequence
+space. This optimisation applies to audio only. It adds no negotiation or
+new wire fields.
+
 Each receiver has independent loss/RTT feedback and Opus quality. Source bindings
 are acknowledged before sending datagrams; at most 65 reusable SSRC slots prevent
 membership churn from accumulating SRTP stream state. Sequence fences reject old
