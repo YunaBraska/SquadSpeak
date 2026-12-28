@@ -208,8 +208,9 @@ class PublicationTests(unittest.TestCase):
         prepare = workflow.split("\n  prepare:\n", 1)[1].split("\n  linux:", 1)[0]
         self.assertRegex(prepare, r"if: steps.mode.outputs.sign_macos == 'true'\n +uses: "
                                   r"YunaBraska/YunaBraska/\.github/actions/apple-signing/check-updates@[0-9a-f]{40}")
-        self.assertIn("UPDATE_PRIVATE_KEY: ${{ secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY }}", prepare)
-        self.assertIn("UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}", prepare)
+        self.assertIn("UPDATE_PRIVATE_KEY: ${{ secrets.MACOS_UPDATE_PRIVATE_KEY }}", prepare)
+        self.assertIn("UPDATE_PUBLIC_KEY: ${{ vars.MACOS_UPDATE_PUBLIC_KEY }}", prepare)
+        self.assertNotIn("SQUADSPEAK_UPDATE_", workflow)
 
     def test_macos_ci_requests_delivery_paced_audio(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
