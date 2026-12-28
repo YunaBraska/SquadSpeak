@@ -496,8 +496,14 @@ ends in a draw.
 In classic Neon Tag, squads start together and duelists have cover between
 their starting positions. The last surviving squad wins. Otherwise the team
 with the most points among surviving squads wins at the time limit or
-when a squad reaches four points per seat in the match, with a minimum
-target of twelve. A hit scores one point, with one more for taking a life.
+when a squad reaches its score target. A classic one-on-one duel gives
+each pilot four, five or six lives for a two, three or four minute match.
+The respective targets are 16, 20 and 24. This leaves time to contest
+energy cells and try another route after a lost exchange. Larger classic
+matches retain two lives and four points per seat, with a minimum target
+of twelve. A hit scores one point, with one more for taking a life.
+Mission modes still start with two lives. The optional `maxLives` field
+keeps the HUD in sync on rejoin. Its absence means two lives.
 Tied leaders draw. Bots use the same weapon cooldown, cells and repairs as people.
 Starting positions face an open lane and have a reachable energy cell.
 The same line of sight and range of just under 25 cells apply to spotting

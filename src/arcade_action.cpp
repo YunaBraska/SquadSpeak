@@ -31,8 +31,14 @@ constexpr double neonRange = 25.;
 constexpr double neonTargetRadius = .35;
 constexpr double neonMinAngle = .038;
 
-// Score limit for the winning check and the in-game squad counter.
+// Classic duels have no partner to cover a retreat. Longer presets give
+// both players more chances to change their approach after a lost exchange.
+int neonLives(const Arcade& a) {
+    return a.mode == "classic" && a.capacity == 2 ? 2 + std::clamp(a.duration / 60, 2, 4) : 2;
+}
+
 int neonGoal(const Arcade& a) {
+    if (a.mode == "classic" && a.capacity == 2) return 4 * neonLives(a);
     // In classic play more rival squads also mean more targets for focused fire.
     return a.mode == "classic" ? std::max(12, 4 * a.capacity) : 8 + 4 * ((a.capacity - 1) / a.teams);
 }
@@ -697,6 +703,7 @@ void Arcade::Neon::setup(Arcade& a) {
             if (a.sides[j] < a.sides[i] || (a.sides[j] == a.sides[i] && j < i)) ++pad;
         const auto p = spawns[(pad + rotation) % a.capacity];
         Pilot pilot;
+        pilot.lives = neonLives(a);
         pilot.p = p;
         pilot.angle = spawnAngle(p);
         pilots.append(pilot);
@@ -1251,6 +1258,7 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             {"theme", theme},
             {"seconds", a.duration - a.clock / 10},
             {"radar", known}};
+    if (const int lives = neonLives(a); lives > 2) data.insert("maxLives", lives);
     if (const int who = repairTarget(a, s); who >= 0) data.insert("repair", who);
     if (!wards.isEmpty()) data.insert("wards", wards);
     if (pilots[s].flash) data.insert("incoming",pilots[s].incoming);

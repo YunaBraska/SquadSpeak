@@ -970,6 +970,30 @@ ArcadeBoard {
             c.restore()
         }
     }
+    component LifeMeter: Row {
+        id: meter
+        required property int remaining
+        required property int size
+        readonly property int limit: root.d.maxLives || 2
+        spacing: 2
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTranslate("ArcadePane","Lives")+" "+remaining+"/"+limit
+        ArcadeToken.Hearts {
+            size: meter.size; tint: "#ff879c"
+            slots: meter.limit > 2 ? 1 : 2
+            remaining: meter.remaining
+            Accessible.ignored: true
+        }
+        Text {
+            visible: meter.limit > 2
+            text: meter.remaining
+            font.pixelSize: meter.size
+            font.bold: true
+            color: "white"
+            anchors.verticalCenter: parent.verticalCenter
+            Accessible.ignored: true
+        }
+    }
     // Mark only contacts in the last rendered view. A life can be lost to a
     // teammate, so personal hit credit stays on the confirmed reticle alone.
     Component {
@@ -993,9 +1017,9 @@ ArcadeBoard {
                 pane:root.pane; seat:loss.pilot; width:24; height:24; x:3; y:3
                 objectName:"neonLostPortrait_"+seat
             }
-            ArcadeToken.Hearts {
+            LifeMeter {
                 anchors.right:parent.right; anchors.rightMargin:5; anchors.verticalCenter:parent.verticalCenter
-                size:18; slots:2; remaining:loss.remaining; tint:"#ff8d97"
+                size:18; remaining:loss.remaining
             }
         }
     }
@@ -1200,10 +1224,9 @@ ArcadeBoard {
                 width: parent.width; spacing: 5
                 ArcadeAvatar { pane: root.pane; seat: root.viewer; width: 30; height: width }
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
-                ArcadeToken.Hearts {
+                LifeMeter {
                     objectName: "neonHearts"
-                    y: 8; size: 14; tint: "#ff7d98"
-                    slots: 2; remaining: Math.max(0,root.eye[4]||0)
+                    y: 8; size: 14; remaining: Math.max(0,root.eye[4]||0)
                 }
                 Text {
                     objectName:"neonLifeLoss"

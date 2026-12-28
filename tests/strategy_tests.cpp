@@ -2450,6 +2450,61 @@ private slots:
         QCOMPARE(pilot(east)[10].toInt(), 1);
     }
 
+    void neonClassicDuelsAllowAnotherExchange_data() {
+        QTest::addColumn<int>("seconds");
+        QTest::addColumn<int>("lives");
+        QTest::newRow("short") << 120 << 4;
+        QTest::newRow("standard") << 180 << 5;
+        QTest::newRow("long") << 240 << 6;
+    }
+    void neonClassicDuelsAllowAnotherExchange() {
+        QFETCH(int, seconds);
+        QFETCH(int, lives);
+        for (const int seats : {2, 4}) {
+            Arcade game;
+            game.game = "neon";
+            game.mode = "classic";
+            game.duration = seconds;
+            QVERIFY(game.arrangeSeats(seats, 2));
+            game.launch(seats, 1201);
+            const int expected = seats == 2 ? lives : 2;
+            for (int viewer = 0; viewer < seats; ++viewer) {
+                const auto state = game.view(viewer);
+                QCOMPARE(state["goal"].toInt(), seats == 2 ? 4 * lives : 16);
+                QCOMPARE(state["maxLives"].toInt(2), expected);
+                for (const auto& pilot : state["pilots"].toArray())
+                    QCOMPARE(pilot.toArray()[4].toInt(), expected);
+            }
+        }
+    }
+
+    void neonDuelBotsCanRecoverAfterLosingTheFirstLife() {
+        int quick = 0, recovered = 0;
+        for (int seed = 1201; seed <= 1264; ++seed) {
+            Arcade game;
+            game.game = "neon";
+            game.mode = "classic";
+            game.duration = 180;
+            QVERIFY(game.arrangeSeats(2, 2));
+            game.launch(1, seed);
+            game.substitutes.insert(0, QString{});
+            int behind = -1;
+            while (!game.finished && game.clock < game.duration * 10) {
+                game.tick();
+                if (behind >= 0) continue;
+                const auto pilots = game.view(0)["pilots"].toArray();
+                QCOMPARE(pilots.size(), 2);
+                const int a = pilots[0].toArray()[4].toInt(), b = pilots[1].toArray()[4].toInt();
+                if (a != b) behind = a < b ? 0 : 1;
+            }
+            QVERIFY(game.finished);
+            quick += game.clock < 450;
+            recovered += behind >= 0 && game.winner == behind;
+        }
+        QVERIFY2(quick <= 6, "Most standard duels should leave room for a second engagement");
+        QVERIFY2(recovered > 0, "A first loss must leave a route to victory");
+    }
+
     void neonFullSquadsHaveTimeToRegroupBeforeElimination() {
         int intact = 0;
         for (int seed = 1; seed <= 12; ++seed) {
