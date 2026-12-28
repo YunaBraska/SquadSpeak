@@ -299,8 +299,11 @@ delays the other. The same prices and order durations apply to bots.
 | Archer | 35 | 4 | 9.6 |
 | Knight | 56 | 8 | 10.8 |
 
-Workers automatically carry gold and wood. Use the worker controls to
-change the split. Workers, troops and units in training share nine spaces
+Each village starts with two miners and two woodcutters. Select a worker
+or the worker control, then tap the gold mine or the forest to move one
+worker to that resource. Selecting a resource first also offers a +1 action.
+Workers choose their routes and deliver automatically. Workers, troops
+and units in training share nine spaces
 per village. A completed mill adds four spaces, or six with research.
 Two researched mills and two completed keeps bring the village to 61 people,
 including at most eight workers. Each keep provides 20 spaces. The limits

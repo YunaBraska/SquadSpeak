@@ -3282,6 +3282,25 @@ TestCase {
         }
     }
 
+    function test_frontierResourcesCanBeStaffedOnTheMap() {
+        const {host,child}=launchFrontierDuel(390,760)
+        const before=host.game.data.miners
+        const worker=child("frontierWorker_"+before)
+        // Tap a woodcutter on the open path, clear of the keep and deposit.
+        tryVerify(()=>worker?.visible && worker.opacity>.5 && worker.progress>.35 && worker.progress<.65)
+        mouseClick(worker)
+        tryVerify(()=>!!child("frontier_gold")?.visible && !!child("frontier_wood")?.visible)
+        const mine=child("frontierSource_"+host.game.data.haul[1])
+        verify(mine?.visible)
+        mouseClick(mine)
+        tryVerify(()=>host.game.data.miners===before+1)
+        const forest=child("frontierSource_"+host.game.data.haul[3])
+        mouseClick(forest)
+        tryVerify(()=>host.game.data.miners===before)
+        verify(waitForFrame(view.contentItem))
+        compare(host.actionError,"","One tap sends only one order")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/economy.png"))
+    }
     function test_frontierAssignShowsIncomeBeforeAndAfterMovingAWorker() {
         const {host,child}=launchFrontierDuel(390,760)
         const caption=child("frontierInstruction"), miners=host.game.data.miners

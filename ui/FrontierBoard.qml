@@ -268,6 +268,10 @@ ArcadeBoard {
     }
     function pick(i) {
         if(!alive || i<0 || i>=terrain.length) return
+        if(mode==="work" && (i===d.haul?.[1] || i===d.haul?.[3])) {
+            run(i===d.haul[1]?"gold":"wood")
+            return
+        }
         if(mode==="wall") {
             wallAt(i)
             placeWall()
@@ -583,6 +587,7 @@ ArcadeBoard {
                 }
             }
             Repeater {
+                id:sources
                 model:2
                 delegate:Item {
                     id:source
@@ -590,7 +595,7 @@ ArcadeBoard {
                     readonly property int at:root.d.haul?.[1+2*index]??-1
                     objectName:"frontierSource_"+at
                     readonly property bool blocked:!!(root.d.blocked & (1<<index))
-                    visible:at>=0 && (blocked || !root.distant) && viewport.inView(x,y,width)
+                    visible:at>=0 && (blocked || !root.distant || root.mode==="work") && viewport.inView(x,y,width)
                     z:3;width:root.tile*.46;height:width
                     x:root.px(at)+root.tile*.13;y:root.py(at)-root.rowHeight*.72
                     Rectangle {
@@ -605,16 +610,17 @@ ArcadeBoard {
                             width:parent.width*.78;height:width
                             icon:source.index?"wood":"gold"
                         }
+                        Text {
+                            visible:root.mode==="work"
+                            anchors.left:parent.right;anchors.verticalCenter:parent.verticalCenter
+                            text:"+";font.pixelSize:20;font.bold:true
+                            color:"#ffedb4";style:Text.Outline;styleColor:"#153339"
+                        }
                         Rectangle {
                             visible:source.blocked;anchors.centerIn:parent
                             width:parent.width*.84;height:2.5;rotation:-45
                             color:"#fff4de";radius:1
                         }
-                    }
-                    TapHandler {
-                        enabled:source.visible && !root.directing
-                        margin:Math.max(0,18/viewport.zoom-source.width/2)
-                        onTapped:root.pick(source.at)
                     }
                 }
             }
@@ -795,12 +801,25 @@ ArcadeBoard {
                 // Remember the fighter under the finger at press time. Resolve the
                 // closest drawn centre once, even if ranks cross before release.
                 property int pressedUnit:0
+                property int resource:-1
+                property bool workerHit:false
                 onPressedChanged: {
                     if(!pressed)return
                     pressedUnit=0
+                    resource=-1
+                    workerHit=false
                     if(cursor.activeFocus)cursor.focus=false
                     if(root.directing)return
                     const p=point.position
+                    // One recognizer owns the marker and the ground underneath.
+                    // Otherwise the same tap sends the identical job twice.
+                    for(let i=0;i<sources.count;++i) {
+                        const s=sources.itemAt(i)
+                        if(s?.visible && Math.hypot(s.x+s.width/2-p.x,s.y+s.height/2-p.y)<=18/viewport.zoom) {
+                            resource=s.at
+                            return
+                        }
+                    }
                     const reach=point.device.type===PointerDevice.TouchScreen && !root.distant ? 22/viewport.zoom : 0
                     let best=Infinity
                     for(let i=0;i<army.count;++i) {
@@ -813,8 +832,17 @@ ArcadeBoard {
                         best=distance
                         pressedUnit=u.unitId
                     }
+                    if(!pressedUnit && root.mode==="main")for(let i=0;i<hands.count;++i) {
+                        const hand=hands.itemAt(i)
+                        if(hand?.visible && hand.opacity>.4 && hand.contains(Qt.point(p.x-hand.x,p.y-hand.y))) {
+                            workerHit=true
+                            break
+                        }
+                    }
                 }
                 onTapped: {
+                    if(resource>=0) {root.pick(resource);return}
+                    if(workerHit) {root.run("work");return}
                     if(pressedUnit) {
                         const fighter=root.units.find(u=>u[0]===pressedUnit && u[1]===root.seat)
                         if(fighter && !root.directing)root.aim(pressedUnit,fighter[2])
@@ -935,9 +963,11 @@ ArcadeBoard {
                 }
             }
             Repeater {
+                id:hands
                 model:root.alive?root.d.workers:0
                 delegate: Item {
                     id:hand
+                    objectName:"frontierWorker_"+index
                     required property int index
                     readonly property bool miner:index<root.d.miners
                     readonly property real phase: ((root.tick+index*root.costs.workerOffset)%root.costs.cycle)/root.costs.cycle
@@ -1715,9 +1745,14 @@ ArcadeBoard {
         if(!alive) return []
         if(mode==="wall") return [{id:"wall",icon:"house10",name:buildings[10]+" × "+span,lock:!fits,
             cost:costs.build[10].cost.slice(0,2).map(n=>n*span)}]
-        if(mode==="supply") return [
+        if(mode==="work" || mode==="supply") {
+            const jobs=[{id:"gold",icon:"gold",name:qsTranslate("ArcadePane","Gold"),hint:d.miners+"  +1",lock:d.miners>=d.workers},
+                        {id:"wood",icon:"wood",name:qsTr("Wood"),hint:(d.workers-d.miners)+"  +1",lock:d.miners<=0}]
+            if(mode==="work") return jobs
+            return [jobs[cell===d.haul[1]?0:1],
             {id:"escort",icon:"person1",name:qsTranslate("ArcadeInfo","Escort"),hint:"⛨  × 1",lock:!readyTroops(0)},
             {id:"divert",icon:cell===d.haul[1]?"gold":"wood",name:qsTranslate("Channels","Move"),hint:"↻"}]
+        }
         if(mode==="specialize") return (d.offer || []).map(k=>{
             const n=costs.train[k].bonus
             const effect=["", "⛨  ←  "+people[3]+"   −"+n,"⚔  "+people[3]+" / "+people[6]+"   +"+n,
@@ -1783,8 +1818,6 @@ ArcadeBoard {
                     active:group===k&&!individual,lock:!n}
             }).filter((order,k)=>k===0 || !order.lock))
         }
-        if(mode==="work") return [{id:"gold",icon:"gold",name:qsTranslate("ArcadePane","Gold"),hint:"+1",lock:d.miners>=d.workers},
-            {id:"wood",icon:"wood",name:qsTr("Wood"),hint:"+1",lock:d.miners<=0}]
         return [...(d.offer?[{id:"draft",icon:"research",name:upgrade,hint:"♟  |  ♞",active:true}]:[]),
                 {id:"castle",icon:"house0",name:buildings[0],hint:"♥ "+(sites.find(b=>b[0]===home)?.[3]||0)},
                 {id:"work",icon:"person0",name:people[0],hint:d.miners+" / "+(d.workers-d.miners)},
@@ -1800,7 +1833,10 @@ ArcadeBoard {
         else if(id==="rally")mode=mode==="rally"?"site":"rally"
         else if(id==="castle") {goHome();pick(home)}
         else if(id==="army" || id==="work") {reset();mode=id}
-        else if(id==="gold" || id==="wood") play({op:"assign",miners:d.miners+(id==="gold"?1:-1)})
+        else if(id==="gold" || id==="wood") {
+            const count=d.miners+(id==="gold"?1:-1)
+            if(count>=0 && count<=d.workers)play({op:"assign",miners:count})
+        }
         else if(id.startsWith("group_")) aim(0,Number(id.slice(-1)))
         else if(id.startsWith("build_") || id.startsWith("train_")) {
             const [op,kind]=id.split("_")
