@@ -7,6 +7,7 @@ import "ArcadeScenery.js" as Scenery
 ArcadeBoard {
     id: root
     readonly property var objective: d.objective || []
+    readonly property real shotRange: pane.network.arcadeRules.neon.shotRange
     readonly property bool effectRunning: confirmHit.running || hurt.running || flash.running
     property real angle: 0
     property int watch: -1
@@ -701,6 +702,8 @@ ArcadeBoard {
                 c.fillStyle=accent;c.fill()
             }
             const ox=p[0],oy=p[1],cellX=Math.floor(ox),cellY=Math.floor(oy)
+            const range=root.shotRange, minDepth=range*focal/Math.hypot(focal,half)
+            let firstFar=-1
             for(let x=0;x<width;x+=step) {
                 const f=(x-half)/focal,dx=cos-f*sin,dy=sin+f*cos
                 let ix=cellX,iy=cellY
@@ -715,6 +718,7 @@ ArcadeBoard {
                     wall=map[iy]?.[ix]
                     if(wall!==".")break
                 }
+                if(firstFar<0 && dist>=minDepth)firstFar=depth.length
                 depth.push(dist)
                 const h=Math.min(height*4,focal/Math.max(.1,dist))
                 const u=side?ox+dist*dx-ix:oy+dist*dy-iy
@@ -730,6 +734,26 @@ ArcadeBoard {
                 prevX=x;h1=h;u1=u
             }
             if(face>=0)facade(width)
+            // Wall depth is perpendicular to the camera. Shots travel along
+            // the ray, including at the edges of a wide screen.
+            // One soft bank of mist per open sightline, before pilots and HUD.
+            if(firstFar>=0) {
+                const unit=focal/range
+                let rays=0, haze=0
+                for(let i=firstFar;i<=depth.length;++i) {
+                    const x=i*step, z=depth[i]
+                    const distance=z>=minDepth ? z*Math.hypot(1,(x-half)/focal) : 0
+                    if(distance>range) {
+                        haze+=Math.min(1,(distance-range)/6)
+                        ++rays
+                    } else if(rays) {
+                        const span=rays*step
+                        Scenery.glow(c,x-span/2,horizon,span*.7+unit*2.35,unit*2.1,
+                                     "#b9deff",.80*haze/rays*Math.min(1,span/unit))
+                        rays=0;haze=0
+                    }
+                }
+            }
             projection={p,a,cos,sin,step,depth,focal,elevation}
         }
         property Item aimSource: null
@@ -825,7 +849,9 @@ ArcadeBoard {
                 const size=Math.min(root.height*.48,focal/z*.69)
                 const shift=(view.elevation-root.elevation(v[1]))*size/.69
                 const offset=Math.max(-horizon+size*.55,Math.min(height-horizon-size*.49,shift))
-                sprites.push({x,z,idx:i,v,size,offset})
+                // A teammate may see an opponent beyond our own firing range.
+                const distant=!root.ally(i) && Math.hypot(dx,dy)>=root.shotRange
+                sprites.push({x,z,idx:i,v,size,offset,distant})
             }
             root.pilots.forEach((v,i)=>{if(i!==root.viewer&&v[4]&&v[0]>=0)project(v,i)})
             const markGoal=root.objective
@@ -838,6 +864,7 @@ ArcadeBoard {
                 const t=sprites[i]
                 if(t.idx<0)continue
                 t.size=Math.max(26,t.size)
+                if(t.distant)continue
                 t.label=true
                 for(let j=i+1;j<sprites.length;++j) {
                     const nearer=sprites[j]
@@ -883,7 +910,8 @@ ArcadeBoard {
                 }else {
                     const color=Info.color(root.game.sides[t.idx])
                     // A loaded opponent looking straight at the viewer. Use only visible poses.
-                    if (root.game.sides[t.idx]!==root.game.sides[root.viewer] && t.v[5] && !t.v[6]
+                    if(t.distant)c.globalAlpha=.42
+                    else if (!root.ally(t.idx) && t.v[5] && !t.v[6]
                             && Math.cos(t.v[2]-Math.atan2(p[1]-t.v[1],p[0]-t.v[0]))>.973) {
                         c.strokeStyle="#ffab61"; c.lineWidth=2
                         c.beginPath(); c.arc(0,0,s*.41,-.8,.8); c.stroke()

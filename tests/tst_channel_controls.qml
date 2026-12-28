@@ -16562,6 +16562,40 @@ TestCase {
         tryVerify(()=>host.game.data.pilots[1][0]>0 && remoteChannel.currentGame.data.pilots[0][0]>0)
     }
 
+    function test_neonDistantWallClearsInsideShotRange_data() {
+        return [{tag:"phone",w:390,h:760},{tag:"wide",w:1120,h:680}]
+    }
+    function test_neonDistantWallClearsInsideShotRange(row) {
+        resizeGameWindow(row.w,row.h)
+        const game=fixtures.neonConcourse(0)
+        compare(game.phase,"playing")
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("neonField")?.projection)
+        tryCompare(child("board_neon").item,"opacity",1)
+        const field=child("neonField")
+        function wallLight(label) {
+            verify(waitForFrame(pane.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-"+label+"-"+row.tag+".png"))
+            // Read only the wall canvas. The crosshair and pilots are separate layers.
+            const ratio=field.Screen.devicePixelRatio
+            const pixel=field.getContext("2d").getImageData(Math.floor(field.width*.5*ratio),
+                Math.floor(field.height*.51*ratio),1,1).data
+            return pixel[0]+pixel[1]+pixel[2]
+        }
+        function approach(ticks,label) {
+            const frame=fixtures.neonConcourse(ticks)
+            pane.game=frame
+            tryVerify(()=>Math.abs(field.projection.p[0]-frame.data.pilots[0][0])<.01)
+            return wallLight(label)
+        }
+        // The same wall at 34.5, 26.7 and 24.7 cells. No sudden curtain.
+        const distant=wallLight("distant")
+        const edge=approach(38,"edge")
+        const clear=approach(48,"clear")
+        verify(distant>edge+35 && edge>clear+15,"Wall light at distance, edge and inside range: "+[distant,edge,clear])
+    }
+
     function test_neonWalkingThroughTheGalleryChangesTheViewAndReturnsToTheHall() {
         resizeGameWindow(820,520)
         const host=startNeonDuel("control")

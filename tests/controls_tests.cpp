@@ -817,6 +817,22 @@ public slots:
         return match.view(host).toVariantMap();
     }
 
+    Q_INVOKABLE QVariantMap neonConcourse(int ticks) const {
+        // The west pad faces the full length of the central corridor.
+        ChannelGame match(13);
+        const auto host = channel_->ownId();
+        if (!match.start(host,"Mira",0,500,{{"game","neon"},{"capacity",14},{"teams",14}})) return {};
+        const auto id = match.view(host)["id"].toString();
+        int now = 1;
+        if (!match.act(id,1,host,"Mira","launch",{},now).accepted) return {};
+        for (int i=0; i<ticks; ++i) {
+            if (i%4==0 && !match.act(id,match.view(host)["round"].toInt(),host,"Mira","play",
+                    {{"op","walk"},{"x",0},{"y",1},{"angle",0}},++now).accepted) return {};
+            if (!match.advanceComputer(now+=match.interval()).accepted) return {};
+        }
+        return match.view(host).toVariantMap();
+    }
+
     Q_INVOKABLE QVariantMap frontierCrossing(int seed, int ticks) const {
         ChannelGame match(seed);
         const auto host=channel_->ownId(), guest=remoteChannel_->ownId();

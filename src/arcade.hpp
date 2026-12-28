@@ -227,6 +227,7 @@ struct Arcade final {
         QJsonObject view(const Arcade&, int) const;
     };
     struct Neon {
+        static constexpr double shotRange = 25.;
         struct Pilot {
             QPointF p, move;
             double angle = 0;

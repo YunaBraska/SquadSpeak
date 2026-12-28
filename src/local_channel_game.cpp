@@ -325,6 +325,7 @@ QVariantMap LocalChannel::arcadeRules() const {
                 entry.insert("terrainStride",Arcade::Storm::terrainStride);
                 entry.insert("terrainAttack",Arcade::Storm::terrainAttack);
             }
+            if (game == "neon") entry.insert("shotRange", Arcade::Neon::shotRange);
             if (game == "funken") entry.insert("width", Arcade::Funken::width);
             if (game == "islands") entry.insert("routeLimit", Arcade::Islands::routeLimit);
             if (game == "frontier") entry.insert("costs", Frontier::rules().toVariantMap());

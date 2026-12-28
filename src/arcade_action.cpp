@@ -27,7 +27,6 @@ double delta(double angle) {
     return std::remainder(angle, 2 * std::numbers::pi);
 }
 constexpr double neonHalfFov = .68;
-constexpr double neonRange = 25.;
 constexpr int neonProtectionTicks = 20;
 constexpr double neonTargetRadius = .35;
 constexpr double neonMinAngle = .038;
@@ -874,7 +873,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     me.reload = 5;
     int victim = -1;
     const auto beam = unit(angle);
-    double distance = neonRange;
+    double distance = shotRange;
     for (int j = 0; j < a.capacity; ++j) {
         auto& v = pilots[j];
         const auto diff = v.p - me.p;
@@ -934,7 +933,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
                         continue;
                     }
                     safety = std::min(safety, d);
-                    if (d < neonRange && d < 2 * safety && clear(pos, pilots[j].p))
+                    if (d < shotRange && d < 2 * safety && clear(pos, pilots[j].p))
                         safety = d * .5;
                 }
                 if (safety > best) { best = safety; pad = candidate; }
@@ -995,7 +994,7 @@ bool Arcade::Neon::tick(Arcade& a) {
                 // Don't camp on a stale sighting. A carrier only outranks a
                 // closer opponent inside our own current firing cone.
                 if (!fresh && distance < .4) continue;
-                const bool carrier = j == holder && a.mode == "core" && fresh && inSight && distance < neonRange &&
+                const bool carrier = j == holder && a.mode == "core" && fresh && inSight && distance < shotRange &&
                     std::abs(delta(direction(known - p.p) - p.angle)) <= neonHalfFov;
                 if (carrier || distance < nearest) {
                     nearest = distance;
@@ -1081,7 +1080,7 @@ bool Arcade::Neon::tick(Arcade& a) {
             // the bot's own view starts its reaction.
             // Reacquire after respawning or seeing a hit. Stacked volleys from several
             // bots otherwise erase a pilot before they can move or ask for repair.
-            const bool aiming = visible && !pilots[target].flash && nearest < neonRange &&
+            const bool aiming = visible && !pilots[target].flash && nearest < shotRange &&
                 std::abs(delta(direction(goal - p.p) - p.angle)) <= neonHalfFov;
             const double preciseRange = neonTargetRadius / std::tan(neonMinAngle);
             if (!aiming || target != p.aimTarget) {
@@ -1231,7 +1230,7 @@ bool Arcade::Neon::tick(Arcade& a) {
                 // before tracing the ray. The heading is shared by the row.
                 const auto diff = target.p - pilots[i].p;
                 const double squared = QPointF::dotProduct(diff, diff);
-                if (squared >= neonRange * neonRange) continue;
+                if (squared >= shotRange * shotRange) continue;
                 if (squared == 0 ? std::abs(delta(pilots[i].angle)) > neonHalfFov
                                  : QPointF::dotProduct(forward, diff) < edge * std::sqrt(squared)) continue;
                 if (!clear(pilots[i].p, target.p)) continue;
