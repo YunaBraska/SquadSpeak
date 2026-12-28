@@ -439,41 +439,48 @@ ArcadeBoard {
             // precede its first frame. Paint that destination, even on reconnect.
             Rectangle {
                 id:firstGround
+                objectName:"frontierFirstGround"
                 anchors.fill:parent; visible:!land.ready
                 color:scenery.season===3?"#9fced1":scenery.season===2?"#b78d50":"#799847"
+                // A one-pixel forest marker only works at map scale.
                 TacticalMap {
+                    visible:!viewport.enlarged
                     displayWidth:field.width; displayHeight:field.height
                     grass:firstGround.color
                 }
                 Loader {
                     id:village
-                    active:parent.visible
-                    readonly property int radius:viewport.landmark.x<0 ? 5 : Math.min(10,Math.ceil(Math.max(
-                        viewport.width/root.tile,viewport.height/root.rowHeight)/(2*viewport.detailZoom))+1)
+                    objectName:"frontierFirstVillage"
+                    active:parent.visible && viewport.enlarged
+                    // Cover the viewport plus a one-cell margin, without
+                    // allocating a square canvas on tall or wide screens.
+                    readonly property int rx:Math.min(10,Math.ceil(viewport.width/(2*root.tile*viewport.detailZoom))+1)
+                    readonly property int ry:Math.min(10,Math.ceil(viewport.height/(2*root.rowHeight*viewport.detailZoom))+1)
                     readonly property int targetCell:viewport.landmark.x<0 ? root.home :
                         Math.min(root.cols-1,Math.floor(viewport.landmark.x*root.cols))+
                         Math.min(root.rows-1,Math.floor(viewport.landmark.y*root.rows))*root.cols
                     onTargetCellChanged:if(item)item.requestPaint()
-                    width:land.step*(2*radius+1); height:Math.round(land.step*.4)*2*(2*radius+1)
-                    x:root.px(targetCell)-(radius+.5)*root.tile; y:root.py(targetCell)-(radius+.5)*root.rowHeight
+                    width:land.step*(2*rx+1); height:Math.round(land.step*.4)*2*(2*ry+1)
+                    x:root.px(targetCell)-(rx+.5)*root.tile; y:root.py(targetCell)-(ry+.5)*root.rowHeight
                     transform:Scale { xScale:field.width/land.width; yScale:field.height/land.height }
                     sourceComponent: SceneCanvas {
                         onPaint: {
                             const c=getContext("2d"), x=village.targetCell%root.cols, y=Math.floor(village.targetCell/root.cols)
-                            const radius=village.radius
+                            const rx=village.rx, ry=village.ry
                             c.reset()
                             c.fillStyle=firstGround.color
                             c.fillRect(0,0,width,height)
-                            c.scale(width/((radius*2+1)*72),height/((radius*2+1)*57))
-                            c.translate((radius-x)*72,(radius-y)*57)
+                            c.scale(width/((rx*2+1)*72),height/((ry*2+1)*57))
+                            c.translate((rx-x)*72,(ry-y)*57)
                             World.reveal(c,land.known,"",root.cols,land.seed,root.homes,root.statue,
-                                         land.season,land.layout,{x,y,radius})
+                                         land.season,land.layout,{x,y,rx,ry})
                         }
                     }
                 }
             }
             SceneCanvas {
                 id: land
+                objectName:"frontierLand"
                 property bool ready: false
                 opacity: ready ? 1 : 0
                 onPainted: ready = !!painted
@@ -1292,8 +1299,7 @@ ArcadeBoard {
             Emblem {visible:root.statueActive;icon:"wood";implicitWidth:16}
         }
     }
-    // The tactical map is also the first terrain pass while the detailed
-    // landscape renders. Both use only cells already revealed by the host.
+    // The tactical map uses only cells already revealed by the host.
     component TacticalMap: SceneCanvas {
         id:map
         required property real displayWidth
@@ -1315,7 +1321,7 @@ ArcadeBoard {
                 if(cells[i]==="?"){c.clearRect(x,y,1,1);continue}
                 const k=cells[i].toUpperCase(),lit=k===cells[i]
                 c.fillStyle=k==="W"?(lit?"#39bbdc":"#225d78"):k==="B"?"#ffd176":
-                            k==="R"?(lit?"#adb9cd":"#586379"):k==="F"?(lit?"#367745":"#30503b"):k==="M"?(lit?"#f5cb4d":"#a68a48"):
+                            k==="R"?(lit?"#adb9cd":"#586379"):k==="F"?(lit?"#1a4c34":"#20382c"):k==="M"?(lit?"#f5cb4d":"#a68a48"):
                             lit?meadow:"#49644d"
                 c.fillRect(x,y,1,1)
             }

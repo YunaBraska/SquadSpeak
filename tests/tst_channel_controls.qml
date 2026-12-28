@@ -3302,6 +3302,48 @@ TestCase {
         compare(host.actionError,"","One tap sends only one order")
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/economy.png"))
     }
+
+    function test_frontierFirstTerrainFrameHasNoGreenForestTiles() {
+        resizeGameWindow(390,844)
+        const crossing=fixtures.frontierCrossing(7,40)
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:crossing,identity:crossing.owner})
+        const land=visualChild(pane.contentItem,"frontierLand"), first=visualChild(pane.contentItem,"frontierFirstGround"), d=crossing.data
+        tryCompare(land,"ready",true,5000)
+        // Inspect the actual first-frame fallback after the detailed canvas has
+        // finished, so an asynchronous paint cannot change it mid-sample.
+        land.ready=false
+        verify(waitForFrame(view.contentItem))
+        verify(first.visible)
+        const village=visualChild(pane.contentItem,"frontierFirstVillage")
+        tryVerify(()=>!!village.item?.available)
+        verify(waitForFrame(village.item))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-fallback.png"))
+
+        const field=visualChild(pane.contentItem,"frontierWorld"), camera=visualChild(pane.contentItem,"arcadeViewport_frontier")
+        const cells=d.map.join("").toUpperCase(), w=field.width/d.w, h=field.height/d.map.length
+        const pixel=contentPixels()
+        let forestDetail=0
+        for(let i=0;i<cells.length;++i) {
+            const col=i%d.w, row=Math.floor(i/d.w)
+            if(cells[i]!=="F" || Math.abs(row-Math.floor(d.home/d.w))<6)continue
+            const tile=field.mapToItem(camera,(col+.5)*w,(row+.5)*h)
+            if(tile.x<.4*w*camera.zoom || tile.x>camera.width-.4*w*camera.zoom ||
+               tile.y<.4*h*camera.zoom || tile.y>camera.height-.4*h*camera.zoom)continue
+            const at=field.mapToItem(village,(col+.5)*w,(row+.5)*h)
+            verify(village.contains(at),"The detailed terrain must cover forest at "+col+","+row)
+            // Individual trees fade under the fog. Look for contrast across
+            // the visible canopy without assuming any one season or colour.
+            let low=1, high=0
+            for(const x of [.15,.3,.5,.7,.85])for(const y of [.15,.3,.5,.7,.85]) {
+                const p=field.mapToItem(view.contentItem,(col+x)*w,(row+y)*h)
+                const c=pixel(p.x,p.y), light=(c.r+2*c.g+c.b)/4
+                low=Math.min(low,light); high=Math.max(high,light)
+            }
+            forestDetail=Math.max(forestDetail,high-low)
+        }
+        verify(forestDetail>.08,"The forest at the edge must show trees, not a row of solid tiles")
+        land.ready=true
+    }
     function test_frontierAssignShowsIncomeBeforeAndAfterMovingAWorker() {
         const {host,child}=launchFrontierDuel(390,760)
         const caption=child("frontierInstruction"), miners=host.game.data.miners

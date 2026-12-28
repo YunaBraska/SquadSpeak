@@ -239,9 +239,9 @@ function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
     const depleted=[]
     const cells=patch ? [] : changes(tiles,old)
     if(patch) {
-        const {x,y,radius}=patch
-        for(let row=Math.max(0,y-radius);row<=y+radius && row*cols<tiles.length;row++)
-            for(let col=Math.max(0,x-radius);col<=x+radius && col<cols;col++)
+        const {x,y,rx,ry}=patch
+        for(let row=Math.max(0,y-ry);row<=y+ry && row*cols<tiles.length;row++)
+            for(let col=Math.max(0,x-rx);col<=x+rx && col<cols;col++)
                 cells.push(row*cols+col)
     }
     for(const i of cells) {
