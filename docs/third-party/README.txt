@@ -22,7 +22,7 @@ release build:
   plog and usrsctp submodules: LIBJUICE-LICENSE.txt, LIBSRTP-LICENSE.txt,
   PLOG-LICENSE.txt and USRSCTP-LICENSE.txt. Exact source hashes are in
   cmake/source_archives.json.
-- Sparkle 2.11.0 (configured direct macOS updates only): SPARKLE-LICENSE.txt
+- Sparkle 2.11.1 (configured direct macOS updates only): SPARKLE-LICENSE.txt
 
 Qt 6.12.1 and its multimedia plugin are supplied by the selected Qt SDK.
 macOS rebuilds the matching FFmpeg 9.0.2 runtime with the VideoToolbox

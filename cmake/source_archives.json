@@ -2,11 +2,11 @@
   "qt_version": "6.12.1",
   "archives": [
     {
-      "name": "Sparkle-2.11.0-source.tar.gz",
-      "binary_url": "https://github.com/sparkle-project/Sparkle/releases/download/2.11.0/Sparkle-2.11.0.tar.xz",
-      "binary_sha256": "34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e",
-      "url": "https://codeload.github.com/sparkle-project/Sparkle/tar.gz/refs/tags/2.11.0",
-      "sha256": "ff582ca10279673c4525a0da14ba6715f65743c7a1bfe8308c9a2a993ef0e688"
+      "name": "Sparkle-2.11.1-source.tar.gz",
+      "binary_url": "https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-2.11.1.tar.xz",
+      "binary_sha256": "d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98",
+      "url": "https://codeload.github.com/sparkle-project/Sparkle/tar.gz/refs/tags/2.11.1",
+      "sha256": "c25624ff33d2971eab652bebaf8b486beb7b60de1255a230100f1c5bfda0ad96"
     },
     {
       "name": "abseil-cpp-20240722.0.tar.gz",

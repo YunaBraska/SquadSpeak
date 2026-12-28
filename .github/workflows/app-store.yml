@@ -15,7 +15,7 @@ permissions:
 jobs:
   macos:
     name: "🍎 macOS"
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_macos_app_store.yml@7837641843ff0ccbc8e3524e68540a3e9dc30b6b
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
@@ -24,7 +24,7 @@ jobs:
 
   ios:
     name: "📱 iOS and iPadOS"
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_ios_app_store.yml@7837641843ff0ccbc8e3524e68540a3e9dc30b6b
     with:
       app_name: SquadSpeak
       bundle_id: berlin.yuna.squadspeak
