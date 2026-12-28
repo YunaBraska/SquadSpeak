@@ -63,12 +63,36 @@ Item {
     readonly property bool hasArcade: !!current.canStartArcade && arcadePicker.choices.length>0
     ArcadePicker {
         id: arcadePicker
-        needsVoice:root.atHome
-        onJoinRequested:root.joinToPlay()
         available: root.current.arcadeGames || []
         rules: root.network.arcadeRules
         language: root.voice.language
-        onSelected: config => root.network.gameAction("start", Object.assign({id: "", round: 0}, config))
+        onSelected: config => {
+            if (root.hasArcade) root.startGame(config)
+            else if (root.atHome && !homeStart.running) {
+                if (!root.voice.muted && !root.voice.setMuted(true)) return
+                homeStart.config = config
+                homeStart.start()
+                root.joinToPlay()
+            }
+        }
+    }
+    function startGame(config) {
+        network.gameAction("start", Object.assign({id: "", round: 0}, config))
+    }
+    // A home office can already display the catalogue over its chat connection.
+    // Wait for that same room to accept the player before sending the invitation.
+    Timer {
+        id: homeStart
+        property var config
+        interval: 6000
+        onTriggered: config = null
+    }
+    onHasArcadeChanged: {
+        if (!hasArcade || !homeStart.running) return
+        homeStart.stop()
+        if (hostId === network.ownId && network.joinedHostId === hostId)
+            startGame(homeStart.config)
+        homeStart.config = null
     }
     signal stationsRequested()
     signal officeChannelRequested(var request)
@@ -331,6 +355,7 @@ Item {
         updateHistory()
     }
     onHostIdChanged: {
+        homeStart.stop()
         arcadePicker.close()
         if (walkSource && hostId && hostId !== walkSource && hostId !== passage?.channel) passage = null
         switchDraft()
@@ -380,7 +405,7 @@ Item {
             canOpenArcade:(root.hasArcade || root.atHome) && root.canAttach
             onArcadeRequested:game=>{
                 if(!canOpenArcade)return
-                if(!root.atHome && game && arcadePicker.choices.includes(game))arcadePicker.invite(game)
+                if(game && arcadePicker.choices.includes(game))arcadePicker.invite(game)
                 else arcadePicker.open()
             }
         }

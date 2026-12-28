@@ -236,6 +236,7 @@ public:
     Q_INVOKABLE void officeTelevision(bool visible, const QVariantList& frames = {});
     [[nodiscard]] QVariantMap officePictures() const { return officePictures_; }
     [[nodiscard]] QString officePhoto() const { return officePhoto_; }
+    Q_INVOKABLE QList<QPointF> officeRoute(const QJsonObject& floor, const QPointF& from, const QPointF& to) const;
     Q_INVOKABLE bool officeAction(const QString& host, const QVariantMap& action);
     [[nodiscard]] QVariantList games() const;
     [[nodiscard]] QVariantList pausedGames() const;

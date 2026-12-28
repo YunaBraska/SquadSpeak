@@ -12,8 +12,6 @@ Popup {
     required property string language
     readonly property var choices: available.filter(id => !!rules[id]?.board)
         .sort((a,b) => rules[a].order-rules[b].order)
-    property bool needsVoice:false
-    signal joinRequested()
     signal selected(var config)
     function invite(id) {
         const config=rules[id]
@@ -23,14 +21,13 @@ Popup {
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(650,parent.width-18)
-    height: Math.min(parent.height-24, (needsVoice ? join.implicitHeight : cards.implicitHeight)+header.implicitHeight+padding*2+8)
+    height: Math.min(parent.height-24, cards.implicitHeight+header.implicitHeight+padding*2+8)
     modal: true
     focus: true
     onOpened: {
         scroll.cancelFlick()
         scroll.contentY=0
-        if(needsVoice) join.forceActiveFocus()
-        else games.itemAt(0)?.forceActiveFocus()
+        games.itemAt(0)?.forceActiveFocus()
     }
     padding: 14
     background: Rectangle { color: Theme.surface; border.color: Theme.border; radius: Theme.panelRadius }
@@ -83,19 +80,8 @@ Popup {
                 onClicked:root.close()
             }
         }
-        ActionButton {
-            id:join
-            objectName:"joinToPlay"
-            visible:root.needsVoice
-            primary:true
-            Layout.fillWidth:true
-            text:qsTranslate("Channels","Join")
-            glyph:"headphones"
-            onClicked:root.joinRequested()
-        }
         Flickable {
             id: scroll
-            visible:!root.needsVoice
             objectName: "arcadeShelf"
             Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentHeight: cards.implicitHeight
             boundsBehavior: Flickable.StopAtBounds

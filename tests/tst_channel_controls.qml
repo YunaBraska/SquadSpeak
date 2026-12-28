@@ -50,6 +50,7 @@ TestCase {
     SignalSpy { id: membershipEvents; target: channel; signalName: "channelEvent" }
     SignalSpy { id: controllerQuitRequests; target: controllerView; signalName: "quitConfirmed" }
     SignalSpy { id: gameFeedback; signalName: "feedbackRequested" }
+    SignalSpy { id: officeDenied; target:remoteChannel;signalName:"officeRejected" }
     SignalSpy { id: guestFeedback; signalName: "feedbackRequested" }
     Component { id: variablePortrait; VoiceAvatar { width: 96; height: 112 } }
     Component { id: portraitBackdrop; Rectangle { color: Theme.surface } }
@@ -4857,7 +4858,7 @@ TestCase {
         verify(!remoteChannel.office.people[channel.ownId])
     }
 
-    function test_arcadeAtHomeAsksBeforeJoiningVoiceAndOffersTheGamesInPlace() {
+    function test_arcadeAtHomeOpensGamesBeforeConnectingMuted() {
         resizeGameWindow(390,760)
         verify(fixtures.startHost())
         verify(channel.initialize())
@@ -4865,12 +4866,16 @@ TestCase {
         useGardenItem(36)
         const picker=findChild(view,"arcadePicker")
         tryCompare(picker,"opened",true)
-        const join=findChild(picker,"joinToPlay")
-        verify(join?.visible && !channel.joined)
-        clickAfterLayout(join)
-        tryVerify(()=>channel.joined && picker.opened && !join.visible)
-        tryVerify(()=>!!visualChild(picker.contentItem,"pick_elements")?.visible)
-        picker.close()
+        const previous=session.muted
+        try {
+            verify(!findChild(picker,"joinToPlay")?.visible)
+            tryVerify(()=>!!visualChild(picker.contentItem,"pick_cloud")?.visible)
+            verify(!channel.joined,"Browsing never opens voice")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/home-arcade.png"))
+            clickAfterLayout(visualChild(picker.contentItem,"pick_cloud"))
+            tryVerify(()=>channel.currentGame?.phase==="waiting" && channel.currentGame.game==="cloud")
+            verify(channel.joined && session.muted)
+        } finally {session.setMuted(previous)}
     }
 
     function test_homeOfficeWithoutVoice_data() {
@@ -5348,6 +5353,53 @@ TestCase {
             compare(plant.cursorShape,Qt.ArrowCursor)
         } finally {session.setMuted(mic);session.setDeafened(before);restore()}
     }
+    function test_studioBuilderKeepsPeopleAndShowsTheSelectedLayers_data() {
+        return [{tag:"desktop",w:1280,h:850},{tag:"phone",w:390,h:760}]
+    }
+    function test_studioBuilderKeepsPeopleAndShowsTheSelectedLayers(data) {
+        const {studio,child,press,pick,shot}=openStudioBuilder()
+        resizeGameWindow(data.w,data.h)
+        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
+        const restore=preserveTiles(studio,[[6,5,0]])
+        const prior=Number(studio.room.tiles?.[5*studio.room.w+6]??7)
+        try {
+            const actor=child("studioActor_"+channel.ownId)
+            verify(actor?.visible && !actor.enabled,"Builders can see people without blocking edits")
+            pick(6,5)
+            press("studioPick_2")
+            tryVerify(()=>studio.room.items.some(v=>v[0]===6 && v[1]===5 && v[2]===2))
+            tryVerify(()=>child("studioCellObject")?.visible && child("studioCellObject").value===2)
+            verify(child("studioCellFloor")?.visible && child("studioCellWall")?.visible)
+            shot("layers-"+data.tag)
+            press("studioCellFloor")
+            press("studioBrush_5")
+            tryVerify(()=>studio.room.tiles?.[5*studio.room.w+6]==="5")
+            press("studioCellWall")
+            press("studioSide_1")
+            verify(!child("studioInnerDoor")?.visible && !child("studioBuildDoor")?.visible)
+            press("studioWallStyle_1")
+            tryVerify(()=>child("studioCellWall").value===1)
+            shot("inside-wall-"+data.tag)
+            press("studioInnerDoor")
+            tryVerify(()=>child("studioInnerDoor").picked)
+            press("studioUndo")
+            tryVerify(()=>!child("studioInnerDoor").picked)
+            press("studioRedo")
+            tryVerify(()=>child("studioInnerDoor").picked)
+            press("studioCellObject")
+            tryVerify(()=>child("studioCellObject").value===2)
+            shot("inside-door-"+data.tag)
+            pick(6,0)
+            press("studioCellWall")
+            press("studioSide_0")
+            tryVerify(()=>child("studioBuildDoor")?.visible && !child("studioInnerDoor")?.visible)
+        } finally {
+            removeTestDividers(studio)
+            verify(channel.officeAction(channel.ownId,{op:"tile",room:0,tile:[6,5,prior]}))
+            tryVerify(()=>Number(studio.room.tiles?.[5*studio.room.w+6]??7)===prior)
+            restore()
+        }
+    }
     function test_studioCloseAndFurnitureCategories() {
         if(view.touchControls)orientChat(false)
         const {studio,child,press,shot,pick}=openStudioBuilder()
@@ -5606,7 +5658,7 @@ TestCase {
             tryVerify(()=>face.speaking && tag.visible)
             studio.memberLevel=id=>0
             verify(face.speaking && tag.visible,"A brief speech gap must not hide a speaker's name")
-            const wave=()=>item("studioSpeech_"+guest)
+            const wave=()=>item("studioSpeaking_"+guest)
             verify(wave()?.visible,"A speaker needs a visible cue independent of colour")
             tryVerify(()=>!face.speaking && !tag.visible && !wave()?.visible)
             studio.memberLevel=id=>id===guest ? .25 : 0
@@ -6282,8 +6334,8 @@ TestCase {
         press("studio_mood")
         press("studioPick_0")
         tryVerify(()=>!studio.me.mood)
-        press("studio_mood")
-        press("studio_look")
+        useGardenItem(87)
+        tryCompare(studio,"tool","look")
         press("studioPick_3")
         tryVerify(()=>studio.me.look?.[0]===3)
         press("studioLook_1")
@@ -6304,6 +6356,10 @@ TestCase {
         shot("hats")
         press("studioPick_0")
         tryVerify(()=>!studio.me.look[4])
+        // The wardrobe helper zoomed out. Return to the avatar before testing camera follow.
+        press("studioCloseTray")
+        if(studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+        tryVerify(()=>!studio.overview && Math.abs(child("studioScene").scale-studio.zoom)<.01)
         attachTestRoom(studio,"Kino",3,0,7,[0,0,0,0],false)
         tryVerify(()=>studio.rooms.some(r=>r.name==="Kino"))
         const next=studio.rooms.findIndex(r=>r.name==="Kino")
@@ -6369,9 +6425,9 @@ TestCase {
         const face=child("studioPerson_"+channel.ownId)
         tryVerify(()=>face.visible && face.enabled)
         tapControl(face)
-        tryVerify(()=>!!child("studioLook_1")?.visible,2000,"The arrival portrait opens the wardrobe")
+        tryCompare(child("studio"),"tool","mood")
         compare(channel.joinedHostId,channel.ownId)
-        press("studio_look")
+        press("studioCloseTray")
         tryVerify(()=>!child("studioLook_1")?.visible)
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-child("studio").fit)<.01)
@@ -6907,7 +6963,7 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/front-"+row.tag+".png"))
             mouseClick(own,own.width/2,12)
-            tryCompare(studio,"tool","look",1500)
+            tryCompare(studio,"tool","mood",1500)
             clickAfterLayout(child("studioCloseTray"))
             tryCompare(studio,"tool","")
             operate()
@@ -6930,7 +6986,7 @@ TestCase {
             if(imageDirectory.length)
                 verify(fixtures.saveWindow(view,imageDirectory+"/studio-walk-arcade.png"))
             mouseClick(own,own.width/2,24)
-            tryCompare(studio,"tool","look",1500)
+            tryCompare(studio,"tool","mood",1500)
             clickAfterLayout(child("studioCloseTray"))
         } finally {restore()}
     }
@@ -7366,7 +7422,7 @@ TestCase {
             // An occupied threshold must not intercept a tap on the avatar
             // and take the user back into the previous voice room.
             clickAfterLayout(child("studioPerson_"+channel.ownId))
-            tryCompare(studio,"tool","look",1400,"Tap on the person at doorway "+i)
+            tryCompare(studio,"tool","mood",1400,"Tap on the person at doorway "+i)
             compare(channel.joinedHostId,studio.rooms[first+i].id)
             clickAfterLayout(child("studioCloseTray"))
             tryCompare(studio,"tool","")
@@ -7814,7 +7870,7 @@ TestCase {
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/front-crowd.png"))
             const own=child("studioPerson_"+host)
             mouseClick(own,own.width/2,12)
-            tryCompare(studio,"tool","look",1500)
+            tryCompare(studio,"tool","mood",1500)
         } finally {restore()}
     }
     function rotateWithPenDown(paper,reader) {
@@ -8585,7 +8641,7 @@ TestCase {
             tryVerify(()=>!child("studioPlaced").visible)
             shot("occupied")
             verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:3}))
-            tryVerify(()=>!sitter.visible && child("studioUndo").enabled)
+            tryVerify(()=>sitter.visible && !sitter.seated && child("studioUndo").enabled)
             press("studioUndo")
             tryVerify(()=>has(4,3,0,0) && child("studioRedo").enabled)
             press("studioRedo")
@@ -8599,7 +8655,7 @@ TestCase {
                    "The builder must keep showing the occupied chair after the host refuses the table")
             verify(!child("studioPlaced").visible,"A refused change must not show a success tick")
             verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:3}))
-            tryVerify(()=>!sitter.visible && child("studioErase").enabled)
+            tryVerify(()=>sitter.visible && !sitter.seated && child("studioErase").enabled)
             press("studioPick_0")
             tryVerify(()=>has(4,3,0,0))
         } finally {
@@ -8607,6 +8663,70 @@ TestCase {
             tryVerify(()=>!studio.people[remoteChannel.ownId]?.sit)
             restore()
         }
+    }
+    function removeTestDividers(studio) {
+        const edges=studio.room.partitions||""
+        for(let i=0;i<edges.length;i+=4) {
+            const key=edges.slice(i,i+3)
+            if(!["651","652","551","642"].includes(key))continue
+            const [x,y,side]=[...key].map(Number)
+            verify(channel.officeAction(studio.office.host,{op:"wall",room:0,wall:[x,y,side,-1,true]}))
+            tryVerify(()=>!studio.room.partitions?.includes(key))
+        }
+    }
+    function test_walkRoundsTheDividerWithoutJumpingThroughIt() {
+        const {studio,child,press}=openStudioBuilder()
+        const host=channel.ownId
+        const avatar=child("studioActor_"+host)
+        const move=x=>channel.officeAction(host,{op:"move",room:0,x,y:5})
+        try {
+            verify(move(6))
+            tryVerify(()=>avatar.x===390 && avatar.y===336)
+            verify(channel.officeAction(host,{op:"wall",room:0,wall:[6,5,1,1,true]}))
+            tryVerify(()=>studio.room.partitions==="6511")
+            press("studioDone")
+            tryVerify(()=>!studio.build && !avatar.walking)
+            verify(move(7))
+            tryVerify(()=>avatar.walking)
+            tryVerify(()=>Math.abs(avatar.y-336)>44 && avatar.x>=390 && avatar.x<=450,
+                      2200,"Reach the neighboring row before crossing the blocked edge")
+            tryVerify(()=>!avatar.walking && avatar.x===450 && avatar.y===336)
+            verify(channel.officeAction(host,{op:"wall",room:0,wall:[6,5,1,7,true]}))
+            tryVerify(()=>studio.room.partitions==="6517")
+            verify(move(6))
+            tryVerify(()=>avatar.walking)
+            tryVerify(()=>avatar.x<449 && avatar.x>390 && avatar.y===336)
+            tryVerify(()=>!avatar.walking && avatar.x===390 && avatar.y===336)
+        } finally {removeTestDividers(studio)}
+    }
+    function test_partitionBlocksOnlyItsEdgeAndInteriorDoorKeepsTheRoom() {
+        const {studio}=openStudioBuilder()
+        const host=channel.ownId, guest=remoteChannel.ownId
+        verify(channel.decide(guest,true))
+        verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
+        const wall=(side,value)=>channel.officeAction(host,{op:"wall",room:0,wall:[6,5,side,value,true]})
+        const move=x=>remoteChannel.officeAction(host,{op:"move",room:0,x,y:5})
+        const actor=()=>studio.people[guest]
+        officeDenied.clear()
+        try {
+            tryVerify(()=>remoteChannel.chatReady && !!actor())
+            verify(move(6))
+            tryVerify(()=>actor().x===6 && actor().y===5)
+            verify(wall(1,2))
+            tryVerify(()=>remoteChannel.office.rooms[0]?.partitions==="6512")
+            verify(move(7))
+            tryVerify(()=>actor().x===7)
+            for(const side of [0,2,3])verify(wall(side,1))
+            tryVerify(()=>remoteChannel.office.rooms[0]?.partitions?.length===16)
+            verify(move(6))
+            tryVerify(()=>officeDenied.count>0)
+            compare(actor().x,7)
+            verify(channel.officeAction(host,{op:"wall",room:0,wall:[7,5,3,7,true]}))
+            tryVerify(()=>remoteChannel.office.rooms[0]?.partitions?.includes("6517"))
+            verify(move(6))
+            tryVerify(()=>actor().x===6 && actor().room===0)
+            compare(remoteChannel.joinedHostId,host)
+        } finally {remoteChannel.leave();removeTestDividers(studio)}
     }
     function test_anotherBuilderRestoringAWallDoesNotReenableStaleUndo() {
         if(view.touchControls)orientChat(false)
@@ -8782,7 +8902,8 @@ TestCase {
             tryVerify(()=>own?.visible && own.enabled)
             verify(waitForFrame(view.contentItem))
             mouseClick(own)
-            tryCompare(studio,"tool","look")
+            tryCompare(studio,"tool","mood")
+            verify(!child("studio_look")?.visible && !child("studioProfileName")?.visible)
             verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
             mouseClick(child("studioCloseTray"))
             tryCompare(studio,"tool","")
@@ -25913,9 +26034,8 @@ TestCase {
             const last=session.avatars[9]
             verify(session.setAvatar(last))
             verify(!pick("studioZoom"))
-            mouseClick(pick("studio_mood"))
-            verify(waitForFrame(view.contentItem))
-            mouseClick(pick("studio_look"))
+            useGardenItem(87)
+            tryCompare(studio,"tool","look")
             tryVerify(()=>!!pick("studioProfileName"))
             const alias=pick("studioProfileName")
             alias.forceActiveFocus()

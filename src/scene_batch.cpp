@@ -163,6 +163,14 @@ class ScenePath : public QObject {
     Q_PROPERTY(int strideFrame READ strideFrame NOTIFY strideFrameChanged)
     QMetaObject::Connection ticks;
     QPointF origin, target, position;
+    QList<QPointF> turns;
+    int leg = 0;
+    double covered = 0;
+    void face(QPointF direction) {
+        if (facing == direction) return;
+        facing = direction;
+        emit headingChanged();
+    }
     double start = 0, distance = 0, originDistance = 0, length = 0, stride = 0;
     int frame = 0;
     int duration = 0;
@@ -197,7 +205,23 @@ class ScenePath : public QObject {
         const double f = !smooth ? t : t < ramp ? .5*t*t/(ramp*(1-ramp)) :
                          t > 1-ramp ? 1-.5*(1-t)*(1-t)/(ramp*(1-ramp)) :
                          (t-.5*ramp)/(1-ramp);
-        present(origin + (target - origin) * f, f);
+        if (turns.isEmpty()) {
+            present(origin + (target - origin) * f, f);
+            return;
+        }
+        // Keep one continuous stride and one arrival notification, even at corners.
+        while (leg < turns.size()) {
+            const auto v = turns.at(leg) - origin;
+            const double span = std::hypot(v.x(), v.y());
+            if (span > 0 && length*f < covered + span) {
+                face(v);
+                present(origin + v*((length*f-covered)/span), f);
+                return;
+            }
+            covered += span;
+            origin = turns.at(leg++);
+        }
+        present(target, f);
     }
 public:
     QPointF heading() const { return facing; }
@@ -217,16 +241,16 @@ public:
         present(target, progress);
         if (active) emit movingChanged();
     }
-    Q_INVOKABLE void travel(SceneFrames* scene, const QPointF& to, double at, int ms, bool ease) {
+    Q_INVOKABLE void travel(SceneFrames* scene, const QPointF& to, double at, int ms, bool ease,
+                            const QList<QPointF>& route = {}) {
         target = to;
+        turns = route;
+        covered = 0;
+        leg = 0;
         if (!scene || ms <= 0 || target == position) { finish(); return; }
         // An off-camera step still changes facing. Initial placement has
         // zero duration, so it never supplies a direction from the origin.
-        const auto direction = target - position;
-        if (direction != facing) {
-            facing = direction;
-            emit headingChanged();
-        }
+        face((turns.isEmpty() ? target : turns.first()) - position);
         if (!at) { finish(); return; }
         origin = position;
         start = at;
@@ -234,7 +258,13 @@ public:
         smooth = ease;
         if (smooth || stride > 0) {
             originDistance = smooth && !moving() ? 0 : distance;
-            length = std::hypot(to.x() - origin.x(), to.y() - origin.y());
+            length = 0;
+            auto last = origin;
+            for (const auto& turn : turns) {
+                length += std::hypot(turn.x() - last.x(), turn.y() - last.y());
+                last = turn;
+            }
+            length += std::hypot(to.x() - last.x(), to.y() - last.y());
         }
         if (!moving()) {
             ticks = connect(scene, &SceneFrames::advanced, this, &ScenePath::advance);

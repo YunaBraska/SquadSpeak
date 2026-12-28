@@ -34,6 +34,40 @@ function wallOverrides(room) {
     }
     return records
 }
+function partition(room,x,y,side) {
+    const key=(x-(side===3?1:0)).toString(36)+(y-(side===0?1:0)).toString(36)+(side%2?1:2)
+    const edges=room.partitions||""
+    for(let i=0;i<edges.length;i+=4)if(edges.slice(i,i+3)===key)return parseInt(edges[i+3],36)
+    return -1
+}
+function dividers(c,room) {
+    const edges=room.partitions
+    for(let i=0;i<edges.length;i+=4) {
+        const x=parseInt(edges[i],36),y=parseInt(edges[i+1],36)
+        const vertical=edges[i+2]==="1",code=parseInt(edges[i+3],36)
+        const span=vertical?48:60,door=code===7
+        const base=door?"#aa7346":wallTrim(room,code&7)
+        c.save()
+        c.translate(60*(x+(vertical?1:0)),72+48*(y+(vertical?0:1)))
+        if(vertical)c.rotate(Math.PI/2)
+        box(c,0,-1,span,10,3,"#52221c24")
+        if(door) {
+            box(c,0,-4,span,8,2,"#f0ca82")
+            box(c,8,-2,span-16,4,2,"#966344")
+        }
+        for(const [a,w] of (door?[[0,9],[span-9,9]]:[[0,span]])) {
+            box(c,a,-6,w,12,2,tint(base,-.42))
+            box(c,a,-9,w,12,2,base)
+            box(c,a,-9,w,3,1,tint(base,.46))
+            if(!door) {
+                for(let j=8;j<w;j+=14)box(c,j,-6,1,7,0,tint(base,-.23))
+                finish(c,code>>3,a,-8,w,9,true)
+            }
+            for(const end of [a,a+w-5])box(c,end,-10,5,14,1,tint(base,.18))
+        }
+        c.restore()
+    }
+}
 function wallOverride(room,x,y,side) {
     const key=x.toString(36)+y.toString(36)+side, walls=room.walls||""
     for(let i=0;i<walls.length;i+=4)if(walls.slice(i,i+3)===key)return parseInt(walls[i+3],36)
@@ -797,6 +831,7 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
     }
     c.restore()
     if(doors)rim(c,room,doors,trim,overrides)
+    if(room.partitions)dividers(c,room)
     if(night) {c.globalAlpha=(hedge?.30:.42)*Number(night);c.fillStyle="#191747";c.fillRect(0,1,w,h+72)}
     c.restore()
     // Continue the floor below an interior pane, never the outdoor backdrop.

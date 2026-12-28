@@ -27,14 +27,16 @@ The invitation stays valid until revoked in **…**. Revoking it cancels waiting
 
 ## Build together
 
-Select the hammer, then a floor tile. Pick a bench or table to place it there. Select the object to change it. If you have no building tools, ask the host to give you building rights.
+Select the hammer, then a tile. The three selectors show the object, floor and wall at that spot. Pick one to change it. People stay visible while you build. If the hammer is missing, ask the host for building rights.
+
+To divide a room, choose **Wall**, pick an edge with the arrows and select a material. The door icon opens a passage through that wall. Everyone stays in the same chat and voice room. Use the door with a plus on the outer edge to connect rooms.
 
 Leave build mode to use the furniture. Select a whiteboard and your avatar walks over to it. Everyone in the room can draw on the board. You can undo your own strokes.
 
 ## Start a game
 
 1. Select the arcade cabinet in the garden. If your room needs one, a builder can select the hammer, a floor tile and **Interactive furniture**.
-2. Pick a game. The invitation appears in the room. Friends select **Join** to enter the lobby.
+2. Pick a game. The invitation appears in the room. If you were browsing your own room without voice, choosing a game connects you with your microphone muted. Friends select **Join** to enter the lobby.
 3. Choose the number of seats. To play together against two bots, choose four seats with two teams. Drag your friend to the open seat on your team, or tap your friend and then the seat.
 4. Select **Start game** when everyone is there. Bots take the empty seats.
 

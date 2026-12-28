@@ -376,15 +376,25 @@ Item {
         property int duration: 0
         property real speed: 0
         property bool smooth:false
+        property var routeTo:null
         property bool animate:true
         property bool ready:false
         function stopOutsideView() { if (!animate && moving) finish() }
         onAnimateChanged: if (!animate && moving) Qt.callLater(stopOutsideView)
         onDestinationChanged: if (ready) {
-            const distance=Math.hypot(destination.x-cx,destination.y-cy)
+            const turns=animate && routeTo ? routeTo(Qt.point(cx,cy),destination) : null
+            let distance=0
+            if (turns?.length) {
+                let x=cx,y=cy
+                for(const point of turns) {
+                    distance+=Math.hypot(point.x-x,point.y-y)
+                    x=point.x;y=point.y
+                }
+            } else distance=Math.hypot(destination.x-cx,destination.y-cy)
             const ms=speed>0 ? Math.ceil(1000*distance/speed)+120 : duration
             const start=animate && distance>0 ? clock.animateFor(ms) : 0
-            travel(clock.frames,destination,start,ms,smooth)
+            if(turns?.length)travel(clock.frames,destination,start,ms,smooth,turns)
+            else travel(clock.frames,destination,start,ms,smooth)
         }
         Component.onCompleted: {
             travel(clock.frames,destination,0,0,false)

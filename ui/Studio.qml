@@ -696,7 +696,7 @@ Rectangle {
         linkPrompt.confirm(target,spec)
     }
     function interact(x,y,wall) {
-        if (build && editor.mode==="floor") {
+        if (build && !editor.selected && editor.mode==="floor") {
             if (canEdit && !wall && (Art.inside(room,x,y) || (editor.brush>=0 && Art.adjacent(room,x,y))))
                 action("tile",{tile:[x,y,editor.brush]})
             return
@@ -738,6 +738,12 @@ Rectangle {
         if(seat)interact(seat[0],seat[1],false)
         else problem.restart()
     }
+    function routeTo(from,to) {
+        const r=root.room
+        const floor={w:r.w,h:r.h,style:r.style||[],partitions:r.partitions}
+        if(r.tiles)floor.tiles=r.tiles
+        return root.network.officeRoute(floor,from,to)
+    }
     function approach(device,spec) {
         // Prefer an empty edge of the device. Wall fixtures and tiny rooms
         // can also be used from the floor cell beneath them.
@@ -746,6 +752,11 @@ Rectangle {
         if(me.x!==x || me.y!==y) {
             for(const [tx,ty] of [[x-1,y],[x+1,y],[x,y+1],[x,y-1]]) {
                 if(!Art.inside(room,tx,ty) || room.items.some(v=>!v[5] && v[0]===tx && v[1]===ty))continue
+                if(room.partitions) {
+                    const edge=Art.partition(room,x,y,tx<x?3:tx>x?1:ty<y?0:2)
+                    if(edge>=0 && edge!==7)continue
+                    if(!routeTo(cameraTarget,Qt.point(60*tx+30,48*ty+96)).length)continue
+                }
                 const distance=(tx-me.x)**2+(ty-me.y)**2
                 if(distance<best){best=distance;target={x:tx,y:ty}}
             }
@@ -1341,6 +1352,7 @@ Rectangle {
             }
             clock:motion; speed:scene.walkingSpeed; smooth:true
             animate:!root.doorWalk && root.arrival===1 && root.jumpTarget<0 && !root.build
+            routeTo:root.room.partitions && !root.doorWalk ? root.routeTo : null
             destination:root.cameraTarget
         }
         SceneCanvas {
@@ -1350,7 +1362,7 @@ Rectangle {
             property bool presented:false
             onPainted: if (!presented) presented=true
             smooth: GraphicsInfo.api!==GraphicsInfo.Software || scene.scale<.8
-            readonly property string theme:[root.room.w,root.room.h,root.room.theme,root.room.style,root.room.tiles,root.room.walls,root.season,root.dates.festival,root.build?editor.mode:"",root.windowLayout,root.connections].join("/")
+            readonly property string theme:[root.room.w,root.room.h,root.room.theme,root.room.style,root.room.tiles,root.room.walls,root.room.partitions,root.season,root.dates.festival,root.build?editor.mode:"",root.windowLayout,root.connections].join("/")
             onThemeChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d");c.reset()
@@ -1358,7 +1370,7 @@ Rectangle {
                 if(root.build && editor.mode==="wall") {
                     c.strokeStyle="#acfff4ca";c.lineWidth=1.5
                     for(let x=0;x<root.room.w;++x)for(let y=0;y<root.room.h;++y)
-                        for(let side=0;side<4;++side)if(editor.canPaintEdge(x,y,side)) {
+                        for(let side=0;side<4;++side)if(Art.exposedEdge(root.room,x,y,side) && editor.canPaintEdge(x,y,side)) {
                             const [left,top,w,h]=Art.edgeRect(x,y,side)
                             c.strokeRect(left+1,top+1,w-2,h-2)
                         }
@@ -2127,7 +2139,7 @@ Rectangle {
                 objectName:"studioActor_"+unitId
                 // Keep the portrait loading while the resident is in view. Reveal
                 // body, accessories and name together with the first painted head.
-                opacity:figure.ready ? 1 : 0
+                opacity:figure.ready ? (root.build && root.editedSeat!==unitId ? .55 : 1) : 0
                 readonly property var person:root.people[unitId] || ({x:0,y:0})
                 readonly property var member:root.memberById[unitId] || ({})
                 readonly property var outfit:person.look || Art.defaultLook(unitId)
@@ -2142,7 +2154,7 @@ Rectangle {
                     root.room.items.some(v=>!v[5] && (v[2]===10 || v[2]===89) && v[0]===person.x && v[1]===person.y)
                 readonly property bool idle:(resting || !!member.sleeping) && !talking
                 // Show the occupant without intercepting edits on the selected seat.
-                visible:root.build ? root.editedSeat===unitId : self || root.nearViewport(x-150,y-220,300,340)
+                visible:self || root.nearViewport(x-150,y-220,300,340)
                 enabled:!root.build
                 scale:root.crowded && !self && !talking && !personHit.containsMouse ? .78 : 1
                 x:self?camera.cx:walk.cx;y:self?camera.cy:walk.cy
@@ -2153,6 +2165,7 @@ Rectangle {
                     id:walk
                     clock:motion; speed:scene.walkingSpeed; smooth:true
                     animate:!root.build && actor.visible
+                    routeTo:root.room.partitions ? root.routeTo : null
                     destination:actor.self ? Qt.point(0,0) : Qt.point((actor.person.x+.5)*60,72+48*(actor.person.y+.5))
                 }
                 // Shadows belong to the floor, independently of the gait pose.
@@ -2273,7 +2286,7 @@ Rectangle {
                     Row {
                         id:labels;anchors.centerIn:parent;spacing:4;height:parent.height
                         Glyph {
-                            objectName:"studioSpeech_"+actor.unitId
+                            objectName:"studioSpeaking_"+actor.unitId
                             width:17;height:17;anchors.verticalCenter:parent.verticalCenter
                             visible:actor.talking;symbol:"speech";color:actor.self?"#105343":"#b6ffdc"
                             description:qsTranslate("VoiceAvatar","Speaking")
@@ -2304,7 +2317,7 @@ Rectangle {
                     function activate(contextMenu) {
                         if(!actor.self || contextMenu)root.memberRequested(actor.member,contextMenu)
                         else if(actor.onBed && !actor.walking)root.interact(actor.person.x,actor.person.y,false)
-                        else root.panel("look")
+                        else root.panel("mood")
                     }
                     Accessible.onPressAction:activate(false)
                     Keys.onReturnPressed:activate(false)
@@ -2614,16 +2627,15 @@ Rectangle {
                 onClicked:root.screenRequested()
             }
             Repeater {
-                model:["mood","look","pets","build"]
+                model:["mood","pets","build"]
                 StudioButton {
                     required property int index
                     required property string modelData
-                    visible:!root.editingRoom && (index===0 || (index===1?root.tool==="mood" || root.tool==="look":
-                        index===2?root.canManagePets:(root.canDismantle || root.canRemoveRoom || root.linksAllowed) && !root.buildInSidebar))
+                    visible:!root.editingRoom && (index===0 || (index===1?root.canManagePets:(root.canDismantle || root.canRemoveRoom || root.linksAllowed) && !root.buildInSidebar))
                     implicitWidth:Math.min(52,(root.width-(root.tool?88:52))/5)
                     implicitHeight:42;quiet:true
-                    glyph:["expression","outfit","paw",root.canEdit?"hammer":"erase"][index]
-                    Accessible.name:[qsTr("Reactions"),qsTranslate("Channels","Appearance"),qsTr("Pets"),root.canEdit?qsTr("Objects"):qsTranslate("Channels","Remove")][index]
+                    glyph:["expression","paw",root.canEdit?"hammer":"erase"][index]
+                    Accessible.name:[qsTr("Reactions"),qsTr("Pets"),root.canEdit?qsTr("Objects"):qsTranslate("Channels","Remove")][index]
                     objectName:"studio_"+modelData
                     picked:root.tool===modelData
                     onClicked:root.panel(modelData)

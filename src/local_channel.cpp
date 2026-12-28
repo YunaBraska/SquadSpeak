@@ -49,6 +49,7 @@ const QStringList protocolCapabilities = [] {
     capabilities.append("office-plan-parts");
     capabilities.append("motion-zip");
     for (const auto& title : Arcade::titles()) capabilities.append(Arcade::protocols().value(title.id));
+    capabilities.append("office-partitions");
     return capabilities;
 }();
 const QSet<QString> knownMessageTypes{
