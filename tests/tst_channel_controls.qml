@@ -13870,6 +13870,29 @@ TestCase {
         return {host,guest}
     }
 
+    function test_twoPlayersFillRemainingSeatsWithBots_data() {
+        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+    }
+    function test_twoPlayersFillRemainingSeatsWithBots(row) {
+        const rule=channel.arcadeRules[row.game]
+        const capacity=rule.sizes[rule.sizes.length-1]
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:row.game,capacity:rule.capacity,teams:rule.teams})
+        if(host.game.capacity!==capacity)verify(host.act("resize",{capacity}))
+        tryVerify(()=>host.game.capacity===capacity && guest.game.capacity===capacity)
+        clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
+        for(const pane of [host,guest]) {
+            tryVerify(()=>["preparing","playing"].includes(pane.game.phase) && pane.players.length===capacity)
+            compare(pane.players.filter(p=>p.computer).length,capacity-2)
+            verify(pane.visible && pane.localSeat>=0 && !pane.actionError)
+            verify(waitForFrame(pane.contentItem))
+        }
+        compare(guest.game.id,host.game.id)
+        verify(host.localSeat!==guest.localSeat)
+        compare(guest.players.map(p=>p.id),host.players.map(p=>p.id))
+        if(imageDirectory.length)verify(fixtures.saveWindow(controllerView,imageDirectory+"/guest-"+row.game+".png"))
+    }
+
     function startElementsWithGuest() {
         const {host,guest}=joinArcadeFromChat({game:"elements",capacity:2,teams:2})
         clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
