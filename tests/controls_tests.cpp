@@ -593,13 +593,24 @@ public slots:
         return accepted;
     }
     QColor renderedColor(QObject* object, qreal x, qreal y) {
+        return renderedColors(object, {QPointF(x, y)}).value(0);
+    }
+    // Sample one complete frame. QtTest's grabImage(item) can crop the
+    // physical bitmap to the item's logical size on high-DPI displays.
+    QList<QColor> renderedColors(QObject* object, const QList<QPointF>& positions) {
         auto* item = qobject_cast<QQuickItem*>(object);
-        if (!item || !item->window()) return {};
-        const auto logicalWidth = item->window()->width();
-        const auto position = item->mapToScene(QPointF(x, y));
+        if (!item || !item->window() || !item->window()->width()) return {};
+        const auto width = item->window()->width();
+        QList<QPointF> mapped;
+        for (const auto& position : positions) mapped.append(item->mapToScene(position));
         const auto image = item->window()->grabWindow();
-        const auto point = (position * (qreal(image.width()) / logicalWidth)).toPoint();
-        return image.rect().contains(point) ? image.pixelColor(point) : QColor{};
+        const auto scale = qreal(image.width()) / width;
+        QList<QColor> colors;
+        for (const auto& position : mapped) {
+            const auto point = (position * scale).toPoint();
+            colors.append(image.rect().contains(point) ? image.pixelColor(point) : QColor{});
+        }
+        return colors;
     }
     bool portraitHasDetail(QObject* object, bool grayscale = false) {
         return portraitsHaveDetail({object}, grayscale);

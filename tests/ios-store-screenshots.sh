@@ -43,7 +43,7 @@ capture() (
     xcrun simctl install "$id" "$build/controls_tests.app"
     SIMCTL_CHILD_SQUAD_TEST_ARTIFACTS="$out" xcrun simctl launch --console-pty \
         "$id" app.squadspeak.controls-tests -input "$PWD/tests/tst_channel_controls.qml" \
-        DirectChannelControls::test_appleStoreRoomAndChatWithoutRadio > "$stage/$family.log" 2>&1 || {
+        DirectChannelControls::test_roomAndChatFollowStoreRadioPolicy > "$stage/$family.log" 2>&1 || {
             cat "$stage/$family.log"
             exit 1
         }

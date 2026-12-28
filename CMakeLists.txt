@@ -606,7 +606,7 @@ if(BUILD_TESTING)
             speechVoiceSelectionUsesLanguageQualityAndStableTies speechProducesLocalPcmAndStopsWithoutLatePlayback)
         squad_add_ios_test(controls_tests apple_controls
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml"
-            DirectChannelControls::test_appleStoreRoomAndChatWithoutRadio
+            DirectChannelControls::test_roomAndChatFollowStoreRadioPolicy
             DirectChannelControls::test_botVoiceCanBeSelectedAndReturnedToAutomatic
             DirectChannelControls::test_botVoiceDownloadSettingsAndOptIn
             DirectChannelControls::test_screenSharingRequiresCaptureSupport

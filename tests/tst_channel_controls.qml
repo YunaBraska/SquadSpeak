@@ -339,12 +339,11 @@ TestCase {
     }
     // Capture the real room and chat at the Simulator's native size. Only the
     // two local participants and their conversation are created by the test.
-    function test_appleStoreRoomAndChatWithoutRadio() {
-        if (supporterLicense.directDistribution || !["ios", "osx"].includes(Qt.platform.os))
-            skip("Apple Store build only")
+    function test_roomAndChatFollowStoreRadioPolicy() {
+        const appleStore = !supporterLicense.directDistribution && ["ios", "osx"].includes(Qt.platform.os)
+        compare(radio.enabled, !appleStore)
         if (Qt.platform.os === "ios") view.showFullScreen()
         else resizeGameWindow(1200, 800)
-        verify(!radio.enabled)
         verify(session.setLanguage("en"))
         verify(session.setTheme("light"))
         verify(session.setUserName("Alex"))
@@ -354,9 +353,11 @@ TestCase {
         verify(channel.setChannelName("Campfire"))
         openHostedChat(remoteChannel.ownId)
         const room = channel.ownId
-        verify(!view.showStations(room))
-        verify(!view.canControlRadio(room))
-        verify(!findChild(view, "browseStations").visible)
+        compare(view.canControlRadio(room), !appleStore)
+        if (appleStore) {
+            verify(!view.showStations(room))
+            verify(!findChild(view, "browseStations").visible)
+        }
         verify(remoteChannel.join(room, "127.0.0.1", channel.servicePort))
         tryVerify(() => remoteChannel.chatReady && remoteChannel.joined)
         function send(sender, peer, text) {
@@ -366,7 +367,7 @@ TestCase {
         function capture(name) {
             verifyLayout(view)
             verify(waitForFrame(view.contentItem))
-            if (imageDirectory.length)
+            if (appleStore && imageDirectory.length)
                 verify(fixtures.saveWindow(view, imageDirectory + "/" + name + ".png"))
         }
         const studio = () => visualChild(view.contentItem, "studio")
@@ -436,7 +437,6 @@ TestCase {
         return [{tag: "small", width: 360, height: 440}, {tag: "large", width: 1100, height: 820}]
     }
     function test_stationBrowserOpensForTheRequestedOwnChannel(data) {
-        if (!radio.enabled) skip("No station browser in the Apple Store")
         view.width = data.width; view.height = data.height
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
@@ -445,7 +445,12 @@ TestCase {
         verify(!view.showStations(remoteChannel.ownId))
         verify(!view.showStations("missing"))
         verify(!browser.opened)
-        verify(view.showStations(channel.ownId))
+        compare(view.showStations(channel.ownId), radio.enabled)
+        if (!radio.enabled) {
+            verify(!browser.opened)
+            verify(channel.joined)
+            return
+        }
         tryCompare(browser, "opened", true)
         compare(view.selectedHost, channel.ownId)
         compare(view.hostRadio, radio)
@@ -466,7 +471,6 @@ TestCase {
     }
 
     function test_hostRadioFavoritesFromAnActiveGame() {
-        if (!radio.enabled) skip("No stations in the Apple Store")
         verify(session.setLanguage("de"))
         view.width=360; view.height=560
         openHostedChat()
@@ -474,10 +478,15 @@ TestCase {
         const pane=findChild(view,"gamePane"), browser=findChild(view,"radioBrowser")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         const id=pane.game.id, music=visualChild(pane.contentItem,"gameRadio")
-        verify(music && music.visible && music.enabled && music.Accessible.name.length)
+        compare(music.visible, radio.enabled)
         verify(pane.act("launch"))
         tryVerify(()=>pane.game.phase==="playing")
         verify(waitForPolish(view))
+        if (!radio.enabled) {
+            verify(!music.visible && !browser.opened)
+            return
+        }
+        verify(music.visible && music.enabled && music.Accessible.name.length)
         mouseClick(music)
         tryCompare(browser,"opened",true)
         compare(view.selectedHost,pane.hostId)
@@ -514,7 +523,6 @@ TestCase {
     }
 
     function test_stationTransportUsesTheViewedChannel() {
-        if (!radio.enabled) skip("No stations in the Apple Store")
         verify(fixtures.startHost())
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(8)); tryVerify(function() { return channel.participants.length === 9 })
@@ -525,6 +533,13 @@ TestCase {
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
         tryCompare(channel, "chatReady", true)
         view.chatExpanded = true; view.width = 360; view.height = 440
+        if (!radio.enabled) {
+            verify(!view.canControlRadio(channel.ownId))
+            verify(!visualChild(view.contentItem, "nextStation")?.visible)
+            verify(!visualChild(view.contentItem, "stopChatStation")?.visible)
+            compare(channel.joinedHostId, remoteChannel.ownId)
+            return
+        }
         const stations = []
         try {
             for (const name of ["Forest radio", "Moon radio"]) {
@@ -3071,14 +3086,21 @@ TestCase {
         // Check the gold ring against its dark rim. Weather changes the
         // absolute brightness. Passing resources can obscure part of it.
         tryVerify(()=>{
-            const r=soldier.mapToItem(view.contentItem,0,0,soldier.width,soldier.height)
-            const pixel=contentPixels()
-            let lit=0
+            // Cover the narrow rim at subpixel intervals even during a zoom.
+            const samples=[], steps=24
             for(let i=0;i<24;i++) {
                 const dx=Math.cos(i*Math.PI/12),dy=Math.sin(i*Math.PI/12)
+                for(let j=0;j<steps;j++) {
+                    const radius=.38+.18*j/(steps-1)
+                    samples.push(Qt.point(soldier.width*(.5+radius*dx),soldier.height*(.5+radius*dy)))
+                }
+            }
+            const colors=fixtures.renderedColors(soldier,samples)
+            let lit=0
+            for(let i=0;i<colors.length;i+=steps) {
                 let dark=1,gold=0
-                for(let radius=.38*r.width;radius<=.56*r.width;radius+=.75) {
-                    const c=pixel(r.x+r.width/2+radius*dx,r.y+r.height/2+radius*dy)
+                for(let j=0;j<steps;j++) {
+                    const c=colors[i+j]
                     const light=luminance(c)
                     dark=Math.min(dark,light)
                     if(c.r>=c.g*.94 && c.b<c.g*.8)gold=Math.max(gold,light)
@@ -19230,10 +19252,16 @@ TestCase {
     }
 
     function test_radioValidationStaysWithRadioControls() {
-        if (!radio.enabled) skip("No station editor in the Apple Store")
         verify(fixtures.startHost())
         view.selectedHost = channel.ownId
         const browser = findChild(view, "radioBrowser")
+        if (!radio.enabled) {
+            verify(!view.showStations(channel.ownId))
+            verify(!browser.opened && !findChild(view, "stationEditor").opened)
+            verify(!radio.saveStation("", "Local", fixtures.stationUrl()))
+            compare(radio.stations.length, 0)
+            return
+        }
         browser.open()
         tryCompare(browser, "opened", true)
         verify(fixtures.pressAccessible(findChild(view, "addStation")))
