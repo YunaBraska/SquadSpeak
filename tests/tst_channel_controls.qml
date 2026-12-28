@@ -1124,9 +1124,14 @@ TestCase {
             showTextChat()
             if (imageDirectory.length) {
                 tryCompare(channel, "historyLoading", false)
+                tryCompare(findChild(view, "sceneDrawer"), "opacity", 1)
+                // At large text sizes the join notice can push the portrait above the viewport.
+                const history = findChild(view, "chatHistory")
+                tryCompare(findChild(view, "chatPanel"), "updating", false)
+                history.scrollTo(0)
                 tryVerify(function() {
                     const avatar = visualChild(view.contentItem, "messageAvatar_" + channel.ownId)
-                    return avatar && fixtures.portraitHasDetail(avatar)
+                    return avatar && avatar.mapToItem(history, 0, 0).y >= 0 && fixtures.portraitHasDetail(avatar)
                 }, 5000, "The visible avatar is rendered before capture")
                 verify(fixtures.saveWindow(view, imageDirectory + "/voice-joined-" + data.tag + ".png"))
             }
@@ -5066,8 +5071,8 @@ TestCase {
         let studio=child("studio")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        function use(kind) {
-            const index=studio.room.items.findIndex(v=>v[2]===kind)
+        function use(kind, x, y) {
+            const index=studio.room.items.findIndex(v=>v[2]===kind && (x===undefined || (v[0]===x && v[1]===y)))
             const item=child("studioUse_"+index)
             verify(index>=0 && item?.visible && item.enabled,"Interactive item "+kind)
             mouseClick(item)
@@ -5103,9 +5108,11 @@ TestCase {
         stations.close();tryCompare(stations,"visible",false)
         captureDisplay.active=false
         view.screen=captureDisplay
+        // The default garden also has a screen. Interact with the one we placed.
+        const hasScreen=()=>studio.room.items.some(v=>v[0]===2 && v[1]===3 && v[2]===7)
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[2,3,7,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===7))
-        use(7)
+        tryVerify(hasScreen)
+        use(7,2,3)
         const picker=findChild(view,"screenPicker")
         tryCompare(picker,"opened",true)
         verify(!view.screen.active)
@@ -5118,15 +5125,16 @@ TestCase {
         mouseClick(child("studioStopShare"))
         tryCompare(captureDisplay,"active",false)
         verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:2,y:3}))
-        tryVerify(()=>!studio.room.items.some(v=>v[2]===7))
+        tryVerify(()=>!hasScreen())
         systemAppearance.reducedMotion=true
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[11,4,33,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===33))
-        use(33)
+        tryVerify(()=>studio.room.items.some(v=>v[0]===11 && v[1]===4 && v[2]===33))
+        use(33,11,4)
         tryCompare(picker,"opened",true)
         compare(Math.abs(studio.me.x-11)+Math.abs(studio.me.y-4),1)
         verify(!view.screen.active)
         picker.close()
+        verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:11,y:4}))
     }
 
     function test_studioBaseGardenLimitsAndDemolition() {
@@ -6012,8 +6020,11 @@ TestCase {
         resizeGameWindow(1080,728)
         const studio=openFreshOffice(), host=channel.ownId
         const scene=visualChild(studio,"studioScene"),actor=visualChild(studio,"studioActor_"+host)
+        verifyLayout(view)
+        verify(waitForFrame(scene))
         keyClick(Qt.Key_0,Qt.ControlModifier)
-        tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.00001)
+        tryVerify(()=>studio.overview && !scene.arriving && scene.slideX===0 && scene.slideY===0 &&
+                  Math.abs(scene.scale-studio.fit)<.00001)
         const left=scene.x,top=scene.y,goal=actor.x>=450?3:11
         verify(channel.officeAction(host,{op:"move",room:0,x:goal,y:5}))
         tryCompare(actor,"x",goal*60+30)
@@ -15403,9 +15414,11 @@ TestCase {
         const dialog = findChild(view, "requestInfoDialog")
         tryCompare(dialog, "opened", true)
         compare(dialog.entry.hostId, id)
-        mouseClick(findChild(dialog, "approveInspectedRequest"))
+        clickAfterLayout(findChild(dialog, "approveInspectedRequest"))
+        tryCompare(dialog,"visible",false)
         tryCompare(remoteChannel, "chatReady", true)
-        compare(owner.hostClients.length, 1)
+        compare(remoteChannel.chatHostId, id)
+        tryVerify(()=>owner.hostClients.length===1)
         compare(channel.hostClients.length, 0)
         verify(remoteChannel.openChat(channel.ownId, "localhost", channel.servicePort))
         tryVerify(function() { return channel.requests.some(function(r) { return r.hostId === channel.ownId }) })
