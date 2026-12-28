@@ -3326,6 +3326,35 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/economy.png"))
     }
 
+    function test_frontierFellingOneTreeKeepsNeighbouringForestsVisible() {
+        resizeGameWindow(390,844)
+        const start=fixtures.frontierCrossing(7,40), harvested=fixtures.frontierCrossing(7,1150)
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:start,identity:start.owner})
+        const land=visualChild(pane.contentItem,"frontierLand")
+        tryCompare(land,"ready",true,5000)
+        const w=start.data.w, cut=start.data.haul[3], remaining=harvested.data.haul[3]
+        compare(Math.abs(remaining-cut),1)
+        // Sample the painted terrain without the worker and supply marker on top.
+        function contrast(i) {
+            const scale=land.Screen.devicePixelRatio
+            const tw=scale*land.width/w, th=scale*land.height/start.data.map.length
+            const pixels=land.getContext("2d").getImageData((i%w)*tw,Math.floor(i/w)*th,tw,th).data
+            let low=1, high=0
+            for(let j=0;j<pixels.length;j+=4) {
+                const light=(pixels[j]+2*pixels[j+1]+pixels[j+2])/1020
+                low=Math.min(low,light); high=Math.max(high,light)
+            }
+            return high-low
+        }
+        verify(contrast(cut)>.25 && contrast(remaining)>.25)
+        // Keep the same match ID so the later snapshot updates only changed tiles.
+        pane.game=Object.assign({},start,{data:harvested.data,round:harvested.round})
+        tryCompare(land,"painted",harvested.data.map.join("").toUpperCase())
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/remaining-forest.png"))
+        verify(contrast(remaining)>.25,"Uncut forest must retain its canopy after the first harvest")
+    }
+
     function test_frontierFirstTerrainFrameHasNoGreenForestTiles() {
         resizeGameWindow(390,844)
         const crossing=fixtures.frontierCrossing(7,40)
@@ -14136,6 +14165,14 @@ TestCase {
             tryVerify(()=>["preparing","playing"].includes(pane.game.phase) && pane.players.length===capacity)
             compare(pane.players.filter(p=>p.computer).length,capacity-2)
             verify(pane.visible && pane.localSeat>=0 && !pane.actionError)
+            // A visible window can still show only the HUD over a placeholder.
+            if(row.game==="frontier") {
+                const land=visualChild(pane.contentItem,"frontierLand")
+                tryCompare(land,"ready",true,5000)
+            } else if(row.game==="neon") {
+                const field=visualChild(pane.contentItem,"neonField")
+                tryVerify(()=>!!field.projection)
+            }
             verify(waitForFrame(pane.contentItem))
         }
         compare(guest.game.id,host.game.id)

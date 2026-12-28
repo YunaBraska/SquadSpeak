@@ -438,7 +438,7 @@ ArcadeBoard {
             camera:viewport
             LayoutMirroring.enabled:false
             LayoutMirroring.childrenInherit:true
-            // The full texture is threaded. A turn towards an ongoing battle can
+            // The full texture paints separately. A turn towards an ongoing battle can
             // precede its first frame. Paint that destination, even on reconnect.
             Rectangle {
                 id:firstGround
@@ -499,7 +499,9 @@ ArcadeBoard {
                 readonly property int step: 2*Math.ceil((root.rows>49 ? 18 : root.rows>39 ? 23 : 27)
                                                         /Math.max(1,Screen.devicePixelRatio/1.5))
                 width:step*root.cols; height:Math.round(step*.4)*2*root.rows
-                renderStrategy: Canvas.Threaded
+                // Share the scene's render loop. A private Canvas queue can
+                // leave both clients waiting for terrain even after the match.
+                renderStrategy: Canvas.Cooperative
                 transform: Scale { xScale: field.width/land.width; yScale: field.height/land.height }
                 onKnownChanged: if(visible && painted!==known) requestPaint()
                 function refreshGround() {

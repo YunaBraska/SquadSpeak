@@ -311,7 +311,7 @@ function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
         c.rect((x-1)*72,(y-1)*57,216,171)
         c.clip()
         meadow(c,cols*72,tiles.length/cols*57,seed,season,layout,{cx:(x+.5)*72,cy:(y+.5)*57})
-        reveal(c,tiles,"",cols,seed,homes,statue,season,layout,{x,y,radius:3})
+        reveal(c,tiles,"",cols,seed,homes,statue,season,layout,{x,y,rx:3,ry:3})
         c.restore()
     }
 }
