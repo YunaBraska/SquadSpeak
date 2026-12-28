@@ -3283,6 +3283,29 @@ TestCase {
         }
     }
 
+    function test_frontierPickupKeepsResourceOrdersAccessible_data() {
+        return [{tag:"gold"},{tag:"wood"}]
+    }
+    function test_frontierPickupKeepsResourceOrdersAccessible(row) {
+        const {host,child,field}=launchFrontierDuel(390,760)
+        const d=host.game.data, gold=row.tag==="gold", index=d.haul[gold?1:3]
+        const x=(index%d.w+.5)*field.width/d.w
+        // Woodcutters approach the near edge of the forest, not the centre of a tree.
+        const y=(Math.floor(index/d.w)+(gold ? .5 : .23))*field.height/d.map.length
+        const worker=child("frontierWorker_"+(gold?0:d.miners))
+        // Reproduce the overlap during pickup, without depending on the animation clock.
+        tryVerify(()=>worker.visible && worker.opacity>.5 && worker.contains(field.mapToItem(worker,x,y)),
+                  8000,"The worker must be standing over the tap target")
+        mouseClick(field,x,y)
+        tryVerify(()=>!!child("frontier_divert")?.visible,1200,"Harvesting must not hide the supply orders")
+        verify(child(gold?"frontier_gold":"frontier_wood")?.visible)
+        verify(!child(gold?"frontier_wood":"frontier_gold")?.visible,"Only offer the selected resource")
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/"+row.tag+"-orders.png"))
+        }
+    }
+
     function test_frontierResourcesCanBeStaffedOnTheMap() {
         const {host,child}=launchFrontierDuel(390,760)
         const before=host.game.data.miners
@@ -6042,7 +6065,7 @@ TestCase {
         } finally {restore()}
     }
     function test_studioDeviceWalkCanBeDivertedOrCancelled_data() {
-        return [{tag:"floor"},{tag:"remove"},{tag:"redirect"}]
+        return [{tag:"floor"},{tag:"remove"},{tag:"redirect"},{tag:"radio-to-whiteboard"}]
     }
     function test_studioDeviceWalkCanBeDivertedOrCancelled(row) {
         resizeGameWindow(1150,840)
@@ -6053,14 +6076,20 @@ TestCase {
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(scene.scale-studio.fit)<.01)
         const picker=findChild(view,"arcadePicker")
-        const item=kind=>child("studioUse_"+studio.room.items.findIndex(v=>v[0]===(kind===36?2:12) && v[1]===4 && v[2]===kind))
+        const radio=row.tag==="radio-to-whiteboard"
+        const item=kind=>child("studioUse_"+studio.room.items.findIndex(v=>v[2]===kind &&
+            (kind===46 || (v[0]===(kind===36?2:12) && v[1]===4))))
         const restore=preserveTiles(studio,[[2,4,0],[12,4,0]])
         try {
             for(const v of [[2,4,36,3,0],[12,4,51,2,0]]) {
                 verify(channel.officeAction(host,{op:"place",room:0,item:v}))
                 tryVerify(()=>!!item(v[2])?.visible)
             }
-            mouseClick(item(36))
+            if(radio) {
+                verify(fixtures.setBotMusicState("Luna FM","playing",true))
+                tryVerify(()=>!!child("studioRadioWave")?.visible && item(46)?.enabled)
+            }
+            mouseClick(item(radio?46:36))
             tryVerify(()=>figure.phase>=0)
             if(row.tag==="floor") {
                 mouseClick(scene,10.5*60,72+7.5*48)
@@ -6073,12 +6102,23 @@ TestCase {
                 verify(!child("studioPaper")?.visible)
                 tryVerify(()=>!!child("studioPaper")?.visible)
                 compare(Math.abs(studio.me.x-12)+Math.abs(studio.me.y-4),1)
+                if(radio) {
+                    verify(!findChild(view,"radioBrowser").opened)
+                    verify(child("studioRadioWave").visible,"Opening the whiteboard must leave the radio playing")
+                    if(imageDirectory.length) {
+                        verify(waitForFrame(view.contentItem))
+                        verify(fixtures.saveWindow(view,imageDirectory+"/radio-whiteboard.png"))
+                    }
+                }
                 mouseClick(child("studioPaperClose"))
             }
             tryCompare(figure,"phase",-1)
             verify(waitForFrame(view.contentItem))
             verify(!picker.visible)
-        } finally {restore()}
+        } finally {
+            if(radio)fixtures.setBotMusicState("","stopped",false)
+            restore()
+        }
     }
     function test_studioCabinetInvitesThroughTheChatArcade() {
         const previousName=session.userName

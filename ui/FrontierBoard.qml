@@ -266,9 +266,12 @@ ArcadeBoard {
             && !sites.some(b=>b[2]===9 && distance(i,b[0])<=5)
             && units.some(u=>u[1]===seat && Math.hypot(u[3]/10-i%cols,u[4]/10-Math.floor(i/cols))<=3)
     }
+    function isSupplyCell(i) {
+        return i>=0 && (i===d.haul?.[1] || i===d.haul?.[3])
+    }
     function pick(i) {
         if(!alive || i<0 || i>=terrain.length) return
-        if(mode==="work" && (i===d.haul?.[1] || i===d.haul?.[3])) {
+        if(mode==="work" && isSupplyCell(i)) {
             run(i===d.haul[1]?"gold":"wood")
             return
         }
@@ -289,7 +292,7 @@ ArcadeBoard {
         } else {
             reset()
             if(sites.some(b=>b[0]===i && b[1]===seat)) { cell=i; mode="site" }
-            else if(i===d.haul?.[1] || i===d.haul?.[3]) {cell=i; mode="supply"}
+            else if(isSupplyCell(i)) {cell=i; mode="supply"}
             else if(canBuild(i)) { cell=i; mode="build" }
         }
     }
@@ -344,7 +347,7 @@ ArcadeBoard {
     onDChanged: {
         if(!d.sites) return
         if(scenery?.exposed && siteModel) syncSites(d.sites)
-        if(mode==="supply" && cell!==d.haul?.[1] && cell!==d.haul?.[3])reset()
+        if(mode==="supply" && !isSupplyCell(cell))reset()
         // In the overview the HUD already shows the totals. Keep the squad count clear.
         if(scenery?.exposed && villageDetail && lastGold>=0 && (d.gold>lastGold || d.wood>lastWood)) {
             gainGold=Math.max(0,d.gold-lastGold)
@@ -849,7 +852,6 @@ ArcadeBoard {
                 }
                 onTapped: {
                     if(resource>=0) {root.pick(resource);return}
-                    if(workerHit) {root.run("work");return}
                     if(pressedUnit) {
                         const fighter=root.units.find(u=>u[0]===pressedUnit && u[1]===root.seat)
                         if(fighter && !root.directing)root.aim(pressedUnit,fighter[2])
@@ -858,6 +860,8 @@ ArcadeBoard {
                     const p=point.pressPosition
                     const row=p.y/root.rowHeight
                     const at=Math.floor(p.x/root.tile)+Math.floor(row)*root.cols
+                    // Select workers on the road, but keep resource orders accessible during pickup.
+                    if(workerHit && !root.isSupplyCell(at)) {root.run("work");return}
                     // The keep projects into the next tile. Keep a strip of grass
                     // accessible behind it, and never redirect an explicit order.
                     const roof=at+root.cols===root.home && row%1>=.25 &&
