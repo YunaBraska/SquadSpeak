@@ -255,7 +255,17 @@ private slots:
         QVERIFY(m.game.active());
         QCOMPARE(m.data()["home"].toInt(),refuge);
         QCOMPARE(m.data()["lost"].toInt(-1),home);
-        QVERIFY(!m.view(guest)["data"].toObject().contains("lost"));
+        const auto attacker=m.view(guest)["data"].toObject();
+        QVERIFY(!attacker.contains("lost"));
+        // A human's ground order survives even when the enemy promotes a keep.
+        bool holding=false;
+        for(auto unit:attacker["units"].toArray()) {
+            const auto row=unit.toArray();
+            if(row[1].toInt()!=1 || row[2].toInt()!=Frontier::Catapult) continue;
+            QVERIFY(row[6].toInt()!=refuge);
+            holding|=row[6].toInt()==home;
+        }
+        QVERIFY(holding);
         auto invalid=m.view();
         auto data=m.data();
         data["lost"]=w*w;
@@ -2478,6 +2488,38 @@ private slots:
         }
     }
 
+    void frontierBotsAbandonTheRuinsAfterACastleFalls() {
+        // Several villages send reinforcements during the first siege.
+        Arcade game;
+        game.game = "frontier";
+        QVERIFY(game.arrangeSeats(12, 2));
+        game.launch(12, 8218);
+        for (int seat = 0; seat < game.capacity; ++seat)
+            game.substitutes.insert(seat, QString{});
+        for (int tick = 0; tick < 6000 && !game.finished; ++tick) {
+            game.tick();
+            if (tick % 12) continue;
+            const auto view = game.view(0);
+            const auto alive = view["alive"].toArray(), homes = view["homes"].toArray();
+            if (!alive.contains(false)) continue;
+            int advancing = 0;
+            for (int seat = 0; seat < game.capacity; ++seat) {
+                for (auto unit : game.view(seat)["units"].toArray()) {
+                    const auto row = unit.toArray();
+                    if (row[1].toInt() != seat || row[6].toInt() < 0) continue;
+                    for (int rival = 1 - seat % 2; rival < game.capacity; rival += 2) {
+                        if (row[6] != homes[rival]) continue;
+                        QVERIFY2(alive[rival].toBool(), "Reinforcements are marching to a defeated village");
+                        ++advancing;
+                    }
+                }
+            }
+            QVERIFY(advancing > 0);
+            return;
+        }
+        QFAIL("No castle fell during the siege");
+    }
+
     void frontierAlliedBotsCanBreakAStalledSiege() {
         // This 6v6 map previously spent 50 minutes without losing a castle,
         // followed by another 45 before the second one fell.
@@ -2536,6 +2578,20 @@ private slots:
                 if (out >= 0 && game.clock - out > 200) ++longWaits;
             }
             QVERIFY2(longWaits <= 3, qPrintable(QString("Long waits in %1 of 12 matches with %2 pilots").arg(longWaits).arg(seats)));
+        }
+    }
+
+    void relicCarrierCanGetHelpAgainstAShadowingGuard() {
+        // The guard can mirror every sideways step. An escort can clear the lane.
+        for (int seed : {10379, 10437, 10689}) {
+            Arcade game;
+            game.game = "relic";
+            QVERIFY(game.arrangeSeats(2, 2));
+            game.launch(2, seed);
+            game.substitutes.insert(0, host);
+            game.substitutes.insert(1, guest);
+            for (int move = 0; move < 120 && !game.finished; ++move) game.tick();
+            QVERIFY2(game.finished && game.scores.contains(2), qPrintable(QString("No second delivery on %1").arg(seed)));
         }
     }
 

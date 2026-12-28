@@ -1256,6 +1256,12 @@ bool Frontier::tick(Arcade& a) {
             changedSight=3;
             break;
         }
+        // Stop sending reinforcements to ruins. Leave human orders intact.
+        for(auto& u:troops) {
+            if(u.owner%2==ruin.owner%2 || u.guarding || u.target()!=ruin.cell || !a.bot(u.owner)) continue;
+            u.route.clear();
+            towns[u.owner].raid=a.clock;
+        }
     }
     const int oldClaim=claim, oldHolder=holder;
     pressure[0]=pressure[1]=0;

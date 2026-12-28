@@ -730,6 +730,13 @@ bool Arcade::Relic::tick(Arcade& a) {
         return (team == 1 ? 4 + x : 4 - x) + std::max(0, std::abs(y) - 2);
     };
 
+    // A duel carrier cannot jump or change element. If the direct route
+    // is blocked, send an escort ahead instead of sidestepping forever.
+    int blocked = -1;
+    if (n == 2 && carrier >= 0 && carrier / count == turn) {
+        const int ahead = units[carrier].pos + (side == 0 ? w : -w);
+        if (target(carrier, ahead, -1, a) == -2) blocked = ahead;
+    }
     const auto bot = a.profile(turn);
     const int steps[] = {-w, 1-w, -1, 1, w-1, w};
     int best = INT_MIN;
@@ -740,8 +747,11 @@ bool Arcade::Relic::tick(Arcade& a) {
         if (gates.contains(p.pos)) destinations = gates;
         for (int step : steps) {
             if (n != 6 && std::abs(step) == w - 1) continue;
-            destinations.append(p.pos + step);
-            destinations.append(p.pos + step * 2);
+            // Equal moves must be considered in the same relative order
+            // from either end of the mirrored duel board.
+            const int direction = n == 2 && side == 1 ? -step : step;
+            destinations.append(p.pos + direction);
+            destinations.append(p.pos + direction * 2);
         }
         for (const int dst : std::as_const(destinations)) {
             for (int k : {-1, 0, 1, 2}) {
@@ -835,6 +845,10 @@ bool Arcade::Relic::tick(Arcade& a) {
                     if (mana[turn] - cost(distance(p.pos, dst, n), k, a) >= 2) value += 2;
                 }
                 if (takes) value += 2;
+                if (blocked >= 0 && i != carrier) {
+                    if (p.pos == blocked || dst == blocked) value += 24;
+                    else if (distance(dst, blocked, n) < distance(p.pos, blocked, n)) value += 14 + bot.support;
+                }
                 if (carrier >= 0 && a.sides[carrier / count] == side && carrier / count != turn) {
                     // Only the partner can receive a pass. Get ahead of the
                     // carrier or clear a block instead of chasing its tail.
