@@ -25,8 +25,8 @@ build="$stage/app"
     -DSQUADSPEAK_MOBILE_DEPS_ROOT="$stage/deps"
 cmake --build "$build" --parallel 3 --target controls_tests
 
-# Select an available medium Dynamic Island phone and a 13-inch iPad on the
-# same runtime. Only disposable devices created here may be shut down.
+# Apple accepts medium iPhone images but they cannot fill the required large slot.
+# https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
 runtime=$(xcrun simctl list runtimes available -j | jq -er '
     [.runtimes[] | select(.name | startswith("iOS "))] | max_by(.version | split(".") | map(tonumber)) | .identifier')
 capture() (
@@ -51,8 +51,11 @@ capture() (
     grep -Eq 'Totals: [1-9][0-9]* passed, 0 failed' "$stage/$family.log"
     for image in room chat profile; do
         test -s "$out/$image.png"
-        sips -g pixelWidth -g pixelHeight -g hasAlpha "$out/$image.png"
+        size=$(sips -g pixelWidth -g pixelHeight -g hasAlpha "$out/$image.png" |
+            awk '/pixelWidth:/ {w=$2} /pixelHeight:/ {h=$2} /hasAlpha:/ {a=$2} END {print w "x" h ":" a}')
+        printf '%s %s: %s\n' "$family" "$image" "$size"
+        test "$size" = "$3:no" || exit 1
     done
 )
-capture iPhone '^iPhone (16 Pro|17|17 Pro)$'
-capture iPad '^iPad Pro 13-inch'
+capture iPhone '^iPhone (16|17) Pro Max$' 1320x2868
+capture iPad '^iPad Pro 13-inch' 2064x2752
