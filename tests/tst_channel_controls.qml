@@ -1155,9 +1155,14 @@ TestCase {
             showTextChat()
             if (imageDirectory.length) {
                 tryCompare(channel, "historyLoading", false)
+                tryCompare(findChild(view, "sceneDrawer"), "opacity", 1)
+                // At large text sizes the join notice can push the portrait above the viewport.
+                const history = findChild(view, "chatHistory")
+                tryCompare(findChild(view, "chatPanel"), "updating", false)
+                history.scrollTo(0)
                 tryVerify(function() {
                     const avatar = visualChild(view.contentItem, "messageAvatar_" + channel.ownId)
-                    return avatar && fixtures.portraitHasDetail(avatar)
+                    return avatar && avatar.mapToItem(history, 0, 0).y >= 0 && fixtures.portraitHasDetail(avatar)
                 }, 5000, "The visible avatar is rendered before capture")
                 verify(fixtures.saveWindow(view, imageDirectory + "/voice-joined-" + data.tag + ".png"))
             }
@@ -1755,16 +1760,19 @@ TestCase {
         if (duelInk)
             verify(duelInk.width<=3*ownBoard.tileSize && duelInk.height<=3*ownBoard.tileSize,
                    "A duel must not repaint the full board")
-        boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
-        // Capture the visible impact, driven by rendered frames rather than a sleep.
-        const captureDeadline = Date.now() + 2000
-        while (ownBoard.effectRunning && ownBoard.progress < 0.55 && Date.now() < captureDeadline) {
-            boardWindow(board).update(); verify(waitForRendering(board.contentItem))
-        }
-        compare(hitCount(), 1)
         const attackerSeat = mover === board ? 0 : 1
-        verify(visualChild(board.contentItem, "gamePlayer_" + attackerSeat).highlighted,
-               "Keep the attacker marked until the clash resolves")
+        // A slow frame can finish recovery before the test regains control.
+        let markedAtImpact = false
+        const observeImpact = kind => {
+            if (kind === "game-extinguish")
+                markedAtImpact = visualChild(board.contentItem, "gamePlayer_" + attackerSeat).highlighted
+        }
+        board.feedbackRequested.connect(observeImpact)
+        try {
+            boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
+            tryVerify(() => hitCount() === 1, 2000)
+        } finally { board.feedbackRequested.disconnect(observeImpact) }
+        verify(markedAtImpact, "Keep the attacker marked until the clash resolves")
         const hit = gameFeedback.signalArguments.find(args => args[0] === "game-extinguish")
         verify(hit[1] < -1/3, "The duel in the leftmost column must sound on the left")
         if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(board), imageDirectory + "/combat-" + data.tag + ".png"))
@@ -2866,15 +2874,20 @@ TestCase {
         for (const route of state.paths) for (const cell of route) roads[cell]=true
         return roads
     }
+    function openForestApproach() {
+        const frames=fixtures.forestBreakthrough()
+        compare(frames.length,2)
+        const [before,breach]=frames
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:before,identity:before.owner})
+        return {pane,before,breach}
+    }
     function test_forestWarnsAboutTheRunnerThatOvertakesAFrozenScout_data() {
         return [{tag:"live",stall:false},{tag:"late frame",stall:true}]
     }
     function test_forestWarnsAboutTheRunnerThatOvertakesAFrozenScout(row) {
         if(view.touchControls) orientChat(false)
         else resizeGameWindow(390,760)
-        const frames=fixtures.forestBreakthrough()
-        compare(frames.length,2)
-        const [before,breach]=frames
+        const {pane,before,breach}=openForestApproach()
         const center=Math.floor(before.data.width**2/2)
         // At the impact the survivor changes to the next team's road.
         const crossing=breach.data.mobs.find(m=>m.cell===center && m.path===3 && m.part===0)
@@ -2882,7 +2895,6 @@ TestCase {
         const runner=before.data.mobs.find(m=>m.id===crossing.id)
         const frozen=before.data.mobs.find(m=>m.path===0 && m.slow>0 && m.cell>runner.cell && m.cell<center)
         verify(!!frozen && !runner.slow && runner.path===1)
-        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:before,identity:before.owner})
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("forestMap")?.visible)
         const camera=child("arcadeViewport_forest")
@@ -2906,24 +2918,34 @@ TestCase {
     function test_forestWarningReturnsToTheCriticalApproachWithoutCasting(row) {
         if(view.touchControls) orientChat(false)
         else resizeGameWindow(390,760)
-        openHostedChat()
-        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:row.teams,teams:row.teams}))
-        const pane=findChild(view,"gamePane")
-        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
-        verify(pane.act("launch"))
+        let pane
         const child=name=>visualChild(pane.contentItem,name)
-        tryVerify(()=>child("forestCard_0")?.visible)
-        verify(fixtures.pressAccessible(child("forestCard_0")))
+        if(row.teams===1) {
+            openHostedChat()
+            verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
+            pane=findChild(view,"gamePane")
+            tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+            verify(pane.act("launch"))
+            tryVerify(()=>child("forestCard_0")?.visible)
+            verify(fixtures.pressAccessible(child("forestCard_0")))
+        } else {
+            // Allies can defeat a live scout mid-pan. Use the host's confirmed approach.
+            pane=openForestApproach().pane
+            compare(pane.game.data.teams,row.teams)
+        }
+        tryVerify(()=>pane.game.data.phase==="fight" && !!child("forestMap")?.visible)
         const camera=child("arcadeViewport_forest"),star=child("forestStar")
-        tryVerify(()=>pane.game.data.phase==="fight")
         if(camera.enlarged) verify(fixtures.pressAccessible(child("arcadeZoom")))
         tryVerify(()=>!camera.enlarged)
-        for(let i=0;i<5;++i) mouseWheel(camera,18,18,0,360)
         const onScreen=()=>{
             const p=star.mapToItem(camera,star.width/2,star.height/2)
             return p.x>0 && p.x<camera.width && p.y>0 && p.y<camera.height
         }
-        tryVerify(()=>!onScreen())
+        // The replay can be visible before the viewport has its first layout.
+        // A zero-size field also reports the star as off screen.
+        tryVerify(onScreen)
+        for(let i=0;i<5;++i) mouseWheel(camera,18,18,0,360)
+        tryVerify(()=>camera.enlarged && !onScreen())
         const contacts=()=>[0,1,2,3].map(i=>child("forestContact_"+i)).filter(item=>item?.visible)
         tryVerify(()=>contacts().length>0)
         const warning=()=>contacts().find(c=>c.text?.includes("!"))
@@ -2953,6 +2975,7 @@ TestCase {
             return Math.abs(p.x-camera.width/2)<=camera.width*.32 && Math.abs(p.y-camera.height/2)<=camera.height*.32
         },500,"The attacker, its warning and the star must fit after the camera pan")
         fuzzyCompare(camera.zoom,zoom,.001)
+        compare(pane.actionError,"")
         compare(pane.game.data.skill[0],0)
         if(row.teams===1) {
             // Mobile emoji fonts can ignore the foreground colour of the snowflake.
@@ -2972,7 +2995,7 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/forest-return"+(row.teams>1?"-four":"")+".png"))
         }
-        if(row.teams>1)return // Nearby allies may defeat the scout.
+        if(row.teams>1)return
         tryVerify(()=>pane.game.data.lives[0]<12,4500)
         const lead=pane.game.data.tick-alertTick
         verify(lead>=16,"The first wave needs time for a pan and a deliberate response, got "+lead+" ticks")
@@ -7264,8 +7287,11 @@ TestCase {
         resizeGameWindow(1080,728)
         const studio=openFreshOffice(), host=channel.ownId
         const scene=visualChild(studio,"studioScene"),actor=visualChild(studio,"studioActor_"+host)
+        verifyLayout(view)
+        verify(waitForFrame(scene))
         keyClick(Qt.Key_0,Qt.ControlModifier)
-        tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.00001)
+        tryVerify(()=>studio.overview && !scene.arriving && scene.slideX===0 && scene.slideY===0 &&
+                  Math.abs(scene.scale-studio.fit)<.00001)
         const left=scene.x,top=scene.y,goal=actor.x>=450?3:11
         verify(channel.officeAction(host,{op:"move",room:0,x:goal,y:5}))
         tryCompare(actor,"x",goal*60+30)
@@ -13435,11 +13461,8 @@ TestCase {
         return [{tag:"guest-first",guestFirst:true},{tag:"host-first",guestFirst:false}]
     }
     function test_sketchPlayersTradeRolesAndRequestAReplayFromTheGarden(data) {
-        const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("draw")
+        const {host,guest,hostControl,id,shot,leaveGame}=joinDuelFromGarden("draw")
         const guestControl=name=>visualChild(controllerView.contentItem,name)
-        tryVerify(()=>!!guestControl("gameCard_"+id)?.visible)
-        mouseClick(findChild(guestControl("gameCard_"+id),"gameJoin"))
-        tryVerify(()=>host.players.length===2 && guest.visible)
         shot(view,"draw-lobby")
         clickAfterLayout(hostControl("arcadeLaunch"))
         tryVerify(()=>guest.game.phase==="playing")
@@ -20392,9 +20415,11 @@ TestCase {
         const dialog = findChild(view, "requestInfoDialog")
         tryCompare(dialog, "opened", true)
         compare(dialog.entry.hostId, id)
-        mouseClick(findChild(dialog, "approveInspectedRequest"))
+        clickAfterLayout(findChild(dialog, "approveInspectedRequest"))
+        tryCompare(dialog,"visible",false)
         tryCompare(remoteChannel, "chatReady", true)
-        compare(owner.hostClients.length, 1)
+        compare(remoteChannel.chatHostId, id)
+        tryVerify(()=>owner.hostClients.length===1)
         compare(channel.hostClients.length, 0)
         verify(remoteChannel.openChat(channel.ownId, "localhost", channel.servicePort))
         tryVerify(function() { return channel.requests.some(function(r) { return r.hostId === channel.ownId }) })

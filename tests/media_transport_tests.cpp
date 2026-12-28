@@ -1185,15 +1185,18 @@ private slots:
             if (duringDelivery == 1) client->retainSources({});
             if (duringDelivery == 2) client.reset();
         });
-        // Reliable frames are due immediately. Deliver another network batch
-        // before Qt dispatches the pending playout timer, without sleeping.
+        // Reliable frames are due immediately. Fill the window before Qt
+        // dispatches the first batch, without sleeping.
         QJsonObject frame{{"kind", "frame"}, {"ssrc", 42}, {"data", QString::fromLatin1(packet.toBase64())}};
         for (int sequence = 1; sequence <= 7; ++sequence) {
             frame.insert("sequence", sequence);
             QVERIFY(client->receive(frame));
         }
         QCOMPARE(heard, duringDelivery ? 1 : 6);
-        if (!duringDelivery) QTRY_COMPARE(heard, 7);
+        // Contiguous speech must drain on the next event turn, even when
+        // the OS has no high-resolution timers left for another listener.
+        QCoreApplication::sendPostedEvents();
+        QCOMPARE(heard, duringDelivery ? 1 : 7);
         QCOMPARE(missing, 0);
     }
     void continuousIncomingAudioDoesNotPostponePlayout() {
