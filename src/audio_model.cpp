@@ -85,6 +85,21 @@ AudioModel::AudioModel(const QString& settingsFile, QObject* parent) try
         sendCapture();
         advanceNotifications();
         playVoice();
+        const auto now = clock_.elapsed();
+        if (voiceActive_ && transmitEnabled_ && inputRecovery_.due(now)) {
+            // A busy event loop can delay readyRead even while the device works.
+            if (capture_ && capture_->bytesAvailable() > 0) consume();
+            if (inputRecovery_.due(now)) {
+                stopCapture();
+                if (qApp->checkPermission(QMicrophonePermission{}) == Qt::PermissionStatus::Granted && !input_.isNull())
+                    beginCapture();
+                else inputRecovery_.reset();
+            }
+        }
+        if (voiceActive_ && !deafened_ && outputRecovery_.due(now)) {
+            closePlayback();
+            beginPlayback();
+        }
         if (!voiceActive_ && !notificationsActive() && !voiceSink_) playbackTimer_.stop();
         if (clock_.elapsed() - activityPublishedAt_ >= 50) {
             activityPublishedAt_ = clock_.elapsed(); emit activityChanged();
@@ -143,6 +158,7 @@ void AudioModel::refreshDevices() {
         || (!output.isNull() && captureFormat(output) != captureFormat(output_));
     const bool resume = wantsCapture_;
     if (inputChanged) {
+        inputRecovery_.reset();
         stopCapture();
         wantsCapture_ = resume;
         input_ = input;
@@ -157,6 +173,7 @@ void AudioModel::refreshDevices() {
         filterResponse_.fill(0.0);
     }
     if (outputChanged) {
+        outputRecovery_.reset();
         outputMonitor_.stop();
         outputReferenceAt_ = -1; deviceReference_ = false;
         echo_.reset();
@@ -346,6 +363,7 @@ bool AudioModel::updateProfile(squad::InputProfile profile) {
 bool AudioModel::setDeafened(bool deafened) {
     if (deafened_ == deafened) return true;
     deafened_ = deafened;
+    outputRecovery_.reset();
     echo_.reset();
     if (deafened_) {
         language_.suspend(true);
@@ -692,6 +710,7 @@ void AudioModel::beginCapture() {
                     if (!failed || failed != source_.get()) return;
                     inputFailed_ = true;
                     stopCapture();
+                    inputRecovery_.failed(clock_.elapsed());
                     setStatus(tr("Microphone capture was stopped by the audio device."));
                 });
             }
@@ -701,6 +720,7 @@ void AudioModel::beginCapture() {
             throw std::runtime_error(QT_TRANSLATE_NOOP("AudioModel", "Microphone could not be opened"));
         connect(capture_, &QIODevice::readyRead, this, &AudioModel::consume);
         inputFailed_ = false;
+        inputRecovery_.opened(clock_.elapsed());
         monitorOutput();
         meter_.start();
         setStatus({});
@@ -708,6 +728,7 @@ void AudioModel::beginCapture() {
     } catch (const std::exception& error) {
         inputFailed_ = true;
         stopCapture();
+        inputRecovery_.failed(clock_.elapsed());
         setStatus(tr(error.what()));
     }
 }
@@ -717,6 +738,8 @@ void AudioModel::consume() {
     pending_.append(capture_->readAll());
     const auto frameBytes = format_.bytesPerFrame();
     const auto usable = (pending_.size() / frameBytes) * frameBytes;
+    if (!usable) return;
+    inputRecovery_.progress(clock_.elapsed());
     const auto sampleBytes = format_.bytesPerSample();
     std::vector<float> processed;
     processed.reserve(size_t(usable / frameBytes) * 2);
@@ -914,6 +937,8 @@ bool AudioModel::setVoiceState(bool joined, bool transmit, bool pushToTalk, int 
     const bool changedChannelState = voiceActive_ != joined;
     voiceActive_ = joined;
     transmitEnabled_ = transmit;
+    if (!joined || !transmit) inputRecovery_.reset();
+    if (!joined) outputRecovery_.reset();
     pushToTalk_ = pushToTalk;
     applyActivation();
     mixer_.resetCapture();
@@ -1075,7 +1100,12 @@ bool AudioModel::setAutomaticVolume(bool value) {
 void AudioModel::beginPlayback() {
     if (voiceSink_ || output_.isNull() || ((!voiceActive_ || deafened_) && !notificationsActive())) return;
     playbackFormat_ = captureFormat(output_);
-    if (!playbackFormat_.isValid()) { outputFailed_ = true; setStatus(tr("No usable format for voice playback."), false); return; }
+    if (!playbackFormat_.isValid()) {
+        outputRecovery_.reset();
+        outputFailed_ = true;
+        setStatus(tr("No usable format for voice playback."), false);
+        return;
+    }
     voiceSink_ = std::make_unique<QAudioSink>(output_, playbackFormat_);
     voiceSink_->setBufferSize(playbackFormat_.bytesForDuration(80000));
     voiceSink_->setVolume(1);
@@ -1088,18 +1118,24 @@ void AudioModel::beginPlayback() {
                 cancelNotifications();
                 echo_.reset();
                 closePlayback();
+                outputRecovery_.failed(clock_.elapsed());
                 setStatus(tr("Voice playback could not be opened."), false);
             });
         }
     });
     playback_ = voiceSink_->start();
+    const bool recovering = outputFailed_;
     outputFailed_ = !playback_ || voiceSink_->error() != QtAudio::NoError;
-    if (!playback_ || voiceSink_->error() != QtAudio::NoError) {
+    if (outputFailed_) {
         cancelNotifications();
         closePlayback();
+        outputRecovery_.failed(clock_.elapsed());
         setStatus(tr("Voice playback could not be opened."), false);
+        return;
     }
-    emit readinessChanged();
+    outputRecovery_.opened(clock_.elapsed());
+    if (recovering) setStatus({}, false);
+    else emit readinessChanged();
 }
 
 void AudioModel::closePlayback() {
@@ -1153,6 +1189,7 @@ void AudioModel::playVoice() {
             echo_.reset();
             setStatus(tr("Voice playback could not play the audio block completely."), false);
         } else {
+            outputRecovery_.progress(clock_.elapsed());
             // Read back quantized PCM, then apply the same linear volume as
             // QAudioSink. Unplayed/partial blocks never become a reference.
             for (size_t frame = 0; frame < samples.size() / 2; ++frame)
@@ -1167,7 +1204,8 @@ void AudioModel::playVoice() {
         echo_.reset();
         outputFailed_ = true;
         cancelNotifications();
-        closePlayback(); playbackTimer_.stop();
+        closePlayback();
+        outputRecovery_.failed(clock_.elapsed());
         setStatus(tr(error.what()), false);
     }
 }

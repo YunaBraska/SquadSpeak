@@ -1,4 +1,5 @@
 #include "audio_processor.hpp"
+#include "audio_stream_recovery.hpp"
 #include "audio_profiles.hpp"
 #include "echo_canceller.hpp"
 #include "speech_output.hpp"
@@ -19,6 +20,35 @@
 class AudioTests final : public QObject {
     Q_OBJECT
 private slots:
+    void stalledDeviceRestartsOnlyAfterMissingAudioAndStopsWithTheCall() {
+        squad::AudioStreamRecovery stream;
+        QVERIFY(!stream.due(12000));
+        stream.opened(12000);
+        for (int now=12020;now<=20000;now+=20) {
+            stream.progress(now);
+            QVERIFY(!stream.due(now));
+        }
+        QVERIFY(!stream.due(20900));
+        QVERIFY(stream.due(22000));
+        stream.opened(22000);
+        stream.reset();
+        QVERIFY(!stream.due(90000));
+    }
+    void retriesBackOffUntilPcmFlowsAgain() {
+        squad::AudioStreamRecovery stream;
+        qint64 now=0;
+        for(int delay : {500,1000,2000,4000,8000,16000,30000,30000}) {
+            stream.failed(now);
+            QVERIFY(!stream.due(now+delay-1));
+            now+=delay;
+            QVERIFY(stream.due(now));
+        }
+        stream.opened(now);
+        stream.progress(now+25);
+        stream.failed(now+30);
+        QVERIFY(!stream.due(now+529));
+        QVERIFY(stream.due(now+530));
+    }
     void filterBypassPreservesSettingsAndPcm() {
         QTemporaryDir directory;
         const auto file = directory.filePath("profiles");

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audio_profiles.hpp"
+#include "audio_stream_recovery.hpp"
 #include "voice_mixer.hpp"
 #include "echo_canceller.hpp"
 #include "output_monitor.hpp"
@@ -287,6 +288,7 @@ private:
     QIODevice* playback_ = nullptr;
     QAudioFormat playbackFormat_;
     QTimer playbackTimer_;
+    squad::AudioStreamRecovery inputRecovery_, outputRecovery_;
     QElapsedTimer clock_;
     qint64 lastPacketAt_ = -1;
     qint64 activityPublishedAt_ = -50;
