@@ -11559,10 +11559,18 @@ TestCase {
     }
 
     function test_cloudDefeatedFightersDoNotScoreCastleDamage() {
+        resizeGameWindow(390,760)
         const {host,guest}=deployCloudUnits(false)
         gameFeedback.target=host
         gameFeedback.clear()
         try {
+            // Both players sent foxes down the same lane. In the lobby test
+            // ranged bots can defeat every melee fighter before contact.
+            const contact=()=>visualChild(host.contentItem,"cloudMelee")
+            tryVerify(()=>!!contact()?.visible,12000,"Show a melee strike on a narrow board")
+            const hit=contact()
+            compare(hit.parent.u[2],1)
+            verify(!visualChild(hit.parent,"cloudProjectile"))
             tryVerify(()=>host.game.data.kills.some(n=>n>0) && guest.game.data.kills.some(n=>n>0),15000)
             verify(gameFeedback.signalArguments.some(args=>args[0]==="game-wind"),"Hear the melee contact")
             verify(!gameFeedback.signalArguments.some(args=>args[0]==="game-melt"),"No breach sound for a defeated unit")
@@ -14162,13 +14170,6 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-wave-"+data.tag+".png"))
             }
             verify(visualChild(pane.contentItem,"cloudHealth_0").visible)
-            if (data.tag==="cloud-narrow") {
-                tryVerify(()=>!!visualChild(pane.contentItem,"cloudMelee")?.visible,12000,
-                          "Foxes and giants land a contact blow without a projectile")
-                const hit=visualChild(pane.contentItem,"cloudMelee")
-                verify(hit.parent.u[2]===1 || hit.parent.u[2]===2)
-                verify(!visualChild(hit.parent,"cloudProjectile"))
-            }
             tryVerify(()=>pane.game.data.units.length<pane.game.capacity*4 || pane.game.data.wave>1,14000)
             if (data.tag==="cloud-narrow" && pane.game.data.fighting && !systemAppearance.reducedMotion) {
                 tryVerify(()=>!!visualChild(pane.contentItem,"cloudDeparture")?.visible,1200,
