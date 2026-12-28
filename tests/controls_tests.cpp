@@ -559,7 +559,7 @@ public slots:
     bool saveWindow(QObject* window, const QString& path) {
         auto* view = qobject_cast<QQuickWindow*>(window);
         if (!view) return false;
-        const auto image = view->grabWindow();
+        const auto image = view->grabWindow().convertToFormat(QImage::Format_RGB32);
         QImageWriter writer(path);
         if (writer.write(image)) return true;
         qWarning() << "Screenshot failed" << path << writer.errorString()

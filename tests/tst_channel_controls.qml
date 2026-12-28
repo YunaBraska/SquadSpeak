@@ -337,6 +337,56 @@ TestCase {
         startLocalVoiceChat(guestId)
         view.chatExpanded = true
     }
+    // Capture the real room and chat at the Simulator's native size. Only the
+    // two local participants and their conversation are created by the test.
+    function test_appleStoreRoomAndChatWithoutRadio() {
+        if (supporterLicense.directDistribution || !["ios", "osx"].includes(Qt.platform.os))
+            skip("Apple Store build only")
+        if (Qt.platform.os === "ios") view.showFullScreen()
+        else resizeGameWindow(1200, 800)
+        verify(!radio.enabled)
+        verify(session.setLanguage("en"))
+        verify(session.setTheme("light"))
+        verify(session.setUserName("Alex"))
+        verify(remoteSession.setUserName("Mira"))
+        verify(session.setAvatar("mossling"))
+        verify(remoteSession.setAvatar("courier"))
+        verify(channel.setChannelName("Campfire"))
+        openHostedChat(remoteChannel.ownId)
+        const room = channel.ownId
+        verify(!view.showStations(room))
+        verify(!view.canControlRadio(room))
+        verify(!findChild(view, "browseStations").visible)
+        verify(remoteChannel.join(room, "127.0.0.1", channel.servicePort))
+        tryVerify(() => remoteChannel.chatReady && remoteChannel.joined)
+        function send(sender, peer, text) {
+            verify(sender.sendChat(text))
+            tryVerify(() => !sender.chatPending && peer.messages.some(m => m.text === text))
+        }
+        function capture(name) {
+            verifyLayout(view)
+            verify(waitForFrame(view.contentItem))
+            if (imageDirectory.length)
+                verify(fixtures.saveWindow(view, imageDirectory + "/" + name + ".png"))
+        }
+        const studio = () => visualChild(view.contentItem, "studio")
+        tryVerify(() => view.hasStudio && studio()?.visible && studio().office.host === room)
+        studio().overview = true
+        tryVerify(() => Math.abs(visualChild(view.contentItem, "studioScene").scale - studio().fit) < .01)
+        capture("room")
+        view.drawerFraction = .61
+        showTextChat()
+        tryVerify(() => !channel.historyLoading && !remoteChannel.historyLoading)
+        send(remoteChannel, channel, "Game night at eight?")
+        send(channel, remoteChannel, "I'm in! How about a round of chess?")
+        send(remoteChannel, channel, "Deal. You get the first move.")
+        tryVerify(() => !!visualChild(view.contentItem, "messageAvatar_" + remoteChannel.ownId))
+        capture("chat")
+        view.drawerFraction = .39
+        view.openSettings(0)
+        tryCompare(findChild(view, "settingsDialog"), "opened", true)
+        capture("profile")
+    }
     function test_chatActionsLiveBesideTheConversation_data() {
         return [{tag: "small", width: 360, height: 440}, {tag: "large", width: 1100, height: 820}]
     }
@@ -360,16 +410,19 @@ TestCase {
             compare(action.menu, menu, name + " belongs to the composer menu")
             verify(action.glyph.length > 0, name + " has an icon")
         }
-        verify(waitForRendering(findChild(view, "browseStations")))
+        compare(findChild(view, "browseStations").visible, radio.enabled)
+        verify(waitForFrame(view.contentItem))
         const menuPosition = menu.contentItem.mapToItem(view.contentItem, 0, 0)
         verify(menuPosition.y >= 0 && menuPosition.y + menu.contentItem.height <= view.contentItem.height)
         if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/chat-add-menu-" + data.tag + ".png"))
-        mouseClick(findChild(view, "browseStations"))
-        const browser = findChild(view, "radioBrowser")
-        tryCompare(browser, "opened", true)
-        compare(view.selectedHost, channel.ownId)
-        browser.close()
-        tryCompare(browser,"visible",false)
+        if (radio.enabled) {
+            mouseClick(findChild(view, "browseStations"))
+            const browser = findChild(view, "radioBrowser")
+            tryCompare(browser, "opened", true)
+            compare(view.selectedHost, channel.ownId)
+            browser.close()
+            tryCompare(browser,"visible",false)
+        } else menu.close()
         tryCompare(view,"studioSelected",true)
         verify(fixtures.pressAccessible(findChild(view,"voiceConnection")))
         tryCompare(findChild(view,"studioRoomMenu"),"opened",true)
@@ -383,6 +436,7 @@ TestCase {
         return [{tag: "small", width: 360, height: 440}, {tag: "large", width: 1100, height: 820}]
     }
     function test_stationBrowserOpensForTheRequestedOwnChannel(data) {
+        if (!radio.enabled) skip("No station browser in the Apple Store")
         view.width = data.width; view.height = data.height
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
@@ -412,6 +466,7 @@ TestCase {
     }
 
     function test_hostRadioFavoritesFromAnActiveGame() {
+        if (!radio.enabled) skip("No stations in the Apple Store")
         verify(session.setLanguage("de"))
         view.width=360; view.height=560
         openHostedChat()
@@ -459,6 +514,7 @@ TestCase {
     }
 
     function test_stationTransportUsesTheViewedChannel() {
+        if (!radio.enabled) skip("No stations in the Apple Store")
         verify(fixtures.startHost())
         verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
         verify(fixtures.populateMembers(8)); tryVerify(function() { return channel.participants.length === 9 })
@@ -526,7 +582,7 @@ TestCase {
         tryCompare(share, "visible", true)
         captureDisplay.captureAvailable = false
         tryCompare(share, "visible", false)
-        verify(findChild(view, "browseStations").visible)
+        compare(findChild(view, "browseStations").visible, radio.enabled)
         compare(captureDisplay.refreshCalls, 0)
         compare(captureDisplay.startCalls, 0)
     }
@@ -540,7 +596,7 @@ TestCase {
         const add = findChild(view, "chatAdd"), menu = findChild(view, "chatAddMenu")
         verify(add.visible && add.enabled)
         mouseClick(add); tryCompare(menu, "opened", true)
-        verify(findChild(view, "browseStations").enabled)
+        if (radio.enabled) verify(findChild(view, "browseStations").enabled)
         verify(!findChild(view, "chooseChatImage").enabled)
         verify(!findChild(view, "pasteChatImage").enabled)
         const share = findChild(view, "shareScreen")
@@ -1337,7 +1393,7 @@ TestCase {
         try {
             tryVerify(function() { return channel.remoteOffers.length === 1 })
             verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
-            verify(fixtures.setBotMusicState("Test radio", "playing", true))
+            if (radio.enabled) verify(fixtures.setBotMusicState("Test radio", "playing", true))
             verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
             const name = findChild(view, "voiceChannelName")
             verify(name.visible && name.width >= 32, "The voice channel retains readable text: " + name.width
@@ -1353,7 +1409,7 @@ TestCase {
             tryVerify(()=>findChild(view,"addChannel").visible && findChild(view,"searchChannels").visible)
             verify(findChild(view,"remoteToggle").visible)
         } finally {
-            verify(fixtures.setBotMusicState("", "stopped", false))
+            if (radio.enabled) verify(fixtures.setBotMusicState("", "stopped", false))
             verify(remoteChannel.setRemotePermission(channel.ownId, false))
             // Let the client receive the revocation before cleanup closes its chat socket.
             tryVerify(()=>channel.remoteOffers.length===0)
@@ -5051,45 +5107,49 @@ TestCase {
         let studio=child("studio")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
+        // The furnished lobby already has a display. Target only the one placed by this test.
+        const placedDisplay = v => v[0]===2 && v[1]===3 && v[2]===7
         function use(kind) {
-            const index=studio.room.items.findIndex(v=>v[2]===kind)
+            const index=studio.room.items.findIndex(kind===7 ? placedDisplay : v=>v[2]===kind)
             const item=child("studioUse_"+index)
             verify(index>=0 && item?.visible && item.enabled,"Interactive item "+kind)
             mouseClick(item)
         }
         tryVerify(()=>studio.room.items.some(v=>v[2]===46))
-        verify(fixtures.setBotMusicState("Luna FM","playing",true))
-        tryVerify(()=>!!child("studioRadioWave")?.visible)
-        const meter=child("studioRadioWave")
-        const bar=meter.children[0], initial=bar.height
-        tryVerify(()=>Math.abs(bar.height-initial)>1,900,"Playback must change the displayed level")
-        try {
-            systemAppearance.reducedMotion=true
-            verify(waitForFrame(meter))
-            const level=bar.height
-            wait(310)
-            verify(meter.visible && bar.height===level,"A steady meter identifies playback with reduced motion")
-        } finally {systemAppearance.reducedMotion=false}
-        if(imageDirectory.length) {
-            verify(waitForFrame(view.contentItem))
-            verify(fixtures.saveWindow(view,imageDirectory+"/radio.png"))
+        if (radio.enabled) {
+            verify(fixtures.setBotMusicState("Luna FM","playing",true))
+            tryVerify(()=>!!child("studioRadioWave")?.visible)
+            const meter=child("studioRadioWave")
+            const bar=meter.children[0], initial=bar.height
+            tryVerify(()=>Math.abs(bar.height-initial)>1,900,"Playback must change the displayed level")
+            try {
+                systemAppearance.reducedMotion=true
+                verify(waitForFrame(meter))
+                const level=bar.height
+                wait(310)
+                verify(meter.visible && bar.height===level,"A steady meter identifies playback with reduced motion")
+            } finally {systemAppearance.reducedMotion=false}
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/radio.png"))
+            }
+            use(46)
+            mouseClick(child("studioScene"),10.5*60,72+7.5*48)
+            tryVerify(()=>studio.me.x===10 && studio.me.y===7)
+            tryCompare(child("studioFigure_"+channel.ownId),"phase",-1)
+            verify(!findChild(view,"radioBrowser").opened)
+            verify(meter.visible,"Changing the destination leaves playback running")
+            verify(fixtures.setBotMusicState("","stopped",false))
+            tryVerify(()=>!child("studioRadioWave")?.visible)
+            use(46)
+            const stations=findChild(view,"radioBrowser")
+            tryCompare(stations,"opened",true)
+            stations.close();tryCompare(stations,"visible",false)
         }
-        use(46)
-        mouseClick(child("studioScene"),10.5*60,72+7.5*48)
-        tryVerify(()=>studio.me.x===10 && studio.me.y===7)
-        tryCompare(child("studioFigure_"+channel.ownId),"phase",-1)
-        verify(!findChild(view,"radioBrowser").opened)
-        verify(meter.visible,"Changing the destination leaves playback running")
-        verify(fixtures.setBotMusicState("","stopped",false))
-        tryVerify(()=>!child("studioRadioWave")?.visible)
-        use(46)
-        const stations=findChild(view,"radioBrowser")
-        tryCompare(stations,"opened",true)
-        stations.close();tryCompare(stations,"visible",false)
         captureDisplay.active=false
         view.screen=captureDisplay
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[2,3,7,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===7))
+        tryVerify(()=>studio.room.items.some(placedDisplay))
         use(7)
         const picker=findChild(view,"screenPicker")
         tryCompare(picker,"opened",true)
@@ -5103,7 +5163,7 @@ TestCase {
         mouseClick(child("studioStopShare"))
         tryCompare(captureDisplay,"active",false)
         verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:2,y:3}))
-        tryVerify(()=>!studio.room.items.some(v=>v[2]===7))
+        tryVerify(()=>!studio.room.items.some(placedDisplay))
         systemAppearance.reducedMotion=true
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[11,4,33,2,0]}))
         tryVerify(()=>studio.room.items.some(v=>v[2]===33))
@@ -6997,8 +7057,9 @@ TestCase {
         tryCompare(studio,"tool","")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        const radio=studio.room.items.findIndex(t=>t[2]===46)
-        verify(radio>=0 && child("studioUse_"+radio).enabled)
+        const index=studio.room.items.findIndex(t=>t[2]===46)
+        verify(index>=0)
+        compare(child("studioUse_"+index).enabled,radio.enabled)
         tryVerify(()=>!!child("studioPartition_"+count)?.visible)
         shot("glass")
         press("studioDoor_"+count)
@@ -7007,7 +7068,7 @@ TestCase {
         tryVerify(()=>!!child("studioPartition_0")?.visible)
         tryVerify(()=>!!child("studioExterior_"+count)?.visible)
         const other=studio.room.items.findIndex(t=>t[2]===46)
-        if(other>=0)verify(child("studioUse_"+other).enabled)
+        if(other>=0)compare(child("studioUse_"+other).enabled,radio.enabled)
         shot("interior")
         press("studioDoor_0")
         studio=activeOffice(0)
@@ -11589,7 +11650,7 @@ TestCase {
     function test_arcadeGuestJoinsFromChatUntilHostLaunches() {
         const {host,guest}=joinArcadeFromChat({game:"trail",capacity:6,teams:6,duration:90})
         verify(!visualChild(guest.contentItem,"gameRadio").visible)
-        verify(visualChild(host.contentItem,"gameRadio").visible)
+        compare(visualChild(host.contentItem,"gameRadio").visible,radio.enabled)
         compare(guest.players[1].id,remoteChannel.ownId)
         compare(guest.game.phase,"waiting")
         verify(!visualChild(guest.contentItem,"arcadeLaunch").visible)
@@ -12985,7 +13046,7 @@ TestCase {
             verify(button && button.visible && button.Accessible.name.length>0, data.game+" has accessible help")
             if(data.narrow && pane.height>=410)
                 verify(button.width>=44 && button.height>=44, "Game help needs a finger-sized target")
-            verify(visualChild(pane.contentItem,"gameRadio")?.visible, data.game+" host can open the channel radio")
+            compare(visualChild(pane.contentItem,"gameRadio")?.visible,radio.enabled,data.game)
             if (lobby) press(button)
             else {
                 // Launch adds the zoom control and relays out the header.
@@ -16261,13 +16322,15 @@ TestCase {
         const child=name=>visualChild(controllerView.contentItem,name)
         tryVerify(()=>!!controllerView.studioSelected)
         verify(!controllerView.showStations(room))
-        verify(channel.manageRoom(room,"grant:radio",guest))
-        tryVerify(()=>controllerView.showStations(room))
-        const browser=findChild(controllerView,"radioBrowser")
-        tryCompare(browser,"opened",true)
-        verify(!findChild(browser,"addStation").visible)
-        verify(channel.manageRoom(room,"deny:radio",guest))
-        tryCompare(browser,"visible",false)
+        if (radio.enabled) {
+            verify(channel.manageRoom(room,"grant:radio",guest))
+            tryVerify(()=>controllerView.showStations(room))
+            const browser=findChild(controllerView,"radioBrowser")
+            tryCompare(browser,"opened",true)
+            verify(!findChild(browser,"addStation").visible)
+            verify(channel.manageRoom(room,"deny:radio",guest))
+            tryCompare(browser,"visible",false)
+        }
         verify(channel.manageRoom(room,"grant:moderate",guest))
         tryCompare(findChild(controllerView,"officeAccess"),"glyph","shield")
         verify(waitForFrame(controllerView.contentItem))
@@ -16329,9 +16392,11 @@ TestCase {
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/initial-"+data.tag+".png"))
         tryVerify(()=>toggle("games")?.checked)
-        verify(!toggle("radio").checked)
-        mouseClick(toggle("radio"))
-        tryVerify(()=>remoteChannel.roomManagement(room).radio===true)
+        if (radio.enabled) {
+            verify(!toggle("radio").checked)
+            mouseClick(toggle("radio"))
+            tryVerify(()=>remoteChannel.roomManagement(room).radio===true)
+        }
         verify(!remoteChannel.office.manager)
         mouseClick(toggle("games"))
         tryVerify(()=>!remoteChannel.canStartGame)
@@ -16344,7 +16409,7 @@ TestCase {
         tryVerify(()=>!remoteChannel.roomManagement(room).moderate)
         mouseClick(toggle("games"))
         tryVerify(()=>remoteChannel.canStartGame)
-        mouseClick(toggle("radio"))
+        if (radio.enabled) mouseClick(toggle("radio"))
         tryVerify(()=>!remoteChannel.roomManagement(room).radio)
         verify(!channel.controllers.some(c=>c.id===id))
         sheet.close()
@@ -17947,7 +18012,7 @@ TestCase {
         verify(fixtures.waitForVoiceJoin(channel.ownId), channel.status)
         tryCompare(channel, "chatReady", true)
         verify(channel.setBotName("Clockwork"))
-        verify(fixtures.setBotMusicState("Test station", "playing", true))
+        if (radio.enabled) verify(fixtures.setBotMusicState("Test station", "playing", true))
         tryVerify(function() { return channel.chatBot.name === "Clockwork" && channel.chatBot.id === fixtures.botId() })
         verify(fixtures.publishSystem("Bot announcement"))
         tryVerify(function() { return channel.messages.length > 0 && channel.messages[channel.messages.length - 1].name === "Clockwork" })
@@ -19118,6 +19183,7 @@ TestCase {
         view.selectedHost = channel.ownId
         const browse = findChild(view, "browseStations")
         openOwnChatActions()
+        if (!radio.enabled) { verify(!browse.visible); return }
         verify(browse.visible)
         waitForRendering(browse); mouseClick(browse)
         const results = findChild(view, "radioResults")
@@ -19164,6 +19230,7 @@ TestCase {
     }
 
     function test_radioValidationStaysWithRadioControls() {
+        if (!radio.enabled) skip("No station editor in the Apple Store")
         verify(fixtures.startHost())
         view.selectedHost = channel.ownId
         const browser = findChild(view, "radioBrowser")

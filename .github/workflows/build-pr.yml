@@ -5,6 +5,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
+    inputs:
+      apple_screenshots:
+        description: Run only the iPhone and iPad Store journey without signing or publishing.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,7 +20,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  screenshots:
+    if: inputs.apple_screenshots
+    name: "📱 iPhone and iPad Store screenshots"
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: sh tests/ios-store-screenshots.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: apple-store-screenshots
+          path: build/ios-store/screenshots
+          if-no-files-found: error
+          retention-days: 7
+
   scope:
+    if: ${{ !inputs.apple_screenshots }}
     name: "${{ github.event_name == 'pull_request' && format('🔎 PR #{0}', github.event.number) || '🧪 Manual' }}"
     uses: YunaBraska/YunaBraska/.github/workflows/wc_app_changes.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
     with:
@@ -47,7 +71,7 @@ jobs:
     # The main ruleset requires the exact GitHub Actions check name CI.
     name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && 'CI' || '🧪 Verification' }}
     needs: [scope, build, windows, snap]
-    if: always() && github.event.pull_request.draft != true
+    if: always() && !inputs.apple_screenshots && github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:

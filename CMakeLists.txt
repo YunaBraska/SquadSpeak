@@ -239,7 +239,13 @@ endif()
 target_link_libraries(squad_session PRIVATE squad_content)
 
 add_library(squad_radio src/radio_player.cpp src/radio_player.hpp)
-qt_add_resources(squad_radio radio_catalog PREFIX /radio BASE src FILES src/radio_catalog.json)
+# The Store flag also covers Windows. Only Apple's distribution omits internet radio.
+if(APPLE AND SQUADSPEAK_STORE_BUILD)
+    target_compile_definitions(squad_session PUBLIC SQUADSPEAK_RADIO_ENABLED=0)
+else()
+    target_compile_definitions(squad_session PUBLIC SQUADSPEAK_RADIO_ENABLED=1)
+    qt_add_resources(squad_radio radio_catalog PREFIX /radio BASE src FILES src/radio_catalog.json)
+endif()
 target_include_directories(squad_radio PUBLIC src)
 target_link_libraries(squad_radio PUBLIC squad_audio squad_session Qt6::Multimedia)
 target_compile_options(squad_radio PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-Wall;-Wextra;-Wpedantic>)
@@ -600,6 +606,7 @@ if(BUILD_TESTING)
             speechVoiceSelectionUsesLanguageQualityAndStableTies speechProducesLocalPcmAndStopsWithoutLatePlayback)
         squad_add_ios_test(controls_tests apple_controls
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_channel_controls.qml"
+            DirectChannelControls::test_appleStoreRoomAndChatWithoutRadio
             DirectChannelControls::test_botVoiceCanBeSelectedAndReturnedToAutomatic
             DirectChannelControls::test_botVoiceDownloadSettingsAndOptIn
             DirectChannelControls::test_screenSharingRequiresCaptureSupport

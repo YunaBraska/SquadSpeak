@@ -393,7 +393,8 @@ private slots:
     void desktopStartupUsesSelectedLanguage_data() {
         QTest::addColumn<QString>("suffix"); QTest::addColumn<QString>("expected"); QTest::addColumn<QByteArray>("contents");
         QTest::newRow("audio") << QString() << QString::fromUtf8("Audioeinstellungen konnten nicht gelesen werden") << QByteArray("[invalid");
-        QTest::newRow("radio") << QString(".radio.json") << QString::fromUtf8("Gespeicherte Radiosender sind ungültig.") << QByteArray("{");
+        if (SQUADSPEAK_RADIO_ENABLED)
+            QTest::newRow("radio") << QString(".radio.json") << QString::fromUtf8("Gespeicherte Radiosender sind ungültig.") << QByteArray("{");
         QTest::newRow("channel") << QString(".channel.json") << QString::fromUtf8("Ungültige gespeicherte Raumberechtigungen.") << QByteArray("{");
     }
     void desktopStartupUsesSelectedLanguage() {
@@ -988,7 +989,7 @@ with (root / 'replies').open('wb') as replies:
             return delivery.value("ok").toBool();
         };
         QTRY_VERIFY(delivered());
-        if (passwordSource == "file" && !fileIdentity) {
+        if (SQUADSPEAK_RADIO_ENABLED && passwordSource == "file" && !fileIdentity) {
             RadioStation station;
             process.write(QJsonDocument(QJsonObject{{"command", "radio"}, {"action", "add"},
                 {"name", "Server radio"}, {"url", station.url()}}).toJson(QJsonDocument::Compact) + '\n');
@@ -1464,19 +1465,26 @@ with (root / 'replies').open('wb') as replies:
         RadioStation stalled; stalled.stalled = true;
         output.buffer().clear(); output.seek(0);
         controller.process({{"command", "radio"}, {"channelId", id}, {"action", "add"}, {"name", "Pending"}, {"url", stalled.url()}});
-        QTRY_COMPARE(stalled.requests, 1);
+        if (radio.enabled()) QTRY_COMPARE(stalled.requests, 1);
+        else {
+            QCOMPARE(stalled.requests, 0);
+            QVERIFY(!QJsonDocument::fromJson(output.data()).object().value("ok").toBool(true));
+            output.buffer().clear(); output.seek(0);
+        }
         QVERIFY(output.data().isEmpty());
         controller.process({{"command", "password"}, {"channelId", id}, {"value", "pending-channel-secret"}});
         QVERIFY(output.data().isEmpty());
         controller.process({{"command", "channels"}, {"action", "remove"}, {"id", id}, {"confirmed", true}});
         const auto lines = output.data().trimmed().split('\n');
-        QCOMPARE(lines.size(), 3);
+        QCOMPARE(lines.size(), radio.enabled() ? 3 : 2);
         QSet<QString> canceled;
-        for (const auto& line : lines.sliced(0, 2)) {
+        for (const auto& line : lines.sliced(0, lines.size() - 1)) {
             const auto reply = QJsonDocument::fromJson(line).object();
             QVERIFY(!reply.value("ok").toBool()); canceled.insert(reply.value("command").toString());
         }
-        QCOMPARE(canceled, (QSet<QString>{"radio", "password"}));
+        QSet<QString> expected{"password"};
+        if (radio.enabled()) expected.insert("radio");
+        QCOMPARE(canceled, expected);
         QVERIFY(QJsonDocument::fromJson(lines.last()).object().value("ok").toBool());
         QVERIFY(!output.data().contains("pending-channel-secret"));
         QCOMPARE(host.ownedChannels().size(), 1);
@@ -1689,6 +1697,11 @@ with (root / 'replies').open('wb') as replies:
             {"name", "Test"}, {"url", station.url()}});
         QTRY_VERIFY(!output.data().isEmpty());
         const auto added = QJsonDocument::fromJson(output.data().trimmed()).object();
+        if (!radio.enabled()) {
+            QVERIFY(!added.value("ok").toBool(true));
+            QCOMPARE(station.requests, 0);
+            return;
+        }
         QVERIFY2(added.value("ok").toBool(), output.data().constData());
         const auto stationId = added.value("data").toObject().value("id").toString();
         QVERIFY(!stationId.isEmpty());
