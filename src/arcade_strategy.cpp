@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace {
 template <typename T> QJsonArray values(const QVector<T>& v) {
@@ -498,6 +499,33 @@ int Arcade::Relic::distance(int from, int to, int capacity) {
     return capacity == 6 ? std::max({std::abs(x), std::abs(y), std::abs(x + y)}) : std::abs(x) + std::abs(y);
 }
 
+// Use the same race for the opening and subsequent deliveries. Prefer
+// cells outside both players' leap lanes, then equal approach distances.
+static int duelRelic(Arcade& a, const QVector<Arcade::Relic::Piece>& units) {
+    QVector<int> open;
+    std::pair<int, int> best{-1, 0};
+    for (int cell = 14; cell < 28; ++cell) {
+        int nearest[2] = {99, 99};
+        bool leap = false;
+        for (int i = 0; i < units.size(); ++i) {
+            const int pos = units[i].pos;
+            const int steps = Arcade::Relic::distance(cell, pos, 2);
+            int& d = nearest[i / 6];
+            d = std::min(d, steps);
+            if (steps == 2 && (pos / 7 == cell / 7 || pos % 7 == cell % 7)) leap = true;
+        }
+        const int gap = std::min(nearest[0], nearest[1]);
+        if (!gap) continue;
+        const int safety = gap == 1 ? 0 : (leap ? 1 : 2);
+        const std::pair priority{safety, -std::abs(nearest[0] - nearest[1])};
+        if (priority < best) continue;
+        if (priority > best) open.clear();
+        open.append(cell);
+        best = priority;
+    }
+    return open[a.roll(open.size())];
+}
+
 void Arcade::Relic::setup(Arcade& a) {
     mana.fill(2, a.capacity);
     duels.fill(0, a.capacity);
@@ -509,7 +537,7 @@ void Arcade::Relic::setup(Arcade& a) {
             for (int p : {28, 30, 32, 34, 36, 40})
                 units.append({s ? 41 - p : p, kinds[i++]});
         }
-        stone = 14 + a.roll(14);
+        stone = duelRelic(a, units);
         return;
     }
     stone = 40;
@@ -640,26 +668,10 @@ bool Arcade::Relic::act(Arcade& a, int s, const QJsonObject& in) {
     if ((carrier == i || pass) && home(dst, n) == a.sides[s]) {
         ++a.scores[carrier / perSeat];
         carrier = -1;
-        QVector<int> open;
         if (n == 2) {
-            // Start the next race out of immediate reach when possible.
-            // Among those cells, prefer one both sides can contest.
-            int best = INT_MIN;
-            for (int j = 14; j < 28; ++j) {
-                int nearest[2] = {99,99};
-                for (int k = 0; k < units.size(); ++k) {
-                    int& d = nearest[k / perSeat];
-                    d = std::min(d, distance(j, units[k].pos, n));
-                }
-                const int gap = std::min(nearest[0], nearest[1]);
-                if (!gap) continue;
-                const int priority = (gap >= 2 ? 10 : 0) - std::abs(nearest[0]-nearest[1]);
-                if (priority < best) continue;
-                if (priority > best) open.clear();
-                open.append(j);
-                best = priority;
-            }
+            stone = duelRelic(a, units);
         } else {
+            QVector<int> open;
             int best = INT_MAX;
             for (int k = 0; k < 81; ++k) {
                 const int d = distance(k, 40, n);
@@ -668,8 +680,8 @@ bool Arcade::Relic::act(Arcade& a, int s, const QJsonObject& in) {
                 open.append(k);
                 best = d;
             }
+            stone = open[a.roll(open.size())];
         }
-        stone = open[a.roll(open.size())];
     }
     // A portal is a shortcut for escorts. The carrier still walks one tile.
     if (!pass && cards.value(a.sides[s], -1) == 2 && distance(from, to, n) == 1 && swap < 0)
@@ -804,11 +816,24 @@ bool Arcade::Relic::tick(Arcade& a) {
                        homeDistance(carrierSide,dst)<progress &&
                        (units[nextCarrier].kind+1)%3!=(k<0?p.kind:k))
                         value+=progress<=2?22:14;
+                    // In a duel, cover the next square if a direct block is
+                    // out of reach. A carrier cannot leap or change element.
+                    if (n == 2 && carrierSide != side && !takes && progress > 1) {
+                        const int exit = pos + (carrierSide == 0 ? w : -w);
+                        if (distance(dst, exit, n) == 1 && ((k < 0 ? p.kind : k) + 1) % 3 == bearerKind)
+                            value += 10;
+                    }
                 }
                 // Escorts approach the objective while the shared carrier
                 // evaluation rewards safe progress, interceptions and passes.
                 const int goal = carrier >= 0 ? units[carrier].pos : stone;
                 if (goal >= 0) value -= distance(dst, goal, n);
+                // Threaten the pickup with a legal follow-up, not a diagonal
+                // step. Keep enough mana to counter the runner's element.
+                if (n == 2 && nextCarrier < 0 && distance(dst, stone, n) == 1) {
+                    value += 3;
+                    if (mana[turn] - cost(distance(p.pos, dst, n), k, a) >= 2) value += 2;
+                }
                 if (takes) value += 2;
                 if (carrier >= 0 && a.sides[carrier / count] == side && carrier / count != turn) {
                     // Only the partner can receive a pass. Get ahead of the

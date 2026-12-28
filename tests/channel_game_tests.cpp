@@ -271,17 +271,18 @@ private slots:
             const auto data=a.view(0);
             const auto pieces=data["units"].toArray();
             const auto closest=[&](int pos) {
-                int best=99;
+                int best=3;
                 for(auto row:pieces) {
                     const int p=row.toArray()[0].toInt();
-                    best=std::min(best,std::abs(pos%7-p%7)+std::abs(pos/7-p/7));
+                    const int dx=std::abs(pos%7-p%7), dy=std::abs(pos/7-p/7);
+                    if(!dx || !dy) best=std::min(best,dx+dy);
                 }
                 return best;
             };
             const int stone=data["stone"].toInt(-1);
             QVERIFY(stone>=14 && stone<28);
             for(int j=14;j<28;++j)
-                QVERIFY2(closest(stone)>=std::min(2,closest(j)),"A free central lane exists away from the waiting fighters");
+                QVERIFY2(closest(stone)>=closest(j),"A safer central lane exists outside the waiting fighters' reach");
         }
     }
 
@@ -295,9 +296,15 @@ private slots:
             return m.act(side,"play",{{"op","move"},{"unit",piece},{"to",dst}},
                          m.view(side?guest:owner)["round"].toInt()).accepted;
         };
-        QVERIFY(move(0,1,31));
+        // Pick up in the neutral lane, then head down the left edge.
+        QCOMPARE(m.view()["data"].toObject()["stone"].toInt(-1),17);
+        QVERIFY(move(0,0,14));
         QVERIFY(move(1,9,8));
-        QVERIFY(move(0,1,30));
+        for (int dst : {15,16,17,16}) {
+            QVERIFY(move(0,0,dst));
+            QVERIFY(move(1,6,dst%2 ? 12 : 13));
+        }
+        QVERIFY(move(0,0,15));
         QVERIFY(move(1,8,23));
         QVERIFY(move(0,0,14));
         QCOMPARE(m.view()["data"].toObject()["carrier"].toInt(-1),0);

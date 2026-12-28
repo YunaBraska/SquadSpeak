@@ -892,16 +892,29 @@ bool Frontier::command(Arcade& a,int s) {
        b.hp*4<buildings[b.kind].hp*(fortify?3:2) && t.wood>=45 &&
        act(a,s,{{"op","repair"},{"cell",b.cell}})) return true;
     if(a.clock>=t.raid && !defending && (inbound<2 || garrison>=inbound+8)) {
+        // Large armies would trade reinforcements on six separate fronts.
+        // Leave the opening alone, then divide the line in two. Assign
+        // one lane in each half until a castle falls, then focus together.
+        const int pairs=a.capacity/2;
+        const bool combine=pairs>=4 && a.clock>=10*60*5;
+        int flank=s/2;
+        if(combine) {
+            const bool breached=std::any_of(towns.cbegin(),towns.cend(),[](const Town& town){return !town.alive;});
+            const int split=pairs/2;
+            const int start=breached || flank%2==0 ? 0 : split;
+            const int end=breached || flank%2==1 ? pairs : split;
+            flank=start+int(a.botSeed%(end-start));
+        }
         int target=-1;
-        for(int k=0;k<a.capacity/2;++k) {
-            const int i=((s/2+k)%(a.capacity/2))*2+1-side;
+        for(int k=0;k<pairs;++k) {
+            const int i=((flank+k)%pairs)*2+1-side;
             if(towns[i].alive) {target=towns[i].home;break;}
         }
         const int muster=(bold?10:12)+(siege && !engines?3:0);
         if(target>=0 && army>=muster) {
             if(outlying>=0 && !engines && bold) target=outlying;
             if(march(target)) {
-                if(engines && strongpoint>=0) changed|=march(strongpoint,Catapult);
+                if(!combine && engines && strongpoint>=0) changed|=march(strongpoint,Catapult);
                 // Split off bow crews for a crossing away from the exposed
                 // centre. Never infer a landing from unseen terrain or units.
                 if(archers && studied(t.tech,Sawmill) && (siege || !fortify)) {

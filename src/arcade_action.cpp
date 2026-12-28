@@ -28,13 +28,15 @@ double delta(double angle) {
 }
 constexpr double neonHalfFov = .68;
 constexpr double neonRange = 25.;
+constexpr int neonProtectionTicks = 20;
 constexpr double neonTargetRadius = .35;
 constexpr double neonMinAngle = .038;
 
-// Classic duels have no partner to cover a retreat. Longer presets give
-// both players more chances to change their approach after a lost exchange.
+// In classic, scale reserves with the time limit so an early knockout
+// does not leave a player watching most of a squad match.
 int neonLives(const Arcade& a) {
-    return a.mode == "classic" && a.capacity == 2 ? 2 + std::clamp(a.duration / 60, 2, 4) : 2;
+    if (a.mode != "classic") return 2;
+    return (a.capacity == 2 ? 2 : 1) + std::clamp(a.duration / 60, 2, 4);
 }
 
 int neonGoal(const Arcade& a) {
@@ -704,6 +706,7 @@ void Arcade::Neon::setup(Arcade& a) {
         const auto p = spawns[(pad + rotation) % a.capacity];
         Pilot pilot;
         pilot.lives = neonLives(a);
+        if (a.mode == "classic" && a.capacity > 2) pilot.invul = neonProtectionTicks;
         pilot.p = p;
         pilot.angle = spawnAngle(p);
         pilots.append(pilot);
@@ -913,7 +916,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         if (v.lives) {
             v.hp = 3;
             v.energy = 8;
-            v.invul = 20;
+            v.invul = neonProtectionTicks;
             v.boost = 0;
             // Avoid the last firefight and open firing lanes. A teammate
             // only blocks the pad itself, not the safe ground around it.
@@ -982,11 +985,13 @@ bool Arcade::Neon::tick(Arcade& a) {
                 const auto& mark = radar[a.sides[i]][j];
                 if (a.sides[i] == a.sides[j] || mark.tick<0 || mark.down ||
                     a.clock - mark.tick > 50) continue;
-                const auto known = mark.position;
-                const bool inSight = clear(p.p, known);
-                const double distance = length(known - p.p) + (inSight ? 0 : 20);
                 const bool fresh = mark.tick == a.clock - 1;
                 if (fresh && pilots[j].invul) continue;
+                const auto known = mark.position;
+                const double range = length(known - p.p);
+                if (range >= nearest && j != holder) continue;
+                const bool inSight = clear(p.p, known);
+                const double distance = range + (inSight ? 0 : 20);
                 // Don't camp on a stale sighting. A carrier only outranks a
                 // closer opponent inside our own current firing cone.
                 if (!fresh && distance < .4) continue;
@@ -1179,7 +1184,7 @@ bool Arcade::Neon::tick(Arcade& a) {
                         ally.lives = 1;
                         ally.hp = 3;
                         ally.energy = 8;
-                        ally.invul = 20;
+                        ally.invul = neonProtectionTicks;
                         ally.flash = 0;
                         ally.p = rescuer.p;
                         ++rescuer.saves;
@@ -1208,15 +1213,22 @@ bool Arcade::Neon::tick(Arcade& a) {
         points[a.sides[i]] += a.scores[i];
         if (!pilots[i].lives) continue;
         alive.insert(a.sides[i]);
+        const auto forward = unit(pilots[i].angle);
+        const double edge = std::cos(neonHalfFov);
         for (int j = 0; j < a.capacity; ++j) {
             auto& mark = radar[a.sides[i]][j];
             if (mark.tick == a.clock) continue;
             const auto& target = pilots[j];
-            const auto diff = target.p - pilots[i].p;
-            if (a.sides[j] != a.sides[i] &&
-                (length(diff) >= neonRange || std::abs(delta(direction(diff) - pilots[i].angle)) > neonHalfFov ||
-                 !clear(pilots[i].p, target.p)))
-                continue;
+            if (a.sides[j] != a.sides[i]) {
+                // Reject distant contacts and those outside the view cone
+                // before tracing the ray. The heading is shared by the row.
+                const auto diff = target.p - pilots[i].p;
+                const double squared = QPointF::dotProduct(diff, diff);
+                if (squared >= neonRange * neonRange) continue;
+                if (squared == 0 ? std::abs(delta(pilots[i].angle)) > neonHalfFov
+                                 : QPointF::dotProduct(forward, diff) < edge * std::sqrt(squared)) continue;
+                if (!clear(pilots[i].p, target.p)) continue;
+            }
             mark = {{precise(target.p.x()), precise(target.p.y())}, a.clock, !target.lives};
         }
     }

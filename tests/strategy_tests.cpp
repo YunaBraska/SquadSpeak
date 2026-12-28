@@ -2450,14 +2450,14 @@ private slots:
         QCOMPARE(pilot(east)[10].toInt(), 1);
     }
 
-    void neonClassicDuelsAllowAnotherExchange_data() {
+    void neonClassicReservesScaleWithMatchDuration_data() {
         QTest::addColumn<int>("seconds");
         QTest::addColumn<int>("lives");
         QTest::newRow("short") << 120 << 4;
         QTest::newRow("standard") << 180 << 5;
         QTest::newRow("long") << 240 << 6;
     }
-    void neonClassicDuelsAllowAnotherExchange() {
+    void neonClassicReservesScaleWithMatchDuration() {
         QFETCH(int, seconds);
         QFETCH(int, lives);
         for (const int seats : {2, 4}) {
@@ -2467,7 +2467,7 @@ private slots:
             game.duration = seconds;
             QVERIFY(game.arrangeSeats(seats, 2));
             game.launch(seats, 1201);
-            const int expected = seats == 2 ? lives : 2;
+            const int expected = seats == 2 ? lives : lives - 1;
             for (int viewer = 0; viewer < seats; ++viewer) {
                 const auto state = game.view(viewer);
                 QCOMPARE(state["goal"].toInt(), seats == 2 ? 4 * lives : 16);
@@ -2476,6 +2476,86 @@ private slots:
                     QCOMPARE(pilot.toArray()[4].toInt(), expected);
             }
         }
+    }
+
+    void frontierAlliedBotsCanBreakAStalledSiege() {
+        // This 6v6 map previously spent 50 minutes without losing a castle,
+        // followed by another 45 before the second one fell.
+        Arcade game;
+        game.game = "frontier";
+        QVERIFY(game.arrangeSeats(12, 2));
+        game.launch(2, 7103);
+        game.substitutes.insert(0, host);
+        game.substitutes.insert(1, guest);
+        int firstLoss = -1;
+        for (int tick = 0; tick < 12000 && !game.finished; ++tick) {
+            game.tick();
+            if (tick % 25 || firstLoss >= 0) continue;
+            const auto towns = game.view(0)["alive"].toArray();
+            if (towns.contains(false)) firstLoss = tick;
+        }
+        QVERIFY2(game.finished, "The siege must resolve in under 40 simulated minutes");
+        QVERIFY(firstLoss >= 0);
+        QVERIFY2(game.clock - firstLoss < 4500, "The first defeated seat waited over 15 minutes");
+    }
+
+    void neonClassicSquadsCanOrientBeforeTheFirstVolley() {
+        Arcade game;
+        game.game = "neon";
+        game.duration = 180;
+        QVERIFY(game.arrangeSeats(16, 4));
+        game.launch(16, 42);
+        auto protectedSeat = [&](int seat) { return game.view(seat)["wards"].toArray().contains(seat); };
+        for (int i = 0; i < 16; ++i) QVERIFY(protectedSeat(i));
+        QVERIFY(game.act(0, {{"op","pulse"},{"angle",0.0}}));
+        QVERIFY(!protectedSeat(0));
+        for (int tick = 0; tick < 19; ++tick) game.tick();
+        QVERIFY(protectedSeat(1));
+        game.tick();
+        QVERIFY(!protectedSeat(1));
+    }
+
+    void neonClassicSquadsStayInPlayUntilTheScoreRaceIsNearlyOver() {
+        for (const int seats : {9, 16}) {
+            int longWaits = 0;
+            for (int seed = 41; seed <= 52; ++seed) {
+                Arcade game;
+                game.game = "neon";
+                game.duration = 180;
+                QVERIFY(game.arrangeSeats(seats, Arcade::teamCount(game.game, seats)));
+                game.launch(1, seed);
+                game.substitutes.insert(0, host);
+                int out = -1;
+                while (!game.finished && game.clock < game.duration * 10) {
+                    game.tick();
+                    if (out >= 0 || game.clock % 10) continue;
+                    for (auto p : game.view(0)["pilots"].toArray())
+                        if (!p.toArray()[4].toInt()) out = game.clock;
+                }
+                QVERIFY(game.finished);
+                if (out >= 0 && game.clock - out > 200) ++longWaits;
+            }
+            QVERIFY2(longWaits <= 3, qPrintable(QString("Long waits in %1 of 12 matches with %2 pilots").arg(longWaits).arg(seats)));
+        }
+    }
+
+    void relicDuelOffersBothPlayersAnOpeningMoveBeforeTheFirstPickup() {
+        QSet<int> openings;
+        for (int seed = 1; seed <= 48; ++seed) {
+            Arcade game;
+            game.game = "relic";
+            QVERIFY(game.arrangeSeats(2, 2));
+            game.launch(2, seed);
+            const auto start = game.view(0);
+            const int stone = start["stone"].toInt(-1);
+            openings.insert(stone);
+            for (const auto piece : start["units"].toArray()) {
+                const int p = piece.toArray()[0].toInt();
+                const int x = std::abs(stone % 7 - p % 7), y = std::abs(stone / 7 - p / 7);
+                QVERIFY2((x && y) || x + y > 2, "A starting piece can take the relic on the first move");
+            }
+        }
+        QCOMPARE(openings.size(), 2);
     }
 
     void neonDuelBotsCanRecoverAfterLosingTheFirstLife() {
@@ -2540,6 +2620,8 @@ private slots:
             if (game.profile(5).skill != 2) continue;
             const auto start = game.view(1)["pilots"].toArray()[5].toArray();
             if (start[0].toDouble() != 3.5 && start[0].toDouble() != 27.5) continue;
+            // The opponent opens fire, giving up their initial protection.
+            QVERIFY(game.act(4, {{"op","pulse"},{"angle",0.0}}));
             const int previous = shots;
             for (int tick = 0; tick < 24; ++tick) {
                 game.tick();
@@ -2570,6 +2652,7 @@ private slots:
             QVERIFY(game.arrangeSeats(6, 2));
             game.launch(5, seed);
             QCOMPARE(game.profile(5).style, seed == 8 ? BotProfile::Cautious : BotProfile::Bold);
+            QVERIFY(game.act(4, {{"op","pulse"},{"angle",0.0}}));
             const auto teammate = [&] { return game.view(1)["pilots"].toArray()[5].toArray(); };
             const auto start = teammate();
             while (game.clock < 30 && !teammate()[11].toInt()) game.tick();
@@ -2747,15 +2830,17 @@ private slots:
         const auto pilot = [&] { return game.view(1)["pilots"].toArray()[1].toArray(); };
         // The gallery is under fire. Do not return to the same exposed lane.
         const double lane = pilot()[1].toDouble();
-        while (game.clock < 40 && pilot()[4].toInt() == 2) game.tick();
+        const int startingLives = pilot()[4].toInt();
+        while (game.clock < 120 && pilot()[4].toInt() == startingLives) game.tick();
+        QCOMPARE(pilot()[4].toInt(), startingLives - 1);
         QVERIFY(game.view(1)["wards"].toArray().contains(1));
         QVERIFY(std::abs(pilot()[1].toDouble() - lane) >= 1.);
     }
 
     void neonBotsLoseProtectionOnlyOnFireOrTimeout() {
         int fired = 0, expired = 0;
-        // Include both open return-fire lanes and sheltered spawn points.
-        for (const int seed : {1, 10, 15, 27, 47}) {
+        // Layout 20 includes a returning pilot who fires before the ward expires.
+        for (const int seed : {1, 10, 15, 20, 27, 47}) {
             Arcade game;
             game.game = "neon";
             game.mode = "classic";
@@ -2765,8 +2850,8 @@ private slots:
             for (int seat = 0; seat < 4; ++seat) game.substitutes.insert(seat, QString{});
             struct Spawn { int tick, shots; };
             QHash<int, Spawn> start;
+            // Observe the opening ward at tick zero and subsequent respawns.
             while (!game.finished && game.clock < 360) {
-                game.tick();
                 // Each team sees all its own pilots including those behind cover.
                 for (int team = 0; team < 4; ++team) {
                     const auto view = game.view(team);
@@ -2790,6 +2875,7 @@ private slots:
                         }
                     }
                 }
+                game.tick();
             }
         }
         QVERIFY(fired > 0);
@@ -2802,9 +2888,9 @@ private slots:
         game.mode = "classic";
         game.duration = 120;
         QVERIFY(game.arrangeSeats(16, 4));
-        game.launch(4, 1);
+        // This layout gives both a witnessed elimination and one behind cover.
+        game.launch(4, 2);
         int confirmed = 0, hidden = 0;
-        // Observe the whole match. A surviving squad at 36 s is valid.
         while (!game.finished && game.clock < game.duration * 10) {
             game.tick();
             for (int team = 0; team < 4; ++team) {
@@ -2829,7 +2915,7 @@ private slots:
             Arcade game;
             game.game = "neon";
             game.mode = "classic";
-            game.duration = 180;
+            game.duration = 120;
             QVERIFY(game.arrangeSeats(16, 4));
             game.launch(16, seed);
             for (int i = 0; i < 16; ++i) game.substitutes.insert(i, QString{});
