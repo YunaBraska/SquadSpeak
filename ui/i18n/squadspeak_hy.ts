@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Զգեստապահարան</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Ավատար</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Հագուստ</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Հիմնական գույն</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Երկրորդ գույն</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Մաշկի երանգ</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Աքսեսուարներ</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Գրիչ</translation>
         </message>

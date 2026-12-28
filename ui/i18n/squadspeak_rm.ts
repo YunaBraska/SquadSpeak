@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Stgaffa da vestgadira</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Vestgadira</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Colur principala</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Colur secundara</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Colur da la pel</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Accessoris</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Rispli</translation>
         </message>

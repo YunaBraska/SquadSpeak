@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Garderobă</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Îmbrăcăminte</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Culoare principală</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Culoare secundară</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Nuanța pielii</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Accesorii</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Creion</translation>
         </message>

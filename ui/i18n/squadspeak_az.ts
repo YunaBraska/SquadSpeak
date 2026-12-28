@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Qarderob</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Geyim</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Əsas rəng</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>İkinci rəng</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Dəri rəngi</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksesuarlar</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Qələm</translation>
         </message>

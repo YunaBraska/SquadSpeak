@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Kabati la nguo</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avata</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Mavazi</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Rangi kuu</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Rangi ya pili</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Rangi ya ngozi</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Vifaa vya mapambo</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Kalamu</translation>
         </message>

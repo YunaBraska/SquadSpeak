@@ -1359,6 +1359,25 @@ PanelWindow {
         }
     }
     DetailPane {
+        id: wardrobe
+        objectName: "studioWardrobe"
+        title: qsTranslate("Studio","Wardrobe")
+        readonly property string room: root.office.host || ""
+        onRoomChanged: close()
+        Connections {
+            target: chat.studioView
+            function onWardrobeRequested() { if (root.studioSelected) wardrobe.open() }
+        }
+        Connections {
+            target: root
+            function onStudioSelectedChanged() { if (!root.studioSelected) wardrobe.close() }
+        }
+        contentItem: Loader {
+            active: wardrobe.opened
+            sourceComponent: chat.studioView?.wardrobe || null
+        }
+    }
+    DetailPane {
         id: studioRadioListener
         objectName: "studioRadioListener"
         title: qsTr("Radio")
@@ -3927,6 +3946,7 @@ PanelWindow {
                                                             : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
         height: root.building ? Math.min(324,panes.height*.58,chat.studioView?.paintHeight || Math.max(286,panes.height*.44)) :
                 studioRadioListener.opened ? Math.min(panes.height,studioRadioListener.implicitHeight+12) :
+                wardrobe.opened ? Math.min(544,panes.height-Math.min(104,panes.height*.20)) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(panes.height, Math.max(minimumHeight, Math.min(panes.height * root.drawerFraction,
                     panes.height - (root.studioSelected && !showInvitation ? 160 : 0))))

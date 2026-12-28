@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Gwardarobba</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Ħwejjeġ</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Kulur ewlieni</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Kulur sekondarju</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Lewn tal-ġilda</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aċċessorji</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pinna</translation>
         </message>

@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Ruhatár</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatár</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Öltözék</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Elsődleges szín</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Másodlagos szín</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Bőrszín</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Kiegészítők</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Toll</translation>
         </message>

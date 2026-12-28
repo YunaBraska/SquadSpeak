@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Гардероб</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Аватар</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Облекло</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Основен цвят</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Втори цвят</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Цвят на кожата</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Аксесоари</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Молив</translation>
         </message>

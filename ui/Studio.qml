@@ -213,7 +213,8 @@ Rectangle {
     // The closed tool row stays above the drawer. Keep headwear, the name
     // and both feet in the remaining strip without losing the user's zoom.
     readonly property real walkHeight:Math.max(1,frameHeight-buttons.height-16)
-    readonly property bool freeCamera:build || overview || shifting
+    property bool dressing:false
+    readonly property bool freeCamera:build || (overview && !dressing) || shifting
     readonly property real zoom:Math.max(.005,freeCamera ? magnification*fit :
         Math.min(magnification*baseZoom,(walkHeight-6)/124))
     function panBy(dx,dy) {
@@ -414,7 +415,209 @@ Rectangle {
         action("place",{item})
     }
     property string tool: ""
-    property int lookPart: 1
+    signal wardrobeRequested()
+    // The wardrobe belongs to the room. Its only visual parent is the shared details panel.
+    readonly property Component wardrobe: Component {
+        ScrollView {
+            id: closet
+            Binding {target:root;property:"dressing";value:closet.visible}
+            clip: true
+            contentWidth: availableWidth
+            contentHeight: fields.height
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            property int expanded: -1
+            readonly property var labels: [qsTr("Skin tone"),qsTr("Clothing"),qsTr("Secondary colour"),
+                                           qsTr("Primary colour"),qsTr("Accessories")]
+            function reveal(row) {
+                if (!visible || !row || row.slot!==expanded) return
+                const top=row.y, bottom=top+row.height
+                contentItem.contentY=Math.max(0, Math.min(top,Math.max(contentItem.contentY,bottom-availableHeight)))
+            }
+            component Coat: SceneCanvas {
+                required property int cut
+                readonly property var look:[0,cut,root.outfit[2],root.outfit[3]]
+                onLookChanged: requestPaint()
+                onPaint: {
+                    const c=getContext("2d"), zoom=Math.min(width,height)/47
+                    c.reset();c.translate(width/2,height/2);c.scale(zoom,zoom);c.translate(0,27)
+                    Art.officeBody(c,look,false,-1,2,0,true)
+                    Art.officeCollar(c,look,false)
+                }
+            }
+            Column {
+                id: fields
+                // Reveal the expanded picker only after the Flow has its final height.
+                onPositioningComplete: if (closet.expanded>=0) closet.reveal(pickers.itemAt(pickers.model.indexOf(closet.expanded)))
+                width: closet.availableWidth
+                spacing: 4
+                RowLayout {
+                    width:parent.width
+                    height:Math.max(46,aliasField.implicitHeight)
+                    Label {text:qsTranslate("Channels","Your name");color:Theme.muted; Layout.maximumWidth:fields.width*.38;wrapMode:Text.Wrap}
+                    EntryField {
+                        id:aliasField
+                        objectName:"studioProfileName"
+                        Layout.fillWidth:true;Layout.minimumWidth:0
+                        leftPadding:8;rightPadding:8
+                        maximumLength:128; Accessible.name:qsTranslate("Channels","Your name")
+                        text:root.profileName
+                        onEditingFinished:{
+                            if(text!==root.profileName) {
+                                if(root.network.remoteMode)root.network.remoteAction("profile",{name:text})
+                                else root.voice.setUserName(text)
+                            }
+                            text=Qt.binding(()=>root.profileName)
+                        }
+                    }
+                }
+                Column {
+                    objectName:"studioAvatarRow"
+                    width:parent.width;spacing:4
+                    Label {text:qsTr("Avatar");color:Theme.muted}
+                    ListView {
+                        id:heads
+                        width:parent.width;height:54
+                        clip:true;orientation:ListView.Horizontal;spacing:5
+                        model:(root.network.remoteMode?root.network.remoteView.supporter:root.voice.supporterEnabled)?root.voice.avatars:root.voice.avatars.slice(0,10)
+                        boundsBehavior:Flickable.StopAtBounds
+                        function showPortrait() {
+                            if(!count || !visible || width<=0)return
+                            currentIndex=Math.max(0,model.indexOf(root.portrait))
+                            positionViewAtIndex(currentIndex,ListView.Center)
+                        }
+                        onCountChanged:if(count)Qt.callLater(showPortrait)
+                        onWidthChanged:if(count)Qt.callLater(showPortrait)
+                        onVisibleChanged:if(visible)Qt.callLater(showPortrait)
+                        delegate:StudioButton {
+                            required property string modelData
+                            objectName:"studioHead_"+modelData
+                            width:48;height:48;Accessible.name:modelData
+                            picked:root.portrait===modelData
+                            onClicked:root.network.remoteMode ? root.network.remoteAction("profile",{avatar:modelData}) : root.voice.setAvatar(modelData)
+                            contentItem:VoiceAvatar {avatar:parent.modelData;animated:false;circular:true}
+                            background:Rectangle {
+                                radius:width/2;color:parent.picked?Theme.accent:"transparent"
+                                border.width:parent.visualFocus?2:0;border.color:Theme.text
+                            }
+                        }
+                        ScrollBar.horizontal:ScrollBar{}
+                    }
+                }
+                Repeater {
+                    id:pickers
+                    // Fabric is slot 3, piping is slot 2 in the shared outfit.
+                    model:[1,3,2,0,4]
+                    Column {
+                        id:row
+                        required property int modelData
+                        readonly property int slot:modelData
+                        readonly property bool opened:closet.expanded===slot
+                        readonly property int value:slot===1?Art.coatCut(root.outfit):root.outfit[slot]
+                        readonly property var options:[Art.skins,Art.coats,Art.paints,Art.paints,Art.hats][slot]
+                        width:fields.width
+                        Rectangle {width:parent.width;height:1;color:Theme.border}
+                        StudioButton {
+                            id:part
+                            objectName:"studioLook_"+row.slot
+                            width:row.width;height:Math.max(48,caption.implicitHeight+12)
+                            quiet:true;picked:row.opened
+                            Accessible.name:caption.text
+                            onClicked:closet.expanded=row.opened?-1:row.slot
+                            background:Rectangle {
+                                color:part.down || part.hovered?Theme.raised:"transparent"
+                                radius:Theme.controlRadius
+                                border.width:part.visualFocus?1:0;border.color:Theme.accent
+                            }
+                            contentItem:RowLayout {
+                                spacing:6
+                                Label {
+                                    id:caption
+                                    text:closet.labels[row.slot]
+                                    color:row.opened?Theme.accent:Theme.text
+                                    font.weight:row.opened?Font.DemiBold:Font.Normal
+                                    wrapMode:Text.Wrap;Layout.fillWidth:true;Layout.minimumWidth:0
+                                }
+                                Loader {
+                                    Layout.preferredWidth:50;Layout.preferredHeight:42
+                                    active:row.slot===1
+                                    visible:active
+                                    sourceComponent:Coat {cut:row.value}
+                                }
+                                Rectangle {
+                                    visible:row.slot!==1 && row.slot!==4
+                                    Layout.preferredWidth:48;Layout.preferredHeight:24
+                                    radius:12;border.color:Theme.border
+                                    color:visible?row.options[row.value]:"transparent"
+                                }
+                                Text {
+                                    visible:row.slot===4
+                                    text:row.value?Art.hats[row.value]:"🎩";opacity:row.value?1:.55
+                                    font.pixelSize:23
+                                }
+                                Text {
+                                    text:"›";rotation:row.opened?90:0
+                                    font.pixelSize:24;color:row.opened?Theme.accent:Theme.muted
+                                    horizontalAlignment:Text.AlignHCenter;Layout.preferredWidth:19
+                                }
+                            }
+                        }
+                        Flow {
+                            id:options
+                            visible:row.opened
+                            width:row.width;spacing:3
+                            readonly property int columns:Math.max(1,Math.min(row.slot===1?6:9,Math.floor((width+spacing)/47)))
+                            Repeater {
+                                model:row.opened?row.options:[]
+                                StudioButton {
+                                    id:choice
+                                    required property int index
+                                    required property var modelData
+                                    objectName:"studioPick_"+index
+                                    width:Math.floor((options.width+options.spacing)/options.columns)-options.spacing
+                                    height:row.slot===1?51:44
+                                    picked:index===row.value
+                                    Accessible.name:row.slot===4 ? (index?modelData:qsTranslate("Channels","Remove")) : part.Accessible.name+" "+(index+1)
+                                    onClicked:{
+                                        if(picked)return
+                                        const look=root.outfit.slice(0,5)
+                                        look[row.slot]=index
+                                        root.action("look",{look})
+                                    }
+                                    contentItem:Item {
+                                        Loader {
+                                            active:row.slot===1;anchors.fill:parent
+                                            sourceComponent:Coat {cut:choice.index}
+                                        }
+                                        Rectangle {
+                                            visible:row.slot!==1 && row.slot!==4
+                                            anchors.centerIn:parent
+                                            width:32;height:32;radius:16
+                                            color:visible?choice.modelData:"transparent";border.color:Theme.border
+                                        }
+                                        Text {
+                                            visible:row.slot===4;anchors.centerIn:parent
+                                            text:choice.index?choice.modelData:"∅";font.pixelSize:21;color:Theme.text
+                                        }
+                                        Rectangle {
+                                            visible:choice.picked;anchors.right:parent.right;anchors.top:parent.top
+                                            height:15;width:15;radius:8;color:Theme.accent
+                                            Glyph {anchors.centerIn:parent;symbol:"check";width:13;height:13;color:Theme.accentText}
+                                        }
+                                    }
+                                    background:Rectangle {
+                                        radius:Theme.controlRadius
+                                        color:choice.hovered || choice.picked?Theme.raised:"transparent"
+                                        border.width:choice.picked || choice.visualFocus?2:0;border.color:Theme.accent
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Stable catalogue order for unused reactions, with three familiar starter shortcuts.
     readonly property var emojiIds:Art.moods.map((symbol,i)=>i).filter(i=>i>0 && ![5,6,7,9,10,11,12].includes(i))
     readonly property var recent:network.reactionOrder.filter(i=>emojiIds.includes(i))
@@ -550,7 +753,7 @@ Rectangle {
     property var speech: ({})
     readonly property bool focused:room.items.some(v=>v[2]===98 && v[0]===me.x && v[1]===me.y)
     onFocusedChanged:if(focused){speech=({});root.soundOutput.stopOfficeCue()}
-    readonly property var outfit: me.look || Art.defaultLook(own)
+    readonly property var outfit: me.look || office.initialLook || Art.defaultLook(own)
     readonly property bool build: tool==="build"
     readonly property bool editingRoom:build || shifting || tool==="rooms" || tool==="links"
     property bool inspector:false
@@ -1341,14 +1544,11 @@ Rectangle {
         }
         readonly property real panX:Math.min(maxX,Math.max(-maxX,root.scrollX*scale))
         readonly property real panY:Math.min(maxY,Math.max(-maxY,root.scrollY*scale))
-        x:aligned(root.frameWidth/2+slideX-(root.overview||root.build||root.shifting?root.extent.x+root.extent.w/2:focusX)*scale+
+        x:aligned(root.frameWidth/2+slideX-(root.freeCamera?root.extent.x+root.extent.w/2:focusX)*scale+
             (root.build?panX:0))
-        // Keep the actual character visible above the wardrobe, including on phones.
-        property real wardrobeInset:root.tool==="look" && !root.overview ? tools.height/2 : 0
-        Behavior on wardrobeInset { NumberAnimation { duration:Theme.reducedMotion?0:180; easing.type:Easing.OutCubic } }
-        y:aligned(slideY-wardrobeInset+(root.freeCamera ?
+        y:aligned(slideY+(root.freeCamera ?
             root.frameHeight/2-(root.extent.y+root.extent.h/2)*scale : footLine-focusY*scale)+
-            (root.build?22+panY:root.overview?-6:0))
+            (root.build?22+panY:root.freeCamera?-6:0))
         Behavior on scale { enabled:!root.build; NumberAnimation {duration:Theme.reducedMotion?0:180} }
         SceneMotion.Travel {
             id:camera
@@ -1828,7 +2028,7 @@ Rectangle {
                             }
                             else if(obj.kind===9 || obj.kind===97)root.action("mood",{mood:root.me.mood===2?0:2})
                             else if(obj.kind===12){root.selectedPicture=obj.spec;root.tool="picture"}
-                            else if(obj.kind===Art.fixtures.wardrobe)root.panel("look")
+                            else if(obj.kind===Art.fixtures.wardrobe){root.tool="";root.wardrobeRequested()}
                             else if(obj.kind===51)root.panel("ink")
                             else if(obj.kind===46)root.radioRequested()
                             else if(obj.connection)obj.useConnection()
@@ -2196,7 +2396,7 @@ Rectangle {
                 opacity:root.build && root.editedSeat!==unitId ? .55 : 1
                 readonly property var person:root.people[unitId] || ({x:0,y:0})
                 readonly property var member:root.memberById[unitId] || ({})
-                readonly property var outfit:person.look || Art.defaultLook(unitId)
+                readonly property var outfit:self ? root.outfit : person.look || Art.defaultLook(unitId)
                 readonly property bool self:unitId===root.own
                 readonly property real level:member.available && !member.muted ? root.memberLevel(unitId) : 0
                 // The portrait already holds speech across short gaps and cancels it on mute.
@@ -2876,86 +3076,6 @@ Rectangle {
                     StudioButton {text:"⚄";objectName:"studioPictureShuffle";Accessible.name:qsTr("Random picture");onClicked:root.choosePicture(0)}
                     StudioButton {glyph:"close";objectName:"studioPictureClose";Accessible.name:qsTranslate("Channels","Close");onClicked:root.tool=""}
                 }
-                RowLayout {
-                    visible:root.tool==="look"
-                    Layout.fillWidth:true
-                    EntryField {
-                        objectName:"studioProfileName"; Layout.preferredWidth:Math.min(148,tray.width*.45)
-                        leftPadding:8; rightPadding:8
-                        onVisibleChanged:if(visible)cursorPosition=0
-                        maximumLength:128; Accessible.name:qsTranslate("Channels","Your name")
-                        text:root.profileName
-                        onEditingFinished:{
-                            if (text!==root.profileName) {
-                                if (network.remoteMode) network.remoteAction("profile",{name:text})
-                                else root.voice.setUserName(text)
-                            }
-                            text=Qt.binding(()=>root.profileName)
-                        }
-                    }
-                    ListView {
-                        id:heads
-                        Layout.fillWidth:true;Layout.preferredHeight:46
-                        clip:true;orientation:ListView.Horizontal;spacing:4
-                        model:visible && root.tool==="look"?((network.remoteMode?network.remoteView.supporter:root.voice.supporterEnabled)?root.voice.avatars:root.voice.avatars.slice(0,10)):[]
-                        boundsBehavior:Flickable.StopAtBounds
-                        function showPortrait() {
-                            if(!count || !visible || width<=0)return
-                            currentIndex=Math.max(0,model.indexOf(root.portrait))
-                            positionViewAtIndex(currentIndex,ListView.Center)
-                        }
-                        onCountChanged: if(count) Qt.callLater(showPortrait)
-                        onWidthChanged: if(count) Qt.callLater(showPortrait)
-                        delegate:StudioButton {
-                            required property string modelData
-                            objectName:"studioHead_"+modelData
-                            width:46;height:46;Accessible.name:modelData
-                            picked:root.portrait===modelData
-                            onClicked:network.remoteMode ? network.remoteAction("profile",{avatar:modelData}) : root.voice.setAvatar(modelData)
-                            contentItem:VoiceAvatar {avatar:parent.modelData; animated:false; circular:true}
-                        }
-                        ScrollBar.horizontal:ScrollBar{}
-                    }
-                }
-                RowLayout {
-                    visible:root.tool==="look";Layout.fillWidth:true;spacing:3
-                    Repeater {
-                        // Fabric is slot 3, piping is slot 2. Keep the saved look intact.
-                        model:root.tool==="look"?[1,3,2,0,4]:[]
-                        StudioButton {
-                            id:part
-                            required property int modelData
-                            objectName:"studioLook_"+modelData
-                            Layout.fillWidth:true;Layout.preferredWidth:1;implicitHeight:48
-                            quiet:true;picked:root.lookPart===modelData
-                            onClicked:root.lookPart=modelData
-                            readonly property bool fabric:modelData===2 || modelData===3
-                            readonly property color swatch:fabric?Art.paints[root.outfit[modelData]]:Art.skins[root.outfit[0]]
-                            readonly property string symbol:["🖐","👕","II","I",Art.hats[root.outfit[4]]||"🎩"][modelData]
-                            Accessible.name:(fabric?qsTranslate("Channels","Colour palette"):qsTranslate("Channels","Appearance"))+" · "+symbol
-                            contentItem:Item {
-                                Loader {
-                                    anchors.centerIn:parent;active:part.modelData===1
-                                    sourceComponent:OfficeFigure {avatar:root.portrait;outfit:root.outfit;scale:.47}
-                                }
-                                Rectangle {
-                                    anchors.centerIn:parent
-                                    visible:part.fabric || part.modelData===0
-                                    width:32;height:32;radius:16
-                                    color:part.swatch;border.color:Theme.border
-                                }
-                                Text {
-                                    visible:part.modelData!==1
-                                    anchors.centerIn:parent
-                                    text:part.modelData===4 && !root.outfit[4]?"🎩":part.symbol
-                                    color:part.swatch.hslLightness>.6?"#202336":"white"
-                                    font.pixelSize:part.fabric?14:part.modelData===0?16:21
-                                    font.bold:true
-                                }
-                            }
-                        }
-                    }
-                }
                 GridLayout {
                     visible:root.managingPets
                     Layout.fillWidth:true;columnSpacing:3;rowSpacing:4
@@ -2977,7 +3097,7 @@ Rectangle {
                     }
                 }
                 Rectangle {
-                    visible:root.managingPets || root.tool==="mood" || root.tool==="status" || root.tool==="look"
+                    visible:root.managingPets || root.tool==="mood" || root.tool==="status"
                     Layout.fillWidth:true;implicitHeight:1;color:Theme.border
                 }
                 Flow {
@@ -2986,11 +3106,9 @@ Rectangle {
                     readonly property bool reacting:root.tool==="mood"
                     readonly property bool status:root.tool==="status"
                     readonly property var emojis:status ? root.statuses : reacting ? root.reactions : []
-                    readonly property bool tailoring:root.tool==="look" && root.lookPart===1
-                    readonly property int columns:tailoring?(width>=278?6:4):root.managingPets?6:Math.max(4,Math.floor(width/42))
+                    readonly property int columns:root.managingPets?6:Math.max(4,Math.floor(width/42))
                     Repeater {
-                        model:choices.reacting || choices.status ? choices.emojis.map(i=>Art.moods[i]) : root.managingPets?(root.office.extended?Art.pets:Art.pets.slice(0,1)):root.tool==="look"?
-                            [Art.skins,Art.coats,Art.paints,Art.paints,Art.hats][root.lookPart]:0
+                        model:choices.reacting || choices.status ? choices.emojis.map(i=>Art.moods[i]) : root.managingPets?(root.office.extended?Art.pets:Art.pets.slice(0,1)):0
                         StudioButton {
                             id:option
                             required property int index
@@ -2999,38 +3117,20 @@ Rectangle {
                             objectName:"studioPick_"+choice
                             enabled:!root.managingPets || !!root.office.extended || !!root.residents[root.petSlot]
                             implicitWidth:Math.floor((choices.width+choices.spacing)/choices.columns)-choices.spacing
-                            implicitHeight:choices.tailoring?53:root.managingPets?47:38
-                            readonly property bool swatch:typeof modelData==="string" && modelData.startsWith("#")
+                            implicitHeight:root.managingPets?47:38
                             glyph:root.managingPets && !index?"erase":modelData==="∅"?"close":""
-                            text:root.managingPets || typeof modelData==="number" || swatch?"":modelData
+                            text:root.managingPets?"":modelData
                             font.pixelSize:text==="AFK"?12:19
-                            Accessible.name:modelData==="∅"?qsTranslate("Channels","Remove"):swatch?
-                                qsTranslate("Channels","Colour palette")+" "+(index+1):choices.tailoring?
-                                qsTranslate("Channels","Appearance")+" "+(index+1):String(modelData)
+                            Accessible.name:modelData==="∅"?qsTranslate("Channels","Remove"):String(modelData)
                             Loader {
                                 anchors.fill:parent
                                 active:root.managingPets && option.index>0
                                 sourceComponent:PetPortrait {kind:option.index}
                             }
-                            Loader {
-                                anchors.fill:parent
-                                active:choices.tailoring
-                                sourceComponent:SceneCanvas {
-                                    readonly property var outfit:[0,option.index,root.outfit[2],root.outfit[3]]
-                                    onOutfitChanged:requestPaint()
-                                    onPaint:{
-                                        const c=getContext("2d"), zoom=Math.min(width,height)/47
-                                        c.reset();c.translate(width/2,height/2);c.scale(zoom,zoom);c.translate(0,27)
-                                        Art.officeBody(c,outfit,false,-1,2,0,true)
-                                        Art.officeCollar(c,outfit,false)
-                                    }
-                                }
-                            }
-                            picked:choices.status?root.mood===choice:choices.reacting?false:root.managingPets?
-                                root.residents[root.petSlot]===index:choices.tailoring?Art.coatCut(root.outfit)===index:root.outfit[root.lookPart]===index
+                            picked:choices.status?root.mood===choice:root.managingPets && root.residents[root.petSlot]===index
                             background:Rectangle {
-                                radius:option.swatch?16:10
-                                color:option.swatch?option.modelData:option.hovered || option.picked?Theme.raised:Theme.input
+                                radius:10
+                                color:option.hovered || option.picked?Theme.raised:Theme.input
                                 border.width:option.picked||option.visualFocus?2:0;border.color:Theme.accent
                                 Rectangle {
                                     visible:option.picked;anchors.right:parent.right;anchors.top:parent.top
@@ -3043,8 +3143,6 @@ Rectangle {
                                 else if(choices.status){root.action("mood",{mood:root.mood===choice?0:choice});root.tool=""}
                                 else if(root.managingPets) {
                                     root.action("pet",{slot:root.petSlot,kind:index,before:root.residents[root.petSlot]})
-                                } else if(root.lookPart<5) {
-                                    const look=root.outfit.slice(0,5);look[root.lookPart]=index;root.action("look",{look})
                                 }
                             }
                         }

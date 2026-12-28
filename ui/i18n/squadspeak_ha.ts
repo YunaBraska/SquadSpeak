@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Ma’ajiyar tufafi</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Hoton wakilci</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Tufafi</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Babban launi</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Launi na biyu</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Launin fata</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Kayan ado</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Alƙalami</translation>
         </message>

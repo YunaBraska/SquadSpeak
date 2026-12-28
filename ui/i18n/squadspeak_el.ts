@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Ντουλάπα</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Άβαταρ</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Ρούχα</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Κύριο χρώμα</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Δευτερεύον χρώμα</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Απόχρωση δέρματος</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Αξεσουάρ</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Πένα</translation>
         </message>

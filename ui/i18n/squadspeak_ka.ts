@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>გარდერობი</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>ავატარი</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>ტანსაცმელი</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>ძირითადი ფერი</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>დამატებითი ფერი</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>კანის ფერი</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>აქსესუარები</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>კალამი</translation>
         </message>

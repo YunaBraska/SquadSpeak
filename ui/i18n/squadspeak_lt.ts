@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Spinta</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avataras</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Apranga</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Pagrindinė spalva</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Papildoma spalva</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Odos atspalvis</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksesuarai</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Rašiklis</translation>
         </message>

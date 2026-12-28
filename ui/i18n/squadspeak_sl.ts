@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Garderoba</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Oblačila</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Glavna barva</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Druga barva</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Odtenek kože</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Dodatki</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pisalo</translation>
         </message>

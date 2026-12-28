@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Lemari pakaian</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Pakaian</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Warna utama</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Warna sekunder</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Warna kulit</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksesori</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pena</translation>
         </message>

@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Vardrús</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Abhatár</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Éadaí</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Príomhdhath</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Dath tánaisteach</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Dath craicinn</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Oiriúintí</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Peann</translation>
         </message>

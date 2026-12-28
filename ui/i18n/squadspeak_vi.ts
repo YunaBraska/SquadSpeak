@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Tủ quần áo</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Ảnh đại diện</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Trang phục</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Màu chính</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Màu phụ</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Màu da</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Phụ kiện</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Bút</translation>
         </message>

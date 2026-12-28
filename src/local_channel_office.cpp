@@ -1461,6 +1461,11 @@ QVariantMap LocalChannel::office() const {
             {"groups",extensions_["officeGroups"].toArray().toVariantList()},
             {"rooms",c->roomView},{"layoutRevision",officeLayoutRevision_},{"people",people},
             {"roomLimit",c->extendedOffice?maxRooms:standardRooms},{"extended",c->extendedOffice}};
+    // The room arrives before the host echoes our appearance. Keep the roster authoritative.
+    if(!c->officePeople.value(ownId()).toObject().contains("look")) {
+        const auto look=extensions_.value("officeLook").toArray();
+        if(validLook(look)) view.insert("initialLook",look.toVariantList());
+    }
     QVariantList species;
     for(const auto row:c->officePets)species.append(row.toArray().at(0).toInt());
     view.insert("pets",species);

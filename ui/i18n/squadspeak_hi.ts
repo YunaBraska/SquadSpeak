@@ -4747,6 +4747,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>अलमारी</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>अवतार</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>कपड़े</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>मुख्य रंग</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>दूसरा रंग</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>त्वचा का रंग</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>साज-सज्जा</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>पेन</translation>
         </message>

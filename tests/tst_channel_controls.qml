@@ -6582,7 +6582,7 @@ TestCase {
         press("studioPick_5")
         tryVerify(()=>!studio.me.mood)
         useGardenItem(87)
-        tryCompare(studio,"tool","look")
+        tryVerify(()=>view.details?.objectName==="studioWardrobe")
         press("studioLook_0")
         press("studioPick_3")
         tryVerify(()=>studio.me.look?.[0]===3)
@@ -6608,8 +6608,8 @@ TestCase {
         shot("hats")
         press("studioPick_0")
         tryVerify(()=>!studio.me.look[4])
-        // The wardrobe helper zoomed out. Return to the avatar before testing camera follow.
-        press("studioCloseTray")
+        clickAfterLayout(findChild(view.details,"closeDetails"))
+        tryVerify(()=>!view.details)
         if(studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>!studio.overview && Math.abs(child("studioScene").scale-studio.zoom)<.01)
         attachTestRoom(studio,"Kino",3,0,7,[0,0,0,0],false)
@@ -9234,7 +9234,7 @@ TestCase {
     function test_studioWalksToWardrobeToChangeOutfit() {
         resizeGameWindow(1150,840)
         const studio=openFreshOffice(),host=channel.ownId
-        const child=name=>visualChild(studio,name)
+        const child=name=>visualChild(view.contentItem,name)
         const restore=preserveTiles(studio,[[2,4,0]])
         try {
             const own=child("studioPerson_"+host)
@@ -9247,6 +9247,8 @@ TestCase {
             mouseClick(child("studioCloseTray"))
             tryCompare(studio,"tool","")
             verify(channel.officeAction(host,{op:"place",room:0,item:[2,4,87,3,0]}))
+            if(!view.panelOpen)clickAfterLayout(findChild(view,"panelChat"))
+            tryVerify(()=>view.panelOpen && view.docked)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             const wardrobe=()=>child("studioUse_"+studio.room.items.findIndex(v=>v[0]===2 && v[1]===4 && v[2]===87))
             tryVerify(()=>!!wardrobe()?.enabled && Math.abs(child("studioScene").scale-studio.fit)<.01)
@@ -9254,7 +9256,7 @@ TestCase {
             mouseClick(wardrobe())
             tryVerify(()=>child("studioFigure_"+host).phase>=0)
             compare(studio.tool,"")
-            tryCompare(studio,"tool","look")
+            tryVerify(()=>view.details?.objectName==="studioWardrobe")
             compare(Math.abs(studio.me.x-2)+Math.abs(studio.me.y-4),1)
             if(imageDirectory.length) {
                 verify(waitForPolish(view))
@@ -9262,6 +9264,9 @@ TestCase {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/wardrobe-desktop.png"))
             }
+            clickAfterLayout(findChild(view.details,"closeDetails"))
+            tryVerify(()=>!view.details && view.panelOpen && !view.sidebarHosts)
+            tryVerify(()=>studio.overview && Math.abs(child("studioScene").scale-studio.fit)<.01)
         } finally {restore()}
     }
     function test_buildFloorPlaceFurnitureAndCreateRoomAtDoor() {
@@ -20667,7 +20672,7 @@ TestCase {
             verify(session.setUserName(remoteSession.userName))
             verify(session.setAvatar(remoteSession.avatar))
             view.width=420;view.height=770
-            const studio=openFreshOffice(),get=id=>visualChild(studio,id)
+            openFreshOffice();const get=id=>visualChild(view.contentItem,id)
             useGardenItem(87)
             tryVerify(()=>!!get("studioProfileName")?.visible)
             tryCompare(get("studioProfileName"),"text",remoteSession.userName)
@@ -20687,7 +20692,7 @@ TestCase {
     }
     function test_wardrobeOffersEveryUnlockedPortrait(row) {
         const previous=session.avatar
-        const studio=openFreshOffice(),get=id=>visualChild(studio,id)
+        openFreshOffice();const get=id=>visualChild(view.contentItem,id)
         try {
             verify(fixtures.setSupporter(row.paid))
             useGardenItem(87)
@@ -24446,7 +24451,7 @@ TestCase {
     function test_profileCanBeEditedWithoutMutingVoice() {
         session.setMuted(false)
         const previous = session.userName
-        const studio=openFreshOffice(), get=id=>visualChild(studio,id)
+        openFreshOffice();const get=id=>visualChild(view.contentItem,id)
         verify(session.available)
         verify(session.transmissionAllowed)
         useGardenItem(87)
@@ -26525,7 +26530,7 @@ TestCase {
             verify(session.setAvatar(last))
             verify(!pick("studioZoom"))
             useGardenItem(87)
-            tryCompare(studio,"tool","look")
+            tryVerify(()=>view.details?.objectName==="studioWardrobe")
             tryVerify(()=>!!pick("studioProfileName"))
             const alias=pick("studioProfileName")
             alias.forceActiveFocus()
@@ -26534,19 +26539,17 @@ TestCase {
             keyClick(Qt.Key_Return)
             tryCompare(session,"userName","q")
             chooseFirstOtherPortrait(pick,session)
-            compare(studio.lookPart,1)
-            verify(pick("studioLook_1").picked)
+            verify(!pick("studioLook_1").picked)
             clickAfterLayout(pick("studioLook_0"))
             tryVerify(()=>!!pick("studioPick_13"))
             clickAfterLayout(pick("studioPick_13"))
             tryVerify(()=>studio.outfit[0]===13)
             mouseClick(pick("studioLook_1"))
             tryVerify(()=>!!pick("studioPick_11"))
-            wardrobePortrait(pick,session.avatar)
             const lastCoat=pick("studioPick_11")
-            verify(waitForPolish(view))
-            verify(lastCoat.mapToItem(pick("studioTools"),0,lastCoat.height).y<=pick("studioTools").height,
-                   "Every coat is reachable without scrolling past the colours")
+            const panel=view.details.contentItem
+            tryVerify(()=>lastCoat.mapToItem(panel,0,lastCoat.height).y<=panel.height+1,
+                      1200,"Every coat fits in the open picker")
             tryVerify(()=>fixtures.portraitHasDetail(pick("studioPick_4")),2500,"Render a real garment before taking the picture")
             tryVerify(()=>fixtures.portraitHasDetail(pick("studioPortrait_"+channel.ownId)))
             if(imageDirectory.length) {
@@ -26558,8 +26561,19 @@ TestCase {
     }
     function test_studioProfileChangesKeepTheSameOutfit() {
         const original=session.avatar
-        const studio=openFreshOffice(), before=studio.outfit.join(",")
+        const current=openFreshOffice()
+        tryVerify(()=>!!current.people[channel.ownId])
+        const saved=current.outfit.slice(0,5)
+        const look=[2,4,23,19,7]
+        verify(channel.officeAction(channel.ownId,{op:"look",look}))
+        tryVerify(()=>current.me.look?.join(",")===look.join(","))
+        verify(channel.leave())
+        tryCompare(channel,"joined",false)
+        verify(fixtures.joinSavedVoice(channel.ownId))
+        const studio=visualChild(view.contentItem,"studio"), before=look.join(",")
         try {
+            tryVerify(()=>studio?.visible && studio.office.host===channel.ownId)
+            compare(studio.outfit.join(","),before)
             for(const id of session.avatars.slice(0,supporterLicense.directDistribution?20:10)) {
                 verify(session.setAvatar(id))
                 const face=()=>visualChild(studio,"studioFigure_"+channel.ownId)
@@ -26567,7 +26581,11 @@ TestCase {
                 verify(waitForFrame(view.contentItem))
                 compare(studio.outfit.join(","),before)
             }
-        } finally {session.setAvatar(original)}
+        } finally {
+            session.setAvatar(original)
+            verify(channel.officeAction(channel.ownId,{op:"look",look:saved}))
+            tryVerify(()=>studio.me.look?.join(",")===saved.join(","))
+        }
     }
 
     function test_studioTeleporterBuildsAndVisitsTheSelectedRoom() {
@@ -26998,10 +27016,24 @@ TestCase {
                 clickAfterLayout(findChild(view.details,"closeDetails"))
                 tryVerify(()=>!view.details)
                 useGardenItem(87)
-                tryVerify(()=>studio.tool==="look")
-                const field=visualChild(studio,"studioProfileName")
+                tryVerify(()=>view.details?.objectName==="studioWardrobe",5000,"The wardrobe uses the shared chat/host panel")
+                verify(!visualChild(studio,"studioProfileName"))
+                verify(!visualChild(studio,"studioTools").visible)
+                const field=visualChild(view.details,"studioProfileName")
                 tryVerify(()=>!!field?.visible && field.text===session.userName)
-                const selected=()=>visualChild(studio,"studioHead_"+session.avatar)
+                verify(waitForPolish(view))
+                const panelRect=panel.mapToItem(studio,0,0,panel.width,panel.height)
+                if(row.w>=840)verify(panelRect.x+panelRect.width<=1)
+                else verify(panelRect.y>0 && panelRect.width>=studio.width-2)
+                let bottom=field.mapToItem(panel,0,field.height).y
+                for(const key of ["studioAvatarRow","studioLook_1","studioLook_3","studioLook_2"]) {
+                    const rowItem=visualChild(view.details,key)
+                    verify(rowItem?.visible && rowItem.height>=40,key)
+                    const top=rowItem.mapToItem(panel,0,0).y
+                    verify(top>=bottom-1 && top+rowItem.height<=panel.height,key+" must fit below the preceding setting")
+                    bottom=top+rowItem.height
+                }
+                const selected=()=>visualChild(view.details,"studioHead_"+session.avatar)
                 tryVerify(()=>!!selected()?.visible && selected().picked)
                 verify(waitForPolish(view))
                 const list=selected().ListView.view
@@ -27024,6 +27056,35 @@ TestCase {
                     })
                     verify(waitForFrame(view.contentItem))
                     verify(fixtures.saveWindow(view,imageDirectory+"/profile-wardrobe-"+row.tag+".png"))
+                }
+                const part=slot=>visualChild(view.details,"studioLook_"+slot)
+                const option=i=>visualChild(view.details,"studioPick_"+i)
+                clickAfterLayout(part(1))
+                tryVerify(()=>!!option(11)?.visible)
+                if(imageDirectory.length) {
+                    tryVerify(()=>fixtures.portraitHasDetail(option(4)))
+                    verify(waitForFrame(view.contentItem))
+                    verify(fixtures.saveWindow(view,imageDirectory+"/clothing-"+row.tag+".png"))
+                }
+                clickAfterLayout(part(1))
+                tryVerify(()=>!option(11)?.visible)
+                for(const slot of [3,2]) {
+                    clickAfterLayout(part(slot))
+                    tryVerify(()=>part(slot).picked && !!option(0)?.visible)
+                    const last=option(27)
+                    verifyClickTarget(last)
+                    if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/palette-"+slot+"-"+row.tag+".png"))
+                    tryVerify(()=>last.mapToItem(panel,0,last.height).y<=panel.height+1,
+                              1200,"The last colour must be reachable in the open picker")
+                    const before=studio.outfit.slice(0,5), index=Number(before[slot]===0)
+                    clickAfterLayout(option(index))
+                    const previous=before[slot]
+                    before[slot]=index
+                    tryVerify(()=>studio.outfit.slice(0,5).join(",")===before.join(","))
+                    clickAfterLayout(option(previous))
+                    before[slot]=previous
+                    tryVerify(()=>studio.outfit.slice(0,5).join(",")===before.join(","))
+                    clickAfterLayout(part(slot))
                 }
             } else {
                 mouseClick(findChild(view.details,"closeDetails"))
