@@ -3429,7 +3429,12 @@ TestCase {
     function test_frontierAssignShowsIncomeBeforeAndAfterMovingAWorker() {
         const {host,child}=launchFrontierDuel(390,760)
         const caption=child("frontierInstruction"), miners=host.game.data.miners
-        clickAfterLayout(child("frontier_work"))
+        const work=child("frontier_work")
+        for (const [i,n] of [miners,host.game.data.workers-miners].entries()) {
+            const amount=visualChild(work,"orderPrice_"+i)
+            verify(!!amount?.visible && amount.text===String(n),"Identify the miners and woodcutters separately")
+        }
+        clickAfterLayout(work)
         const income=()=> {
             const d=host.game.data
             return caption.text.includes("+"+d.miners*d.supply[2]) &&
@@ -5037,6 +5042,20 @@ TestCase {
         } finally {session.setMuted(previous)}
     }
 
+    function test_homeReactionBeforeJoiningVoice() {
+        verify(fixtures.startHost())
+        verify(channel.initialize())
+        tryCompare(channel,"chatReady",true)
+        const studio=()=>visualChild(view.contentItem,"studio")
+        tryVerify(()=>studio()?.visible && visualChild(studio(),"studioActor_"+channel.ownId)?.member.name===session.userName)
+        const button=visualChild(studio(),"studioQuick_0")
+        const emoji=button.text
+        clickAfterLayout(button)
+        const bubble=()=>visualChild(studio(),"officeReaction_"+channel.ownId)
+        tryVerify(()=>bubble()?.visible && bubble().text===emoji,1400)
+        verify(!channel.joined)
+    }
+
     function test_homeOfficeWithoutVoice_data() {
         return [{tag:"phone",w:390},{tag:"desktop",w:1160}]
     }
@@ -5052,7 +5071,7 @@ TestCase {
         verify(!channel.joined)
         const me=()=>visualChild(office(),"studioActor_"+channel.ownId)
         tryVerify(()=>me()?.member.name===session.userName)
-        const portrait=()=>visualChild(me(),"avatarCanvas")
+        const portrait=()=>visualChild(me(),"studioPortrait_"+channel.ownId)
         const footer=findChild(view,"voiceConnection")
         compare(footer.text,"Workshop")
         verify(fixtures.pressAccessible(footer))
@@ -5078,9 +5097,9 @@ TestCase {
         verify(waitForFrame(view.contentItem))
         // The voice handshake can finish before the new profile picture decodes.
         // On the first frame, clothing and accessories must not appear on their own.
-        const hasHead=()=>portrait()?.isImageLoaded(portrait().atlas)
-        verify(me().opacity===0 || hasHead(),"Never draw a headless resident")
-        tryVerify(()=>me().opacity===1 && hasHead())
+        const initial=visualChild(portrait(),"portraitFallback")
+        verify(portrait().headReady || (initial.visible && initial.text.length>0),"Never draw a headless resident")
+        tryVerify(()=>me().opacity===1 && portrait().headReady && !visualChild(portrait(),"portraitFallback").visible)
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/home-"+row.tag+".png"))
     }
@@ -6020,6 +6039,39 @@ TestCase {
         tryCompare(profile,"avatar",target)
         wardrobePortrait(child,target)
     }
+    function test_minimizedOfficeStopsAdvancingPortraits() {
+        openFreshOffice()
+        if(view.touchControls) QSKIP("Window minimization requires the desktop shell")
+        try {
+            view.showMinimized()
+            tryCompare(view,"visibility",Window.Minimized)
+            const stopped=view.avatarTime
+            wait(260)
+            compare(view.avatarTime,stopped)
+            view.showNormal()
+            tryVerify(()=>view.avatarTime>stopped)
+        } finally {view.showNormal()}
+    }
+    function test_guestRadioHasOnlyPersonalVolume() {
+        verify(fixtures.startHost())
+        verify(channel.decide(remoteChannel.ownId,true))
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
+        controllerView.width=390;controllerView.height=760
+        controllerView.show();controllerView.chatExpanded=true
+        useGardenItem(46,controllerView)
+        const listener=findChild(controllerView,"studioRadioListener")
+        tryVerify(()=>listener.opened,6500)
+        verify(findChild(listener,"studioRadioVolume").visible)
+        verify(!findChild(listener,"studioManageRadio").visible)
+        verify(listener.musicId.length>0)
+        if(imageDirectory.length) {
+            verify(waitForFrame(controllerView.contentItem))
+            verify(fixtures.saveWindow(controllerView,imageDirectory+"/listener.png"))
+        }
+        listener.close()
+    }
+
     function test_guestWardrobeEditsOnlyTheVisitorProfile() {
         const original={name:remoteSession.userName, avatar:remoteSession.avatar}
         const owner={name:session.userName, avatar:session.avatar}
@@ -6290,6 +6342,17 @@ TestCase {
             verify(fixtures.saveWindow(view,imageDirectory+"/radio.png"))
         }
         use(46)
+        const listener=findChild(view,"studioRadioListener")
+        tryVerify(()=>!!listener && listener.opened,3000,"Radio interaction opens personal listening controls")
+        const volume=findChild(listener,"studioRadioVolume")
+        verify(volume.visible)
+        if(audio.outputAvailable) {
+            const musicId=channel.savedChannels.find(entry=>entry.id===channel.ownId).musicId
+            verify(volume.applyValue(0.42))
+            compare(audio.channelMusicVolume(musicId),0.42)
+            verify(audio.resetChannelMusicVolume(musicId))
+        } else verify(!volume.enabled)
+        listener.close()
         mouseClick(child("studioScene"),10.5*60,72+7.5*48)
         tryVerify(()=>studio.me.x===10 && studio.me.y===7)
         tryCompare(child("studioFigure_"+channel.ownId),"phase",-1)
@@ -6298,6 +6361,8 @@ TestCase {
         verify(fixtures.setBotMusicState("","stopped",false))
         tryVerify(()=>!child("studioRadioWave")?.visible)
         use(46)
+        tryCompare(listener,"opened",true)
+        clickAfterLayout(findChild(listener,"studioManageRadio"))
         const stations=findChild(view,"radioBrowser")
         tryCompare(stations,"opened",true)
         stations.close();tryCompare(stations,"visible",false)
@@ -6510,14 +6575,15 @@ TestCase {
         tryVerify(()=>studio.me.x===8)
         tryVerify(()=>!studio.me.sit)
         keyClick(Qt.Key_0,Qt.ControlModifier)
-        press("studio_mood")
+        press("studio_status")
         press("studioPick_5")
         tryVerify(()=>studio.me.mood===5)
-        press("studio_mood")
-        press("studioPick_0")
+        press("studio_status")
+        press("studioPick_5")
         tryVerify(()=>!studio.me.mood)
         useGardenItem(87)
         tryCompare(studio,"tool","look")
+        press("studioLook_0")
         press("studioPick_3")
         tryVerify(()=>studio.me.look?.[0]===3)
         press("studioLook_1")
@@ -6530,6 +6596,10 @@ TestCase {
         press("studioPick_6")
         tryVerify(()=>studio.me.look?.[2]===6)
         compare(studio.me.look[1],2,"Changing color preserves the cut")
+        press("studioLook_3")
+        press("studioPick_11")
+        tryVerify(()=>studio.me.look?.[3]===11)
+        compare(studio.me.look[2],6,"Changing the fabric preserves the trim")
         shot("look")
         press("studioLook_4")
         press("studioPick_8")
@@ -9118,6 +9188,49 @@ TestCase {
             tryCompare(studio,"tool","")
         } finally {restore()}
     }
+    function test_quickReactionsCoexistWithLatchedStatus() {
+        view.width=390;view.height=760
+        const studio=openFreshOffice(), child=id=>visualChild(studio,id)
+        const press=id=>{tryVerify(()=>!!child(id)?.visible,1600,id);clickAfterLayout(child(id))}
+        const shot=name=>{
+            if(!imageDirectory.length)return
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/"+name+".png"))
+        }
+        press("studio_status")
+        shot("status")
+        press("studioPick_7")
+        tryVerify(()=>studio.me.mood===7)
+        press("studio_mood")
+        shot("reactions")
+        press("studioPick_29")
+        const bubble=()=>child("officeReaction_"+channel.ownId)
+        tryVerify(()=>bubble()?.visible && bubble().text==="🎂")
+        shot("quick")
+        // This profile may already have reacted in the private garden.
+        const shortcut=emoji=>[0,1,2].find(i=>child("studioQuick_"+i).text===emoji)
+        tryVerify(()=>shortcut("🎂")!==undefined)
+        press("studioQuick_"+shortcut("🎂"))
+        tryVerify(()=>!bubble()?.visible,3500)
+        compare(child("studioQuick_0").text,"🎂")
+        press("studioQuick_"+shortcut("✅"))
+        tryVerify(()=>bubble()?.visible && bubble().text==="✅")
+        compare(studio.me.mood,7)
+        press("studio_status")
+        press("studioPick_7")
+        tryVerify(()=>!studio.me.mood)
+        view.width=320;view.height=568
+        verify(waitForPolish(view))
+        const tray=child("studioTools")
+        for (const id of ["studioQuick_0","studioQuick_1","studioQuick_2","studio_mood","studio_status","studio_pets"]) {
+            const b=child(id)
+            if(!b?.visible)continue
+            const left=b.mapToItem(tray,0,0).x
+            verify(left>=0 && left+b.width<=tray.width+1,id)
+        }
+        shot("compact")
+    }
+
     function test_studioWalksToWardrobeToChangeOutfit() {
         resizeGameWindow(1150,840)
         const studio=openFreshOffice(),host=channel.ownId
@@ -10870,6 +10983,11 @@ TestCase {
         press("convoyModule_3")
         tryVerify(()=>pane.game.data.fleets[0][1][3]===3)
         shot("fleet")
+        const hullKey=child("convoyKind_1"),decoyKey=child("convoyModule_3")
+        compare(hullKey.Accessible.role,Accessible.RadioButton)
+        verify(hullKey.Accessible.checked && decoyKey.Accessible.checked)
+        compare(decoyKey.label,"B · "+decoyKey.text)
+        verify(!child("convoyModule_1").Accessible.checked)
         verify(child("convoyKind_1").Accessible.name !== child("convoyKind_2").Accessible.name,
                "Two ships carrying decoys must still be distinguishable by voice control")
         press("convoyModule_1")
@@ -11798,6 +11916,12 @@ TestCase {
             for(let i=0;i<2;++i) {
                 clickAfterLayout(pick(i,"forestIce"))
                 tryVerify(()=>panes.every(p=>p.game.data.skill[i]>0))
+                const ice=pick(i,"forestIce")
+                verify(!ice.enabled && /[0-9]/.test(ice.Accessible.name))
+                const charge=pick(i,"forestIceRecharge")
+                verify(!!charge?.visible)
+                const start=charge.width
+                tryVerify(()=>charge.width>start,1100)
                 tryVerify(()=>count(i===0?gameFeedback:guestFeedback)===1,1500,"Hear the storm immediately after picking a card")
                 compare(count(gameFeedback),1)
                 compare(count(guestFeedback),i,"The opposing storm must not sound like your own")
@@ -26410,12 +26534,20 @@ TestCase {
             keyClick(Qt.Key_Return)
             tryCompare(session,"userName","q")
             chooseFirstOtherPortrait(pick,session)
-            verify(!!pick("studioPick_13"))
-            mouseClick(pick("studioPick_13"))
+            compare(studio.lookPart,1)
+            verify(pick("studioLook_1").picked)
+            clickAfterLayout(pick("studioLook_0"))
+            tryVerify(()=>!!pick("studioPick_13"))
+            clickAfterLayout(pick("studioPick_13"))
             tryVerify(()=>studio.outfit[0]===13)
             mouseClick(pick("studioLook_1"))
-            tryVerify(()=>!!pick("studioPick_9"))
+            tryVerify(()=>!!pick("studioPick_11"))
             wardrobePortrait(pick,session.avatar)
+            const lastCoat=pick("studioPick_11")
+            verify(waitForPolish(view))
+            verify(lastCoat.mapToItem(pick("studioTools"),0,lastCoat.height).y<=pick("studioTools").height,
+                   "Every coat is reachable without scrolling past the colours")
+            tryVerify(()=>fixtures.portraitHasDetail(pick("studioPick_4")),2500,"Render a real garment before taking the picture")
             tryVerify(()=>fixtures.portraitHasDetail(pick("studioPortrait_"+channel.ownId)))
             if(imageDirectory.length) {
                 verify(waitForPolish(view))

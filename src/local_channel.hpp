@@ -67,6 +67,7 @@ class LocalChannel final : public QObject {
     Q_PROPERTY(QVariantMap officePictures READ officePictures NOTIFY officePhotoChanged)
     Q_PROPERTY(QString officePhoto READ officePhoto NOTIFY officePhotoChanged)
     Q_PROPERTY(QVariantMap office READ office NOTIFY officeChanged)
+    Q_PROPERTY(QVariantList reactionOrder READ reactionOrder NOTIFY reactionOrderChanged)
     Q_PROPERTY(QVariantList officePortalTargets READ officePortalTargets NOTIFY officeChanged)
     Q_PROPERTY(QVariantMap officeCatalog READ officeCatalog CONSTANT)
     Q_PROPERTY(QVariantList games READ games NOTIFY chatChanged)
@@ -133,6 +134,7 @@ public:
     [[nodiscard]] bool hosting() const { return hosting_; }
     [[nodiscard]] bool directBusy() const { return !direct_.isNull(); }
     [[nodiscard]] bool joined() const;
+    [[nodiscard]] bool needsVoiceCapture() const;
     [[nodiscard]] int receiveAudioBitrate() const;
     [[nodiscard]] bool requestsAllowed() const { return hostOnly_ || requestsAllowed_; }
     [[nodiscard]] QString ownId() const { return identity_ ? identity_->id() : QString{}; }
@@ -237,6 +239,8 @@ public:
     [[nodiscard]] QVariantMap officePictures() const { return officePictures_; }
     [[nodiscard]] QString officePhoto() const { return officePhoto_; }
     Q_INVOKABLE QList<QPointF> officeRoute(const QJsonObject& floor, const QPointF& from, const QPointF& to) const;
+    [[nodiscard]] QVariantList reactionOrder() const;
+    Q_INVOKABLE bool reactInOffice(const QString& host, int emoji);
     Q_INVOKABLE bool officeAction(const QString& host, const QVariantMap& action);
     [[nodiscard]] QVariantList games() const;
     [[nodiscard]] QVariantList pausedGames() const;
@@ -358,6 +362,8 @@ signals:
     void officePhotoChanged();
     void officeRejected();
     void officeInkPreview(const QString& room, int handle, int offset, const QVariantList& points);
+    void reactionOrderChanged();
+    void officeReaction(const QString& room, const QString& person, int emoji);
     void officeTransit(const QString& room, int x, int y, bool arriving);
     void officePetTouched(const QString& host, int slot, const QString& actor);
     void officeSpeech(const QString& host, const QVariantMap& message);

@@ -14,6 +14,7 @@ namespace {
 enum Bonus { Power, Haste, Reach, Stun, Poison, Vitality, bonusCount };
 constexpr int deckSize = 4 * bonusCount;
 constexpr int towersPerSeat = 4;
+constexpr int iceRecharge = 110;
 constexpr int upgradePrices[] = {9, 15, 32};
 constexpr int maxLevel = int(std::size(upgradePrices)) + 1;
 QJsonArray prices() {
@@ -125,6 +126,7 @@ QJsonObject ForestDefense::towerCosts() {
     result.insert("damage",baseDamage);
     result.insert("siege",siege);
     result.insert("charge",chargePower);
+    result.insert("iceRecharge",iceRecharge);
     result.insert("rally",rallyPower);
     result.insert("interval",baseInterval);
     result.insert("rangePerLevel",rangePerLevel);
@@ -346,7 +348,7 @@ bool ForestDefense::act(int seat, const QJsonObject& input) {
     }
     if (op == "ice" && input.size() == 1 && fighting_ && skill_[seat] == 0) {
         const int team = seat % teams_;
-        skill_[seat] = 110;
+        skill_[seat] = iceRecharge;
         for (auto& mob : mobs_)
             if (mob.path / 2 == team) mob.slow = 30;
         const int gate = paths_[2 * team].first();
@@ -1062,7 +1064,7 @@ bool ForestDefense::valid(const QJsonObject& state, int seats) {
     if (!checkList("gold", seats, 0, 9999) || !checkList("scores", seats, 0, 1000000000) ||
         !checkList("charged", teams, -1, 3) || !number(state["risk"], -1, deckSize-1) ||
         !checkList("lives", teams, 0, crystalLives) || !checkList("ready", seats, 0, 1) ||
-        !checkList("skill", seats, 0, 110) || !number(state["total"], 0, teams * waveLimit(seats, teams)) ||
+        !checkList("skill", seats, 0, iceRecharge) || !number(state["total"], 0, teams * waveLimit(seats, teams)) ||
         !checkList("formation",phase=="build"?boss+1:0,0,state["total"].toInt()) ||
         !number(state["remaining"], 0, state["total"].toInt()))
         return false;

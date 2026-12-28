@@ -435,7 +435,7 @@ PanelWindow {
     readonly property var inspectedChannel: channelList.find(c => c.id === inspectedHost) || privateChatList.find(c => c.id === inspectedHost) || ({})
     readonly property var voiceChannel: channelList.find(c => c.id === activeHost) || ({})
     property double avatarTime: Date.now()
-    Timer { interval: root.animateAvatars ? Atlas.frameInterval() : 80; running: root.visible; repeat: true; onTriggered: root.avatarTime = Date.now() }
+    Timer { interval: root.animateAvatars ? Atlas.frameInterval() : 80; running: Theme.windowPresented(root.visibility); repeat: true; onTriggered: root.avatarTime = Date.now() }
     readonly property bool showChat: chatExpanded && (inspectedHost.length > 0 || (gameSelected && !!gamePane.game.id))
     property var roomSnapshot: network.office
     readonly property var office: {
@@ -1330,6 +1330,53 @@ PanelWindow {
                     ActionButton { objectName: "addDiscovered_" + modelData.id; text: qsTr("Add"); primary: true; onClicked: { if (root.network.openChat(modelData.id, modelData.address, modelData.port) && !discover.linkOffice) discover.close() } }
                 }
             }
+        }
+    }
+    component RoomVolume: RowLayout {
+        id: volume
+        required property string musicId
+        property string sliderName: "channelMusicVolume"
+        property int revision: 0
+        enabled: !root.remote && musicId.length > 0 && audio.outputAvailable
+        Connections { target: audio; enabled: volume.visible; function onProfileChanged() { ++volume.revision } }
+        SettingSlider {
+            objectName: volume.sliderName
+            Layout.fillWidth: true
+            caption: qsTranslate("AudioSettings", "Music volume")
+            from: 0; to: 1; stepSize: 0.01
+            value: {
+                const revision = volume.revision
+                return volume.visible && volume.enabled ? audio.channelMusicVolume(volume.musicId) : 0
+            }
+            valueText: qsTranslate("AudioSettings", "%1 %").arg(Math.round(value * 100))
+            applyValue: value => audio.setChannelMusicVolume(volume.musicId, value)
+        }
+        ActionButton {
+            objectName: "reset" + volume.sliderName[0].toUpperCase() + volume.sliderName.slice(1)
+            iconOnly: true; flat: true; destructive: true; glyph: "reset"
+            text: qsTr("Use default music volume")
+            onClicked: audio.resetChannelMusicVolume(volume.musicId)
+        }
+    }
+    DetailPane {
+        id: studioRadioListener
+        objectName: "studioRadioListener"
+        title: qsTr("Radio")
+        readonly property string musicId: root.inspectedChannel.musicId || ""
+        onMusicIdChanged: if (opened) close()
+        contentItem: ColumnLayout {
+            RoomVolume {
+                Layout.fillWidth: true
+                musicId: studioRadioListener.musicId
+                sliderName: "studioRadioVolume"
+            }
+            ActionButton {
+                objectName: "studioManageRadio"
+                text: qsTr("Radio"); glyph: "music"
+                visible: root.canControlRadio(root.inspectedHost)
+                onClicked: { studioRadioListener.close(); root.showStations(root.inspectedHost) }
+            }
+            Item { Layout.fillHeight: true }
         }
     }
     DetailPane {
@@ -2421,28 +2468,11 @@ PanelWindow {
                             const entry = root.channelList.find(function(h) { return h.id === root.selectedHost })
                             return entry && entry.musicId ? entry.musicId : ""
                         }
-                        property int revision: 0
                         visible: !root.remote && musicId.length > 0
-                        Connections { target: audio; function onProfileChanged() { ++channelMusic.revision } }
-                        RowLayout {
+                        RoomVolume {
                             id: musicControls
                             anchors.fill: parent; anchors.margins: 12
-                            enabled: audio.outputAvailable
-                            SettingSlider {
-                                objectName: "channelMusicVolume"
-                                Layout.fillWidth: true
-                                caption: qsTranslate("AudioSettings", "Music volume")
-                                from: 0; to: 1; stepSize: 0.01
-                                value: { const revision = channelMusic.revision; return audio.channelMusicVolume(channelMusic.musicId) }
-                                valueText: qsTranslate("AudioSettings", "%1 %").arg(Math.round(value * 100))
-                                applyValue: function(value) { return audio.setChannelMusicVolume(channelMusic.musicId, value) }
-                            }
-                            ActionButton {
-                                objectName: "resetChannelMusicVolume"
-                                iconOnly: true; flat: true; destructive: true; glyph: "reset"
-                                text: qsTr("Use default music volume")
-                                onClicked: audio.resetChannelMusicVolume(channelMusic.musicId)
-                            }
+                            musicId: channelMusic.musicId
                         }
                     }
                     Item {
@@ -3831,7 +3861,7 @@ PanelWindow {
                         radioAllowed: root.canControlRadio(root.inspectedHost)
                         screenShare: root.remote ? null : root.screen
                         onViewerRequested: channelScreen.item?.openViewer()
-                        onStationsRequested: root.showStations(root.inspectedHost)
+                        onStationsRequested: root.studioSelected ? studioRadioListener.open() : root.showStations(root.inspectedHost)
                         accessLabel:root.accessLabel;channels:root.channelList
                         onInvitationRequested:plan=>{ discover.doorPlan = plan; discover.linkOffice = true; discover.open() }
                         onOfficeChannelRequested:request=>{
@@ -3896,6 +3926,7 @@ PanelWindow {
         readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
                                                             : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
         height: root.building ? Math.min(324,panes.height*.58,chat.studioView?.paintHeight || Math.max(286,panes.height*.44)) :
+                studioRadioListener.opened ? Math.min(panes.height,studioRadioListener.implicitHeight+12) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(panes.height, Math.max(minimumHeight, Math.min(panes.height * root.drawerFraction,
                     panes.height - (root.studioSelected && !showInvitation ? 160 : 0))))

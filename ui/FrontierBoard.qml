@@ -1635,13 +1635,14 @@ ArcadeBoard {
                     readonly property var modelData:root.commands[index] || ({id:"",name:"",icon:""})
                     objectName:"frontier_"+modelData.id
                     readonly property var cost: modelData.cost || []
+                    readonly property var amounts: modelData.workers || cost
                     readonly property bool stacked:width<124+tray.growth*5 && !root.lowLandscape
                     text:modelData.name
                     Layout.fillWidth:true;Layout.preferredWidth:1;Layout.minimumWidth:1;Layout.fillHeight:true
                     padding:0
                     enabled: !modelData.lock && (!cost.length || (root.d.gold>=cost[0] && root.d.wood>=cost[1]))
                     opacity:enabled?1:.56
-                    Accessible.description: cost.length?qsTranslate("ArcadePane","Gold")+" "+cost[0]+" · "+qsTr("Wood")+" "+cost[1]:modelData.hint||""
+                    Accessible.description: amounts.length?qsTranslate("ArcadePane","Gold")+" "+amounts[0]+" · "+qsTr("Wood")+" "+amounts[1]:modelData.hint||""
                     background: ArcadeKey {
                         control:option;selected:!!option.modelData.active
                         surface:"#173a33";ink:"#ffdb85"
@@ -1650,7 +1651,7 @@ ArcadeBoard {
                         Emblem {
                             id:picture
                             icon:option.modelData.icon;ink:root.color(root.seat)
-                            width:option.stacked ? Math.max(16,Math.min(46,parent.height-details.height)) : Math.min(parent.height*.78,option.width*.29)
+                            width:option.stacked ? Math.max(16,Math.min(46,parent.height-details.height-3)) : Math.min(parent.height*.78,option.width*.29)
                             height:width
                             x:option.stacked ? (parent.width-width)/2 : Math.max(4,(parent.width-details.width-width-6)/2)
                             y:option.stacked ? (parent.height-details.height-height)/2 : (parent.height-height)/2
@@ -1658,7 +1659,7 @@ ArcadeBoard {
                         Column {
                             id:details
                             x:option.stacked?2:picture.x+picture.width+4
-                            y:option.stacked?parent.height-height:(parent.height-height)/2
+                            y:option.stacked?parent.height-height-3:(parent.height-height)/2
                             width:option.stacked?parent.width-4:Math.min(132+tray.growth*10,parent.width-picture.width-12)
                             spacing:option.stacked?0:3
                             Text {
@@ -1671,7 +1672,7 @@ ArcadeBoard {
                             }
                             Row {
                                 id:effectRow
-                                visible:!option.cost.length
+                                visible:!option.amounts.length
                                 width:parent.width
                                 readonly property int size:option.stacked?16:23
                                 height:Math.max(opponents.count?size:15,15+tray.growth*1.25)
@@ -1695,7 +1696,7 @@ ArcadeBoard {
                                 }
                             }
                             Row {
-                                visible:option.cost.length>0
+                                visible:option.amounts.length>0
                                 anchors.horizontalCenter:parent.horizontalCenter
                                 height:15+tray.growth;spacing:option.stacked?3:6
                                 Repeater {
@@ -1703,7 +1704,7 @@ ArcadeBoard {
                                     delegate: Row {
                                         id:price
                                         required property int index
-                                        visible:!!option.cost[index]
+                                        visible:!!option.modelData.workers || !!option.cost[index]
                                         spacing:1
                                         Emblem {
                                             icon:price.index?"wood":"gold"
@@ -1713,7 +1714,7 @@ ArcadeBoard {
                                         Text {
                                             objectName:"orderPrice_"+price.index
                                             readonly property int deficit:(option.cost[price.index]||0)-(price.index?root.d.wood:root.d.gold)
-                                            text:deficit>0?"−"+deficit:option.cost[price.index]||0
+                                            text:deficit>0?"−"+deficit:option.amounts[price.index]||0
                                             color:deficit>0?"#ff977e":"#ffdc90"
                                             anchors.verticalCenter:parent.verticalCenter
                                             font.pixelSize:Theme.fontSize(option.stacked?10:12);font.bold:true
@@ -1832,7 +1833,7 @@ ArcadeBoard {
         }
         return [...(d.offer?[{id:"draft",icon:"research",name:upgrade,hint:"♟  |  ♞",active:true}]:[]),
                 {id:"castle",icon:"house0",name:buildings[0],hint:"♥ "+(sites.find(b=>b[0]===home)?.[3]||0)},
-                {id:"work",icon:"person0",name:people[0],hint:d.miners+" / "+(d.workers-d.miners)},
+                {id:"work",icon:"person0",name:people[0],workers:[d.miners,d.workers-d.miners]},
                 {id:"army",icon:"person1",name:qsTr("Army"),hint:"× "+readyTroops(0)}]
     }
     function run(id) {

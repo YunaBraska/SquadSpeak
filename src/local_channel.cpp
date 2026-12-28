@@ -658,6 +658,18 @@ bool LocalChannel::joined() const {
     return c && c->voice && c->accepted;
 }
 
+bool LocalChannel::needsVoiceCapture() const {
+    if (remoteMode() || !joined() || !session_.transmissionAllowed()) return false;
+    const auto c = clients_.value(joinedHostId_);
+    // Provider rosters may omit listeners. Native rosters include self and the radio.
+    if (c->external()) return true;
+    const auto self = ownId();
+    return std::any_of(c->members.cbegin(), c->members.cend(), [&](const QVariant& entry) {
+        const auto member = entry.toMap();
+        return !member.value("music").toBool() && member.value("id") != self;
+    });
+}
+
 int LocalChannel::receiveAudioBitrate() const {
     const auto c = clients_.value(joinedHostId_);
     return c && c->voice && c->accepted ? c->audioBitrate : 0;

@@ -997,6 +997,10 @@ ArcadeBoard {
         component OrderKey: Button {
             id:key
             property bool selected:false
+            property bool choice:false
+            Accessible.role:choice ? Accessible.RadioButton : Accessible.Button
+            Accessible.checkable:choice
+            Accessible.checked:choice && selected
             property string ink:"#8ae1df"
             property string glyph:""
             property string shipLabel:""
@@ -1009,7 +1013,8 @@ ArcadeBoard {
             background: ArcadeKey {
                 control:key
                 ink:key.ink
-                selected:key.selected
+                selected:key.choice && key.selected
+                cornerFree:!key.shipLabel
                 filled:key.selected
             }
             contentItem:Item {
@@ -1035,7 +1040,8 @@ ArcadeBoard {
                     id:caption
                     width:parent.width-4;x:2;text:key.label;color:key.selected?"#092433":"#dcebf0"
                     y:(parent.height-height+22)/2
-                    font.pixelSize:11;fontSizeMode:Text.Fit;minimumPixelSize:8;elide:Text.ElideRight
+                    font.pixelSize:Theme.fontSize(12);font.bold:key.selected
+                    fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
                     horizontalAlignment:Text.AlignHCenter
                 }
             }
@@ -1053,6 +1059,7 @@ ArcadeBoard {
                     required property int index
                     readonly property int type: root.setup ? root.fleet[index]?.[0] ?? 0 : index
                     objectName:"convoyKind_"+index
+                    choice:true
                     readonly property int ability: root.setup ? root.fleet[index]?.[3] ?? 0 : type
                     text:root.names[ability];ink:root.setup ? "#ffe1a0" : root.hues[ability]
                     width:keys.unit
@@ -1126,7 +1133,10 @@ ArcadeBoard {
                 height:root.flank ? (modules.height-2*modules.spacing)/3 : modules.height
                 selected:root.fleet[root.slot]?.[3]===module
                 enabled:!root.locked
-                ink:root.hues[module];glyph:"arcade-"+root.signs[module];label:root.names[module];text:label
+                choice:true
+                ink:root.hues[module];glyph:"arcade-"+root.signs[module]
+                text:root.names[module]
+                label:selected?String.fromCharCode(65+root.slot)+" · "+text:text
                 onClicked:root.play({op:"module",slot:root.slot,kind:module})
             }
         }

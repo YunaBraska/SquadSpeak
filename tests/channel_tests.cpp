@@ -1883,6 +1883,56 @@ private slots:
         }
     }
 
+    void microphoneFollowsListenersIncludingMutedGuests() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        QVERIFY(host.session.setMuted(false));
+        QVERIFY(guest.session.setMuted(true));
+        QVERIFY(host.joinAndWait(host.channel));
+        QTRY_COMPARE(host.channel.participants().size(), 1);
+        QVERIFY(!host.channel.needsVoiceCapture());
+        QVERIFY(guest.joinAndWait(host.channel));
+        QTRY_VERIFY(host.channel.needsVoiceCapture());
+        QVERIFY(!guest.channel.needsVoiceCapture());
+        QVERIFY(host.session.setMuted(true));
+        QVERIFY(!host.channel.needsVoiceCapture());
+        QVERIFY(host.session.setMuted(false));
+        QVERIFY(host.channel.needsVoiceCapture());
+        QVERIFY(guest.channel.leave());
+        QTRY_VERIFY(!host.channel.needsVoiceCapture());
+    }
+    void officeReactionIsLiveAndLeavesStatusIntact() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        const auto room=host.channel.ownId(), actor=guest.channel.ownId();
+        QVERIFY(host.joinAndWait(host.channel));
+        QVERIFY(guest.joinAndWait(host.channel));
+        auto person=[&]{return host.channel.office()["people"].toMap()[actor].toMap();};
+        QTRY_VERIFY(!person().isEmpty());
+        QSignalSpy seen(&host.channel,&LocalChannel::officeReaction);
+        QSignalSpy own(&guest.channel,&LocalChannel::officeReaction);
+        QVERIFY(guest.channel.officeAction(room,{{"op","mood"},{"mood",7}}));
+        QTRY_COMPARE(person()["mood"].toInt(),7);
+        for(int i=1;i<=2;++i) {
+            QVERIFY(guest.channel.reactInOffice(room,23));
+            QTRY_COMPARE(seen.size(),i);
+            QTRY_COMPARE(own.size(),i);
+            QCOMPARE(seen.last(),QVariantList({room,actor,23}));
+            QCOMPARE(person()["mood"].toInt(),7);
+            QVERIFY(!person().contains("reaction"));
+        }
+        QVERIFY(!guest.channel.reactInOffice(room,32));
+        QVERIFY(guest.channel.reactInOffice(room,13));
+        QCOMPARE(guest.channel.reactionOrder(),QVariantList({23,13}));
+        QVERIFY(guest.channel.reactInOffice(room,13));
+        QCOMPARE(guest.channel.reactionOrder(),QVariantList({13,23}));
+        QVERIFY(host.channel.reactionOrder().isEmpty());
+        QVERIFY(!guest.channel.office().contains("reactionCounts"));
+    }
     void officePetTouchAndLureFollowTheSharedRouteAcrossLateJoins() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest"), late(dir.filePath("late"),"Late");

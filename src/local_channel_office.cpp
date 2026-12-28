@@ -1687,6 +1687,11 @@ bool LocalChannel::officeAction(const QString& host,const QVariantMap& action) {
         emit officeChanged();
         return true;
     }
+    if (op=="mood" && command.contains("reaction")) {
+        if (!between(command["reaction"],1,31)) return false;
+        // Hosts predating reactions see an unchanged status.
+        command.insert("mood",c->officePeople.value(ownId()).toObject()["mood"].toInt());
+    }
     if(command["op"]=="look") {
         if(!validLook(command["look"].toArray()) || !saveExtension("officeLook",command["look"])) return false;
     }
@@ -1704,6 +1709,38 @@ bool LocalChannel::officeAction(const QString& host,const QVariantMap& action) {
         op=="group" ? maxGroup*itemBytes : itemBytes;
     if(QJsonDocument(command).toJson(QJsonDocument::Compact).size()>budget) return false;
     return writeMessage(c->socket,{{"type","office"},{"action",command}});
+}
+
+QVariantList LocalChannel::reactionOrder() const {
+    QVariantList ids;
+    for (const auto value : extensions_.value("reactionCounts").toArray()) {
+        const int id = value.toArray().at(0).toInt();
+        if (id > 0 && id <= 31 && !ids.contains(id)) ids.append(id);
+    }
+    return ids;
+}
+
+bool LocalChannel::reactInOffice(const QString& host, int emoji) {
+    if (emoji<1 || emoji>31 || !officeAction(host,{{"op","mood"},{"reaction",emoji}})) return false;
+    // Private to the initiating device, including while controlling a remote session.
+    // Keep only counts. Inserting before equal counts makes the latest tap win ties.
+    auto counts=extensions_.value("reactionCounts").toArray();
+    int count=1;
+    int previous=-1;
+    for (int i=0;i<counts.size();++i) {
+        const auto row=counts.at(i).toArray();
+        if (row.at(0)==emoji) {
+            count=1+std::clamp(row.at(1).toInt(),0,999999999);
+            previous=i;
+            counts.removeAt(i);
+            break;
+        }
+    }
+    int index=0;
+    while (index<counts.size() && counts.at(index).toArray().at(1).toInt()>count) ++index;
+    counts.insert(index,QJsonArray{emoji,count});
+    if (saveExtension("reactionCounts",counts) && index!=previous) emit reactionOrderChanged();
+    return true;
 }
 
 // Each connection already belongs to one channel. A slow client gets the
@@ -2124,6 +2161,18 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
         if(!host->saveExtension("officePets",saved))return false;
         host->nextPetStroke_[index]=0;
         host->sendPet(index,next);
+        return true;
+    }
+    if (op=="mood" && a.contains("reaction")) {
+        if (!between(a["reaction"],1,31)) return false;
+        // A live annotation on a normal person update. Never enters a join snapshot.
+        const QJsonObject event{{"id",p.id},{"person",p.office},{"reaction",a["reaction"]}};
+        if (p.observer) {
+            auto local=event;
+            local.insert("type","office");
+            return writeMessage(socket,local);
+        }
+        publishOffice(event,{at});
         return true;
     }
     if(op=="look" && validLook(a["look"].toArray())) p.office.insert("look",a["look"]);
@@ -2753,6 +2802,10 @@ bool LocalChannel::receiveOffice(Client& c,const QJsonObject& data) {
                 if(c.officePeople.contains(id)) c.officeHandles.remove(c.officeHandles.key(id));
                 c.officeHandles.insert(handle,id);
             } else if(!c.officePeople.contains(id)) return false;
+            if (data.contains("reaction") && present && between(data["reaction"],1,31)) {
+                emit officeReaction(c.id,id,data["reaction"].toInt());
+                if (c.officePeople.value(id)==p) return true;
+            }
             c.officePeople.insert(id,p);
             if(watching && !present)emit officeTransit(c.id,p["x"].toInt(),p["y"].toInt(),true);
         }

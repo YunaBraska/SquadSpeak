@@ -705,7 +705,8 @@ ArcadeBoard {
                 Accessible.checked:chosen
                 onClicked: { root.selected=index; choosing.restart() }
                 background:ArcadeKey {
-                    control:card; selected:card.chosen; surface:"#203853"; ink:card.chosen?"#ffdc84":"#99c9e6"
+                    control:card; selected:card.chosen; cornerFree:false
+                    surface:"#203853"; ink:card.chosen?"#ffdc84":"#99c9e6"
                 }
                 contentItem:Item {
                     SceneCanvas {

@@ -526,7 +526,14 @@ ArcadeBoard {
                     readonly property bool urgent:enabled && root.vanguard>=0
                     enabled: root.canAct && root.fighting && root.cooldown === 0
                     text: "❄\ufe0e" + (root.cooldown>0 ? " "+Math.ceil(root.cooldown/10)+"s" : "")
-                    Accessible.name: qsTr("Ice storm")
+                    Accessible.name: qsTr("Ice storm")+(root.cooldown>0?" · "+Math.ceil(root.cooldown/10)+"s":"")
+                    Rectangle {
+                        objectName:"forestIceRecharge"
+                        visible:root.cooldown>0
+                        x:5;y:parent.height-11;height:3;radius:2
+                        width:(parent.width-10)*Math.max(0,1-root.cooldown/root.rules.iceRecharge)
+                        color:"#9aeaff"
+                    }
                     onClicked: root.send({op: "ice"})
                     contentItem: Label {
                         text: ice.text

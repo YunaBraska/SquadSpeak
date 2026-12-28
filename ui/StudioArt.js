@@ -346,7 +346,7 @@ const luminous=new Set([3,74,103,108,109,119,122,125,127,128,129])
 const pets=["∅","🐈","🐕","🐇","🐢","🦊","🐥","🐧","🐼","🦜","🐸","🦔"]
 const hats=["∅","🎓","🎩","👑","🧢","👒","🎀","🪖","🎃","👻","🎄","🎅","🦌","🌸","🌻","🎧","🤠","☃️","🕶️","🦇","🐱","🐻","🪐","🍄",
             "🐸","🦊","🐼","🦉","🐙","🐰","🦄","🌈","🌙","🎂","👓","🥽"]
-const moods=["∅","👋","☕","🎧","💡","🤒","💤","AFK","🍜","⏳","💻","📞","🙌","👍","👎","❤️","😂","🥳","😮","😅","😢","🤔","🙈","👀","🔥","👏","💯","✅","🎉","🎂","🚀","🙏"]
+const moods=["∅","👋","☕","🎧","💡","🤒","💤","AFK","🍜","⏳","💻","📞","✋","👍","👎","❤️","😂","🥳","😮","😅","😢","🤔","🙈","👀","🔥","👏","💯","✅","🎉","🎂","🚀","🙏"]
 function box(c,x,y,w,h,r,ink) {
     c.beginPath();c.roundedRect(x,y,w,h,r,r);c.fillStyle=ink;c.fill()
 }
@@ -1790,7 +1790,7 @@ function defaultLook(identity) {
 function coatCut(look) { return look[1] }
 // The profile portrait is drawn between this coat and its raised collar.
 // All coordinates are relative to the figure's feet.
-function officeBody(c,look,sitting,phase,heading=2,reach=13) {
+function officeBody(c,look,sitting,phase,heading=2,reach=13,coatOnly=false) {
     const dark="#3c3543", cloth=paints[look[3]]||paints[0]
     const trim=paints[look[2]]||"#e6c997", glove=skins[look[0]]||skins[0]
     const style=coatCut(look)
@@ -1828,11 +1828,11 @@ function officeBody(c,look,sitting,phase,heading=2,reach=13) {
         return {side,advance,lift,depth,ankle}
     })
     legs.sort((a,b)=>a.depth-b.depth)
-    if(!sitting)for(const {side,ankle,depth,lift} of legs) {
+    if(!sitting && !coatOnly)for(const {side,ankle,depth,lift} of legs) {
         const toe=ankle+(walking?dx*2:side*1.5)
         oval(c,toe,depth-.5,5,2.2,lift>1?"#232b3037":"#57323b43")
     }
-    for(const leg of legs) {
+    if(!coatOnly)for(const leg of legs) {
         const {side,depth,lift,ankle}=leg
         const hip=side*5, knee=(hip+ankle)*.5+(walking?dx*lift*.4:0)
         const kneeY=(sitting?-12:-10)+depth*.48-lift*.55, footY=-2+depth-lift
@@ -1848,7 +1848,7 @@ function officeBody(c,look,sitting,phase,heading=2,reach=13) {
         const hx=d*14-dx*advance*.46,hy=-18-dy*advance*.36-Math.abs(advance)*.12
         sleeve(sx,-36,ex,ey,7,cloth);sleeve(ex,ey,hx,hy,6,cloth)
         line(c,hx-2.2,hy-1,hx+2.2,hy-1,1.5,trim)
-        oval(c,hx,hy+2,2.7,3.8,dark);oval(c,hx-.5,hy+1.5,2.1,3,glove)
+        if(!coatOnly){oval(c,hx,hy+2,2.7,3.8,dark);oval(c,hx-.5,hy+1.5,2.1,3,glove)}
     }
     if(style===0)for(const d of [-1,1]) {
         c.save();c.scale(d,1)
