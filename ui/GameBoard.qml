@@ -272,6 +272,8 @@ Item {
                 Keys.onUpPressed: root.focusNeighbor(index,0,-1)
                 Keys.onDownPressed: root.focusNeighbor(index,0,1)
                 background: Rectangle {
+                    // Both ranks accept a tap. Only the suggested rank carries the gold glow.
+                    readonly property bool placeable: root.inArcade && cellButton.candidate && cellButton.enabled
                     readonly property bool darkTile: (Math.floor(cellButton.cell / root.columnsCount) + cellButton.cell % root.columnsCount) % 2 === 1
                     radius: root.inArcade ? Math.min(8,width*.12) : 0
                     color: root.inArcade ? (cellButton.piece.owner ?
@@ -279,8 +281,11 @@ Item {
                         darkTile ? (Theme.dark ? "#253e3e" : "#d8cfb4") : (Theme.dark ? "#34514b" : "#eee4c9")
                     border.color: cellButton.fighting ? (cellButton.cell===root.duel.to ? "#ff8e52" : "#fcdb63") :
                         root.selected === cellButton.cell || cellButton.activeFocus || cellButton.preview ?
-                        (root.inArcade ? "#ffd872" : Theme.accent) : root.inArcade ? "transparent" : Qt.rgba(0,0,0,.13)
-                    border.width: root.selected === cellButton.cell || cellButton.fighting || cellButton.preview ? 3 : 1
+                        (root.inArcade ? "#ffd872" : Theme.accent) :
+                        placeable ? (cellButton.lit ? "#ffd872" : Qt.lighter(cellButton.ink,1.35)) :
+                        root.inArcade ? "transparent" : Qt.rgba(0,0,0,.13)
+                    border.width: root.selected === cellButton.cell || cellButton.fighting || cellButton.preview ? 3 :
+                                  placeable ? Math.min(2,Math.max(1,width*.06)) : 1
                 }
                 contentItem: Loader {
                     active: !!cellButton.kind

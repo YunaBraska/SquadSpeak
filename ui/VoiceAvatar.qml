@@ -92,8 +92,9 @@ Item {
         text: !visible ? "" : root.music ? "♫" : (Array.from(root.name.trim().replace(/^#/, ""))[0] || "•")
         font.pixelSize: Math.max(1, Math.floor(Math.min(parent.width, parent.height) * 0.48))
         font.bold: true
-        color: root.speaking ? Theme.accent : Theme.muted
-        visible: !root.officeHead && (root.music || (root.framed && !circle.portraitReady))
+        color: root.officeHead ? "#fff2cf" : root.speaking ? Theme.accent : Theme.muted
+        visible: root.officeHead ? !root.music && root.name.length>0 && !circle.portraitReady :
+                 root.music || (root.framed && !circle.portraitReady)
         Accessible.ignored: true
     }
     SceneCanvas {
@@ -107,6 +108,9 @@ Item {
         readonly property url requestedAtlas: root.atlasSource
         readonly property url atlas: thumbnail.length ? thumbnail : requestedAtlas
         readonly property rect crop: Atlas.frameRect(root.atlasLayout, root.clipRow, root.column)
+        // The small sheet has square cells. Preserve the original proportions when drawing.
+        readonly property rect sourceFrame: thumbnail.length ?
+            Qt.rect(root.column*tile,root.stateRow*tile,tile,tile) : crop
         property url loadedAtlas: ""
         property bool hasFrame: false
         readonly property bool portraitReady: hasFrame && loadedAtlas === requestedAtlas
@@ -124,7 +128,7 @@ Item {
                 if (thumbnail.length) unloadImage(thumbnail)
                 thumbnail = ""
                 loadedAtlas = next
-                if (next && !root.systemMessage && !root.officeHead && pixels > 0 && pixels <= tile
+                if (next && !root.systemMessage && pixels > 0 && pixels <= tile
                         && root.atlasLayout.columns) {
                     thumbnail = "image://portraits/thumb/" + root.displayAvatar + ".png"
                     loadImage(thumbnail, Qt.size(root.atlasLayout.columns * tile, root.atlasLayout.rows.length * tile))
@@ -170,7 +174,7 @@ Item {
                 c.quadraticCurveTo(-26, -53, -24, -59)
                 c.quadraticCurveTo(-30, -70, -29, -83)
                 c.closePath(); c.clip()
-                c.drawImage(atlas, crop.x, crop.y, crop.width, crop.height, -23, -73, 46, 43)
+                c.drawImage(atlas, sourceFrame.x, sourceFrame.y, sourceFrame.width, sourceFrame.height, -23, -73, 46, 43)
                 if (!hasFrame) hasFrame = true
                 return
             }
@@ -183,9 +187,8 @@ Item {
             const aspect = still ? 1 : crop.width / crop.height
             const w = Math.min(width, height * aspect), h = w / aspect
             const x = (width - w) / 2, y = (height - h) / 2
-            if (thumbnail.length) c.drawImage(atlas, root.column * tile, root.stateRow * tile, tile, tile, x, y, w, h)
-            else if (still) c.drawImage(atlas, x, y, w, h)
-            else c.drawImage(atlas, crop.x, crop.y, crop.width, crop.height, x, y, w, h)
+            if (still) c.drawImage(atlas, x, y, w, h)
+            else c.drawImage(atlas, sourceFrame.x, sourceFrame.y, sourceFrame.width, sourceFrame.height, x, y, w, h)
             if (!root.online) {
                 // Canvas reads a physical-pixel rectangle, even on scaled displays.
                 const pixels = c.getImageData(0, 0, Math.round(width * pixelRatio), Math.round(height * pixelRatio))

@@ -39,7 +39,8 @@ ArcadeBoard {
     readonly property bool canTrade: moving && d.merchant!==undefined
     readonly property int lamp: d.lantern?.[0] ?? -1
     onMovingChanged: if (!moving) { card=-1; preview=-1 }
-    readonly property int focusIndex: preview>=0 ? preview : drafting ? (picks[picks.length-1] ?? -1) : card
+    // Give touch players a first example. Previewing a card never changes the three picks.
+    readonly property int focusIndex: preview>=0 ? preview : drafting ? (picks[picks.length-1] ?? 0) : card
     readonly property string explanation: hints[hand[focusIndex]] || ""
     readonly property bool readingCard: rack.visible && moving && !d.used && !!explanation
     onDraftingChanged: preview=-1
@@ -939,7 +940,7 @@ ArcadeBoard {
                     wrapMode: Text.Wrap; fontSizeMode: Text.Fit; minimumPixelSize: 10
                     text: {
                         const name=root.labels[root.hand[root.focusIndex]]
-                        if(!offer.icons || !name || !root.explanation || root.explanation.startsWith(name+" "))return root.explanation
+                        if(!name || !root.explanation || root.explanation.startsWith(name+" "))return root.explanation
                         return name+" · "+root.explanation
                     }
                     font.pixelSize: Theme.fontSize(15); font.bold: true; color: "#ffedba"

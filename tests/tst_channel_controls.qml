@@ -2047,6 +2047,12 @@ TestCase {
         compare(submissions[0],[2,3,2,3])
     }
 
+    function waitForExplorerPortraits(pane) {
+        tryVerify(()=>pane.players.length>0 && pane.players.every((_,i)=>
+            visualChild(pane.contentItem,"arcadeAvatar_"+i)?.headReady),
+            5000,"Every explorer needs a face on the playing surface")
+        verify(waitForFrame(pane.contentItem))
+    }
     function test_echoFourExplorersKeepAllSitesClearAboveChat() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(320,568)
@@ -2054,6 +2060,7 @@ TestCase {
         const child=name=>visualChild(host.contentItem,name)
         verify(host.act("launch"))
         tryVerify(()=>host.game.phase==="playing" && guest.game.phase==="playing" && child("echoRole_1")?.enabled)
+        for(const pane of [host,guest])waitForExplorerPortraits(pane)
         tapControl(child("echoRole_1"))
         const sites=host.game.data.sites.map((_,i)=>child("echoSite_"+i))
         const next=sites.findIndex(pin=>pin.enabled)
@@ -4193,6 +4200,34 @@ TestCase {
         }
         tapControl(card(row.landscape?1:0))
         tryVerify(()=>!!visualChild(pane.contentItem,"forestIce")?.visible)
+    }
+
+    function test_forestAllTeamsKeepTheirHealthAndPlayersInView_data() {
+        return [{tag:"short",width:410,height:500,teams:2},
+                {tag:"phone",width:320,height:640,teams:4},
+                {tag:"landscape",width:568,height:320,teams:4},
+                {tag:"desktop",width:1120,height:760,teams:2}]
+    }
+    function test_forestAllTeamsKeepTheirHealthAndPlayersInView(row) {
+        resizeGameWindow(row.width,row.height)
+        const {host}=joinArcadeFromChat({game:"forest",capacity:12,teams:row.teams})
+        verify(host.act("launch"))
+        const child=name=>visualChild(host.contentItem,name)
+        tryVerify(()=>child("board_forest")?.item?.opacity===1 && child("forestLife_0")?.visible)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/teams-"+row.tag+".png"))
+        for(let i=0;i<row.teams;i++) {
+            const team=child("forestTeam_"+i), life=child("forestLife_"+i)
+            const stats=life.parent.mapToItem(team,0,0,life.parent.width,life.parent.height)
+            verify(stats.left>=0 && stats.right<=team.width-1,
+                   "Health escapes team "+i+": "+stats+" in "+team.width)
+            for(let seat=i;seat<12;seat+=row.teams) {
+                const avatar=visualChild(team,"arcadeAvatar_"+seat)
+                const box=avatar.mapToItem(team,0,0,avatar.width,avatar.height)
+                verify(box.left>=0 && box.right<=team.width && box.width>=18,"Player "+seat+" in "+team.width+": "+box)
+                verify(separateTargets(stats,box),"Health covers player "+seat+": "+stats+" vs "+box)
+            }
+        }
     }
 
     function test_forestWaveFitsAboveTeamHealthAtLargeText() {
@@ -12389,6 +12424,16 @@ TestCase {
             for(let i=0;i<pane.game.board.length;++i)
                 if(pane.game.board[i].owner===pane.identity)own.push(i)
             verify(own.length>=2,"Each human needs a camp for setup")
+            const cell=i=>visualChild(pane.contentItem,"gameCell_"+i)
+            tryVerify(()=>visualChild(pane.contentItem,"arcadeViewport_elements")?.parent.opacity===1)
+            verify(waitForFrame(pane.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(pane.Window.window,
+                imageDirectory+(pane===host?"/elements-eight-setup-host.png":"/elements-eight-setup-guest.png")))
+            for(const i of own) {
+                verify(cell(i).enabled)
+                const rim=cell(i).background.border
+                verify(rim.width>=1 && rim.color.a>.5,"Show both playable ranks before the first tap at "+i)
+            }
             verify(pane.act("setup",{trap:own[0],core:own[1]}))
         }
         tryVerify(()=>panes.every(p=>p.game.phase==="playing"))
@@ -14166,6 +14211,12 @@ TestCase {
             compare(pane.players.filter(p=>p.computer).length,capacity-2)
             verify(pane.visible && pane.localSeat>=0 && !pane.actionError)
             // A visible window can still show only the HUD over a placeholder.
+            tryVerify(()=>{
+                const board=row.game==="elements" ? visualChild(pane.contentItem,"arcadeViewport_elements")?.parent :
+                    visualChild(pane.contentItem,"board_"+row.game)?.loadedBoard
+                return !!board?.visible && board.opacity===1
+            })
+            if(row.game==="echo")waitForExplorerPortraits(pane)
             if(row.game==="frontier") {
                 const land=visualChild(pane.contentItem,"frontierLand")
                 tryCompare(land,"ready",true,5000)
@@ -14179,8 +14230,6 @@ TestCase {
         verify(host.localSeat!==guest.localSeat)
         compare(guest.players.map(p=>p.id),host.players.map(p=>p.id))
         if(row.game==="word" || row.game==="draw") {
-            for(const pane of [host,guest])
-                tryCompare(visualChild(pane.contentItem,"board_"+row.game).item,"opacity",1)
             const prompt=()=>[host,guest].map(p=>visualChild(p.contentItem,"secretPrompt")).find(p=>p?.visible)
             tryVerify(()=>!!prompt())
             const label=prompt(), window=label.Window.window
@@ -14188,7 +14237,10 @@ TestCase {
             const point=label.mapToItem(window.contentItem,label.width/2,2)
             verifyTextContrast(label.color,fixtures.windowPixels(window).pixel(point.x,point.y),row.game+" selection prompt")
         }
-        if(imageDirectory.length)verify(fixtures.saveWindow(controllerView,imageDirectory+"/guest-"+row.game+".png"))
+        if(imageDirectory.length) {
+            verify(fixtures.saveWindow(view,imageDirectory+"/host-"+row.game+".png"))
+            verify(fixtures.saveWindow(controllerView,imageDirectory+"/guest-"+row.game+".png"))
+        }
     }
 
     function startElementsWithGuest() {
@@ -16482,6 +16534,15 @@ TestCase {
             const panel=findChild(view,"chatPanel")
             tryVerify(()=>panel.visible && pane.width>=320 && panel.mapToItem(pane,panel.width,0).x<=1,
                       1500,"Landscape chat must leave the entire playing surface available")
+            if(row.game==="echo") {
+                verify(waitForPolish(view))
+                for(const name of ["echoMission","echoBonus","echoNextAction"]) {
+                    const label=visualChild(pane.contentItem,name)
+                    verify(label.visible && !label.truncated && label.paintedWidth<=label.width+1 &&
+                           label.paintedHeight<=label.height+1,
+                           name+" overflows the mission strip next to chat: "+label.paintedWidth+" / "+label.width)
+                }
+            }
             if(row.game==="frontier") {
                 const hint=visualChild(pane.contentItem,"frontierInstruction")
                 verify(waitForFrame(view.contentItem))
@@ -18337,7 +18398,8 @@ TestCase {
         if (imageDirectory.length) {
             verify(waitForPolish(view))
             verify(waitForFrame(view.contentItem))
-            wait(580) // Let atlas loading, board canvas and entry transitions settle for visual checks.
+            if(data.game==="echo")waitForExplorerPortraits(pane)
+            else wait(580) // Let atlas loading, board canvas and entry transitions settle for visual checks.
             verify(fixtures.saveWindow(view, imageDirectory + "/arcade-" + data.tag + ".png"))
         }
         if (["cloud","islands","forest","elements","relic","storm","frontier","convoy"].includes(data.game) && data.narrow && !data.groups) {
@@ -19541,10 +19603,14 @@ TestCase {
             verify(table && table.visible && table.width>0 && table.height>0, "A visible table surrounds the dragon")
             const draft=checkTreasureOffer(pane)
             const first=visualChild(draft,"lootCard_0")
-            press(first)
-            tryVerify(()=>first.Accessible.checked)
             const hint=visualChild(draft,"lootDraftHint")
             verify(hint && hint.visible)
+            mouseMove(draft,2,2)
+            verify(!first.Accessible.checked)
+            verify(hint.text.startsWith(first.text) && hint.text.endsWith(first.Accessible.description),
+                   "Explain a named card before a touch player has to pick one: "+hint.text)
+            press(first)
+            tryVerify(()=>first.Accessible.checked)
             verify(hint.text.endsWith(first.Accessible.description))
             if(imageDirectory.length) {
                 wait(160)
@@ -23285,6 +23351,20 @@ TestCase {
         verify(fallback.visible && fallback.text==="♫")
         item.officeHead=true
         verify(!fallback.visible)
+    }
+
+    function test_explorerShowsAnInitialUntilItsPortraitArrives() {
+        const portrait=createTemporaryObject(variablePortrait,view.contentItem,
+            {width:38,height:38,avatar:"courier",name:"#Mira",officeHead:true,circular:true})
+        const fallback=findChild(portrait,"portraitFallback")
+        for(const size of [38,96]) {
+            portrait.width=portrait.height=size
+            portrait.visible=true
+            verify(fallback.visible && fallback.text==="M","Do not leave a blank face during loading")
+            tryVerify(()=>portrait.headReady && !fallback.visible && fixtures.portraitHasDetail(portrait))
+            portrait.visible=false
+            verify(!portrait.headReady)
+        }
     }
 
     function test_denseAvatarFramesRenderAtDisplaySize_data() {

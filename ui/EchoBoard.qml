@@ -665,10 +665,13 @@ ArcadeBoard {
             }
         }
         Rectangle {
+            id: missionStrip
             visible: root.field || root.bunker
             Layout.row:1; Layout.column:expedition.sideHud ? 1 : 0
             Layout.fillWidth:true; Layout.preferredHeight:root.compact?36:44
             Layout.leftMargin:5; Layout.rightMargin:5
+            // Beside landscape chat, the two full sentences no longer fit next to the mission.
+            readonly property bool shortIntro: root.firstStep && width<245
             // The final puzzle requires both objectives. Only the acting explorer gets the tap prompt.
             color:root.missionDone?"#1c4139":"#193441"; radius:8
             Text {
@@ -678,7 +681,8 @@ ArcadeBoard {
                 y: root.firstStep && !root.mine ? (parent.height-height)/2 : root.compact?1:3
                 width:parent.width-12-(bonus.visible ? (root.firstStep ? bonus.width : bonus.contentWidth)+6 : 0)
                 horizontalAlignment:Text.AlignHCenter
-                text:root.firstStep ? root.goal :
+                Accessible.name: missionStrip.shortIntro ? root.goal : text
+                text:missionStrip.shortIntro ? "⌕ ×3 → ⌂" : root.firstStep ? root.goal :
                      (root.missionDone?"✓ ":["SOS  ","✚  ","▣  ","⚙  "][root.d.mission]||"")+root.mission
                 color:root.missionDone?"#acffd4":"#ffe1a0"; font.bold:true
                 font.pixelSize:root.compact?13:15; fontSizeMode:Text.Fit; minimumPixelSize:10
@@ -691,11 +695,11 @@ ArcadeBoard {
                 anchors.verticalCenter: root.firstStep ? parent.verticalCenter : missionTitle.verticalCenter
                 text:root.firstStep ? root.mission : Info.echoBonus(root.d)
                 color:text.startsWith("★")?"#ffdb7c":"#cae3e3"
-                width:parent.width*(root.firstStep ? .31 : .4)
+                width:missionStrip.shortIntro ? Math.max(0,parent.width-82) : parent.width*(root.firstStep ? .31 : .4)
                 height:root.firstStep ? parent.height-4 : font.pixelSize+3
                 horizontalAlignment:root.firstStep ? Text.AlignHCenter : Text.AlignRight
                 verticalAlignment:Text.AlignVCenter
-                wrapMode:root.firstStep ? Text.WordWrap : Text.NoWrap
+                wrapMode:root.firstStep ? Text.Wrap : Text.NoWrap
                 font.pixelSize:root.compact?12:14; font.bold:true
                 fontSizeMode:Text.Fit; minimumPixelSize:9
                 elide:root.firstStep ? Text.ElideNone : Text.ElideRight
@@ -707,7 +711,9 @@ ArcadeBoard {
                 anchors.horizontalCenter:root.firstStep ? missionTitle.horizontalCenter : parent.horizontalCenter
                 width:root.firstStep ? missionTitle.width : parent.width-12
                 horizontalAlignment:Text.AlignHCenter
-                text:root.instruction; elide:Text.ElideRight
+                Accessible.name:root.instruction
+                text:missionStrip.shortIntro ? root.labels[0]+" → ⌕" : root.instruction
+                elide:Text.ElideRight
                 font.pixelSize:root.compact?12:13; fontSizeMode:Text.Fit; minimumPixelSize:9
                 color:"#daf2f4"
             }

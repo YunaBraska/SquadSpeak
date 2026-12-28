@@ -601,13 +601,14 @@ ArcadeBoard {
         RowLayout {
             id: teamsBar
             readonly property int largest: Math.ceil((root.game.capacity || 0)/root.teams)
-            // Give the portraits their own row only when the team would have
-            // to squeeze them together and the map has height to spare.
-            readonly property bool stacked: root.height>=410 && root.width/root.teams<62+26*largest
+            // Keep the gate and health readable even when the map has little height.
+            readonly property int statusWidth: 6 + 16 + 2*3 + 46 // margins, arrow, gaps, health
+            readonly property real teamWidth: (root.width-spacing*(root.teams-1))/root.teams
+            readonly property bool stacked: teamWidth<statusWidth+(root.height>=410 ? 26 : 15)*largest
             z: 9
             Layout.fillWidth: true
             Layout.columnSpan: parent.columns
-            Layout.maximumWidth: root.teams*Math.max(240,62+29*largest)
+            Layout.maximumWidth: root.teams*Math.max(240,statusWidth+29*largest)
             Layout.alignment: Qt.AlignHCenter
             spacing: 2
             Repeater {
@@ -647,7 +648,8 @@ ArcadeBoard {
                             Layout.row: 0; Layout.column: teamsBar.stacked ? 0 : 1
                             Layout.columnSpan: teamsBar.stacked ? 2 : 1
                             Layout.alignment: Qt.AlignCenter
-                            spacing: !teamsBar.stacked && side.width<62+24*side.count ? -5 : root.width<=360 ? 0 : 1
+                            readonly property real available: side.width-(teamsBar.stacked ? 6 : teamsBar.statusWidth)
+                            spacing: !teamsBar.stacked && available<24*side.count ? -5 : root.width<=360 ? 0 : 1
                             Repeater {
                                 model: Math.max(0,side.count)
                                 ArcadeAvatar {
@@ -656,7 +658,7 @@ ArcadeBoard {
                                     displayedScore: mine ? root.shownScore : 0
                                     turnMarker: root.building && root.offer[0]===seat && root.offer[3]<0
                                     confirmed: root.builders.length>1 && root.builders.includes(seat) && !!root.ready[seat]
-                                    width: Math.max(8,Math.min(28,Math.floor((side.width-(teamsBar.stacked ? 6 : 58)+portraits.spacing)/Math.max(1,side.count))-portraits.spacing))
+                                    width: Math.max(8,Math.min(28,Math.floor((portraits.available+portraits.spacing)/Math.max(1,side.count))-portraits.spacing))
                                     height: width
                                 }
                             }
