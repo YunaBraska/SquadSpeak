@@ -64,6 +64,7 @@ private:
     bool direct(Troop& unit,int goal,const QVector<int>& next) const;
     void sight(int sides=3);
     int pressure[2]={};
+    int lastDefeat=0; // Host-side siege coordination. A promoted keep is not a defeat.
     bool paying(int side) const { return holder==side && pressure[side]>pressure[1-side]; }
     bool underSiege(int s) const;
     int population(int s) const;

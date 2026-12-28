@@ -210,9 +210,15 @@ void Frontier::setup(Arcade& a) {
         spawn(s,Soldier,base+sign);
         spawn(s,Knight,base+sign*(1-width));
     }
+    // A coastal scout can see across a channel. Do not leave a buildable
+    // islet that could later become a capital unreachable by land armies.
+    auto& approach=towns.front().approach;
+    approach=routesTo(towns.front().home);
     deposits.fill(0,ground.size());
-    for(int i=0;i<ground.size();++i)
+    for(int i=0;i<ground.size();++i) {
+        if(approach[i]<0 && !barrier(i)) ground[i]='W';
         deposits[i]=ground[i]=='M'?mineLoads:ground[i]=='F'?treeLoads:0;
+    }
     for(int s=0;s<towns.size();++s) assignHaul(s);
     for (auto& mask:fog) mask.fill('?',ground.size());
     sight();
@@ -908,17 +914,23 @@ bool Frontier::command(Arcade& a,int s) {
         // one lane in each half until a castle falls, then focus together.
         const int pairs=a.capacity/2;
         const bool combine=pairs>=4 && a.clock>=10*60*5;
+        const bool breached=combine && lastDefeat>0;
         int flank=s/2;
-        if(combine) {
-            const bool breached=std::any_of(towns.cbegin(),towns.cend(),[](const Town& town){return !town.alive;});
+        if(combine && !breached) {
             const int split=pairs/2;
-            const int start=breached || flank%2==0 ? 0 : split;
-            const int end=breached || flank%2==1 ? pairs : split;
+            const int start=flank%2==0 ? 0 : split;
+            const int end=flank%2==0 ? split : pairs;
             flank=start+int(a.botSeed%(end-start));
         }
+        // Opposing villages are mirrored. Sweep adjacent villages from one
+        // edge. If the front holds for six minutes, try the other approach.
+        constexpr int siegeTicks=6*60*5;
+        const int stalled=(a.clock-lastDefeat)/siegeTicks;
+        const bool reverse=side==int((a.botSeed+stalled)&1);
         int target=-1;
         for(int k=0;k<pairs;++k) {
-            const int i=((flank+k)%pairs)*2+1-side;
+            const int lane=breached ? (reverse ? pairs-1-k : k) : (flank+k)%pairs;
+            const int i=lane*2+1-side;
             if(towns[i].alive) {target=towns[i].home;break;}
         }
         const int muster=(bold?10:12)+(siege && !engines?3:0);
@@ -1256,6 +1268,7 @@ bool Frontier::tick(Arcade& a) {
             changedSight=3;
             break;
         }
+        if(!town.alive) lastDefeat=a.clock;
         // Stop sending reinforcements to ruins. Leave human orders intact.
         for(auto& u:troops) {
             if(u.owner%2==ruin.owner%2 || u.guarding || u.target()!=ruin.cell || !a.bot(u.owner)) continue;

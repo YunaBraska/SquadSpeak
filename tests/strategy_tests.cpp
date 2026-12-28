@@ -2520,23 +2520,36 @@ private slots:
         QFAIL("No castle fell during the siege");
     }
 
+    void frontierAlliedBotsCanBreakAStalledSiege_data() {
+        QTest::addColumn<int>("seed");
+        QTest::addColumn<int>("minutes");
+        QTest::newRow("stalled opening") << 7103 << 40;
+        QTest::newRow("isolated reinforcements") << 8216 << 40;
+        QTest::newRow("attrition after breach") << 7114 << 40;
+        QTest::newRow("late breakthrough") << 7110 << 40;
+        QTest::newRow("islet outposts promoted to castles") << 8211 << 40;
+        QTest::newRow("both defenders keep repairing") << 15048 << 45;
+    }
+
     void frontierAlliedBotsCanBreakAStalledSiege() {
-        // This 6v6 map previously spent 50 minutes without losing a castle,
-        // followed by another 45 before the second one fell.
+        QFETCH(int, seed);
         Arcade game;
         game.game = "frontier";
         QVERIFY(game.arrangeSeats(12, 2));
-        game.launch(2, 7103);
+        game.launch(2, seed);
         game.substitutes.insert(0, host);
         game.substitutes.insert(1, guest);
         int firstLoss = -1;
-        for (int tick = 0; tick < 12000 && !game.finished; ++tick) {
+        // The opening may take longer on a defended map. Keep the wait
+        // after elimination bounded independently of the opening length.
+        QFETCH(int, minutes);
+        for (int tick = 0; tick < minutes*60*5 && !game.finished; ++tick) {
             game.tick();
             if (tick % 25 || firstLoss >= 0) continue;
             const auto towns = game.view(0)["alive"].toArray();
             if (towns.contains(false)) firstLoss = tick;
         }
-        QVERIFY2(game.finished, "The siege must resolve in under 40 simulated minutes");
+        QVERIFY2(game.finished, "The siege did not resolve within the simulated match budget");
         QVERIFY(firstLoss >= 0);
         QVERIFY2(game.clock - firstLoss < 4500, "The first defeated seat waited over 15 minutes");
     }
