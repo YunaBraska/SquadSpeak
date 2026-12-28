@@ -985,7 +985,7 @@ double AudioModel::participantVolume(const QString& peer) const {
 }
 
 bool AudioModel::participantAutomatic(const QString& peer) {
-    if (output_.isNull()) return automaticVolume_;
+    if (output_.isNull() || participantVolumes_.contains(peer)) return mixer_.automaticLevel(peer);
     try { return profiles_.automaticVolume(output_.id(), peer); }
     catch (const std::exception& error) { setStatus(tr(error.what()), false); return false; }
 }
@@ -1046,9 +1046,10 @@ void AudioModel::applyOutputVolumes() {
     for (const auto& value : participants_) {
         const auto member = value.toMap();
         const auto id = member.value("id").toString();
-        mixer_.setGain(id, participantVolumes_.value(id, 1.0)
-            * (member.value("music").toBool() ? channelMusicVolume(id) : outputVolume_));
-        mixer_.setAutomatic(output_.isNull() ? automaticVolume_ : profiles_.automaticVolume(output_.id(), id), id);
+        // Speech levelling makes sustained radio and shared audio pump after peaks.
+        const bool media = member.value("music").toBool();
+        mixer_.setGain(id, participantVolumes_.value(id, 1.0) * (media ? channelMusicVolume(id) : outputVolume_));
+        mixer_.setAutomatic(!media && (output_.isNull() ? automaticVolume_ : profiles_.automaticVolume(output_.id(), id)), id);
     }
     emit profileChanged();
 }

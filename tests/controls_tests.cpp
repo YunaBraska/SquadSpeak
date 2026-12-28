@@ -280,11 +280,13 @@ public slots:
         const auto path = folder_.filePath("disconnected-output.ini");
         squad::AudioProfiles(path).select(false, "disconnected-test-output");
         AudioModel model(path);
-        const QVariantList members{QVariantMap{{"id", "peer"}, {"available", true}}};
+        const QVariantList members{QVariantMap{{"id", "peer"}, {"available", true}},
+                                   QVariantMap{{"id", "radio"}, {"available", true}, {"music", true}}};
         const auto accepted = model.setParticipants(members);
         const auto repeated = model.setParticipants(members);
         return {{"outputAvailable", model.outputAvailable()}, {"accepted", accepted},
             {"repeated", repeated}, {"automatic", model.participantAutomatic("peer")},
+            {"radioAutomatic", model.participantAutomatic("radio")},
             {"editAccepted", model.setParticipantAutomatic("peer", false)},
             {"cleared", model.setParticipants({})}, {"status", model.outputStatus()}};
     }

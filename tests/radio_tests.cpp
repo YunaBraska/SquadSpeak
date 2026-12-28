@@ -553,7 +553,7 @@ private slots:
         }
         // A single slow UI frame still fits in the normal output buffer.
         // Keep adjacent 20 ms frames intact, never replay a long backlog.
-        // Measure the stall. If the scheduler suspends this thread for 60 ms
+        // Measure the stall. If the scheduler suspends this thread for 120 ms
         // or more, the stream is supposed to drop the backlog (tested below).
         qsizetype shortDeliveries = 0;
         int windows = 0;
@@ -567,17 +567,17 @@ private slots:
             QElapsedTimer stall;
             stall.start();
             // The UI thread must stall while the decoder keeps running. A
-            // single long sleep can be coalesced past 60 ms on macOS hosts.
-            while (stall.elapsed() < 45) QTest::qSleep(2);
+            // single long sleep can be coalesced past 120 ms on macOS hosts.
+            while (stall.elapsed() < 90) QTest::qSleep(2);
             const auto elapsed = stall.elapsed();
             QCoreApplication::sendPostedEvents();
-            if (elapsed < 60) {
+            if (elapsed < 120) {
                 ++windows;
                 shortDeliveries += packets.size() - before;
             }
         }
         QCOMPARE(windows, 5);
-        QVERIFY2(shortDeliveries > windows, "A slow display must not cap the radio at its frame rate");
+        QVERIFY2(shortDeliveries >= 3 * windows, "A slow display must not cap the radio at its frame rate");
         const auto count = packets.size();
         qsizetype ahead = 0;
         QMetaObject::invokeMethod(this, [&] { ahead = packets.size() - count; }, Qt::QueuedConnection);

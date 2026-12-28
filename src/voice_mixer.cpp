@@ -380,7 +380,7 @@ std::vector<float> VoiceMixer::render(int sampleRate, qint64 now, const Playback
         const auto rms = std::sqrt(energy / frameSamples);
         stream.level = rms; stream.played = now;
         const auto previousGain = stream.automaticGain;
-        const auto automatic = automaticPeers_.value(id, automatic_);
+        const auto automatic = automaticLevel(id);
         if (automatic && rms > 0.0032) {
             // Follow sustained speaker levels, not individual quiet syllables.
             // Hold the last 400 ms of active audio, with fast loudness reduction.

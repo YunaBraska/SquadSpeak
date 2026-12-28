@@ -193,7 +193,7 @@ private:
             });
             received.start();
             tick.setTimerType(Qt::PreciseTimer);
-            tick.start(20);
+            tick.start(packetMs);
             player.setSource(url);
             player.play();
         }
@@ -228,8 +228,8 @@ private:
         std::unique_lock lock(mutex);
         const auto size = std::exchange(count, 0u);
         const auto token = latestGeneration;
-        if (!size || token != generation.load() || stamp.elapsed() > 120) return true;
-        const auto start = first.elapsed() >= 60 ? size - 1 : 0;
+        if (!size || token != generation.load() || stamp.elapsed() > freshnessMs) return true;
+        const auto start = first.elapsed() >= freshnessMs ? size - 1 : 0;
         const auto packets = std::move(pending);
         lock.unlock();
         if (!radio.stable_.isValid()) radio.stable_.start();
@@ -249,7 +249,10 @@ private:
     std::atomic<quint64> generation{0};
     static inline const auto packetReady = QEvent::Type(QEvent::registerEventType());
     std::mutex mutex;
-    std::array<QByteArray, 3> pending;
+    // Match the mixer's 120 ms freshness reserve without delaying normal delivery.
+    static constexpr int packetMs = 20;
+    static constexpr int freshnessMs = 120;
+    std::array<QByteArray, freshnessMs / packetMs> pending;
     size_t count = 0;
     quint64 latestGeneration = 0;
     QElapsedTimer first, stamp;

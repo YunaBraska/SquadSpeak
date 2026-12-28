@@ -289,6 +289,7 @@ Item {
             verify(!result.outputAvailable)
             verify(result.accepted && result.repeated && result.cleared)
             verify(result.automatic)
+            verify(!result.radioAutomatic, "Speaker levelling must not modulate a radio stream")
             verify(!result.editAccepted)
             compare(result.status, "")
         }

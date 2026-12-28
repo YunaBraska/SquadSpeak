@@ -65,6 +65,7 @@ public:
     VoiceMixer& setGain(const QString& peer, double gain);
     // A peer override survives playback resets. An empty peer sets the default.
     VoiceMixer& setAutomatic(bool enabled, const QString& peer = {});
+    [[nodiscard]] bool automaticLevel(const QString& peer) const { return automaticPeers_.value(peer, automatic_); }
     // Zero bypasses suppression. Positive values blend aligned original and
     // denoised capture, preserving more original sound during detected speech.
     // Delay is reported at 48 kHz, per channel. Bypass has no filter delay.
