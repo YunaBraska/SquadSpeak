@@ -64,7 +64,7 @@ struct MediaTransport::State final {
     qint64 acknowledged = -10000, probeAt = -1, probeSent = -1000, qualityAt = 0;
     quint32 probe = 0, received = 0, expected = 0;
     quint64 reportedReceived = 0, reportedExpected = 0;
-    bool descriptionSeen = false, failed = false;
+    bool descriptionSeen = false, failed = false, playoutQueued = false;
     quint32 epoch = 0;
     quint64 generation = 0;
     std::chrono::nanoseconds attempted{};
@@ -620,7 +620,12 @@ void MediaTransport::accept(quint32 ssrc, quint16 sequence, const QByteArray& op
     s.pendingBytes += opus.size();
     // Owner-thread stalls must not restart the network reorder interval.
     stream.pending.emplace(serial, State::Stream::Frame{opus, arrived + (datagram ? 20 : 0)});
-    if (!timer_.isActive() || timer_.interval() != 5) timer_.start(5);
+    // Drain each batch on the next event turn. Only a sequence gap needs
+    // a reorder timer, not every listener receiving contiguous speech.
+    if (!s.playoutQueued) {
+        s.playoutQueued = true;
+        QTimer::singleShot(0, this, [this] { state_->playoutQueued = false; tick(); });
+    }
 }
 
 void MediaTransport::packet(const QByteArray& bytes, qint64 arrived) {
@@ -688,7 +693,8 @@ void MediaTransport::tick() {
         }
         pending |= !stream.pending.empty();
     }
-    timer_.setInterval(pending ? 5 : 100);
+    const int interval = pending ? 5 : 100;
+    if (timer_.interval() != interval) timer_.start(interval);
     for (const auto& frame : ready) {
         const auto stream = s.incoming.constFind(frame.ssrc);
         if (stream != s.incoming.cend() && stream->source == frame.source)
