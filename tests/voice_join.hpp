@@ -7,7 +7,8 @@
 #include <QUdpSocket>
 #include <algorithm>
 
-inline bool listenWithReservedUdp(QTcpServer& server, QUdpSocket& udp, QString* error = nullptr, quint16 firstPort = 0) {
+inline bool listenWithReservedUdp(QTcpServer& server, QUdpSocket& udp, QString* error = nullptr, quint16 firstPort = 0,
+                                  QHostAddress::SpecialAddress address = QHostAddress::Any) {
     udp.close(); server.close();
     if (!firstPort) {
         if (!server.listen(QHostAddress::LocalHost, 0)) {
@@ -23,7 +24,8 @@ inline bool listenWithReservedUdp(QTcpServer& server, QUdpSocket& udp, QString* 
         // TCP and UDP availability differ. Visit each candidate once instead
         // of repeatedly accepting an OS-selected port blocked for UDP.
         if (server.isListening() || server.listen(QHostAddress::LocalHost, port)) {
-            if (udp.bind(QHostAddress::LocalHost, port, QUdpSocket::DontShareAddress)) {
+            // The media socket listens on both address families, even for a loopback call.
+            if (udp.bind(address, port, QUdpSocket::DontShareAddress)) {
                 if (error) error->clear();
                 return true;
             }

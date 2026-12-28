@@ -536,22 +536,42 @@ private slots:
         link.blocked = false; QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 5000);
         QVERIFY(host.send(first, packet)); QTRY_COMPARE(heard.size(), 4); QCOMPARE(fallback, 1); QVERIFY(valid);
     }
+    void listeningReservationAvoidsPortsUsedOnTheOtherAddressFamily() {
+        QUdpSocket occupied, reservation;
+        QVERIFY(occupied.bind(QHostAddress::LocalHostIPv6, 0, QUdpSocket::DontShareAddress));
+        QTcpServer listener;
+        QString error;
+        QVERIFY2(listenWithReservedUdp(listener, reservation, &error, occupied.localPort()), qPrintable(error));
+        QVERIFY(listener.serverPort() != occupied.localPort());
+        QCOMPARE(listener.serverPort(), reservation.localPort());
+    }
     void prolongedBlockedUdpRenegotiatesWithoutLosingReliableAudio_data() {
         QTest::addColumn<int>("recoverAt");
-        QTest::newRow("first-attempt") << 1;
-        QTest::newRow("backoff") << 2;
+        QTest::addColumn<bool>("busy");
+        QTest::newRow("first-attempt") << 1 << false;
+        QTest::newRow("backoff") << 2 << false;
+        QTest::newRow("host-port-in-use") << 1 << true;
     }
     void prolongedBlockedUdpRenegotiatesWithoutLosingReliableAudio() {
         QFETCH(int, recoverAt);
         QElapsedTimer recoveryClock; recoveryClock.start();
         QList<std::chrono::nanoseconds> attempts;
-        DatagramLink link; link.blocked = true;
-        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
+        QUdpSocket occupied;
+        QFETCH(bool, busy);
+        DatagramLink link; link.blocked = !busy;
+        if (busy) QVERIFY(occupied.bind(QHostAddress::Any, 0, QUdpSocket::DontShareAddress));
+        const auto port = busy ? occupied.localPort() : availableUdpPort();
+        QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
         int restarts = 0, fallback = 0;
         connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& message) {
-            if (message.value("kind") == "restart") { attempts.append(recoveryClock.durationElapsed()); ++restarts; link.blocked = restarts < recoverAt; }
+            if (message.value("kind") == "restart") {
+                attempts.append(recoveryClock.durationElapsed());
+                ++restarts;
+                if (busy) occupied.close();
+                link.blocked = restarts < recoverAt;
+            }
             fallback += message.value("kind") == "frame";
             QVERIFY(client.receive(message));
         });

@@ -296,7 +296,7 @@ public:
             }
         });
         QString endpointError;
-        if (!listenWithReservedUdp(server_, udp_, &endpointError)) throw std::runtime_error(endpointError.toStdString());
+        if (!listenWithReservedUdp(server_, udp_, &endpointError, 0, QHostAddress::LocalHost)) throw std::runtime_error(endpointError.toStdString());
         // Match the media library's bounded receive window. OS defaults must
         // not add packet loss to a link configured without impairment.
         udp_.setSocketOption(QAbstractSocket::ReceiveBufferSizeSocketOption, 1024 * 1024);
