@@ -5133,10 +5133,8 @@ TestCase {
         let studio=child("studio")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        // The furnished lobby already has a display. Target only the one placed by this test.
-        const placedDisplay = v => v[0]===2 && v[1]===3 && v[2]===7
-        function use(kind) {
-            const index=studio.room.items.findIndex(kind===7 ? placedDisplay : v=>v[2]===kind)
+        function use(kind, x, y) {
+            const index=studio.room.items.findIndex(v=>v[2]===kind && (x===undefined || (v[0]===x && v[1]===y)))
             const item=child("studioUse_"+index)
             verify(index>=0 && item?.visible && item.enabled,"Interactive item "+kind)
             mouseClick(item)
@@ -5174,9 +5172,11 @@ TestCase {
         }
         captureDisplay.active=false
         view.screen=captureDisplay
+        // The default garden also has a screen. Interact with the one we placed.
+        const hasScreen=()=>studio.room.items.some(v=>v[0]===2 && v[1]===3 && v[2]===7)
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[2,3,7,2,0]}))
-        tryVerify(()=>studio.room.items.some(placedDisplay))
-        use(7)
+        tryVerify(hasScreen)
+        use(7,2,3)
         const picker=findChild(view,"screenPicker")
         tryCompare(picker,"opened",true)
         verify(!view.screen.active)
@@ -5189,15 +5189,16 @@ TestCase {
         mouseClick(child("studioStopShare"))
         tryCompare(captureDisplay,"active",false)
         verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:2,y:3}))
-        tryVerify(()=>!studio.room.items.some(placedDisplay))
+        tryVerify(()=>!hasScreen())
         systemAppearance.reducedMotion=true
         verify(channel.officeAction(studio.office.host,{op:"place",room:0,item:[11,4,33,2,0]}))
-        tryVerify(()=>studio.room.items.some(v=>v[2]===33))
-        use(33)
+        tryVerify(()=>studio.room.items.some(v=>v[0]===11 && v[1]===4 && v[2]===33))
+        use(33,11,4)
         tryCompare(picker,"opened",true)
         compare(Math.abs(studio.me.x-11)+Math.abs(studio.me.y-4),1)
         verify(!view.screen.active)
         picker.close()
+        verify(channel.officeAction(studio.office.host,{op:"erase",room:0,x:11,y:4}))
     }
 
     function test_studioBaseGardenLimitsAndDemolition() {
