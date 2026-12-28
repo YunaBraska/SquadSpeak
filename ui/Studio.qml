@@ -2086,7 +2086,7 @@ Rectangle {
         property int heading:2
         property bool resting:false
         readonly property bool speaking:head.speaking
-        readonly property bool ready:head.headReady
+        property alias name:head.name
         readonly property string appearance:JSON.stringify(outfit)+sitting
         // Different residents take different strides, but all footfalls follow
         // displacement along the actual path. The portrait stays upright.
@@ -2149,9 +2149,8 @@ Rectangle {
                 readonly property alias tag:nameplate
                 required property string unitId
                 objectName:"studioActor_"+unitId
-                // Keep the portrait loading while the resident is in view. Reveal
-                // body, accessories and name together with the first painted head.
-                opacity:figure.ready ? (root.build && root.editedSeat!==unitId ? .55 : 1) : 0
+                // Portrait loading must not hide a member or disable their actions.
+                opacity:root.build && root.editedSeat!==unitId ? .55 : 1
                 readonly property var person:root.people[unitId] || ({x:0,y:0})
                 readonly property var member:root.memberById[unitId] || ({})
                 readonly property var outfit:person.look || Art.defaultLook(unitId)
@@ -2223,6 +2222,7 @@ Rectangle {
                     x:-37;y:resting?-75:-86;width:74;height:97
                     resting:actor.resting
                     objectName:"studioFigure_"+actor.unitId
+                    name:actor.member.name||"…"
                     avatar:actor.member.avatarId||actor.member.avatar||"mossling"
                     outfit:actor.outfit;personId:actor.unitId
                     sitting:actor.seated && !resting;sleeping:actor.idle;level:actor.level
@@ -2319,7 +2319,7 @@ Rectangle {
                 MouseArea {
                     id:personHit;hoverEnabled:root.crowded
                     objectName:"studioPerson_"+actor.unitId
-                    enabled:figure.ready && !root.editingRoom && !!actor.member.id
+                    enabled:!root.editingRoom && !!actor.member.id
                     x:-23;y:-67;width:46;height:actor.resting?34:66
                     cursorShape:Qt.PointingHandCursor
                     acceptedButtons:Qt.LeftButton|Qt.RightButton

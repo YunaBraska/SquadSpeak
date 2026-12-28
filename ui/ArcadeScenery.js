@@ -396,28 +396,54 @@ function escarpment(c,x,y,width,depth,seed,ice) {
 // One baked set of cut stones per board. Pieces, legal targets and ownership
 // are independent overlays, so no repaint is needed when the turn changes.
 function paving(c,cols,rows,hex,ruins,board) {
-    const stone=ruins ? ["#914d46","#853e42"] : ["#33636d","#20445a"]
-    const faces=ruins ? ["#ab6752","#733e47"] : ["#407582","#274c63"]
-    const diamond=[.5,.36,.6,.48,.5,.61,.4,.48]
+    const slabs=ruins ? [["#be7855","#a25543","#733941"],["#a85b47","#87433e","#592e3e"]]
+                       : [["#559295","#346777","#234457"],["#386b7b","#244e63","#19334c"]]
+    // Gradients stay in stone coordinates. Reuse both finishes across the
+    // board and vary the cut, so rows never look like repeated buttons.
+    const faces=slabs.map(tones=>{
+        const finish=c.createLinearGradient(.2,0,.68,1)
+        finish.addColorStop(0,tones[0]);finish.addColorStop(.54,tones[1]);finish.addColorStop(1,tones[2])
+        return finish
+    })
     const path=hex?[.5,.012,.97,.244,.97,.737,.5,.969,.03,.737,.03,.244]:
                    [.08,.015,.92,.015,.985,.08,.985,.856,.919,.921,.08,.921,.015,.856,.015,.08]
+    const lit=hex?[.03,.244,.5,.012,.97,.244,.5,.083,.086,.28,.03,.737]:
+                  [.015,.08,.08,.015,.92,.015,.985,.08,.12,.064,.055,.12,.015,.856]
+    const rim=hex?[.03,.737,.5,.969,.97,.737,.97,.244,.905,.69,.5,.88]:
+                  [.015,.856,.893,.839,.985,.08,.985,.856,.919,.921,.08,.921]
+    const random=randomFor(91*rows+cols), half=Math.floor(cols/2)
     c.save()
     for(let i=0;i<rows*cols;i++){
         const x=i%cols,y=Math.floor(i/cols)
-        if((hex && Math.abs(x+y-8)>4)||board?.[i]?.void)continue
+        if((hex && Math.abs(x+y-2*half)>half)||board?.[i]?.void)continue
         const alt=(x+y)%2
-        c.save();c.translate(x+(hex?(y-4)*.5:0),y+(hex?(4-y)*.1339746:0))
-        c.translate(0,.068);polygon(c,"#0c1828",path);c.translate(0,-.068)
-        polygon(c,stone[alt],path)
-        polygon(c,faces[alt],hex?[.5,.03,.96,.25,.37,.6,.04,.68,.04,.25]:
-                                  [.025,.08,.08,.02,.92,.02,.96,.08,.35,.55,.026,.64])
-        polygon(c,"#53ffdfa2",hex?[.03,.244,.5,.012,.97,.244,.5,.086]:
-                                      [.015,.08,.08,.015,.92,.015,.985,.08,.12,.064,.05,.7])
-        polygon(c,"#40122639",hex?[.03,.737,.5,.969,.97,.737,.5,.90]:
-                                      [.015,.856,.919,.838,.985,.45,.985,.856,.919,.921,.08,.921])
-        if(ruins) {
-            polygon(c,"#37ffcf96",diamond)
-            if((x+y*3)%5===0)polygon(c,"#55402332",[.12,.14,.37,.31,.29,.33,.41,.54,.22,.33,.3,.31])
+        c.save();c.translate(x+(hex?(y-half)*.5:0),y+(hex?(half-y)*.1339746:0))
+        // Extend only exposed south faces. A hex can have one exposed
+        // half and a neighbour on the other, so draw each half separately.
+        const bottom=ruins ? y===rows-1 : board?.[i+cols]?.void
+        if(bottom || hex && (x===0 || x+y===3*half)) {
+            const depth=.27+random()*.23
+            for(const side of [-1,1]) {
+                if(!bottom && (side<0 ? x!==0 : x+y!==3*half))continue
+                const a=side<0 ? .013 : .987,b=hex?.72:.87,mid=hex?.97:.87
+                const edge=ruins ? "#d59055" : "#71c1be"
+                polygon(c,ruins?"#431f37":"#0d2136",[a,b,.5,mid,.5,mid+depth,a-side*.08,b+depth*.75])
+                polygon(c,side<0 ? (ruins?"#814145":"#285565") : (ruins?"#612f3a":"#16374b"),
+                        [a,b,.5,mid,.5,mid+depth*.81,a-side*.10,b+depth*.62])
+                polygon(c,edge,[a,b+.09,.5,mid+.09,.5,mid+.14,a,b+.13])
+            }
+        }
+        c.translate(0,.068);polygon(c,ruins?"#341f32":"#0c1828",path);c.translate(0,-.068)
+        polygon(c,faces[alt],path)
+        const cut=.17+random()*.42, depth=.17+random()*.42
+        polygon(c,"#17fff4d8",hex?[.06,.27,.5,.063,.76,.19,cut,.29,.06,depth]:
+                                      [.055,.08,cut,.045,cut*.72,depth*.62,.055,depth])
+        polygon(c,ruins?"#8bffe3a2":"#818be6e3",lit)
+        polygon(c,"#65122038",rim)
+        if(random()<.18) {
+            // Small chips stay on the edge, clear of the pawn and move cues.
+            polygon(c,"#720c192b",[.97,.41,.81,.45,.72,.56,.81,.49,.97,.50])
+            polygon(c,"#54ffe4bb",[.97,.50,.81,.49,.97,.54])
         }
         c.restore()
     }

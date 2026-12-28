@@ -73,18 +73,19 @@ Item {
     onCircularChanged: circle.requestPaint()
     onOfficeHeadChanged: circle.requestPaint()
     Rectangle {
-        visible: root.framed && !root.officeHead
+        visible: root.framed && (!root.officeHead || fallback.visible)
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: root.circular ? Math.min(root.width, root.height) * 0.82 : root.width
         height: root.circular ? width : root.height
-        radius: root.circular ? width / 2 : Theme.panelRadius
-        color: !root.online ? (Theme.dark ? "#333333" : "#ececec") : Theme.raised
+        radius: root.circular || root.officeHead ? width / 2 : Theme.panelRadius
+        color: root.officeHead ? "#28374d" : !root.online ? (Theme.dark ? "#333333" : "#ececec") : Theme.raised
         border.color: root.speaking ? Theme.accent : "transparent"
         border.width: 2
     }
     // Canvas artwork arrives after the first composite. Keep seats identifiable meanwhile.
     Text {
+        id: fallback
         objectName: "portraitFallback"
         anchors.centerIn: parent
         anchors.verticalCenterOffset: root.circular ? root.height * 0.09 : 0

@@ -216,7 +216,11 @@ Pane {
         if (dismissOnFinish && !playing) finishClose()
     }
     onVisibleChanged: {
-        if (!visible) { pendingResultId = ""; help.close() }
+        if (!visible) {
+            pendingResultId = ""
+            help.close()
+            focus = false
+        }
         else if (game.arcade) Qt.callLater(refresh)
     }
     onPlayingChanged: if (!playing) help.close()
@@ -466,6 +470,7 @@ Pane {
                     color:actorIcon.mine ? "#25182d" : root.ink
                     // Keep the text beside the portrait even when the name uses another script.
                     horizontalAlignment:Text.AlignLeft
+                    wrapMode:Text.WordWrap
                     leftPadding:5; rightPadding:5
                     background: Item {
                         Rectangle {

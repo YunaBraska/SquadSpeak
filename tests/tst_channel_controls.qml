@@ -4121,13 +4121,14 @@ TestCase {
     function test_turnShowsBothPartsOfThePlayersNameAtLargeText_data() {
         return [{tag:"narrow",language:"en",name:"Quiet Otter"},
                 {tag:"hyphenated",language:"de",name:"Mira García-Winterfeld"},
+                {tag:"wandering",language:"de",name:"Wandering Gnome"},
                 {tag:"arabicName",language:"de",name:"عمر علي"},
                 {tag:"arabicUI",language:"ar",name:"Quiet Otter"}]
     }
     function test_turnShowsBothPartsOfThePlayersNameAtLargeText(row) {
         verify(session.setLanguage(row.language))
         if(view.touchControls)orientChat(false)
-        else resizeGameWindow(row.tag==="narrow" || row.tag==="hyphenated" ? 320 : 960,640)
+        else resizeGameWindow(["narrow","hyphenated","wandering"].includes(row.tag) ? 320 : 960,640)
         const original=session.userName
         try {
             verify(session.setUserName(row.name))
@@ -4143,6 +4144,12 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(who.visible && !who.truncated && who.paintedHeight<=who.height+1,
                    "A common two-word name must fit beside the turn marker")
+            if (row.tag==="wandering" && who.lineCount===2) {
+                const word=createTemporaryObject(nameWidthProbe,view.contentItem,{
+                    text:"Wandering",font:Qt.font({family:who.font.family,bold:true,pixelSize:who.fontInfo.pixelSize})
+                })
+                verify(who.paintedWidth+1>=word.advanceWidth,"Do not split the first name across lines")
+            }
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/turn-"+row.tag+".png"))
             const ribbon=visualChild(who,"personalTurn")
             const left=who.effectiveHorizontalAlignment===Text.AlignRight ?
@@ -5807,6 +5814,7 @@ TestCase {
             const arcade=studio.room.items.findIndex(v=>v[2]===36)
             verify(arcade>=0)
             if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+            tryCompare(studio,"overview",true)
             tryVerify(()=>Math.abs(item("studioScene").scale-studio.fit)<.01)
             const cabinet=item("studioUse_"+arcade), picker=findChild(view,"arcadePicker")
             tryVerify(()=>cabinet.visible && cabinet.enabled && item("studioActionBadge_"+arcade)?.visible,
@@ -12271,6 +12279,8 @@ TestCase {
         function leaveGame() {
             leaveArcadeFromTheBoard(host)
             tryVerify(()=>view.studioSelected && !!office()?.visible && !host.visible)
+            tryVerify(()=>!view.activeFocusItem || view.activeFocusItem.visible,1000,
+                      "Returning to the office must release keyboard focus from the hidden board")
             mouseClick(findChild(view,"panelChat"))
             tryVerify(()=>chat.visible && draft.visible)
             compare(draft.text,"Bis gleich im Garten.")
@@ -12807,6 +12817,7 @@ TestCase {
         const item=name=>visualChild(host.contentItem,name)
         verify(host.act("launch"))
         tryVerify(()=>!!item("relicNextCard")?.visible && host.game.phase==="playing")
+        tryVerify(()=>item("board_relic")?.loadedBoard?.opacity===1)
         verify(waitForFrame(view.contentItem))
         const rect=name=>{
             const button=item(name)
@@ -12847,8 +12858,8 @@ TestCase {
         tryVerify(()=>!!find("relicTile_28")?.enabled)
         const map=find("arcadeViewport_relic")
         const from=find("relicTile_28"), dest=find("relicTile_21")
-        controllerView.hide()
         view.requestActivate()
+        tryCompare(view,"active",true)
         verify(waitForFrame(map))
         mouseClick(from)
         tryVerify(()=>dest.enabled)
@@ -15304,8 +15315,8 @@ TestCase {
         for(let i=0;i<2;++i)mouseWheel(map,here.x,here.y,0,360)
         const bounds=()=>right.mapToItem(map,Qt.rect(0,0,right.width,right.height))
         tryVerify(()=>bounds().right>map.width)
-        controllerView.hide()
         view.requestActivate()
+        tryCompare(view,"active",true)
         left.forceActiveFocus(Qt.TabFocusReason)
         tryCompare(left,"activeFocus",true,1000)
         keyClick(Qt.Key_Tab)
@@ -15442,8 +15453,8 @@ TestCase {
         verify(host.act("launch"))
         const find=name=>visualChild(host.contentItem,name)
         tryVerify(()=>!!find("cloudSlot_4")?.visible)
-        controllerView.hide()
         view.requestActivate()
+        tryCompare(view,"active",true)
         const slot=find("cloudSlot_4")
         slot.forceActiveFocus(Qt.TabFocusReason)
         tryCompare(slot,"activeFocus",true)
@@ -23351,6 +23362,17 @@ TestCase {
         verify(fallback.visible && fallback.text==="♫")
         item.officeHead=true
         verify(!fallback.visible)
+        item.music=false
+        item.systemMessage=false
+        // Return to a previously used portrait, then enlarge it in the wardrobe.
+        item.avatar="mossling"
+        tryVerify(()=>item.headReady && fixtures.portraitHasDetail(item))
+        item.avatar="courier"
+        tryVerify(()=>item.headReady && fixtures.portraitHasDetail(item))
+        item.width=112
+        item.height=112
+        tryVerify(()=>item.headReady && canvas.isImageLoaded(item.atlasSource)
+                  && fixtures.portraitHasDetail(item))
     }
 
     function test_explorerShowsAnInitialUntilItsPortraitArrives() {
@@ -26725,6 +26747,12 @@ TestCase {
             const portrait=()=>visualChild(studio,"studioPortrait_"+id)
             tryVerify(()=>!!portrait(),3000,"Office figures need a profile portrait")
             verify(portrait().officeHead)
+            const actor=visualChild(studio,"studioActor_"+id)
+            verify(session.setAvatar("mossling"))
+            tryVerify(()=>portrait()?.displayAvatar==="mossling" && portrait().headReady)
+            let vanished=false
+            function watch() { if(actor.opacity===0)vanished=true }
+            actor.opacityChanged.connect(watch)
             verify(session.setAvatar("courier"))
             tryCompare(portrait(),"displayAvatar","courier")
             verify(session.setAvatarAnimation("off"))
@@ -26734,6 +26762,8 @@ TestCase {
             tryVerify(()=>Math.abs(scene.scale-studio.zoom)<.01 && portrait()?.headReady
                       && fixtures.portraitHasDetail(portrait()),3000,
                       "The chosen face must be visible in the garden")
+            actor.opacityChanged.disconnect(watch)
+            verify(!vanished,"Changing portrait must keep the resident visible while the image loads")
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-profile-figure.png"))
         } finally {
             session.setAvatar(previous)
@@ -26753,8 +26783,8 @@ TestCase {
             tryVerify(()=>studio.zoom>2)
             for(const avatar of ["courier","moon-owl","ember-dragon"]) {
                 verify(session.setAvatar(avatar))
-                tryVerify(()=>face()?.displayAvatar===avatar)
-                verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
+                tryVerify(()=>face()?.displayAvatar===avatar && face().headReady && fixtures.portraitHasDetail(face()))
+                verify(waitForFrame(view.contentItem))
                 if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-figure-"+avatar+".png"))
             }
             systemAppearance.reducedMotion=true

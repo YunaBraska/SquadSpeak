@@ -573,16 +573,26 @@ function rim(c,room,doors,trim,overrides) {
     }
 }
 function steppingStones(c,mid,y,r,season=0) {
+    // The garden and the path tile in the builder use the same fitted slabs.
+    // Keep the walkable centre clear even in snow.
     for(const side of [-1,1]) {
-        const x=mid+side*22,cy=y+side*4,rx=17+r()*5,ry=10+r()*3
-        const stone=season===3?(r()<.5?"#adb9b3":"#bdbdb0"):r()<.5?"#b5b39a":"#d3c7a6"
-        oval(c,x+3,cy+5,rx+2,ry+1,"#713e4841")
-        oval(c,x,cy+2.6,rx,ry,tint(stone,-.35))
-        const face=c.createLinearGradient(x,cy-ry,x,cy+ry)
-        face.addColorStop(0,tint(stone,.43));face.addColorStop(.52,stone);face.addColorStop(1,tint(stone,-.10))
-        oval(c,x,cy,rx,ry,face)
-        oval(c,x-rx*.26,cy-ry*.55,rx*.47,1.6,"#a5fff6e3")
-        for(let i=0;i<3;i++)oval(c,x+(r()-.5)*rx,cy+(r()-.4)*ry,1.4,.8,"#526b665c")
+        const x=mid+side*22,cy=y+side*3,rx=18+r()*3,ry=11+r()*2
+        const winter=season===3
+        const stone=winter?(r()<.5?"#819ba7":"#96a5ab"):r()<.5?"#999e87":"#c3af8b"
+        const cut=3+r()*6, pitch=r()*3-1.5
+        const shape=[-rx,-ry+cut, -rx+cut,-ry+1, rx-6,-ry, rx,-ry+6,
+                     rx-2,ry-4, rx-8,ry, -rx+5,ry-1,-rx,ry-6]
+        c.save();c.translate(x,cy);c.rotate(pitch*.07)
+        oval(c,1,4,rx+2,ry+1,winter?"#51516d89":"#64334526")
+        c.translate(0,3);Landscape.polygon(c,tint(stone,-.42),shape);c.translate(0,-3)
+        const face=c.createLinearGradient(-rx,-ry,rx,ry)
+        face.addColorStop(0,tint(stone,.42));face.addColorStop(.52,stone);face.addColorStop(1,tint(stone,-.17))
+        Landscape.polygon(c,face,shape)
+        Landscape.polygon(c,"#48314350",[rx,-ry+6,rx-2,ry-4,rx-8,ry,-rx+5,ry-1,rx-9,ry-4])
+        Landscape.polygon(c,winter?"#dbf7ffff":"#9dfff9dd",
+            [-rx,-ry+cut,-rx+cut,-ry+1,rx-6,-ry,rx-10,-ry+2,-rx+cut,-ry+(winter?6:3),-rx+1,2])
+        for(let i=0;i<2;i++)oval(c,(r()-.5)*rx,(r()-.5)*ry,1.6,.9,"#54566662")
+        c.restore()
     }
 }
 function floorMaterial(c,room,w,h,season,doors,festival,r) {

@@ -246,7 +246,8 @@ ArcadeBoard {
             function cy(pos) {return root.center(pos).y*root.edge}
             SceneCanvas {
                 // Transform the texture when zooming. Keep it independent of turn data.
-                width:root.columns*80;height:root.rows*80
+                // The stone ledge projects below the last playable row.
+                width:root.columns*80;height:(root.rows+.5)*80
                 scale:field.width/width;transformOrigin:Item.TopLeft
                 readonly property bool hex:root.hex
                 onHexChanged:requestPaint()
