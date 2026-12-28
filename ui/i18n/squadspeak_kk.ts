@@ -1118,6 +1118,10 @@
             <translation>Жеке бөлмены жою керек пе?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Бұл бөлменің тарихы, суреттері мен рұқсаттары жойылады.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Бұл бөлменің тарихын, кескіндерін, рұқсаттарын және радио параметрлерін жояды.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Толық JSON жолына дейін кіріс аяқталды.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Арна идентификаторы (міндетті емес). Әдепкі бойынша негізгі арна қолданылады.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

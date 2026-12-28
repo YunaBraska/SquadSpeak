@@ -1118,6 +1118,10 @@
             <translation>Հեռացնե՞լ սեփական սենյակը:</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Սա կջնջի այս սենյակի պատմությունը, պատկերները և թույլտվությունները։</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Սա կջնջի այս սենյակի պատմությունը, պատկերները, թույլտվությունները և ռադիոյի կարգավորումները:</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Մուտքն ավարտվեց մինչև ամբողջական JSON տող ստանալը.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Ալիքի նույնացուցիչ (ոչ պարտադիր)։ Լռելյայն օգտագործվում է հիմնական ալիքը։</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

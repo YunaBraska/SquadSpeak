@@ -362,11 +362,16 @@ private slots:
 
     void translatedHeadlessCommandsKeepTheirWireFormat() {
         QTemporaryDir directory;
+        QVERIFY(directory.isValid());
         const auto profile = directory.filePath("server");
-        registerProfile(profile);
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
         environment.insert("QT_QPA_PLATFORM", "__headless_platform_must_not_load__");
+#ifdef Q_OS_WIN
+        registerProfile(profile);
+#else
+        environment.insert("SQUADSPEAK_IDENTITY_FILE", directory.filePath("identity.pem"));
+#endif
         process.setProcessEnvironment(environment);
         process.start(executable_, {"--headless", "--settings-file", profile, "--language=de"});
         QVERIFY(process.waitForStarted(5000));
@@ -384,6 +389,8 @@ private slots:
         QCOMPARE(help.value("command").toString(), QString("help"));
         QCOMPARE(help.value("ok").toBool(), true);
         QVERIFY(help.value("data").toObject().value("commands").toString().contains("status, channels, configure"));
+        QVERIFY(help["data"].toObject()["channelId"].toString().contains("Hauptkanal"));
+        QCOMPARE(lines[1].contains("radio"), bool(SQUADSPEAK_RADIO_ENABLED));
         QCOMPARE(QJsonDocument::fromJson(lines[2]).object().value("command").toString(), QString("quit"));
         QVERIFY(!QFile::exists(profile));
         QVERIFY(!QFile::exists(profile + ".session.json"));
@@ -1460,7 +1467,10 @@ with (root / 'replies').open('wb') as replies:
         QVERIFY(!run({{"command", "configure"}, {"channelId", "unknown"}, {"values", QJsonObject{{"botName", "Wrong"}}}}).value("ok").toBool());
         QVERIFY(!run({{"command", "status"}, {"channelId", ""}}).value("ok").toBool());
         QVERIFY(!run({{"command", "channels"}, {"action", 12}}).value("ok").toBool());
-        QVERIFY(!run({{"command", "channels"}, {"action", "remove"}, {"id", id}}).value("ok").toBool());
+        const auto warning = run({{"command", "channels"}, {"action", "remove"}, {"id", id}});
+        QVERIFY(!warning.value("ok").toBool());
+        QVERIFY(warning["error"].toString().contains("confirmed=true"));
+        QCOMPARE(warning["error"].toString().contains("radio"), radio.enabled());
         QCOMPARE(host.ownedChannels().size(), 2);
         RadioStation stalled; stalled.stalled = true;
         output.buffer().clear(); output.seek(0);

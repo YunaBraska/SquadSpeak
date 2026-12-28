@@ -1118,6 +1118,10 @@
             <translation>Eliminați propriul cameră?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Se vor șterge istoricul, imaginile și permisiunile acestei camere.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Aceasta șterge istoricul acestui cameră, imaginile, permisiunile și setările radio.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Intrarea s-a încheiat înainte de completarea liniei JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID-ul canalului (opțional). În mod implicit se folosește canalul principal.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>
