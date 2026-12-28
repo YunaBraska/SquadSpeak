@@ -662,7 +662,11 @@ portrait indicates one hour without speech. It says nothing about typing.
 Reduce motion and animated portraits each have System, On and Off settings.
 Reduced motion keeps walking continuous. Speech uses the portrait's own frames.
 Use a wardrobe to open the shared chat and host panel. Edit your name and avatar, then choose clothing, primary and secondary colours, skin tone and accessories. The preview updates in the room. Closing the wardrobe restores the previous panel. Guests can edit their own profile without building rights.
-New gardens include a wardrobe. Builders can add one from **Interactive furniture**.
+The starter lobby has an arcade, a dressing area, a whiteboard and coffee
+corner, and a garden with a radio. Each indoor area has two entrances.
+The dividers, doors, floors and furniture are editable. A saved layout
+takes precedence over the starter layout.
+Builders can add a wardrobe from **Interactive furniture**.
 Lying down
 in a bed temporarily mutes the microphone and speaker. Getting up or leaving
 the room removes only these temporary mutes. Previous settings and explicit
@@ -784,13 +788,21 @@ seconds and use only cached previews. Seeing a bubble leaves the chat
 unread. Each room figure uses the member's profile avatar for the head.
 The portrait supplies the hair. Pick a jacket cut, colours and headwear
 independently. The second of the five appearance values selects the cut.
-Speaking and resting use
-the same activity data as the portrait. The speaker strip covers speakers
-who are off screen, too small or have hidden name tags. The host
-can select a radio to open the station list. Selecting an idle TV opens
-the host's screen picker. Stopping a local share is available in the
-office toolbar. A visible TV uses the
-existing screen preview and viewer permissions. Room membership does not
+Speaking and resting use the same activity data as the portrait. The
+speaker strip covers speakers who are off screen, too small or have hidden
+name tags.
+
+Selecting the radio opens personal volume and, for people with radio
+permission, the station list and transport controls in the same panel.
+The local host can hear the playing station in the home office before
+joining voice. Browsing other chats never subscribes to their audio.
+Starting a game from home joins voice with a temporary microphone mute.
+An explicit microphone change takes precedence. Leaving the call clears
+the temporary mute without changing the saved microphone preference.
+
+Selecting an idle TV opens the host's screen picker. Stopping a local
+share is available in the office toolbar. A visible TV uses the existing
+screen preview and viewer permissions. Room membership does not
 grant screen access. Analog and digital clocks extrapolate host wall time using a monotonic
 clock. The host refreshes that sample every 15 minutes and on clock jumps.
 After each sample the next regular ping measures round-trip delay. Its
@@ -992,6 +1004,12 @@ pictures in memory. Rooms cannot provide remote URLs. Without an image the clien
 uses a landscape generated from the index. Screen sharing takes priority.
 
 ## Technical limits
+
+Active voice input and output use the existing playback clock to check
+for stalled devices. Two seconds without PCM progress trigger a restart
+of the affected stream. Silence counts as progress. Device errors retry
+after 500 ms, doubling to at most 30 seconds until samples flow again.
+Stopping transmission or playback cancels its pending recovery.
 
 These are current implementation contracts with public tests, not claims of universal performance.
 

@@ -360,8 +360,18 @@ bool VoiceSession::setMutePreference(const QString& key, bool value, bool& tempo
     return false;
 }
 
+// An implicit arcade join must neither open the microphone nor change the next call.
+void VoiceSession::setArcadeMute(bool muted) {
+    if (arcadeMute_ == muted) return;
+    arcadeMute_ = muted;
+    emit preferencesChanged();
+    emit presenceChanged();
+}
+
 bool VoiceSession::setMuted(bool muted) {
-    return setMutePreference("muted", muted, restInput_);
+    if (!setMutePreference("muted", muted, restInput_)) return false;
+    setArcadeMute(false);
+    return true;
 }
 
 bool VoiceSession::setMotionMode(const QString& mode) {

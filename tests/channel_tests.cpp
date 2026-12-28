@@ -6174,6 +6174,75 @@ private slots:
         QVERIFY(!client.channel.chatReady());
         QVERIFY(client.channel.chatError().contains("Conflicting chat order"));
     }
+    void homeRadioPlaysWithoutOpeningTheMicrophoneAndLeavesWithTheOffice() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host"), other(dir.filePath("other"),"Other");
+        QVERIFY(host.listenWithUdp());
+        QVariantList playbackSources;
+        QObject receiver;
+        connect(&host.channel,&LocalChannel::participantsChanged,&receiver,[&] {
+            playbackSources=host.channel.audioSources();
+        });
+        QVERIFY(host.channel.setMusicState("Station","playing",true));
+        QVERIFY(host.channel.initialize());
+        QTRY_VERIFY(host.channel.chatReady() && !host.channel.office().isEmpty());
+        QVERIFY(!host.channel.joined());
+        QVERIFY(!host.channel.needsVoiceCapture());
+        QSignalSpy packets(&host.channel,&LocalChannel::audioReceived);
+        const auto packet=voicePacket(220);
+        QVERIFY(host.channel.sendMusic(packet));
+        QTRY_COMPARE_WITH_TIMEOUT(packets.size(),1,1200);
+        QCOMPARE(packets.first().first().toString(),host.channel.musicId());
+        QCOMPARE(packets.first().at(1).toByteArray(),packet);
+        QCOMPARE(playbackSources,host.channel.audioSources());
+        QCOMPARE(playbackSources.size(),1);
+        QVERIFY(playbackSources.first().toMap()["music"].toBool());
+        QVERIFY(host.channel.participants().isEmpty());
+        QVERIFY(other.listenWithUdp());
+        QVERIFY(other.channel.decide(host.channel.ownId(),true));
+        QVERIFY(host.joinAndWait(other.channel));
+        packets.clear();
+        QVERIFY(host.channel.sendMusic(packet));
+        QTest::qWait(120);
+        QVERIFY(packets.isEmpty());
+        QVERIFY(host.channel.leave());
+        QVERIFY(host.channel.openSavedChat(host.channel.ownId()));
+        QTRY_VERIFY(host.channel.chatReady());
+        QCOMPARE(playbackSources,host.channel.audioSources());
+        QVERIFY(host.channel.sendMusic(packet));
+        QTRY_COMPARE(packets.size(),1);
+    }
+
+    void lateRadioListenerHearsTheRunningStationAfterRejoining() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Listener");
+        QVERIFY(host.listenWithUdp());
+        QVERIFY(host.channel.decide(guest.channel.ownId(),true));
+        QVERIFY(host.channel.setMusicState("Station","playing",true));
+        const auto packet=voicePacket(220);
+        QVERIFY(host.channel.sendMusic(packet));
+        QSignalSpy packets(&guest.channel,&LocalChannel::audioReceived);
+        for(int visit=0;visit<2;++visit) {
+            QVERIFY(guest.joinAndWait(host.channel));
+            const auto listening=[&] {
+                for (const auto& member:guest.channel.audioSources())
+                    if(member.toMap()["id"]==host.channel.musicId())return !member.toMap()["muted"].toBool();
+                return false;
+            };
+            QTRY_VERIFY(listening());
+            packets.clear();
+            QTimer station;
+            connect(&station,&QTimer::timeout,&host.channel,[&] { host.channel.sendMusic(packet); });
+            station.start(20);
+            QTRY_VERIFY_WITH_TIMEOUT(!packets.isEmpty(),1800);
+            station.stop();
+            QCOMPARE(packets.first().first().toString(),host.channel.musicId());
+            QCOMPARE(packets.first().at(1).toByteArray(),packet);
+            QVERIFY(guest.channel.leave());
+            QVERIFY(!guest.channel.joined());
+        }
+    }
+
     void radioResumesWhenScreenAudioIsSilent() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Screen owner"), guest(dir.filePath("guest"), "Listener");

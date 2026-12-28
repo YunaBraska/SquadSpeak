@@ -617,6 +617,25 @@ private slots:
         QVERIFY(session.transmissionAllowed());
     }
 
+    void arcadeMuteOnlyLastsForTheImplicitCallAndRespectsManualChanges() {
+        QTemporaryDir directory;
+        const auto path=directory.filePath("session.json");
+        VoiceSession session(path);
+        QVERIFY(session.setMuted(false));
+        session.setArcadeMute(true);
+        QVERIFY(session.muted() && !session.transmissionAllowed());
+        QVERIFY(!VoiceSession(path).muted());
+        session.setBedRest(true);
+        session.setBedRest(false);
+        QVERIFY(session.muted());
+        QVERIFY(session.setMuted(false));
+        QVERIFY(session.transmissionAllowed());
+        session.setArcadeMute(true);
+        QVERIFY(session.setMuted(true));
+        session.setArcadeMute(false);
+        QVERIFY(session.muted() && VoiceSession(path).muted());
+    }
+
     void transientRestrictionDoesNotReplacePersistedMuteState() {
         QTemporaryDir folder;
         const auto path = folder.filePath("session.json");

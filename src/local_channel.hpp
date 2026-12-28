@@ -292,6 +292,7 @@ public:
     Q_INVOKABLE bool openSavedChat(const QString& hostId);
     Q_INVOKABLE bool closeChat(const QString& hostId);
     Q_INVOKABLE bool joinSaved(const QString& hostId);
+    Q_INVOKABLE bool joinHomeGame();
     Q_INVOKABLE bool setAutoJoin(const QString& hostId, bool enabled);
     Q_INVOKABLE bool removeChannel(const QString& hostId);
     Q_INVOKABLE bool approveAddress(const QString& endpoint);
@@ -670,6 +671,7 @@ private:
     void receiveScreen(Client& client, const QJsonObject& message);
     QString musicName_;
     QString musicState_;
+    [[nodiscard]] bool listeningAtHome() const;
     bool musicActive_ = false;
     bool botSleeping_ = false;
     qint64 botLastActive_ = 0;

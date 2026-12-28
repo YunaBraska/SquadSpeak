@@ -679,9 +679,17 @@ QVariantList LocalChannel::participants() const {
     return humanMembers(audioSources());
 }
 
+// At home the host already owns the stream. Play only its music locally, without
+// a second network subscription or admission to the voice conversation.
+bool LocalChannel::listeningAtHome() const {
+    return musicActive_ && musicState_ == "playing" && joinedHostId_.isEmpty()
+        && !remoteMode() && chatHostId_ == ownId() && chatReady();
+}
+
 QVariantList LocalChannel::audioSources() const {
     const auto c = clients_.value(joinedHostId_);
     auto sources = c && c->accepted ? c->members : QVariantList{};
+    if (listeningAtHome()) sources.append(hostBot());
     for (const auto& client : clients_) if (client != c && receivesScreenAudio(*client))
         for (const auto& member : client->members) if (member.toMap().value("music").toBool()) sources.append(member);
     return sources;
@@ -1931,6 +1939,12 @@ bool LocalChannel::removeChannel(const QString& id) {
     return true;
 }
 
+bool LocalChannel::joinHomeGame() {
+    if (!joinedHostId_.isEmpty() || !officeClient() || !joinSaved(ownId())) return false;
+    session_.setArcadeMute(true);
+    return true;
+}
+
 bool LocalChannel::joinSaved(const QString& id) {
     if (externalVoiceProvider(savedChannels_.value(id).toObject().value("protocol").toString())) return joinExternal(id);
     if (auto c = clients_.value(id); c && !c->privatePeer.isEmpty()) return openSavedChat(id);
@@ -2571,6 +2585,7 @@ void LocalChannel::sampleAudioLink(QSslSocket* socket, int condition) {
 
 void LocalChannel::relayAudio(QSslSocket* socket, const QByteArray& packet, bool screenAudio, int missing) {
     const auto senderId = socket ? peers_[socket].id : musicId();
+    if (!socket && !screenAudio && listeningAtHome()) emit audioReceived(senderId, packet);
     auto receivers = peers_.keys();
     receivers.removeIf([&](auto* other) {
         const auto& peer = peers_[other];
@@ -3796,6 +3811,7 @@ bool LocalChannel::leaveChannel(bool pauseAutoJoin) {
     finishDirect();
     disconnectExternal();
     const auto id = std::exchange(joinedHostId_, {});
+    if (!id.isEmpty()) session_.setArcadeMute(false);
     if (auto c = clients_.value(id)) {
         c->voice = false;
         if(id!=ownId()) c->clearOffice();
@@ -4148,7 +4164,9 @@ bool LocalChannel::setMusicState(const QString& name, const QString& state, bool
     if (active && (!displayName(name) || (state != "playing" && state != "connecting"
         && state != "reconnecting" && state != "unavailable"))) return false;
     if (musicName_ == name && musicState_ == state && musicActive_ == active) return true;
+    const bool listening = listeningAtHome();
     musicName_ = name; musicState_ = state; musicActive_ = active;
+    if (listening != listeningAtHome()) emit participantsChanged();
     emit hostsChanged();
     if (service_) emit service_->hostsChanged();
     if (!active) musicRelay_.reset();

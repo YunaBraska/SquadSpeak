@@ -887,10 +887,24 @@ private slots:
             QTRY_COMPARE(original.stations().size(), 1);
             QVERIFY(original.play(original.stations().first().toMap().value("id").toString()));
         }
+        VoiceSession owner(dir.filePath("owner.session"));
+        LocalChannel host(owner,dir.filePath("host.channel"),TlsIdentity::create());
+        QVERIFY(host.listen(QHostAddress::LocalHost));
         RadioPlayer restored(path);
-        QSignalSpy audio(&restored, &RadioPlayer::audioPacket);
-        QVERIFY(restored.setAvailable(true));
-        QTRY_VERIFY_WITH_TIMEOUT(audio.size() >= 5, 15000);
+        QSignalSpy audio(&host,&LocalChannel::audioReceived);
+        QVERIFY(restored.bind(host));
+        QVERIFY(host.initialize());
+        QTRY_VERIFY_WITH_TIMEOUT(audio.size() >= 8, 15000);
+        QVERIFY(!host.joined() && !host.needsVoiceCapture());
+        QCOMPARE(host.audioSources().size(),1);
+        squad::VoiceMixer decoder(2);
+        double energy=0;
+        for(int i=0;i<audio.size();++i) {
+            QCOMPARE(audio.at(i).first().toString(),host.musicId());
+            QVERIFY(decoder.receive(host.musicId(),audio.at(i).at(1).toByteArray(),20*i));
+            for(float sample:decoder.render(48000,20*i))energy+=sample*sample;
+        }
+        QVERIFY(energy>1);
         station.drop();
         QTRY_COMPARE_WITH_TIMEOUT(restored.state(), QString("reconnecting"), 15000);
         QTRY_COMPARE_WITH_TIMEOUT(restored.state(), QString("playing"), 15000);

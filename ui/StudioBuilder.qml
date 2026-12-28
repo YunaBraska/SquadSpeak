@@ -27,8 +27,9 @@ Rectangle {
     }
     readonly property int firstSide: {
         if(!selected)return -1
-        for(let i=0;i<4;i++)if(Art.partition(studio.room,column,row,i)>=0)return i
+        // An interior divider meeting the perimeter must not hide the outside door action.
         for(let i=0;i<4;i++)if(Art.exposedEdge(studio.room,column,row,i))return i
+        for(let i=0;i<4;i++)if(Art.partition(studio.room,column,row,i)>=0)return i
         return 0
     }
     readonly property int shownSide:edgeTarget?.side??firstSide

@@ -399,6 +399,16 @@ TestCase {
         tryCompare(browser, "opened", true)
         compare(view.selectedHost, channel.ownId)
         compare(view.hostRadio, radio)
+        const results=findChild(browser,"radioResults")
+        tryVerify(()=>!!results.itemAtIndex(0)?.visible)
+        verify(waitForFrame(view.contentItem))
+        const first=results.itemAtIndex(0)
+        for(const name of ["playStation_","favoriteStation_"]) {
+            const action=visualChild(first,name+first.entry.id)
+            tryVerify(()=>!!action?.visible && action.enabled && action.width>0 && action.height>0,2000,name)
+            verifyTextContrast(action.palette.windowText,fixtures.renderedColor(action,4,4),name)
+            verify(action.width>=44 && action.height>=44,name+" touch target")
+        }
         verify(channel.joined)
         verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
         if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/tray-stations-" + data.tag + ".png"))
@@ -506,8 +516,9 @@ TestCase {
             tryCompare(radio, "state", "playing", 17000)
             mouseClick(previous); compare(radio.selectedId, ordered[0])
             tryCompare(radio, "state", "playing", 17000)
-            const stop = visualChild(view.contentItem, "stopChatStation"), leave = findChild(view, "leaveViewedChannel")
-            verify(!leave.visible, "Viewing the hosted radio does not offer leaving a different voice channel")
+            const stop = visualChild(view.contentItem, "stopChatStation")
+            verify(stop?.visible && findChild(view, "joinViewedChannel").visible,
+                   "The viewed room offers joining alongside the radio controls")
             compare(channel.joinedHostId, remoteChannel.ownId)
             verify(waitForFrame(view.contentItem))
             if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/chat-radio-controls.png"))
@@ -5032,6 +5043,7 @@ TestCase {
         tryCompare(picker,"opened",true)
         const previous=session.muted
         try {
+            verify(session.setMuted(false))
             verify(!findChild(picker,"joinToPlay")?.visible)
             tryVerify(()=>!!visualChild(picker.contentItem,"pick_cloud")?.visible)
             verify(!channel.joined,"Browsing never opens voice")
@@ -5039,6 +5051,12 @@ TestCase {
             clickAfterLayout(visualChild(picker.contentItem,"pick_cloud"))
             tryVerify(()=>channel.currentGame?.phase==="waiting" && channel.currentGame.game==="cloud")
             verify(channel.joined && session.muted)
+            const pane=findChild(view,"gamePane")
+            tryVerify(()=>pane.visible && pane.game.id===channel.currentGame.id)
+            leaveArcadeFromTheBoard(pane)
+            tryVerify(()=>view.studioSelected && !pane.visible)
+            verify(channel.leave())
+            tryVerify(()=>!session.muted,1500,"Implicit game join must not change the saved microphone preference")
         } finally {session.setMuted(previous)}
     }
 
@@ -6082,22 +6100,27 @@ TestCase {
     }
     function test_guestRadioHasOnlyPersonalVolume() {
         verify(fixtures.startHost())
+        verify(fixtures.setBotMusicState("Luna FM","playing",true))
         verify(channel.decide(remoteChannel.ownId,true))
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
         controllerView.width=390;controllerView.height=760
         controllerView.show();controllerView.chatExpanded=true
         useGardenItem(46,controllerView)
-        const listener=findChild(controllerView,"studioRadioListener")
+        const listener=findChild(controllerView,"radioBrowser")
         tryVerify(()=>listener.opened,6500)
         verify(findChild(listener,"studioRadioVolume").visible)
-        verify(!findChild(listener,"studioManageRadio").visible)
+        verify(!findChild(listener,"radioSearch").visible)
+        verify(!findChild(listener,"radioResults").visible)
+        verify(!findChild(listener,"addStation").visible)
         verify(listener.musicId.length>0)
+        tryCompare(listener,"title","Luna FM")
         if(imageDirectory.length) {
             verify(waitForFrame(controllerView.contentItem))
             verify(fixtures.saveWindow(controllerView,imageDirectory+"/listener.png"))
         }
         listener.close()
+        verify(fixtures.setBotMusicState("","stopped",false))
     }
 
     function test_guestWardrobeEditsOnlyTheVisitorProfile() {
@@ -6161,6 +6184,8 @@ TestCase {
         sizeBuilder(row)
         verify(session.setLanguage("de"))
         const studio=openFreshOffice(), get=n=>visualChild(view.contentItem,n)
+        verify(!!studio.room.partitions?.length,"The starter lobby has distinct activity areas")
+        verify(new Set(studio.room.tiles).size>=3,"The lobby distinguishes indoor areas, garden and path")
         const equipment=[36,46,51,87,89,7,9,97,0]
         for(const kind of equipment)
             verify(studio.room.items.some(v=>v[2]===kind),"First garden needs functional furniture "+kind)
@@ -6372,10 +6397,20 @@ TestCase {
             verify(fixtures.saveWindow(view,imageDirectory+"/radio.png"))
         }
         use(46)
-        const listener=findChild(view,"studioRadioListener")
+        const listener=findChild(view,"radioBrowser")
         tryVerify(()=>!!listener && listener.opened,3000,"Radio interaction opens personal listening controls")
         const volume=findChild(listener,"studioRadioVolume")
         verify(volume.visible)
+        verify(findChild(listener,"radioSearch").visible)
+        tryVerify(()=>findChild(listener,"radioResults").count>0)
+        verify(findChild(listener,"radioResults").visible)
+        if(imageDirectory.length) {
+            const row=findChild(listener,"radioResults")
+            tryVerify(()=>!!row.itemAtIndex(0)?.visible)
+            verifyClickTarget(visualChild(row.itemAtIndex(0),"playStation_"+row.itemAtIndex(0).entry.id))
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/radio-host.png"))
+        }
         if(audio.outputAvailable) {
             const musicId=channel.savedChannels.find(entry=>entry.id===channel.ownId).musicId
             verify(volume.applyValue(0.42))
@@ -6392,10 +6427,8 @@ TestCase {
         tryVerify(()=>!child("studioRadioWave")?.visible)
         use(46)
         tryCompare(listener,"opened",true)
-        clickAfterLayout(findChild(listener,"studioManageRadio"))
-        const stations=findChild(view,"radioBrowser")
-        tryCompare(stations,"opened",true)
-        stations.close();tryCompare(stations,"visible",false)
+        verify(findChild(listener,"radioSearch").visible)
+        listener.close();tryCompare(listener,"visible",false)
         captureDisplay.active=false
         view.screen=captureDisplay
         // The default garden also has a screen. Interact with the one we placed.
@@ -8762,6 +8795,11 @@ TestCase {
         shot("group")
         press("studioApply")
         tryVerify(()=>has(dest,2,97,2) && has(dest+1,2,0,0))
+        // Place the meeting chair with the table, independent of the starter furniture.
+        pick(5,3)
+        press("studioLayer_0")
+        press("studioPick_1")
+        tryVerify(()=>has(5,3,1,0))
         pick(5,8)
         press("studioLayer_3")
         press("studioPick_98")
@@ -8777,7 +8815,7 @@ TestCase {
         use(5,2,97)
         tryVerify(()=>studio.me.mood===2)
         use(6,2,0)
-        tryVerify(()=>!!studio.me.sit && studio.me.x===4 && studio.me.y===3)
+        tryVerify(()=>!!studio.me.sit && studio.me.x===5 && studio.me.y===3)
         let floor=child("studioFloor")
         mouseClick(floor,5*60+30,8*48+24)
         tryVerify(()=>child("studioFocus_"+channel.ownId)?.focusZone)
@@ -8983,6 +9021,7 @@ TestCase {
     function test_doorIsOneWallEditAndCrossesFromEitherSide(data) {
         const {studio,child,press,pick,shot}=openStudioBuilder()
         const floor=child("studioFloor"), before=studio.room.tiles
+        const original=studio.room.partitions||""
         const avatar=child("studioActor_"+channel.ownId)
         const host=studio.office.host
         try {
@@ -8992,16 +9031,16 @@ TestCase {
             press("studioSide_"+data.side)
             verify(child("studioBuildDoor")?.visible,"No intermediate solid wall required")
             press("studioBuildDoor")
-            tryVerify(()=>studio.room.partitions==="65"+data.side+"7")
+            tryVerify(()=>studio.room.partitions===original+"65"+data.side+"7")
             compare(studio.room.tiles,before)
             press("studioWallStyle_-1")
-            tryVerify(()=>!studio.room.partitions)
+            tryVerify(()=>(studio.room.partitions||"")===original)
             press("studioUndo")
-            tryVerify(()=>studio.room.partitions==="65"+data.side+"7")
+            tryVerify(()=>studio.room.partitions===original+"65"+data.side+"7")
             press("studioUndo")
-            tryVerify(()=>!studio.room.partitions)
+            tryVerify(()=>(studio.room.partitions||"")===original)
             press("studioRedo")
-            tryVerify(()=>studio.room.partitions==="65"+data.side+"7")
+            tryVerify(()=>studio.room.partitions===original+"65"+data.side+"7")
             verify(channel.officeAction(host,{op:"move",room:0,x:6,y:5}))
             press("studioDone")
             tryVerify(()=>!studio.build && !avatar.walking && avatar.x===390 && avatar.y===336)
@@ -9019,6 +9058,7 @@ TestCase {
     }
     function test_walkRoundsTheDividerWithoutJumpingThroughIt() {
         const {studio,child,press}=openStudioBuilder()
+        const original=studio.room.partitions||""
         const host=channel.ownId
         const avatar=child("studioActor_"+host)
         const move=x=>channel.officeAction(host,{op:"move",room:0,x,y:5})
@@ -9026,16 +9066,17 @@ TestCase {
             verify(move(6))
             tryVerify(()=>avatar.x===390 && avatar.y===336)
             verify(channel.officeAction(host,{op:"wall",room:0,wall:[6,5,1,1,true]}))
-            tryVerify(()=>studio.room.partitions==="6511")
+            tryVerify(()=>studio.room.partitions===original+"6511")
             press("studioDone")
-            tryVerify(()=>!studio.build && !avatar.walking)
+            tryVerify(()=>!studio.build && studio.arrival===1 && !avatar.walking)
+            verify(waitForFrame(view.contentItem))
             verify(move(7))
             tryVerify(()=>avatar.walking)
             tryVerify(()=>Math.abs(avatar.y-336)>44 && avatar.x>=390 && avatar.x<=450,
                       2200,"Reach the neighboring row before crossing the blocked edge")
             tryVerify(()=>!avatar.walking && avatar.x===450 && avatar.y===336)
             verify(channel.officeAction(host,{op:"wall",room:0,wall:[6,5,1,7,true]}))
-            tryVerify(()=>studio.room.partitions==="6517")
+            tryVerify(()=>studio.room.partitions===original+"6517")
             verify(move(6))
             tryVerify(()=>avatar.walking)
             tryVerify(()=>avatar.x<449 && avatar.x>390 && avatar.y===336)
@@ -9044,6 +9085,7 @@ TestCase {
     }
     function test_partitionBlocksOnlyItsEdgeAndInteriorDoorKeepsTheRoom() {
         const {studio}=openStudioBuilder()
+        const original=studio.room.partitions||""
         const host=channel.ownId, guest=remoteChannel.ownId
         verify(channel.decide(guest,true))
         verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
@@ -9056,11 +9098,11 @@ TestCase {
             verify(move(6))
             tryVerify(()=>actor().x===6 && actor().y===5)
             verify(wall(1,2))
-            tryVerify(()=>remoteChannel.office.rooms[0]?.partitions==="6512")
+            tryVerify(()=>remoteChannel.office.rooms[0]?.partitions===original+"6512")
             verify(move(7))
             tryVerify(()=>actor().x===7)
             for(const side of [0,2,3])verify(wall(side,1))
-            tryVerify(()=>remoteChannel.office.rooms[0]?.partitions?.length===16)
+            tryVerify(()=>remoteChannel.office.rooms[0]?.partitions?.length===original.length+16)
             verify(move(6))
             tryVerify(()=>officeDenied.count>0)
             compare(actor().x,7)
@@ -9324,7 +9366,7 @@ TestCase {
         shot("grid")
         press("studioBuildFloors")
         mouseClick(floor,2*60+30,2*48+24)
-        tryVerify(()=>!!studio.room.tiles && studio.room.tiles[32]!=="7",1200,"The Floor tab is immediately usable")
+        tryVerify(()=>studio.room.tiles?.[32]===String(studio.room.style[0]),1200,"The Floor tab is immediately usable")
         verify(child("studioBuildFloors").visible)
         press("studioBrush_6")
         mouseClick(floor,2*60+30,2*48+24)
@@ -24467,7 +24509,14 @@ TestCase {
         verify(findChild(view, "radioStreamStatus").visible)
         verify(findChild(view, "radioStreamStatus").text.indexOf(name) >= 0)
         compare(findChild(view, "radioStreamStatus").textFormat, Text.PlainText)
-        mouseClick(findChild(view, "stopCurrentStation"))
+        const panel=findChild(view,"radioBrowser")
+        for (const action of ["previousRadioStation","stopCurrentStation","nextRadioStation"])
+            tryVerify(()=>!!visualChild(panel.contentItem,action)?.visible,1000,action)
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/station-playing.png"))
+        }
+        mouseClick(visualChild(panel.contentItem,"stopCurrentStation"))
         compare(radio.active, false)
         verify(radio.removeStation(id))
         compare(radio.stations.length, 0)

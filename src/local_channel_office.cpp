@@ -530,7 +530,19 @@ QJsonArray furnish(const QJsonObject& room,const QString& lobbyId={}) {
     if(t==8) {
         QRandomGenerator random(lobbyId.left(8).toUInt(nullptr,16));
         const int center=w/2, inset=(w+1)/4, row=std::min(3,h/2);
-        const int accent=random.bounded(6), radioSide=random.bounded(2);
+        const int accent=random.bounded(6);
+        if(!lobbyId.isEmpty()) {
+            // The starter lobby has a fixed 15 × 11 plan. Keep two entrances per
+            // alcove and leave both central aisles open for visitors and building.
+            add(1,1,7,3); add(3,1,36,accent); add(1,3,102,9); add(4,1,103,10);
+            add(10,1,87,8); add(12,1,89,6); add(13,1,103,10); add(13,3,91,accent);
+            add(1,8,51,2); add(3,8,0,8); add(3,8,97,2,2);
+            add(0,9,92,6); add(2,10,102,8); add(4,9,103,10);
+            add(7,3,45,5); add(6,1,104,2); add(8,1,104,6);
+            add(11,7,46,3); add(12,7,102,8); add(13,7,104,2);
+            add(9,9,9,5); add(11,9,91,(accent+2)%6); add(13,9,103,10);
+            return items;
+        }
         add(center,row,45,5);
         for(int side:{0,1}) {
             const auto x=[&](int fromEdge){return side?w-1-fromEdge:fromEdge;};
@@ -544,18 +556,6 @@ QJsonArray furnish(const QJsonObject& room,const QString& lobbyId={}) {
                 add(x(1),row,92,6);
                 add(x(1),h-4,91,(accent+side)%6);
             }
-        }
-        if(!lobbyId.isEmpty()) {
-            add(radioSide?w-4:3,h-4,46,3);
-            // Keep the central path open between the activity stations.
-            add(center-2,1,51,2);
-            add(center+2,1,7,3);
-            add(center-3,h/2,36,3);
-            add(center+3,h/2,87,8);
-            add(center-2,h-4,0,8);
-            add(center-2,h-4,97,2,2);
-            add(center+2,h-4,9,5);
-            add(radioSide?3:w-4,h-4,89,6);
         }
         return items;
     }
@@ -697,6 +697,24 @@ QJsonArray furnish(const QJsonObject& room,const QString& lobbyId={}) {
 QJsonObject gardenRoom(const QString& host) {
     QJsonObject garden{{"name",""},{"w",15},{"h",11},{"parent",-1},{"door",-1},
                        {"theme",8},{"style",QJsonArray{2,5,0,0}}};
+    // Ordinary editable floor and partition records, identical to hand-built rooms.
+    const int w=garden["w"].toInt(), h=garden["h"].toInt();
+    QString tiles(w*h,'7'), walls;
+    const auto nook=[&](int left,int top,QChar floor,QChar wall) {
+        const int edgeX=left==0?4:left-1;
+        const int edgeY=top==0?3:top-1;
+        for(int y=top;y<top+4;++y) {
+            for(int x=left;x<left+5;++x) tiles[y*w+x]=floor;
+            walls+=partitionKey(edgeX,y,1)+(y==top+(top==0?2:1)?QChar('7'):wall);
+        }
+        for(int x=left;x<left+5;++x)
+            walls+=partitionKey(x,edgeY,2)+(x==left+2?QChar('7'):wall);
+    };
+    nook(0,0,'3','4');   // Arcade
+    nook(10,0,'0','3');  // Dressing room
+    nook(0,7,'4','3');   // Whiteboard and coffee
+    garden.insert("tiles",tiles);
+    garden.insert("partitions",walls);
     garden.insert("items",furnish(garden,host));
     return garden;
 }

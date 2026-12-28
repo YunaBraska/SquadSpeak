@@ -69,7 +69,6 @@ Item {
         onSelected: config => {
             if (root.hasArcade) root.startGame(config)
             else if (root.atHome && !homeStart.running) {
-                if (!root.voice.muted && !root.voice.setMuted(true)) return
                 homeStart.config = config
                 homeStart.start()
                 root.joinToPlay()

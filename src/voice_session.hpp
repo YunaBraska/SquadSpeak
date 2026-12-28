@@ -78,7 +78,7 @@ public:
     [[nodiscard]] QString userName() const { return preferences_.value("userName").toString(); }
     [[nodiscard]] static QString suggestedName(bool channel);
     [[nodiscard]] QString legacyChannelName() const { return legacyChannelName_; }
-    [[nodiscard]] bool muted() const { return restInput_ || preferences_.value("muted").toBool(); }
+    [[nodiscard]] bool muted() const { return restInput_ || arcadeMute_ || preferences_.value("muted").toBool(); }
     [[nodiscard]] bool pushToTalk() const { return preferences_.value("pushToTalk").toBool(); }
     [[nodiscard]] bool pttButtonHeld() const { return preferences_.value("pttButtonHeld").toBool(); }
     [[nodiscard]] bool pttKeyHeld() const { return preferences_.value("pttKeyHeld").toBool(); }
@@ -102,6 +102,7 @@ public:
     bool applyPreferences(const QJsonObject& values);
     Q_INVOKABLE bool setMuted(bool muted);
     void setBedRest(bool resting);
+    void setArcadeMute(bool muted);
     Q_INVOKABLE bool setPushToTalk(bool enabled);
     Q_INVOKABLE bool setPttButtonHeld(bool held);
     bool setPttKeyHeld(bool held);
@@ -131,6 +132,7 @@ private:
         {"pttKeyCodes", QJsonArray{}}, {"pttKeyNames", QJsonArray{}}};
     QString error_;
     bool inBed_ = false;
+    bool arcadeMute_ = false;
     bool restInput_ = false;
     bool restOutput_ = false;
     bool remotePttHeld_ = false;

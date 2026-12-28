@@ -453,6 +453,7 @@ PanelWindow {
         ? (externalVoice ? (!compactInput && members.length > 0 ? externalLoungeContent : null) : voiceRoster) : null
     onInspectedHostChanged: {
         if (channelInfo?.quickRoom) channelInfo.clearInvitation()
+        if (radioBrowser?.opened && !radioBrowser.managing && inspectedHost !== selectedHost) radioBrowser.close()
         if (studioSelected) panel = ""
         if (inspectedHost && inspectedHost===gamePane.hostId && gamePane.game.id) gameSelected=true
         chatExpanded = true
@@ -726,14 +727,41 @@ PanelWindow {
     visible: false
     title: "SquadSpeak"
     component RadioTransport: RowLayout {
-        Layout.fillWidth:true
-        Label {text:qsTr("Radio");Layout.fillWidth:true}
+        id: transport
+        property var player: null
+        property bool compact: false
+        property bool browser: false
+        Layout.fillWidth: !compact
+        spacing: compact ? 4 : 0
+        Label {
+            objectName: transport.browser ? "radioStreamStatus" : ""
+            visible: !transport.compact
+            Layout.fillWidth: true; Layout.minimumWidth: 0
+            text: transport.player ? root.radioStateText : qsTr("Radio")
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
         Repeater {
-            model:[["previous",qsTr("Previous station"),"-1"],["stop",qsTr("Stop"),"0"],["next",qsTr("Next station"),"1"]]
-            ActionButton {
+            model: [
+                ["previous", qsTr("Previous station"), -1, "previousStation", "previousRadioStation"],
+                ["stop", qsTr("Stop"), 0, "stopChatStation", "stopCurrentStation"],
+                ["next", qsTr("Next station"), 1, "nextStation", "nextRadioStation"]
+            ]
+            StationAction {
                 required property var modelData
-                glyph:modelData[0];text:modelData[1];flat:true;iconOnly:true
-                onClicked:root.network.manageRoom(root.selectedHost,"radio",modelData[2])
+                objectName: transport.compact ? modelData[3] : transport.browser ? modelData[4] : ""
+                implicitWidth: transport.compact ? 36 : Theme.touchTarget
+                implicitHeight: implicitWidth
+                glyph: modelData[0]; text: modelData[1]
+                onClicked: {
+                    const player = transport.player, step = modelData[2]
+                    if (player) {
+                        const ok = step ? player.playAdjacent(step) : player.stop()
+                        if (!ok && player.error) root.showNotice(player.error)
+                    } else if (!transport.compact && !root.network.manageRoom(root.selectedHost,"radio",String(step))) {
+                        root.showNotice(qsTr("Room unavailable"))
+                    }
+                }
             }
         }
     }
@@ -741,8 +769,8 @@ PanelWindow {
         const revision = network.ownedChannels
         return !!id && ((!remote && !!network.ownChannel(id)) || (id===office.host && !!office.radio) || !!network.roomManagement(id).radio)
     }
-    function showStations(id) {
-        if (!canControlRadio(id)) return false
+    function showStations(id, fromStudio = false) {
+        if (!canControlRadio(id) && !(fromStudio && studioSelected && id === inspectedHost)) return false
         selectedHost = id
         radioBrowser.open()
         return true
@@ -1377,32 +1405,21 @@ PanelWindow {
             sourceComponent: chat.studioView?.wardrobe || null
         }
     }
-    DetailPane {
-        id: studioRadioListener
-        objectName: "studioRadioListener"
-        title: qsTr("Radio")
-        readonly property string musicId: root.inspectedChannel.musicId || ""
-        onMusicIdChanged: if (opened) close()
-        contentItem: ColumnLayout {
-            RoomVolume {
-                Layout.fillWidth: true
-                musicId: studioRadioListener.musicId
-                sliderName: "studioRadioVolume"
-            }
-            ActionButton {
-                objectName: "studioManageRadio"
-                text: qsTr("Radio"); glyph: "music"
-                visible: root.canControlRadio(root.inspectedHost)
-                onClicked: { studioRadioListener.close(); root.showStations(root.inspectedHost) }
-            }
-            Item { Layout.fillHeight: true }
-        }
+    component StationAction: ActionButton {
+        implicitHeight: Theme.touchTarget
+        implicitWidth: Theme.touchTarget
+        palette.windowText: Theme.text
+        iconOnly: true
+        flat: true
     }
     DetailPane {
         id: radioBrowser
         objectName: "radioBrowser"
-        title: qsTr("Radio")
+        title: !managing && root.current.chatBot?.station ? root.current.chatBot.station : qsTr("Radio")
         readonly property bool local: !!root.selectedOwner
+        readonly property bool managing: root.canControlRadio(root.selectedHost)
+        readonly property string musicId: root.channelList.find(entry => entry.id === root.selectedHost)?.musicId || ""
+        onMusicIdChanged: if (opened && !musicId) close()
         readonly property bool playing: local && !!root.hostRadio?.active
         Connections {
             target: root.network
@@ -1411,10 +1428,30 @@ PanelWindow {
             }
         }
         onClosed: radioSearchDelay.stop()
-        onShown: { radioSearch.text = ""; radioSearchDelay.stop(); radioResults.reload(); radioSearch.forceActiveFocus() }
-        Connections { target: root.hostRadio; function onStationsChanged() { if (radioBrowser.visible) radioResults.reload() } }
+        onShown: {
+            radioSearch.text = ""
+            radioSearchDelay.stop()
+            if (managing) radioResults.reload()
+        }
+        Connections {
+            target: root.hostRadio
+            enabled: radioBrowser.opened && radioBrowser.managing
+            function onStationsChanged() { radioResults.reload() }
+        }
         contentItem: ColumnLayout {
+            RoomVolume {
+                Layout.fillWidth: true
+                musicId: radioBrowser.musicId
+                visible: !root.remote && musicId.length > 0
+                sliderName: "studioRadioVolume"
+            }
+            RadioTransport {
+                browser: true
+                visible: radioBrowser.managing && (!radioBrowser.local || radioBrowser.playing)
+                player: radioBrowser.local ? root.hostRadio : null
+            }
             RowLayout {
+                visible: radioBrowser.managing
                 Layout.fillWidth: true
                 EntryField {
                     id: radioSearch; objectName: "radioSearch"
@@ -1428,6 +1465,7 @@ PanelWindow {
             Timer { id: radioSearchDelay; interval: 150; onTriggered: if (radioBrowser.visible) radioResults.reload() }
             ListView {
                 id: radioResults; objectName: "radioResults"
+                visible: radioBrowser.managing
                 Layout.fillWidth: true; Layout.fillHeight: true
                 clip: true; reuseItems: true; boundsBehavior: Flickable.StopAtBounds
                 property int total: 0
@@ -1440,7 +1478,7 @@ PanelWindow {
                     loadMore()
                 }
                 function loadMore() {
-                    if (loading || !root.hostRadio) return
+                    if (loading || !radioBrowser.managing || !root.hostRadio) return
                     loading = true
                     const page = root.hostRadio.searchStations(query, stationRows.count, 50)
                     total = page.total
@@ -1465,7 +1503,7 @@ PanelWindow {
                         }
                         Label { text: entry.manual ? qsTr("My station") : [entry.country, entry.language].filter(Boolean).join(" / "); textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true; color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     }
-                    ActionButton {
+                    StationAction {
                         objectName: "favoriteStation_" + entry.id
                         visible: radioBrowser.local
                         enabled: !!root.hostRadio
@@ -1475,16 +1513,15 @@ PanelWindow {
                         text: checked ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                         Accessible.name: text+" · "+entry.name
                         glyph: checked ? "starFilled" : "star"
-                        iconOnly: true; flat: true
                         onClicked: root.hostRadio.setFavorite(entry.id, !checked)
                     }
-                    ActionButton {
+                    StationAction {
                         objectName: "playStation_" + entry.id
                         readonly property bool selected: radioBrowser.playing && root.hostRadio.selectedId === entry.id
                         text: selected ? qsTr("Stop") : qsTr("Play")
                         glyph: selected ? "stop" : "play"
                         enabled: !!root.hostRadio
-                        iconOnly: true; flat: true
+                        Accessible.name: text+" · "+entry.name
                         onClicked: {
                             if (!radioBrowser.local) {
                                 if (!root.network.manageRoom(root.selectedHost,"station",entry.id)) root.showNotice(qsTr("Room unavailable"))
@@ -1492,23 +1529,19 @@ PanelWindow {
                             else root.hostRadio.play(entry.id)
                         }
                     }
-                    ActionButton { visible: radioBrowser.local && entry.manual; text: qsTr("Edit station"); glyph: "more"; iconOnly: true; flat: true; onClicked: { root.stationId = entry.id; stationName.text = entry.name; stationUrl.text = entry.url; stationEditor.open() } }
+                    StationAction { visible: radioBrowser.local && entry.manual; text: qsTr("Edit station"); glyph: "more"; onClicked: { root.stationId = entry.id; stationName.text = entry.name; stationUrl.text = entry.url; stationEditor.open() } }
                 }
                 Label { anchors.centerIn: parent; visible: radioResults.total === 0; text: qsTr("No stations found"); color: Theme.muted }
             }
-            RadioTransport { visible: !radioBrowser.local }
-            RowLayout {
-                visible: radioBrowser.playing
-                Layout.fillWidth: true
-                Label { objectName: "radioStreamStatus"; Layout.fillWidth: true; text: root.radioStateText; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Theme.muted }
-                ActionButton { objectName: "stopCurrentStation"; text: qsTr("Stop"); glyph: "stop"; iconOnly: true; flat: true; onClicked: root.hostRadio.stop() }
-            }
+            Item { visible: !radioBrowser.managing; Layout.fillHeight: true }
             Label { Layout.fillWidth: true; visible: radioBrowser.local && (root.hostRadio ? root.hostRadio.error : radio.error).length > 0; text: root.hostRadio ? root.hostRadio.error : radio.error; textFormat: Text.PlainText; color: Theme.danger; wrapMode: Text.Wrap }
-            Label { Layout.fillWidth: true; text: qsTr("Radio Browser snapshot: %1").arg(radio.catalogInfo.retrievedAt.slice(0, 10)); color: Theme.muted; font.pixelSize: Theme.fontSize(12); wrapMode: Text.Wrap }
-            RowLayout {
+            ActionButton {
+                visible: radioBrowser.managing
                 Layout.fillWidth: true
-                ActionButton { text: qsTr("Source"); flat: true; onClicked: Qt.openUrlExternally(radio.catalogInfo.source) }
-                Item { Layout.fillWidth: true }
+                flat: true; glyph: "link"; font.pixelSize: Theme.fontSize(12)
+                text: qsTr("Radio Browser snapshot: %1").arg(radio.catalogInfo.retrievedAt.slice(0, 10))
+                Accessible.name: qsTr("Source")+" · "+text
+                onClicked: Qt.openUrlExternally(radio.catalogInfo.source)
             }
         }
     }
@@ -3809,30 +3842,10 @@ PanelWindow {
                         }
                         Label { text: root.accessLabel(root.inspectedChannel.access); visible: !root.inspectedChannel.online; color: root.scenePalette.placeholderText }
                         Item { Layout.fillWidth: true; visible: !root.splitChat && !root.hasStudio }
-                        Repeater {
-                            model: [
-                                {name: "previousStation", text: qsTr("Previous station"), glyph: "previous", step: -1},
-                                {name: "stopChatStation", text: qsTr("Stop"), glyph: "stop", step: 0},
-                                {name: "nextStation", text: qsTr("Next station"), glyph: "next", step: 1}
-                            ]
-                            ActionButton {
-                                required property var modelData
-                                objectName: modelData.name
-                                visible: (!root.splitChat || root.hasStudio) && root.chatRadio && root.chatRadio.active
-                                text: modelData.text; glyph: modelData.glyph; iconOnly: true; flat: true
-                                onClicked: if (root.chatRadio) {
-                                    const player = root.chatRadio
-                                    const ok = modelData.step ? player.playAdjacent(modelData.step) : player.stop()
-                                    if (!ok && player.error) root.showNotice(player.error)
-                                }
-                            }
-                        }
-                        ActionButton {
-                            objectName: "leaveViewedChannel"
-                            text: qsTr("Leave"); glyph: "leave"; iconOnly: true; flat: true
-                            destructive: true
-                            visible: root.viewingVoice && !root.inPhone
-                            onClicked: root.leaveHost()
+                        RadioTransport {
+                            compact: true
+                            player: root.chatRadio
+                            visible: (!root.splitChat || root.hasStudio) && !!root.chatRadio?.active
                         }
                         ActionButton {
                             objectName: "joinViewedChannel"; text: qsTr("Join")
@@ -3863,7 +3876,7 @@ PanelWindow {
                         objectName: "chatPanel"
                         historyActions: root.splitChat ? historyButtons : null
                         atHome:root.atHome
-                        onJoinToPlay:if(root.atHome)root.joinHost(root.inspectedHost)
+                        onJoinToPlay:if(root.atHome)root.network.joinHomeGame()
                         office: root.office
                         voice: root.voice
                         officeOpen: root.studioSelected && conversation.visible
@@ -3880,7 +3893,7 @@ PanelWindow {
                         radioAllowed: root.canControlRadio(root.inspectedHost)
                         screenShare: root.remote ? null : root.screen
                         onViewerRequested: channelScreen.item?.openViewer()
-                        onStationsRequested: root.studioSelected ? studioRadioListener.open() : root.showStations(root.inspectedHost)
+                        onStationsRequested: root.showStations(root.inspectedHost, true)
                         accessLabel:root.accessLabel;channels:root.channelList
                         onInvitationRequested:plan=>{ discover.doorPlan = plan; discover.linkOffice = true; discover.open() }
                         onOfficeChannelRequested:request=>{
@@ -3946,7 +3959,7 @@ PanelWindow {
                                                             : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
         height: root.building ? (chat.studioView?.build ? Math.min(474,panes.height*.72,chat.studioView.buildPanelHeight || Math.max(366,panes.height*.59))
                                                          : Math.min(324,panes.height*.58,Math.max(286,panes.height*.44))) :
-                studioRadioListener.opened ? Math.min(panes.height,studioRadioListener.implicitHeight+12) :
+                radioBrowser.opened && !radioBrowser.managing ? Math.min(panes.height,radioBrowser.implicitHeight+12) :
                 wardrobe.opened ? Math.min(544,panes.height-Math.min(104,panes.height*.20)) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(panes.height, Math.max(minimumHeight, Math.min(panes.height * root.drawerFraction,
