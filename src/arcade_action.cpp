@@ -1108,16 +1108,23 @@ bool Arcade::Neon::tick(Arcade& a) {
                 else if (a.clock % 5 == 1 || !clear(p.p, p.p + unit(p.angle) * .26)) {
                     const int n = map.size(), start = int(p.p.y()) * n + int(p.p.x()),
                               end = int(goal.y()) * n + int(goal.x());
-                    QVector<int> queue{start}, first(n * n, -1);
+                    // One queue entry per cell. Keep a full 16-player arena
+                    // on the stack, with heap fallback for larger layouts.
+                    QVarLengthArray<int, 41 * 41> queue;
+                    QVarLengthArray<int, 41 * 41> first(n * n);
+                    std::fill(first.begin(), first.end(), -1);
+                    queue.append(start);
                     first[start] = start;
-                    for (int j = 0; j < queue.size() && first[end] < 0; ++j)
+                    for (int j = 0; j < queue.size() && first[end] < 0; ++j) {
+                        const int cell = queue[j];
                         for (int d : {-1, 1, -n, n}) {
-                            int k = queue[j] + d;
-                            if (first[k] < 0 && map[k / n][k % n] == '.') {
-                                first[k] = queue[j] == start ? k : first[queue[j]];
-                                queue.append(k);
-                            }
+                            const int k = cell + d;
+                            if (first[k] != -1) continue;
+                            if (map.at(k / n).at(k % n) != '.') { first[k] = -2; continue; }
+                            first[k] = cell == start ? k : first[cell];
+                            queue.append(k);
                         }
+                    }
                     if (first[end] >= 0) p.angle = direction(QPointF(first[end] % n + .5, first[end] / n + .5) - p.p);
                 }
             }

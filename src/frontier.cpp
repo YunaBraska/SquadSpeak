@@ -3,9 +3,9 @@
 #include "arcade.hpp"
 #include <QVarLengthArray>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
-#include <queue>
 
 namespace {
 struct Cost { int gold,wood,ticks; };
@@ -259,25 +259,36 @@ QVector<int> Frontier::routesTo(int goal,int navalSide) const {
         return !barrier(at) || (navalSide>=0 && ground[at]=='W' && fog[navalSide][at]!='?');
     };
     QVector<int> next(ground.size(),-1), cost(ground.size(),std::numeric_limits<int>::max());
-    using Entry=std::pair<int,int>;
-    std::priority_queue<Entry,std::vector<Entry>,std::greater<Entry>> queue;
+    // A step costs at most one diagonal plus the water surcharge. Only
+    // that many future distances can be pending at once (Dial's algorithm).
+    constexpr int straight=10, diagonalCost=14, water=5, window=diagonalCost+water+1;
+    std::array<QVarLengthArray<int,64>,window> pending;
     cost[goal]=0;
     next[goal]=goal;
-    queue.emplace(0,goal);
-    while(!queue.empty()) {
-        const auto [d,cell]=queue.top();
-        queue.pop();
+    pending[0].append(goal);
+    int d=0, last=0;
+    while(d<=last) {
+        auto& current=pending[d%window];
+        if(current.isEmpty()) { ++d; continue; }
+        const int cell=current.back();
+        current.pop_back();
         if(d!=cost[cell]) continue;
         for(int dy=-1;dy<=1;++dy) for(int dx=-1;dx<=1;++dx) {
             const int x=cell%width+dx, n=cell+dy*width+dx;
             if(x<0 || x>=width || n<0 || n>=ground.size() || !passable(n)) continue;
             const bool diagonal=dx && dy;
-            const int value=d+(diagonal?14:10)+(ground[n]=='W'?5:0);
-            if(value>=cost[n]) continue;
+            const int value=d+(diagonal?diagonalCost:straight)+(ground[n]=='W'?water:0);
+            if(value>cost[n]) continue;
             if(diagonal && (!passable(cell+dx) || !passable(cell+dy*width))) continue;
+            // Equal routes keep the first predecessor by distance, then index.
+            if(value==cost[n]) {
+                if(d==cost[next[n]] && cell<next[n]) next[n]=cell;
+                continue;
+            }
             cost[n]=value;
             next[n]=cell;
-            queue.emplace(value,n);
+            pending[value%window].append(n);
+            last=std::max(last,value);
         }
     }
     return next;
