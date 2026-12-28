@@ -107,6 +107,15 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
       poly([xx,yy,R.x,R.y,bottom.x,bottom.y],i%2?'#20304b':'#303854')
      }
      plate(pts,h+.015,h-.085,['#49726b','#29434a','#35605a','#416859']);
+     // Thin streams spill over the lip of the suspended islands.
+     const stream=a[s%2?2:5],fall=height*deep*.21
+     const mist=g.createLinearGradient(0,stream.y,0,stream.y+fall)
+     mist.addColorStop(0,season===3?'#d8ceefff':'#c47cefff');mist.addColorStop(1,'#005bceef')
+     for(const offset of [-5,0,3]) {
+      const fx=stream.x+offset*scale,fy=stream.y,fw=scale*(offset===0?4:1.55)
+      poly([fx,fy,fx+fw,fy,fx+fw*1.7,fy+fall,fx-fw,fy+fall],mist)
+     }
+     Landscape.glow(g,stream.x,stream.y,14*scale,6*scale,"#a4faff",.74)
      const lawn=['#81aa7b','#609789','#b98456','#c3dfeb'][season]
      plate(oval(x,z,w*.94,d*.94,14),h+.032,h+.015,[lawn,'#59907d','#87b995']);
     }

@@ -797,6 +797,7 @@ ArcadeBoard {
                     const fog=c.createLinearGradient(0,h*.27,0,h*.49)
                     fog.addColorStop(0,"#00152d35");fog.addColorStop(1,"#152d35")
                     c.fillStyle=fog;c.fillRect(0,h*.27,w,h*.73)
+                    Scenery.sunTrack(c,w,h,key,cx,h*.46,t>=2)
                     const ripples=Scenery.randomFor(key)
                     for(let i=0;i<108;i++){
                         const y=.46+ripples()*.54,x=ripples()

@@ -23,9 +23,14 @@ Rectangle {
     border.color: control.visualFocus ? (filled ? "#172b40" : "#ffffff") :
                   lit || (control.enabled && filled) ? ink : Qt.tint(surface,Qt.alpha(ink,.3))
     gradient: Gradient {
-        GradientStop { position: 0; color: Qt.lighter(face.pigment,face.control.down ? .85 : 1.18) }
-        GradientStop { position: .84; color: face.pigment }
-        GradientStop { position: 1; color: Qt.darker(face.pigment,face.control.down ? 1 : 1.24) }
+        // The narrow lit lip and foot give a key a direction of travel.
+        // Keep the label area flat, including on short landscape buttons.
+        GradientStop { position: 0; color: face.control.down ? Qt.darker(face.pigment,1.45)
+            : Qt.tint(face.pigment,face.control.enabled ? "#3dffffff" : "#10ffffff") }
+        GradientStop { position: .1; color: Qt.lighter(face.pigment,face.control.down ? .9 : 1.15) }
+        GradientStop { position: .82; color: face.pigment }
+        GradientStop { position: .94; color: Qt.darker(face.pigment,face.control.down ? 1 : 1.24) }
+        GradientStop { position: 1; color: Qt.darker(face.pigment,face.control.down ? 1 : 1.62) }
     }
     Rectangle {
         visible: face.control.enabled && face.selected && !face.filled

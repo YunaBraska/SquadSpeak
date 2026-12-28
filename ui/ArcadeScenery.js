@@ -357,6 +357,52 @@ function branch(c,seed,season) {
     }
 }
 
+// Irregular breaks in the canopy. Use a separate stream so adding artwork
+// never shifts terrain, objects or playable lanes. Baked into the ground.
+function dapple(c,w,h,seed,winter) {
+    if(w<32 || h<32)return
+    const r=randomFor(seed^0x7d8b), span=Math.min(w,h)
+    c.save()
+    for(let i=0;i<6;i++) {
+        const x=i%2 ? w : 0, y=(Math.floor(i/2)+r()*.78)*h/3
+        c.save();c.translate(x,y);c.scale(x?-1:1,1)
+        const size=span*(.14+r()*.115)
+        glow(c,0,0,size*1.6,size,"#102d48",winter ? .30 : .40)
+        for(let j=0;j<12;j++) {
+            const a=r()*size,b=(r()-.5)*size*1.3,d=size*(.045+r()*.14)
+            polygon(c,j%4 ? "#130e2944" : "#1cfff6c4",
+                [a-d,b,a-d*.21,b-d*.64,a+d,b-d*.36,a+d*.38,b+d*.45,a-d*.58,b+d*.48])
+        }
+        c.restore()
+    }
+    const shaft=c.createLinearGradient(0,0,0,h*.88)
+    shaft.addColorStop(0,winter?"#48edffff":"#45ffec9e")
+    shaft.addColorStop(1,"#00fff4ca")
+    for(const f of [.18,.27,.54,.56]) {
+        const x=w*f,s=span*((f===.18 || f===.56) ? .064 : .015)
+        polygon(c,shaft,[x,0,x+s,0,x+span*.43+s*2,h*.88,x+span*.43,h*.88])
+    }
+    c.restore()
+}
+
+// A broken reflection, broad in the foreground. Short horizontal strokes
+// stay visually distinct from links, occupied cells and navigation arrows.
+function sunTrack(c,w,h,seed,x,y,cold) {
+    if(w<32 || h<32)return
+    const r=randomFor(seed^0x85ec),u=Math.min(w,h)
+    c.save()
+    glow(c,x,y,u*.54,u*.67,cold?"#6cddff":"#ffdc9b",.26)
+    for(let i=0;i<64;i++) {
+        const t=r(),sy=y+u*.58*t
+        if(sy>=h)continue
+        const dx=(r()+r()-1)*u*(.13+.28*t),tx=x+dx+u*.065*Math.sin(t*7)
+        const s=u*(.006+r()*.046)*(1.12-.5*t)
+        c.globalAlpha=(.22+.48*r())*(1-t)
+        polygon(c,cold?"#b8ffff":"#fff2c3",[tx-s,sy,tx,sy-u*.003,tx+s,sy-u*.001,tx+s*.19,sy+u*.002])
+    }
+    c.restore()
+}
+
 // Broken planes of colour, baked into the existing map texture. The long
 // axis follows wind over water and the shorter slopes of a grass terrace.
 function facets(c,w,h,seed,water) {
@@ -440,6 +486,11 @@ function paving(c,cols,rows,hex,ruins,board) {
                                       [.055,.08,cut,.045,cut*.72,depth*.62,.055,depth])
         polygon(c,ruins?"#8bffe3a2":"#818be6e3",lit)
         polygon(c,"#65122038",rim)
+        // Let light from the horizon catch the north edge of each slab.
+        if(!hex && (i%5===1 || i%7===2)) {
+            polygon(c,ruins?"#24ffcb79":"#239de8f7",[.07,.08,.54,.08,.32,.45,.07,.63])
+            polygon(c,"#1a111630",[.38,.83,.95,.34,.95,.82])
+        }
         if(random()<.18) {
             // Small chips stay on the edge, clear of the pawn and move cues.
             polygon(c,"#720c192b",[.97,.41,.81,.45,.72,.56,.81,.49,.97,.50])
@@ -448,6 +499,55 @@ function paving(c,cols,rows,hex,ruins,board) {
         c.restore()
     }
     c.restore()
+}
+
+// Project a mullioned window onto the room, under all interactive items.
+function windowLight(c,w,h,moon) {
+    c.save()
+    const light=c.createLinearGradient(0,0,0,h*.79)
+    light.addColorStop(0,moon?"#5ba8e6ff":"#59fff8c4")
+    light.addColorStop(1,moon?"#00759ff6":"#00ffe997")
+    for(let i=0;i<3;i++) {
+        const x=.16+.126*i
+        for(const y of [0,.28]) {
+            const bottom=y===0 ? .254 : .79
+            const a=(x+y*.52)*w,b=(x+bottom*.52)*w,pane=w*.111
+            polygon(c,light,[a,y*h,a+pane,y*h,b+pane,bottom*h,b,bottom*h])
+        }
+    }
+    c.restore()
+}
+
+function pencil(c,ink) {
+    box(c,-51,-4,163,14,4,"#562b1427")
+    box(c,-51,-8,144,13,3,ink)
+    box(c,-46,-6,139,3,1,"#64fffbde");box(c,-44,-8,9,13,1,"#ead1a2")
+    polygon(c,"#f9d5a5",[93,-8,118,-2,93,5])
+    polygon(c,"#36283a",[110,-4,119,-2,110,1])
+}
+
+// The three words carry no star rating. The illustration tells the author
+// whether the next action is drawing a clue or guessing letters.
+function wordCard(c,draw) {
+    if(draw) {
+        c.rotate(-.16)
+        box(c,-28,-18,60,44,4,"#760c111d")
+        box(c,-30,-22,60,44,4,"#ffebc1")
+        c.beginPath();c.moveTo(-21,9);c.bezierCurveTo(8,-38,-22,12,4,6)
+        c.strokeStyle="#21658c";c.lineWidth=3;c.stroke()
+        c.translate(5,6);c.rotate(2.42);c.scale(.34,.44);c.translate(-119,2)
+        pencil(c,"#f38a4a")
+    } else {
+        for(const side of [1,-1]) {
+            c.save();c.scale(side,1)
+            polygon(c,"#b35b37",[0,0,36,-16,36,22,6,24,0,27])
+            polygon(c,"#eab26a",[0,-10,33,-17,33,18,8,19,0,24])
+            polygon(c,side===1?"#ffedbc":"#fff7dd",[0,-14,9,-20,29,-22,29,14,9,16,0,21])
+            for(let i=-9;i<12;i+=7)line(c,6,i,23,i-3,1.8,"#a16b4b")
+            c.restore()
+        }
+        polygon(c,"#cb3e59",[15,-21,23,-22,23,1,19,-2,15,2])
+    }
 }
 
 // The interactive paper remains a 400:260 sheet for every drawing client.
@@ -477,11 +577,7 @@ function desk(c,w,h,paperW,paperH) {
             c.scale(s,s)
             for(let j=0;j<3;j++){
                 c.save();c.translate(-115,(j-1)*21);c.rotate((j-1)*.059)
-                box(c,-51,-4,163,14,4,"#562b1427")
-                box(c,-51,-8,144,13,3,colors[side*2+j])
-                box(c,-46,-6,139,3,1,"#64fffbde");box(c,-44,-8,9,13,1,"#ead1a2")
-                polygon(c,"#f9d5a5",[93,-8,118,-2,93,5])
-                polygon(c,"#36283a",[110,-4,119,-2,110,1]);c.restore()
+                pencil(c,colors[side*2+j]);c.restore()
             }
             c.rotate(-.16)
             // Loose curls and a sharpened point look like studio materials,
@@ -497,6 +593,7 @@ function desk(c,w,h,paperW,paperH) {
         }
         c.restore()
     }
+    windowLight(c,w,h,false)
     box(c,l+2,t+6,paperW,paperH,3,"#88251121")
     box(c,l-3,t-3,paperW+6,paperH+7,2,"#f3d09d")
 }
@@ -520,6 +617,7 @@ function library(c,w,h) {
         }
         box(c,0,y-3,w,6,0,"#35192e");box(c,0,y-5,w,2,0,"#d59860")
     }
+    windowLight(c,w,limit,false)
     const r=Math.min(w*.35,limit*.68)
     glow(c,mid,limit*.48,r*1.72,r*1.4,"#ffbe64",.83)
     const y=limit*.56
@@ -554,7 +652,25 @@ function sanctuary(c,w,h,seed,ruins) {
     c.fillStyle=sky;c.fillRect(0,0,w,h)
     const sun=w*(.3+rand()*.4)
     glow(c,sun,h*.175,135,135,ruins?"#ffd996":"#99fbff",.85)
-    oval(c,ruins?"#fff0b5":"#e6ffff",sun,h*.175,38,38)
+    const skyInk=ruins?"#ffd37e":"#97eaff"
+    // Broken rings and a rim-lit satellite frame the summit. The same
+    // scene reads as a solar ruin or a night shrine on the two boards.
+    c.save();c.translate(sun,h*.175);c.rotate(ruins?-.28:.26)
+    for(const radius of [58,64,92]){
+        c.beginPath();c.arc(0,0,radius,.17,Math.PI*1.94)
+        c.lineWidth=radius===58?2:1;c.strokeStyle=ruins?"#87ffe6b0":"#71c6faff";c.stroke()
+    }
+    for(let i=0;i<24;i++) {
+        c.rotate(Math.PI/12)
+        line(c,0,-66,0,i%3?-69:-77,1.8,"#9dfff1b5")
+    }
+    glow(c,77,0,23,23,skyInk,.78)
+    oval(c,skyInk,77,0,7,7)
+    oval(c,ruins?"#6a3142":"#314674",79,1,6,6)
+    const disc=c.createLinearGradient(0,-38,0,38)
+    disc.addColorStop(0,"#fffde5");disc.addColorStop(1,skyInk)
+    oval(c,disc,0,0,38,38)
+    c.restore()
     for(let j=0;j<3;j++) {
         const base=(.29+j*.052)*h
         for(let x=-90;x<w+120;x+=72) {
@@ -641,6 +757,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             oval(x,y,s,s*.57,i%2 ? "rgba(255,243,156,.035)" : "rgba(4,42,49,.048)")
         }
         facets(c,w,h,seed,false)
+        dapple(c,w,h,seed,season===3)
         for(let i=0;i<480;i++) {
             const x=random()*w,y=random()*h,r=1+random()*2
             poly([x-r*2,y-r,x,y,x+r,y-r*1.65,x+r*.6,y+r],i%2 ? gleam : "rgba(14,47,50,.18)")
@@ -677,6 +794,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         box(0,0,w,h,gradient(0,h,water[0],water[1]))
         wash(w*.46,h*.48,Math.min(w,h)*.68,water[2])
         facets(c,w,h,seed,true)
+        sunTrack(c,w,h,seed,w*.32,h*.08,season===3)
         // The pale shallows outline the shelves, leaving a dark shipping channel.
         for(let side of [-1,1]) {
             const x=side<0 ? 0 : w
@@ -935,6 +1053,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         box(0,0,w,h,gradient(0,h,"#171734","#261731"))
         wash(w*.45,h*.44,Math.max(w,h)*.69,ink)
         // Gold pinpricks, fountain-pen strokes and pencils frame the steady writing surface.
+        windowLight(c,w,h,true)
         for(let i=0;i<100;++i) {
             const x=random()*w,y=random()*h,r=random()*2+.4
             oval(x,y,r,r,i%3 ? "#ebdeff55" : "#f5cc84b0")

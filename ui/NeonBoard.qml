@@ -586,6 +586,13 @@ ArcadeBoard {
                 panel(lo,hi,0,wing+.5,.34,.34,"#a115375c")
                 panel(lo,hi,n-wing-.5,n,.34,.34,"#a13a213c")
             }
+            // Broken reflections disappear toward the viewer. Keep them
+            // under the projected paving and walls, out of the pickup pass.
+            const neon=c.createLinearGradient(0,horizon,0,height)
+            neon.addColorStop(0,"#084067cd")
+            neon.addColorStop(.24,"#30637ce1")
+            neon.addColorStop(1,"#00092565")
+            Scenery.polygon(c,neon,[half*.84,horizon,half*1.16,horizon,width,height,0,height])
             c.beginPath()
             for(let i=1;i<seams.length;++i) {
                 const y0=Math.max(near,seams[i-1]),y1=Math.min(far,seams[i])
@@ -597,7 +604,17 @@ ArcadeBoard {
                 const h=root.elevation(y)
                 seam(lo,y,h,hi,y,h)
             }
-            c.strokeStyle="#4b618ebf";c.lineWidth=1;c.stroke()
+            c.strokeStyle="#526197ba";c.lineWidth=1;c.stroke()
+            // Flush guidance studs catch light along the world seams. They
+            // remain on the same deck while the view turns or climbs a ramp.
+            c.beginPath()
+            for(let y=near+(near%2);y<=far;y+=2) {
+                const z=root.elevation(y)
+                for(let x=lo+(lo%2);x<=hi;x+=2) {
+                    seam(x-.065,y,z,x+.065,y,z)
+                }
+            }
+            c.strokeStyle="#9478e7ff";c.lineWidth=1.6;c.stroke()
             for(const gate of deck.gates) {
                 const {left,right,top,sign}=gate
                 if(!inFrustum(left,right,top,top+sign*2))continue

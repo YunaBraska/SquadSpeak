@@ -562,7 +562,7 @@ Pane {
                             color: playerHud.highlighted ? Qt.rgba(team.r, team.g, team.b, 0.25) : "transparent"
                             border.color: playerHud.player.id ? team : root.palette.mid; border.width: playerHud.highlighted ? 3 : 1
                         }
-                        SceneMotion.TurnLight { visible: playerHud.acting }
+                        SceneMotion.TurnLight { portrait:true; visible: playerHud.acting }
                         SceneMotion.TurnMarker {
                             visible: playerHud.acting
                             radius: playerHud.player.id === root.identity ? width / 2 : 15

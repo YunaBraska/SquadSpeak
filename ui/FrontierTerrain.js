@@ -50,7 +50,9 @@ function copse(c,r,season,ridge) {
     const light=autumn?["#5a2833","#a43925","#dd582b","#ff9443","#ffe582"]:
                 winter?Scenery.foliage[3]:["#204735","#316036","#6fa833","#a2c83f","#e5ed67"]
     const dark=winter?["#142d4a","#164453","#2f6c76","#65a9a9","#bddfcc"]:Scenery.foliage[1]
-    Art.oval(c,"#46213934",0,10,41,20)
+    // A single cast shadow for a stand, with the same base as its trunks.
+    Art.poly(c,"#6022373b",[-30,8,-17,-8,12,-14,36,0,51,17,38,15,53,28,21,24,18,33,-7,26,-18,27])
+    Art.oval(c,"#65213934",0,10,41,20)
     for(const [x,y,h] of [[-21,-4,42],[8,-4,50],[23,5,41],[-6,8,50],[-22,18,30],[12,21,35]]) {
         const pine=ridge || r()>.52
         const shade=pine && r()>.21?dark:light
@@ -170,6 +172,7 @@ function meadow(c,w,h,seed,season,layout,patch) {
     g.addColorStop(.78,hues[1]);g.addColorStop(1,hues[0])
     c.fillStyle=g; c.fillRect(0,0,w,h)
     Scenery.facets(c,w,h,seed,false)
+    Scenery.dapple(c,w,h,seed,season===3)
     for(let i=0;i<w*h/24000;i++) {
         const x=r()*w,y=r()*h,d=75+r()*98
         const tint=r()<.5?(season===3?"#faffff":"#fff985"):"#103c38"

@@ -21,6 +21,7 @@ function sea(c,w,h,seed,season) {
     base.addColorStop(1,"#112e48")
     c.fillStyle=base;c.fillRect(0,0,w,h)
     Landscape.facets(c,w,h,seed,true)
+    Landscape.sunTrack(c,w,h,seed,w*.71,h*.025,winter)
     // Broad, gently broken currents, beneath the fine surface markings.
     for(let i=0;i<Math.max(3,Math.floor(w*h/15000));++i) {
         const x=r()*w,y=r()*h,rx=34+r()*76,ry=7+r()*19

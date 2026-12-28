@@ -919,6 +919,7 @@ ArcadeBoard {
                         floor.addColorStop(0,"#99452454");floor.addColorStop(.38,"#78287c74")
                         floor.addColorStop(.73,"#87144358");floor.addColorStop(1,"#8817284b")
                         ctx.fillStyle=floor;ctx.fillRect(0,0,width,height)
+                        Scenery.dapple(ctx,width,height,floorSeed,season===3)
                         for(let i=0;i<7;i++) {
                             Scenery.glow(ctx,width*scatter(),height*scatter(),t*5,t*4,
                                          season===3 ? "#91edff" : "#b9ed74",.27)

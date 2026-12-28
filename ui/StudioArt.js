@@ -641,6 +641,7 @@ function floorMaterial(c,room,w,h,season,doors,festival,r) {
             Landscape.glow(c,x,y,rx,ry,winter?(i%3?"#efffff":"#597d8c"):(i%3?"#60944c":"#ffeab1"),.14)
             if(i%3===0)Landscape.glow(c,x+rx*.2,y-ry*.23,rx*.62,ry*.58,winter?"#ffffff":"#0c4a49",.12)
         }
+        Landscape.dapple(c,w,h,room.w*317+room.h,winter)
         // The small texture reads as clustered grass or snow, not a dot grid.
         for(let k=0;k<room.w*room.h*5;k++) {
             const x=r()*w,y=r()*h
@@ -1302,11 +1303,24 @@ function gardenTree(c,col,season) {
             Landscape.polygon(c,palette[4],[-w*.65,y-15,0,tip,6,y-22,1,y-20,-4,y-15,-8,y-19,-15,y-14])
             oval(c,-w*.45,y-12,w*.15,2.4,"#c9e7ef")
         }
+        Landscape.polygon(c,"#4520394a",[2,tip,w*.86,y-12,w*.66,y-7,w,y-1,12,y+4,2,y-3])
+        if(season===3) {
+            Landscape.polygon(c,"#a4d5f7ff",[-w+2,y-4,-w*.61,y-8,-10,y-7,-3,y-10,6,y-6,9,y-4,2,y-5,-9,y-3,-14,y-5])
+        }
         line(c,7,y-4,w*.63,y-7,1.3,"#53374e44")
     }
 }
 function gardenLantern(c,col,night) {
     if(night) {
+        c.save();c.globalAlpha*=night
+        const beam=c.createLinearGradient(0,-55,0,12)
+        beam.addColorStop(0,"#91fff7ba");beam.addColorStop(1,"#08ffb054")
+        Landscape.polygon(c,beam,[-9,-54,9,-54,47,5,-47,5])
+        oval(c,0,3,44,12,"#32ffe690")
+        for(const [x,y] of [[-12,-28],[21,-16],[-26,-8],[9,-34],[15,-4]]) {
+            oval(c,x,y,1.3,1,"#efffe3a1")
+        }
+        c.restore()
         Landscape.glow(c,0,5,73,28,"#ffbb58",.62*night)
         Landscape.glow(c,0,-61,56,52,"#ffd479",.82*night)
     }

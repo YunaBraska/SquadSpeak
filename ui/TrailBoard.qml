@@ -397,10 +397,24 @@ ArcadeBoard {
                     c.save();if(side){c.translate(w,h);c.rotate(Math.PI)}
                     const ink=side?"#cf90ff":"#56eedb"
                     Scenery.glow(c,w*.35,0,w*.5,h*.58,side?"#ae4cee":"#06f5c2",.22)
-                    for(let x=0;x<w;x+=90)
-                        Scenery.polygon(c,ink,[x+3,1,x+89,1,x+80,6,x+9,6])
-                    for(let y=0;y<h;y+=90)
-                        Scenery.polygon(c,ink,[1,y+3,1,y+89,6,y+80,6,y+9])
+                    // Paint the rail and its reflection together once. No
+                    // luminous dots in the field that could pass for food.
+                    for(const vertical of [false,true]) {
+                        c.save()
+                        if(vertical){c.translate(0,h);c.rotate(-Math.PI/2)}
+                        const span=vertical?h:w
+                        const rim=c.createLinearGradient(0,0,0,54)
+                        rim.addColorStop(0,side?"#836d45bd":"#8030c9d8")
+                        rim.addColorStop(1,"#00132441")
+                        c.fillStyle=rim;c.fillRect(0,0,span,54)
+                        for(let i=0;i<span;i+=90) {
+                            Scenery.polygon(c,"#142039",[i,0,i+90,0,i+81,10,i+9,10])
+                            Scenery.polygon(c,ink,[i+3,1,i+88,1,i+80,6,i+10,6])
+                            Scenery.line(c,i+20,2,i+69,2,1.8,"#a4ffffff")
+                            Scenery.line(c,i+11,13,i+79,13,1,"#6282b2cf")
+                        }
+                        c.restore()
+                    }
                     c.restore()
                 }
                 c.fillStyle="#397df1de"

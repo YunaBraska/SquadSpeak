@@ -303,6 +303,7 @@ function sea(c,w,h,seed,season=1) {
     const r=Scenery.randomFor(seed)
     if(w<=0 || h<=0)return
     Scenery.facets(c,w,h,seed,true)
+    Scenery.sunTrack(c,w,h,seed,w*.24,h*.09,season===3)
     // An etched compass and sounding lines sit on the chart, below every tile.
     c.save();c.translate(w*.76,h*.22)
     const radius=Math.min(w,h)*.15

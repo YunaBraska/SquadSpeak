@@ -780,19 +780,22 @@ ArcadeBoard {
                                 id:face
                                 ink:["#29365d","#393050","#154952"][choice.index]; rim:"#d6ac74"
                                 lit:choice.hovered || choice.activeFocus; marked:false; down:choice.down
-                                Repeater {
-                                    model:choices.cards ? 2 : 0
-                                    Text {
-                                        required property int index
-                                        text:"☆  ★  ☆"; color:"#f2c88a";Accessible.ignored:true
-                                        font.pixelSize:Math.min(18,face.height*.09)
-                                        anchors.horizontalCenter:face.horizontalCenter
-                                        y:(index ? .78 : .22)*face.height-height/2
+                                SceneCanvas {
+                                    visible: choices.cards
+                                    width: Math.min(face.width*.62,face.height*.46,112)
+                                    height: width
+                                    anchors.horizontalCenter: face.horizontalCenter
+                                    y: face.height*.32-height/2
+                                    onPaint: {
+                                        const c=getContext("2d")
+                                        c.reset();c.translate(width/2,height/2);c.scale(width/100,height/100)
+                                        Scenery.wordCard(c,root.drawing)
                                     }
                                 }
                             }
                             contentItem: Label {
                                 text:choice.text; textFormat:Text.PlainText
+                                topPadding:choices.cards ? face.height*.34 : 0
                                 font.bold:true; color:"#fff1ca"; font.pixelSize:choices.cards ? 22 : 16
                                 horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
                                 fontSizeMode:Text.HorizontalFit; minimumPixelSize:10

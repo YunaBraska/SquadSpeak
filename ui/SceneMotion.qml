@@ -248,6 +248,7 @@ Item {
     // One cached light per active target. Only the handover animates.
     component TurnLight: Loader {
         id: halo
+        property bool portrait: false
         active: visible
         anchors.centerIn: parent
         width: 80; height: width
@@ -258,6 +259,14 @@ Item {
                 const c=getContext("2d"); c.reset()
                 Scenery.glow(c,40,40,40,40,"#ffbf35",1)
                 Scenery.glow(c,40,51,36,22,"#fff4aa",.95)
+                // Broken sunburst behind the acting portrait. A distinct
+                // silhouette also works without colour or a moving marker.
+                if(!halo.portrait)return
+                c.translate(40,40)
+                for(let i=0;i<12;i++) {
+                    c.rotate(Math.PI/6)
+                    Scenery.polygon(c,i%2?"#a8ffe298":"#ffffedac",[-2.25,-23,0,i%2?-28:-34,2.25,-23])
+                }
             }
             SequentialAnimation on scale {
                 running: visible

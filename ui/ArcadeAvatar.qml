@@ -16,6 +16,7 @@ VoiceAvatar {
     property bool planning: false
     SceneMotion.TurnLight {
         objectName:"decisionLight_"+root.seat
+        portrait:true
         visible:root.turnMarker || (root.planning && root.mine && !root.confirmed && root.pane.game.phase==="playing")
     }
     SceneMotion.TurnMarker { objectName:"turnRing_"+root.objectName; visible:root.turnMarker }
