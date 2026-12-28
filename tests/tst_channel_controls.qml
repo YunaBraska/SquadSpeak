@@ -4802,7 +4802,9 @@ TestCase {
             // Stand together before comparing the overview and the name tag.
             verify(channel.officeAction(channel.ownId,{op:"move",room:0,x:6,y:5}))
             verify(remoteChannel.officeAction(channel.ownId,{op:"move",room:0,x:8,y:5}))
-            tryCompare(visualChild(studio,"studioActor_"+id),"x",510)
+            // Joining can complete before the roster creates the remote actor.
+            const actor=()=>visualChild(studio,"studioActor_"+id)
+            tryVerify(()=>actor()?.x===510)
             const speaker=()=>visualChild(studio,"speaker_"+id)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>studio.overview)
@@ -4810,8 +4812,7 @@ TestCase {
             tryVerify(()=>!!speaker()?.visible,3000)
             const avatar=findChild(speaker(),"participantAvatar")
             tryVerify(()=>avatar.speaking && avatar.animated)
-            const target=visualChild(studio,"studioActor_"+id)
-            tryVerify(()=>target.talking)
+            tryVerify(()=>actor()?.talking)
             const selected=avatar.avatar
             keyClick(Qt.Key_0,Qt.ControlModifier)
             view.width=560
