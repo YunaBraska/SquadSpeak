@@ -73,6 +73,7 @@ PanelDialog {
             ["▦", qsTranslate("FrontierBoard","Tap open ground to build")],
             ["➜", qsTranslate("FrontierBoard","Select troops, then tap a destination")],
             ["♜ ♞", qsTranslate("FrontierBoard","Training or research")+" · "+qsTranslate("FrontierBoard","Sawmill")+" → "+qsTranslate("FrontierBoard","Archer")],
+            ["⚓", qsTranslate("FrontierBoard","Sawmill")+"  ✓   →   ⚑  ≋  →  ⌖"],
             ["★", qsTranslate("FrontierBoard","Training or research")+"  1 · 3 · 5   →   "+qsTranslate("ForestBoard","Upgrade · %1").arg("1 / 2")],
             ["♜ II", qsTranslate("FrontierBoard","Castle")+"  ✓   +   ♞   →   "+qsTranslate("FrontierBoard","Castle")+" II   ·   ♜ ×  →  ♜ II"],
             ["⚒", qsTranslate("FrontierBoard","Forge")+" → "+qsTranslate("FrontierBoard","Workshop")+" → "+qsTranslate("FrontierBoard","Catapult")],

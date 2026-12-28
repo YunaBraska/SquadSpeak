@@ -60,6 +60,34 @@ public:
     }
 };
 
+void drawSailboat(QPainter& p,const QColor& tint,double gust) {
+    // A wake, deep hull, deck and two sails remain legible at chart scale.
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(160,226,235,165), 1.5, Qt::SolidLine, Qt::RoundCap));
+    p.drawPolyline(QPolygonF{{-21+gust,-10-2*gust},{-16,-8},{-11,-5}});
+    p.drawPolyline(QPolygonF{{-21-gust,9-2*gust},{-17,7},{-11,5}});
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(7, 42, 59, 115));
+    p.drawEllipse(QRectF(-15, -3, 32, 16));
+    p.setPen(QPen(QColor("#142d42"), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(QColor("#704735"));
+    p.drawPolygon(QPolygonF{{-14,-6},{8,-7},{21,-1},{10,6},{-12,9},{-16,3}});
+    p.setBrush(QColor("#d49a58"));
+    p.drawPolygon(QPolygonF{{-14,-7},{7,-8},{20,-2},{8,4},{-13,6}});
+    p.setPen(QPen(QColor("#f8ce83"), 1.2));
+    p.drawLine(QPointF(-11,3),QPointF(8,1));
+    p.setPen(QPen(QColor("#533d31"), 1.8));
+    p.drawLine(QPointF(-2,-12),QPointF(-2,6));
+    p.setPen(QPen(QColor("#183147"), 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(tint);
+    p.drawPolygon(QPolygonF{{-3,-14},{9+gust*2,-10},{13+gust,-4},{-3,-1}});
+    p.setBrush(QColor("#fff0cf"));
+    p.drawPolygon(QPolygonF{{-5,-13},{-5,1},{-16,-2},{-14+gust*2,-7}});
+    p.setPen(Qt::NoPen);
+    p.setBrush(tint);
+    p.drawPolygon(QPolygonF{{-2,-15},{5,-13},{-2,-11}});
+}
+
 // The same artwork also paints static Canvas badges. Only the small set of
 // primitives used by the figures crosses into QPainter, once per pose.
 class FigureBrush final : public QObject {
@@ -67,6 +95,14 @@ class FigureBrush final : public QObject {
     QPainter& painter;
 public:
     explicit FigureBrush(QPainter& p) : painter(p) { QQmlEngine::setObjectOwnership(this, QQmlEngine::CppOwnership); }
+    Q_INVOKABLE void sailboat(const QColor& tint, double angle, double gust) {
+        painter.save();
+        painter.translate(48,48);
+        painter.scale(1.94,1.94);
+        painter.rotate(angle);
+        drawSailboat(painter,tint,gust);
+        painter.restore();
+    }
     Q_INVOKABLE void save() { painter.save(); }
     Q_INVOKABLE void restore() { painter.restore(); }
     Q_INVOKABLE void translate(double x, double y) { painter.translate(x, y); }
@@ -563,31 +599,7 @@ class SceneFleet : public SceneStamps {
                 p.translate((j + .5) * sprite, (i + .5) * sprite);
                 p.scale(double(sprite) / cell, double(sprite) / cell);
                 p.rotate(360. * (j % headings) / headings);
-                // A wake, deep hull, deck and two sails remain legible at chart scale.
-                p.setBrush(Qt::NoBrush);
-                p.setPen(QPen(QColor(160,226,235,165), 1.5, Qt::SolidLine, Qt::RoundCap));
-                p.drawPolyline(QPolygonF{{-21+gust,-10-2*gust},{-16,-8},{-11,-5}});
-                p.drawPolyline(QPolygonF{{-21-gust,9-2*gust},{-17,7},{-11,5}});
-                p.setPen(Qt::NoPen);
-                p.setBrush(QColor(7, 42, 59, 115));
-                p.drawEllipse(QRectF(-15, -3, 32, 16));
-                p.setPen(QPen(QColor("#142d42"), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                p.setBrush(QColor("#704735"));
-                p.drawPolygon(QPolygonF{{-14,-6},{8,-7},{21,-1},{10,6},{-12,9},{-16,3}});
-                p.setBrush(QColor("#d49a58"));
-                p.drawPolygon(QPolygonF{{-14,-7},{7,-8},{20,-2},{8,4},{-13,6}});
-                p.setPen(QPen(QColor("#f8ce83"), 1.2));
-                p.drawLine(QPointF(-11,3),QPointF(8,1));
-                p.setPen(QPen(QColor("#533d31"), 1.8));
-                p.drawLine(QPointF(-2,-12),QPointF(-2,6));
-                p.setPen(QPen(QColor("#183147"), 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                p.setBrush(QColor(palette[i]));
-                p.drawPolygon(QPolygonF{{-3,-14},{9+gust*2,-10},{13+gust,-4},{-3,-1}});
-                p.setBrush(QColor("#fff0cf"));
-                p.drawPolygon(QPolygonF{{-5,-13},{-5,1},{-16,-2},{-14+gust*2,-7}});
-                p.setPen(Qt::NoPen);
-                p.setBrush(QColor(palette[i]));
-                p.drawPolygon(QPolygonF{{-2,-15},{5,-13},{-2,-11}});
+                drawSailboat(p,QColor(palette[i]),gust);
                 p.restore();
             }
         }

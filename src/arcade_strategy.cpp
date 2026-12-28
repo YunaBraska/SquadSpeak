@@ -534,10 +534,13 @@ void Arcade::Relic::setup(Arcade& a) {
     }
 }
 
+static int relicCost(int distance, bool changeElement, int card) {
+    return (distance == 2 && card != 0 ? 1 : 0) + (changeElement ? (card == 1 ? 1 : 2) : 0);
+}
+
 // Paired teams trade their movement card once everyone has acted.
 int Arcade::Relic::cost(int d, int swap, const Arcade& a) const {
-    const int card = cards.value(a.sides[turn], -1);
-    return (d == 2 && card != 0 ? 1 : 0) + (swap >= 0 ? (card == 1 ? 1 : 2) : 0);
+    return relicCost(d, swap >= 0, cards.value(a.sides[turn], -1));
 }
 
 // Return the piece on the destination, -1 for a free cell or -2 for an illegal move.
@@ -716,13 +719,14 @@ bool Arcade::Relic::tick(Arcade& a) {
     };
 
     const auto bot = a.profile(turn);
+    const int steps[] = {-w, 1-w, -1, 1, w-1, w};
     int best = INT_MIN;
     QJsonObject choice;
     for (int i = turn * count; i < (turn + 1) * count; ++i) {
         const auto p = units[i];
         QVector<int> destinations;
         if (gates.contains(p.pos)) destinations = gates;
-        for (int step : {-w, 1 - w, -1, 1, w - 1, w}) {
+        for (int step : steps) {
             if (n != 6 && std::abs(step) == w - 1) continue;
             destinations.append(p.pos + step);
             destinations.append(p.pos + step * 2);
@@ -746,6 +750,7 @@ bool Arcade::Relic::tick(Arcade& a) {
                     const int carrierSide = a.sides[nextCarrier / count];
                     // Nearby enemies make a carrier vulnerable. This is a
                     // positional heuristic. Actual attacks still use target().
+                    const int bearerKind = nextCarrier == i && k >= 0 ? k : units[nextCarrier].kind;
                     int threats = 0;
                     for (int j = 0; j < units.size(); ++j) {
                         if (j == nextCarrier || (takes && j == victim) ||
@@ -753,8 +758,16 @@ bool Arcade::Relic::tick(Arcade& a) {
                         const int enemyPos = j == i && !pass ? dst : units[j].pos;
                         const int d = distance(enemyPos, pos, n);
                         const int dx = enemyPos % w - pos % w, dy = enemyPos / w - pos / w;
-                        if (!dx || !dy || (n == 6 && dx + dy == 0))
-                            threats += d == 1 ? 2 : d == 2 ? 1 : 0;
+                        if (dx && dy && !(n == 6 && dx + dy == 0)) continue;
+                        if (d != 1 && d != 2) continue;
+                        // A nearby piece is dangerous only if it can pay for
+                        // the leap and the winning element. All costs are public.
+                        const int seat = j / count;
+                        const int enemyKind = j == i && k >= 0 ? k : units[j].kind;
+                        const int card = cards.value(a.sides[seat], -1);
+                        const int needed = relicCost(d, (enemyKind + 1) % 3 != bearerKind, card);
+                        if (needed > mana[seat]) continue;
+                        threats += d == 1 ? 2 : 1;
                     }
                     const int progress = homeDistance(carrierSide, pos);
                     const int danger = (progress <= 2 ? 2 : 6) * threats;
@@ -763,6 +776,28 @@ bool Arcade::Relic::tick(Arcade& a) {
                     if ((nextCarrier == i || pass) && home(dst, n) == side) value += 1000;
                     if (pass && progress < homeDistance(side, p.pos))
                         value += 6 + bot.support * 2;
+                    // If carrying, do not park in the middle while an escort
+                    // chases a duel behind the front. A pass can win a full turn.
+                    if (nextCarrier == carrier && carrier == i && progress < homeDistance(side, p.pos))
+                        value += 8 + bot.skill;
+                    if (carrierSide == side && n > 2 && progress == 1) {
+                        // Keep at least one entry open. An allied piece in
+                        // the goal is useful only if it can receive a pass.
+                        for (int step : steps) {
+                            if (n != 6 && std::abs(step)==w-1) continue;
+                            const int gate = pos + step;
+                            if (!playable(gate,n) || home(gate,n)!=side || distance(gate,pos,n)!=1) continue;
+                            bool open = true;
+                            for (int j=0;j<units.size();++j) {
+                                if (j==nextCarrier || (takes && j==victim)) continue;
+                                if ((j==i && !pass ? dst : units[j].pos)!=gate) continue;
+                                open = a.sides[j/count]==side ? j/count!=nextCarrier/count
+                                      : (bearerKind+1)%3==units[j].kind;
+                                break;
+                            }
+                            if (open) { value+=20; break; }
+                        }
+                    }
                     // Carriers can only walk one cell and cannot change element.
                     // Prefer a safe roadblock ahead over a chase from behind.
                     if(carrierSide!=side && !takes && distance(pos,dst,n)==1 &&
@@ -790,7 +825,14 @@ bool Arcade::Relic::tick(Arcade& a) {
                     value -= 3 * distance(dst, 40, n);
                     // With several rivals, cover the return lane instead of
                     // converging on the same distant carrier from every side.
-                    if (n > 4) value += 6 * (homeDistance(side, p.pos) - homeDistance(side, dst));
+                    if (n > 4) {
+                        const int advance = homeDistance(side, p.pos) - homeDistance(side, dst);
+                        // If another team is out of reach, prepare a runner
+                        // for the next pickup instead of chasing from behind.
+                        if (distance(p.pos, goal, n) > 2 * homeDistance(a.sides[carrier/count], goal))
+                            value += 6 * (distance(p.pos, 40, n) - distance(dst, 40, n));
+                        else value += 6 * advance;
+                    }
                 }
                 value += a.roll(8 - 3 * bot.skill) / 2;
                 if (k >= 0) --value;

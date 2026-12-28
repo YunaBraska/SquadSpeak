@@ -185,9 +185,18 @@ Flickable {
         else frame(true)
     }
     function reframe() {
-        // Zoom can reveal team bars that resize the viewport. Read enlarged
-        // once after the layout settles, outside its own binding update.
-        if (manualView) Qt.callLater(refit)
+        // Restore the focus before presenting the resized frame. Delay zoom
+        // changes until the bars that depend on the zoom have been laid out.
+        if (manualView) {
+            if (zoom>1.001 && width>0 && height>0) {
+                if (manualCenter) centerAt(manualCenter)
+                else {
+                    centerAt(home)
+                    manualCenter=null
+                }
+            }
+            Qt.callLater(refit)
+        }
         else if (width>0 && height>0) frame(startClose)
     }
     onManualViewChanged: if (manualView) rememberFocus(contentX,contentY)

@@ -993,6 +993,7 @@ bool Arcade::Neon::tick(Arcade& a) {
                     if (carrier) break;
                 }
             }
+            const bool closeThreat = visible && nearest <= 7;
             if (p.energy && a.mode != "classic" && !(a.mode == "core" && holder >= 0) &&
                 (nearest > (bot.style==BotProfile::Bold ? 9 : 5) || !visible)) {
                 goal = objective;
@@ -1039,14 +1040,23 @@ bool Arcade::Neon::tick(Arcade& a) {
                     visible=false;
                 }
             }
-            if (p.energy < 8 && (!p.energy || nearest == 1e6)) {
+            // Top up before the last shots when a short, unobstructed detour
+            // is available. Keep defending a held objective and close fights
+            // ahead of resupply; all pickup positions are public.
+            const bool defending = (a.mode == "core" && holder == i) ||
+                ((a.mode == "control" || a.mode == "escort") && holder >= 0 &&
+                 a.sides[holder] == a.sides[i] && length(objective - p.p) < 2.8);
+            const bool detour = p.energy > 0 && p.energy <= 2 && !defending && !closeThreat &&
+                                nearest < 1e6 && !(p.hp == 1 && p.heal);
+            if (detour || (p.energy < 8 && nearest == 1e6)) {
+                double best = detour ? 4. : nearest;
                 for (const auto& g : std::as_const(gems)) {
                     if (g.wait || g.kind) continue;
                     const double distance = length(p.p - g.p);
-                    if (distance < nearest) {
-                        nearest = distance;
-                        goal = g.p;
-                    }
+                    if (distance >= best || (detour && !clear(p.p, g.p))) continue;
+                    best = nearest = distance;
+                    goal = g.p;
+                    visible = false;
                 }
             }
             if (p.energy && nearest == 1e6) {

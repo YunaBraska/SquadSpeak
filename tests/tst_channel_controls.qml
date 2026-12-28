@@ -3292,6 +3292,63 @@ TestCase {
         }
     }
 
+    function test_frontierAssignShowsIncomeBeforeAndAfterMovingAWorker() {
+        const {host,child}=launchFrontierDuel(390,760)
+        const caption=child("frontierInstruction"), miners=host.game.data.miners
+        clickAfterLayout(child("frontier_work"))
+        const income=()=> {
+            const d=host.game.data
+            return caption.text.includes("+"+d.miners*d.supply[2]) &&
+                   caption.text.includes("+"+(d.workers-d.miners)*d.supply[3])
+        }
+        tryVerify(income,1000,"Show production on both routes before assigning workers")
+        clickAfterLayout(child("frontier_gold"))
+        tryVerify(()=>host.game.data.miners===miners+1)
+        tryVerify(income,1000,"Moving a worker changes both displayed incomes")
+        verify(waitForFrame(view.contentItem))
+        verify(!caption.truncated)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-economy.png"))
+    }
+
+    function test_frontierFleetEmbarksAndLandsFromTheMinimap() {
+        const {host,child}=launchFrontierDuel(390,760)
+        const d=host.game.data, mill=d.home+2*d.w, mini=child("frontierOverview")
+        const near=at=>Math.hypot(at%d.w-d.home%d.w,Math.floor(at/d.w)-Math.floor(d.home/d.w))
+        const lake=[...d.map.join("")].findIndex((c,i)=>c==="W" && near(i)<=5)
+        verify(lake>=0)
+        verify(host.act("play",{input:{op:"build",kind:5,cell:mill}}))
+        tryVerify(()=>host.game.data.sites.some(b=>b[0]===mill && b[4]===0) &&
+            host.game.data.gold>=32 && host.game.data.wood>=35,22000)
+        mouseClick(child("frontier_site_"+mill))
+        tryVerify(()=>!!child("frontier_research")?.enabled)
+        clickAfterLayout(child("frontier_research"))
+        tryVerify(()=>host.game.data.sites.some(b=>b[0]===mill && b[4]===3),3000,"Sawmill starts research")
+        tryVerify(()=>!!host.game.data.boats,13000,"The village can launch from explored shores")
+        function send(cell) {
+            for(const name of ["frontier_army","frontier_group_0"]) {
+                tryVerify(()=>!!child(name)?.visible)
+                clickAfterLayout(child(name))
+            }
+            const board=child("board_frontier").item
+            tryCompare(board,"mode","move")
+            if(imageDirectory.length && cell===lake) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/frontier-river-order.png"))
+            }
+            mouseClick(mini,3+(cell%d.w+.5)*(mini.width-6)/d.w,
+                            3+(Math.floor(cell/d.w)+.5)*(mini.height-6)/d.map.length)
+            tryCompare(board,"marker",cell)
+            tryVerify(()=>host.game.data.units.some(u=>u[1]===0 && u[6]===cell),3000,"Move to "+cell)
+        }
+        send(lake)
+        const troops=d.units.filter(u=>u[1]===0).map(u=>child("frontier_unit_"+u[0]))
+        tryVerify(()=>troops.every(u=>u.figure.styleName==="skiff" && !u.figure.moving),12500)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-skiffs.png"))
+        send(d.home)
+        tryVerify(()=>troops.every(u=>u.figure.styleName==="frontier"),12500)
+    }
+
     function test_frontierLongMarchRemainsVisibleUntilTheSquadReturns() {
         const {host,child}=launchFrontierDuel(390,760)
         const mini=child("frontierOverview"), d=host.game.data
@@ -17541,7 +17598,7 @@ TestCase {
             }
             if(["elements","frontier"].includes(data.game) && pane.game.capacity>2) {
                 const target=pane.game.capacity/2
-                const goal=visualChild(picture.parent,data.game==="elements"?"gameRule_0":"gameRule_12")
+                const goal=visualChild(picture.parent,"gameRule_"+(help.rules().length-1))
                 verify(goal?.visible && !goal.truncated && goal.text.includes(target+" → 0"),
                        "Team victory requires defeating every opponent, in the lobby and during play")
             }

@@ -311,6 +311,19 @@ completed idle building other than the castle for 75% of each construction
 resource, rounded down separately. A mill must still support the current
 population including trainees after the sale. Completed research stays.
 
+- Worker distribution shows each resource's current output for a full
+  five-second cycle. Tap the active source for remaining loads and the value
+  per worker. The host derives this private forecast from the same supply
+  routes as deliveries. Blockades, exhaustion, the statue and a full store
+  can change the next payment.
+- Sawmill research equips the village with skiffs. A direct land order still
+  uses the bridges. Order a group to surveyed water, or choose water as a
+  waypoint and the opposite bank as the destination. Troops launch and
+  disembark automatically and move more slowly afloat. They keep their
+  usual attack, sight and health rules. This lets archers cover a landing
+  while the main force pins a bridge. A rival can intercept the crossing.
+  The existing move command carries both legs. Boat art is derived locally
+  from terrain. No additional unit, resource or lobby mode is required.
 - A visible enemy within 1.25 tiles of a supply line cuts its base delivery
   to two. Tap the active source to divert to another safe deposit or assign
   one available fighter to guard it. The statue bonus remains independent.
@@ -847,6 +860,9 @@ acknowledgement. Two sequences of the same length may have different ink.
   for arrival. The control point moves every 18 seconds. A rescue marker
   pays one point plus one if it revives a teammate. Both moving markers must
   choose a different site on their next placement.
+  A pilot with only one or two shots left can take a short, unobstructed
+  detour to an energy cell. Close fights, carrying the core and defending
+  a held zone or escort take priority over topping up.
   The radar and the bots use the same squad sightings. People
   and bots share movement speed and a five-tick firing cooldown. Bot
   difficulty changes reaction time and aim. A healthy bot can use its
@@ -862,6 +878,12 @@ from that creator in the same channel for the same title and previous match
 ID can fulfill the request. Closing the results cancels a pending opt-in.
 
 ### Relic Hunt
+
+Computer players consider public mana and movement cards when assessing
+threats to a carrier. On the final approach they favour an open gate,
+a legal pass or a favourable duel. On boards with three or four teams,
+supporting units can contest the next pickup when the carrier is too far
+away to intercept. These are decisions under the same rules as human turns.
 
 A duel keeps six pieces per player on the original 7 × 6 board. With four,
 six or eight seats, each player controls one figure of each element. Seats

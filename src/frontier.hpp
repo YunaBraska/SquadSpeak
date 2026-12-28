@@ -60,7 +60,7 @@ private:
     QPointF point(int cell) const { return {double(cell%width),double(cell/width)}; }
     int cellAt(QPointF p) const { return qRound(p.y())*width+qRound(p.x()); }
     bool barrier(int cell) const { return ground[cell]=='W' || ground[cell]=='R'; }
-    QVector<int> routesTo(int goal) const;
+    QVector<int> routesTo(int goal,int navalSide=-1) const;
     bool direct(Troop& unit,int goal,const QVector<int>& next) const;
     void sight(int sides=3);
     int pressure[2]={};

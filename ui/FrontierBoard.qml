@@ -73,6 +73,12 @@ ArcadeBoard {
         const risky=(d.blocked & (1<<k)) || d.haul?.[2*k+1]<0
         return "    "+(risky ? "⚠ " : "↦ ")+(k?"▤":"◆")
     }
+    function production(k,staff) {
+        const name=k ? qsTr("Wood") : qsTranslate("ArcadePane","Gold")
+        if(!d.supply)return name+" "+staff
+        const gross=staff*d.supply[2+k]+(statueActive ? d.workers : 0)
+        return name+"  "+staff+" → +"+gross
+    }
     readonly property var recruits: selected?.[6]?.slice(1) || []
     readonly property bool directing: mode==="move" || mode==="rally" || mode==="wall"
     property string tactic: ""
@@ -159,19 +165,27 @@ ArcadeBoard {
         }
         // Keep spacing independent of camera scale. Changing rank or losing a
         // neighbour must not count as a step or rotate a stationary soldier.
-        for(const pile of stacks.values()) {
-            if(pile.length===1) continue
+        for(const [cell,pile] of stacks) {
+            // Keep the hull on the wet side of a shore. These offsets are
+            // purely visual, like the spacing of a marching formation.
+            const afloat=terrain[cell]==="W"
+            if(pile.length===1 && !afloat) continue
             // Follow fractional progress even while a squad shares a cell.
             let x=0, y=0
             for(const member of pile) { x+=member.posX; y+=member.posY }
             x/=pile.length; y/=pile.length
+            if (afloat) {
+                const water=i=>terrain[i]==="W" || terrain[i]==="w"
+                x+=2*(Number(cell%cols<cols-1 && water(cell+1))-Number(cell%cols>0 && water(cell-1)))
+                y+=2*(Number(water(cell+cols))-Number(water(cell-cols)))
+            }
             const across=Math.ceil(Math.sqrt(pile.length)), deep=Math.ceil(pile.length/across)
             for(let i=0;i<pile.length;++i) {
                 const row=pile[i], rank=Math.floor(i/across)
                 const n=Math.min(across,pile.length-rank*across)
                 row.crowd=pile.length
-                row.dx=Math.round(x+(i%across-(n-1)/2)*Math.min(7,18/across))-row.posX
-                row.dy=Math.round(y+(rank-(deep-1)/2)*Math.min(7,18/deep))-row.posY
+                row.dx=Math.round(x+(i%across-(n-1)/2)*Math.min(afloat?5:7,18/across))-row.posX
+                row.dy=Math.round(y+(rank-(deep-1)/2)*Math.min(afloat?5:7,18/deep))-row.posY
             }
         }
         for(let j=contacts.count-1;j>=0;--j) if(rows.has(contacts.get(j).who))contacts.remove(j)
@@ -261,7 +275,8 @@ ArcadeBoard {
             if(terrain[i]==="?" || "WR".includes(terrain[i].toUpperCase()))return
             order({op:"rally",cell:cell,to:i===cell || i===rally ? -1 : i})
         } else if(mode==="move") {
-            if("WR".includes(terrain[i].toUpperCase())) return
+            const tile=terrain[i].toUpperCase()
+            if(tile==="R" || (tile==="W" && !d.boats)) return
             if(tactic==="via" && waypoint<0) { waypoint=i;cue("game-move");return }
             const input={op:"move",id:individual,kind:individual ? 0 : group,cell:i}
             if(tactic==="guard")input.guard=true
@@ -1052,6 +1067,7 @@ ArcadeBoard {
                         visible:unit.size===1
                         anchors.centerIn:parent;anchors.alignWhenCentered:false
                         width:unit.width*.9;height:width
+                        styleName:root.terrain[Math.round(travel.cy/10)*root.cols+Math.round(travel.cx/10)]==="W" ? "skiff" : "frontier"
                         kind:unit.kind; ink:root.color(unit.owner)
                         upgraded:unit.owner===root.seat && !!((root.d.tech & (1<<root.costs.train[unit.kind].upgrade)) || (root.d.specialists & (1<<unit.kind)))
                         course:travel.heading.x || travel.heading.y ?
@@ -1506,7 +1522,9 @@ ArcadeBoard {
             verticalAlignment:Text.AlignVCenter
             text: !root.alive ? qsTranslate("GamePane","Defeat") :
                   root.mode==="wall" ? "▥  "+root.buildings[10]+"    ↔   ↕     × "+root.span :
-                  root.mode==="supply" ? "◆  /  ▤     ↔     "+root.people[0] :
+                  root.mode==="supply" && root.d.supply ? (root.cell===root.d.haul[1]
+                      ? "◆ × "+root.d.supply[0]+"     "+root.people[0]+" → +"+root.d.supply[2]
+                      : "▤ × "+root.d.supply[1]+"     "+root.people[0]+" → +"+root.d.supply[3]) :
                   root.mode==="move" && root.tactic==="via" ? "⚑  "+(root.waypoint<0?"1 / 2":"2 / 2")+"  ⌖" :
                   root.mode==="rally" ? "⚑   "+qsTr("Rally point")+"   ⌖" :
                   root.recruits.length ? root.selected[5]+" s"+root.nextShipment+"   "+root.recruits.map(u=>root.people[u]).join("  ›  ")+
@@ -1516,9 +1534,10 @@ ArcadeBoard {
                   root.mode==="build" ? "" :
                   root.mode==="specialize" ? root.upgrade+"    1 / 2" :
                   root.mode==="move" ? (root.group ? root.people[root.group] : qsTr("Army"))+" × "+
-                      (root.individual ? 1 : root.readyTroops(root.group))+"   →   ⌖" :
+                      (root.individual ? 1 : root.readyTroops(root.group))+"   →   ⌖"+(root.d.boats?"   /   ⚓":"") :
                   root.mode==="army"?qsTr("Select troops, then tap a destination"):
-                  root.mode==="work" ? qsTranslate("ArcadePane","Gold")+" "+root.d.miners+"    "+qsTr("Wood")+" "+(root.d.workers-root.d.miners) :
+                  root.mode==="work" ? root.production(0,root.d.miners)+"     "+root.production(1,root.d.workers-root.d.miners)+
+                      (root.d.supply?"   / "+root.costs.cycle/5+" s":"") :
                   root.mode==="main" && root.marchLead>=0 ? qsTr("Army")+"   →   ⚑" :
                   qsTr("Tap open ground to build")
         }
@@ -1738,7 +1757,7 @@ ArcadeBoard {
             const learned=!!(d.tech&(1<<k))
             const damage=qsTranslate("ArcadePane","Damage"), reach=qsTranslate("ForestBoard","Range")
             const effects=[qsTranslate("ArcadePane","Gold")+" / "+qsTr("Wood")+" +3",damage+" +6",
-                damage+" +6  ↑", "♟ +2",reach+" +1  ⚔ +4",people[3]+"  ◎ +1", "⚔ +2   ⛨ +2",
+                damage+" +6  ↑", "♟ +2",reach+" +1  ⚔ +4",people[3]+"  ◎ +1  ·  ⚓", "⚔ +2   ⛨ +2",
                 "★ +6   ♥ +5",people[6]+" +12"]
             if(k<9) choices.push({id:"research",icon:"research",name:effects[k],hint:learned?"✓":"",
                 cost:learned?[]:costs.build[k].research,
@@ -1756,7 +1775,7 @@ ArcadeBoard {
         if(mode==="army" || mode==="move") {
             const stances=mode==="move" ? [
                 {id:"guard",name:qsTranslate("EchoBoard","Guard"),icon:"guard",hint:"⛨",active:tactic==="guard"},
-                {id:"via",name:qsTr("Rally point"),icon:"flag",hint:"↱   ⌖",active:tactic==="via"},
+                {id:"via",name:qsTr("Rally point"),icon:"flag",hint:d.boats?"⚓  →  ⌖":"↱   ⌖",active:tactic==="via"},
                 {id:"return",name:qsTranslate("Studio","Back"),icon:"house0",hint:"↶"}] : []
             return stances.concat(people.map((name,k)=>{
             const n=readyTroops(k)

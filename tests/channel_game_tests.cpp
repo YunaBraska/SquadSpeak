@@ -337,6 +337,47 @@ private slots:
         QFAIL("No escort with both approaches covered for a second");
     }
 
+    void neonLowEnergySubstitutesCollectNearbyCells() {
+        int opportunities=0, collected=0;
+        for (quint32 seed=1;seed<=32;++seed) {
+            Arcade game;
+            game.game="neon"; game.mode="control"; game.duration=120;
+            QVERIFY(game.arrangeSeats(2,2));
+            game.launch(2,seed);
+            // A disconnected pilot leaves one charge after seven shots.
+            for (int shot=0;shot<7;++shot) {
+                QVERIFY(game.act(0,{{"op","pulse"},{"angle",0}}));
+                for (int tick=0;tick<5;++tick) game.tick();
+            }
+            // Step across the approach instead of leaving the cell directly
+            // between the spawn and the objective.
+            for (int tick=0;tick<10;++tick) {
+                QVERIFY(game.act(0,{{"op","walk"},{"angle",0},{"x",1},{"y",0}}));
+                game.tick();
+            }
+            const auto before=game.view(0);
+            const auto pilot=before["pilots"].toArray().at(0).toArray();
+            QCOMPARE(pilot[5].toInt(),1);
+            bool nearby=false;
+            for (const auto& value:before["gems"].toArray()) {
+                const auto cell=value.toArray();
+                if (cell[2].toInt()==0 && std::hypot(cell[0].toDouble()-pilot[0].toDouble(),
+                                                      cell[1].toDouble()-pilot[1].toDouble())<4)
+                    nearby=true;
+            }
+            if (!nearby) continue;
+            ++opportunities;
+            game.substitutes.insert(0,"disconnected");
+            for (int tick=0;tick<35 && !game.finished;++tick) game.tick();
+            const auto after=game.view(0)["pilots"].toArray().at(0).toArray();
+            collected+=after[12].toInt()>pilot[12].toInt();
+        }
+        qInfo()<<"Low-energy substitutes collected a nearby cell"<<collected<<"of"<<opportunities;
+        QVERIFY(opportunities>=20);
+        // Some cells are behind cover and should not cause a detour.
+        QVERIFY(collected>=opportunities/2);
+    }
+
     void neonControlSquadCoversMoreThanTheCentre() {
         int spread=0,stacked=0;
         for(int seed=1;seed<=64;++seed) {
@@ -1873,7 +1914,7 @@ private slots:
     }
 
     void relicEightBotsMakeProgressInsteadOfRepeatingHandoffs() {
-        int draws = 0;
+        int draws = 0, completed = 0;
         for (int seed = 1; seed <= 128; ++seed) {
             Arcade a;
             a.game = "relic";
@@ -1882,7 +1923,15 @@ private slots:
             while (!a.finished && a.clock < 3000) a.tick();
             QVERIFY(a.finished);
             if (a.winner < 0) ++draws;
+            if (a.winner >= 0) {
+                int deliveries = 0;
+                for (int i=0;i<a.capacity;++i)
+                    if (a.sides[i] == a.sides[a.winner]) deliveries += a.scores[i];
+                if (deliveries == 2) ++completed;
+            }
         }
+        qInfo("128 relic races, %d completed by delivery, %d draws",completed,draws);
+        QVERIFY(completed >= 96);
         // Most four-team matches should have a clear winner, even though
         // multiple teams can deliver once and tie at the move limit.
         QVERIFY2(draws * 3 <= 128, qPrintable(QString("Draws: %1/128").arg(draws)));

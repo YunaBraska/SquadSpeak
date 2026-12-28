@@ -391,6 +391,62 @@ private slots:
         QCOMPARE(m.data()["haul"].toArray(),chosen);
     }
 
+    void frontierForecastTracksDeliveredSuppliesAndOnlyOwnStocks() {
+        Match m(42);
+        QVERIFY(m.start("frontier"));
+        const auto initial=m.data();
+        QCOMPARE(initial["supply"].toArray(),QJsonArray({160,90,7,7}));
+        QVERIFY(m.play(host,{{"op","assign"},{"miners",3}}));
+        QVERIFY(m.tick(25));
+        const auto d=m.data();
+        QCOMPARE(d["supply"].toArray(),QJsonArray({157,89,7,7}));
+        QCOMPARE(d["gold"].toInt()-initial["gold"].toInt(),3*d["supply"].toArray()[2].toInt());
+        QCOMPARE(d["wood"].toInt()-initial["wood"].toInt(),d["supply"].toArray()[3].toInt());
+        QCOMPARE(m.view(guest)["data"].toObject()["supply"].toArray(),QJsonArray({158,88,7,7}));
+        auto bad=m.view(); auto edit=d;
+        edit["supply"]=QJsonArray{161,89,7,7};bad["data"]=edit;
+        QVERIFY(!ChannelGame::validView(bad));
+        QVERIFY(ChannelGame::validView(m.view()));
+    }
+
+    void frontierRiverOrdersNeedResearchAndAnExploredLaunch() {
+        Match m(42);
+        QVERIFY(m.start("frontier"));
+        const auto initial=m.data();
+        const int home=initial["home"].toInt(), w=initial["w"].toInt(), mill=home+2*w;
+        int lake=-1;
+        for(int i=0;i<w*w;++i) {
+            if(initial["map"].toArray()[i/w].toString().at(i%w)=='W') { lake=i; break; }
+        }
+        QVERIFY(lake>=0);
+        const auto sail=[&](int at) {
+            return m.play(host,{{"op","move"},{"id",0},{"kind",Frontier::Soldier},{"cell",at}});
+        };
+        QVERIFY(!sail(lake));
+        QVERIFY(m.play(host,{{"op","build"},{"kind",Frontier::Sawmill},{"cell",mill}}));
+        QVERIFY(m.tick(100));
+        QVERIFY(!sail(lake));
+        QVERIFY(m.play(host,{{"op","research"},{"cell",mill}}));
+        QVERIFY(m.tick(38));
+        QVERIFY(sail(lake));
+        QVERIFY(m.tick(62));
+        const auto position=[&] {
+            const auto u=m.data()["units"].toArray()[0].toArray();
+            return qRound(u[3].toInt()/10.)+w*qRound(u[4].toInt()/10.);
+        };
+        QCOMPARE(position(),lake);
+        QVERIFY(ChannelGame::validView(m.view()));
+        QVERIFY(!m.play(guest,{{"op","move"},{"id",0},{"kind",0},{"cell",lake}}));
+        QVERIFY(!m.play(host,{{"op","build"},{"kind",Frontier::Tower},{"cell",lake}}));
+        QVERIFY(sail(home));
+        QVERIFY(m.tick(62));
+        QVERIFY(position()!=lake);
+        const int dry=position();
+        QCOMPARE(m.data()["map"].toArray()[dry/w].toString().at(dry%w),'G');
+        QVERIFY(std::abs(dry%w-home%w)<=2 && std::abs(dry/w-home/w)<=2);
+        QVERIFY(ChannelGame::validView(m.view()));
+    }
+
     void frontierFlankingOrderPassesTheChosenWaypointBeforeReturningHome() {
         Match m(96);
         QVERIFY(m.start("frontier"));
@@ -492,6 +548,37 @@ private slots:
         before=m.data()["gold"].toInt();
         QVERIFY(m.tick(25));
         QCOMPARE(m.data()["gold"].toInt()-before,20);
+    }
+
+    void frontierRaidsUseSurveyedWaterAndKeepLandTroopsOnTheBridges() {
+        for(int seed=1;seed<=8;++seed) {
+            Arcade game;
+            game.game="frontier";
+            QVERIFY(game.arrangeSeats(2,2));
+            game.launch(2,seed);
+            game.substitutes.insert(0,host);
+            game.substitutes.insert(1,guest);
+            for(int t=0;t<2200 && !game.finished;++t) {
+                game.tick();
+                if(t%5) continue;
+                for(int seat:{0,1}) {
+                    const auto d=game.view(seat);
+                    const int w=d["w"].toInt();
+                    bool afloat=false, onLand=false;
+                    for(const auto item:d["units"].toArray()) {
+                        const auto u=item.toArray();
+                        if(u[1]!=seat) continue;
+                        const int x=qRound(u[3].toInt()/10.), y=qRound(u[4].toInt()/10.);
+                        if(d["map"].toArray()[y].toString().at(x)=='W') {
+                            QVERIFY(d["boats"].toBool());
+                            afloat=true;
+                        } else if(u[6].toInt()>=0) onLand=true;
+                    }
+                    if(afloat && onLand) return;
+                }
+            }
+        }
+        QFAIL("No split river raid in eight bot matches");
     }
 
     void frontierBotsBuildConnectedDefencesAndTakeEconomicOutposts() {
