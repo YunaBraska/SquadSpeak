@@ -183,13 +183,16 @@ TestCase {
         if (audio.outputAvailable) verify(audio.setNotificationVolume(0))
         // Show application windows only after the test harness is exposed.
         // A transient child can otherwise cover its still-hidden parent.
+        if (Qt.platform.os === "ios")
+            tryCompare(Qt.application, "state", Qt.ApplicationActive, 30000)
         scene.active = true
         compare(scene.status, Loader.Ready)
         // Windows otherwise clamps large test windows to the CI desktop's dimensions.
         if (Qt.platform.os === "windows") {
             view.maximumWidth = 1200; view.maximumHeight = 1200
         }
-        verify(waitForRendering(view.contentItem))
+        // The loader may already have rendered its first frame on a busy simulator.
+        verify(waitForFrame(view.contentItem))
     }
 
     function init() {
