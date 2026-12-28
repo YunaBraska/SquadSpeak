@@ -929,6 +929,8 @@ to three. Only accepted moves count toward the match limit of 120 moves
 for two or four players, 180 for six and 240 for eight. At the limit or
 when nobody can act, the highest team total wins and tied leaders draw.
 
+The host schedules one decision per bot turn after one second. No game
+timer runs while a human considers a move.
 Bots save transformation mana on the uncontested approach. A partner can
 get ahead of the carrier to receive a pass or clear the route home. When
 an opponent carries the relic, bold bots give chase. Other bots favor

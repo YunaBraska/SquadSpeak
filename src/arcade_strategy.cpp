@@ -706,7 +706,7 @@ bool Arcade::Relic::act(Arcade& a, int s, const QJsonObject& in) {
 }
 
 bool Arcade::Relic::tick(Arcade& a) {
-    if (!a.bot(turn) || a.clock % 10) return false;
+    if (!a.bot(turn)) return false;
     const int n = a.capacity, count = n == 2 ? 6 : 3, w = n == 2 ? 7 : 9;
     const int side = a.sides[turn];
     const auto homeDistance = [n](int team, int p) {

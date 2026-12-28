@@ -925,7 +925,7 @@ void ChannelGame::finishArcade() {
 int ChannelGame::interval() const {
     if (!arcade_ || arcade_->game == "elements") return phase_ == "preparing" && arcade_ ? 280 : 1450;
     if (arcade_->game == "storm" || arcade_->game == "frontier") return 200;
-    if (arcade_->game == "convoy") return 1000;
+    if (arcade_->game == "convoy" || arcade_->game == "relic") return 1000;
     if (arcade_->game == "echo" || arcade_->game == "funken") return 1250;
     return 100;
 }

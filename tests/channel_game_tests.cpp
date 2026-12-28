@@ -266,7 +266,7 @@ private slots:
             QVERIFY(a.arrangeSeats(2,2));
             a.launch(2,seed);
             for(int i=0;i<2;++i) a.substitutes.insert(i,QString{});
-            while(!a.finished && !a.scores[0] && !a.scores[1] && a.clock<1200) a.tick();
+            while(!a.finished && !a.scores[0] && !a.scores[1] && a.clock<120) a.tick();
             if(a.finished) continue;
             const auto data=a.view(0);
             const auto pieces=data["units"].toArray();
@@ -302,7 +302,9 @@ private slots:
         QVERIFY(move(0,0,14));
         QCOMPARE(m.view()["data"].toObject()["carrier"].toInt(-1),0);
         QVERIFY(m.game.end("disconnected",guest));
-        for(int i=0;i<10;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(m.game.interval(), 1000);
+        m.now += m.game.interval();
+        QVERIFY(m.game.advanceComputer(m.now).changed);
         QCOMPARE(m.view()["data"].toObject()["to"].toInt(),21);
     }
 
@@ -1871,7 +1873,7 @@ private slots:
             game.launch(1, seed);
             game.substitutes.insert(0, "user");
             const auto start = game.view(0)["units"].toArray();
-            for (int t = 0; t < 10; ++t) game.tick();
+            QVERIFY(game.tick());
             const auto after = game.view(0);
             QCOMPARE(after["moves"].toInt(), 1);
             // No escort can engage an enemy or reach the relic on this opening.
@@ -1889,7 +1891,7 @@ private slots:
             QVERIFY(game.arrangeSeats(8, 4));
             game.launch(1, seed);
             // The local player stays near home. Watch the other pairs escort their carriers.
-            while (!game.finished && game.clock < 1100) {
+            while (!game.finished && game.clock < 110) {
                 const auto before = game.view(0);
                 const int seat = before["turn"].toInt();
                 if (seat == 0) {
@@ -1900,7 +1902,7 @@ private slots:
                     QVERIFY(moved);
                     continue;
                 }
-                for (int i = 0; i < 10; ++i) game.tick();
+                QVERIFY(game.tick());
                 const int carrier = before["carrier"].toInt();
                 if (carrier < 0 || game.sides[seat] != game.sides[carrier / 3]) continue;
                 const auto after = game.view(0);
@@ -1920,7 +1922,7 @@ private slots:
             a.game = "relic";
             QVERIFY(a.arrangeSeats(8, 4));
             a.launch(0, seed);
-            while (!a.finished && a.clock < 3000) a.tick();
+            while (!a.finished && a.clock < 300) a.tick();
             QVERIFY(a.finished);
             if (a.winner < 0) ++draws;
             if (a.winner >= 0) {
@@ -3927,12 +3929,16 @@ private slots:
             QVERIFY(m.act(0, "launch").accepted);
             auto pos = m.view()["data"].toObject()["units"].toArray().first().toArray().first().toInt();
             QVERIFY(m.act(0, "play", {{"op", "move"}, {"unit", 0}, {"to", pos - 9}}).accepted);
-            for (int j = 0; j < 100 && m.game.computerPending(); ++j)
-                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            for (int seat = 1; seat < n; ++seat) {
+                QVERIFY(m.game.computerPending());
+                QCOMPARE(m.game.interval(), 1000);
+                m.now += m.game.interval();
+                QVERIFY(m.game.advanceComputer(m.now).changed);
+                QCOMPARE(m.view()["data"].toObject()["moves"].toInt(), seat + 1);
+            }
             QVERIFY(!m.game.computerPending());
             QVERIFY(ChannelGame::validView(m.view()));
             const auto data = m.view()["data"].toObject();
-            QCOMPARE(data["moves"].toInt(), n);
             QCOMPARE(data["turn"].toInt(), 0);
         }
     }
