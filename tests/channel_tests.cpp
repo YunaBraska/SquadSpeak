@@ -1883,6 +1883,51 @@ private slots:
         }
     }
 
+    void microphoneReachesAMutedListenerThroughTheVoiceMixer() {
+        QTemporaryDir dir;
+        Device source(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Listener");
+        QVERIFY(source.listenWithUdp());
+        QVERIFY(source.channel.decide(guest.channel.ownId(),true));
+        QVERIFY(source.session.setMuted(false));
+        QVERIFY(guest.session.setMuted(true));
+        QVERIFY(source.joinAndWait(source.channel));
+        QVERIFY(guest.joinAndWait(source.channel));
+        QTRY_VERIFY(source.channel.needsVoiceCapture());
+        squad::VoiceMixer capture(2), playback(2,40);
+        capture.setNoiseSuppression(0.5).setPacketLimit(source.channel.audioPacketLimit());
+        QElapsedTimer elapsed;
+        elapsed.start();
+        int received=0;
+        const auto id=source.channel.ownId();
+        double peak=0;
+        int sent=0;
+        QTimer timer;
+        connect(&guest.channel,&LocalChannel::audioReceived,&timer,[&](const QString& sender,const QByteArray& packet) {
+            if(sender==id && playback.receive(sender,packet,elapsed.elapsed())) ++received;
+        });
+        timer.setTimerType(Qt::PreciseTimer);
+        connect(&timer,&QTimer::timeout,&timer,[&] {
+            std::array<float,1920> input{};
+            for(int i=0;i<960;++i) {
+                const auto t=double(sent*960+i)/48000;
+                input[i*2]=input[i*2+1]=float(0.16*std::sin(2*std::numbers::pi*303*t));
+            }
+            const auto packets=capture.encode(input,48000);
+            QCOMPARE(packets.size(),1);
+            QVERIFY(source.channel.sendAudio(packets.front()));
+            for(const auto sample:playback.render(48000,elapsed.elapsed()))peak=std::max(peak,std::abs(double(sample)));
+            if(++sent==120)timer.stop();
+        });
+        const auto start=std::clock();
+        timer.start(20);
+        QVERIFY(waitForEvents([&]{return sent==120;},7000));
+        // Let the last datagram reach the receiver. Real UDP can drop packets.
+        if (received<sent) QTestEventLoop().enterLoopMSecs(40);
+        QVERIFY(received>=110);
+        qInfo()<<"Two voice clients, packets / elapsed ms / process CPU %"<<received<<elapsed.elapsed()
+               <<100000.0*(std::clock()-start)/CLOCKS_PER_SEC/elapsed.elapsed();
+        QVERIFY(peak>0.01);
+    }
     void microphoneFollowsListenersIncludingMutedGuests() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");

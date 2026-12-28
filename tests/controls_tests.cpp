@@ -187,11 +187,12 @@ public slots:
         if (!audio_ || !channel_ || !audioChannelConnections_.isEmpty()) return false;
         const auto updateVoice = [this] {
             audio_->setVoiceState(channel_->joined() || !channel_->audioSources().isEmpty(),
-                channel_->joined() && session_->transmissionAllowed(), session_->pushToTalk(), channel_->audioPacketLimit());
+                channel_->needsVoiceCapture(), session_->pushToTalk(), channel_->audioPacketLimit());
             audio_->setDeafened(session_->deafened());
         };
         audioChannelConnections_.append(connect(channel_.get(), &LocalChannel::stateChanged, audio_.get(), updateVoice));
         audioChannelConnections_.append(connect(session_.get(), &VoiceSession::presenceChanged, audio_.get(), updateVoice));
+        audioChannelConnections_.append(connect(channel_.get(), &LocalChannel::participantsChanged, audio_.get(), updateVoice));
         updateVoice();
         return true;
     }

@@ -160,6 +160,8 @@ python3 cmake/build_sources.py --rust-notices --output docs/third-party/RUST-NOT
 
 The app uses C++20, Qt 6.12.1 with Multimedia, Quick, Sql (QSQLITE) and LinguistTools, OpenSSL 3, Opus and libsamplerate. Paired RNNoise source/model pins use its smaller local model. Extraction-time timestamps make dependency upgrades rebuild matching objects. Other pinned sources supply QtKeychain and WebRTC Audio Processing 2.1 with static Abseil 20240722.0. Pinned libdatachannel and its bundled dependencies supply encrypted UDP media. CMake, Ninja and Meson are build tools; Meson uses the audio library's upstream source lists. Radio requires Qt Multimedia's FFmpeg backend; the Darwin backend alone cannot provide `QAudioBufferOutput`. The video codec libraries must match the selected Qt multimedia kit.
 
+Voice capture runs one RNNoise analysis while both filtered channels have identical histories. On the first difference, the mixer copies the current state before processing either channel and keeps both paths independent until reset. The pinned RNNoise build uses inline history and pointers to immutable built-in model data. Before upgrading, check this assumption in `denoise.c` and `rnn.h`. Run `mixer_contract`, including `suppressionPreservesChannelHistoryWhenMonoBecomesStereo`. If the state gains owned pointers or self-references, use separate analyses from the start until a supported clone is available.
+
 Qt 6.10 provides the public foreign-window capture constructor used to associate
 Windows windows with their owning process. The package keeps Windows 10 support
 (version 1903 or newer). Qt 6.11 supports

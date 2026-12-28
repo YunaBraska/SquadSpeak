@@ -121,6 +121,7 @@ private:
     int packetLimit_ = 4000;
     std::unique_ptr<OpusEncoder, decltype(&opus_encoder_destroy)> encoder_{nullptr, opus_encoder_destroy};
     std::array<Denoiser, 2> denoisers_{{Denoiser{nullptr, std::free}, Denoiser{nullptr, std::free}}};
+    bool independentDenoisers_ = false;
     std::array<float, 2880> delayedCapture_{};
     std::array<float, 2880> delayedPreview_{};
     size_t delayPosition_ = 0;

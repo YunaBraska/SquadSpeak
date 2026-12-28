@@ -723,8 +723,8 @@ void AudioModel::consume() {
     for (qsizetype offset = 0; offset < usable; offset += frameBytes) {
         std::array<float, 2> frame{};
         for (int channel = 0; channel < 2; ++channel) {
-            const int sourceChannel = format_.channelCount() == 1 ? 0 : channel;
-            const auto value = format_.normalizedSampleValue(pending_.constData() + offset + sourceChannel * sampleBytes);
+            if (channel == 1 && format_.channelCount() == 1) { frame[1] = frame[0]; break; }
+            const auto value = format_.normalizedSampleValue(pending_.constData() + offset + channel * sampleBytes);
             frame[channel] = std::isfinite(value) ? std::clamp(value, -1.0f, 1.0f) : 0.0f;
         }
         processed.insert(processed.end(), frame.begin(), frame.end());
@@ -742,6 +742,7 @@ void AudioModel::consume() {
         }
         // Qt provides no capture timestamp. The callback size is not a
         // hardware latency measurement; AEC estimates the remaining delay.
+        const bool wasSending = voiceSending();
         const auto packets = mixer_.encode(processed, format_.sampleRate(), voiceActive_ && transmitEnabled_ && !testActive(),
             [this, now](std::span<float> frame) {
                 const auto clean = echo_.capture(frame, 48000, now, 0);
@@ -751,13 +752,19 @@ void AudioModel::consume() {
                 }
             },
             [this](std::span<const float> raw, std::span<const float> filtered) {
+                if (!wantsCapture_) return; // Spectrum and pitch belong to the microphone preview.
                 for (size_t i = 0; i < raw.size(); i += 2) {
                     processor_->observeInput({raw[i], raw[i + 1]});
                     processor_->observeOutput({filtered[i], filtered[i + 1]});
                 }
             });
         sendCapture(packets);
-        emit activityChanged();
+        // Packet timing stays independent of the UI. Publish start/stop immediately
+        // and share the playback meter's 20 Hz cadence for continuous activity.
+        if (voiceSending() != wasSending || now - activityPublishedAt_ >= 50) {
+            activityPublishedAt_ = now;
+            emit activityChanged();
+        }
     } catch (const std::exception& error) {
         echo_.reset();
         mixer_.resetCapture();

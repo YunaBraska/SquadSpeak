@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <stdexcept>
 
 namespace squad {
@@ -121,11 +122,25 @@ QList<QByteArray> VoiceMixer::encode(std::span<const float> samples, int sampleR
             // RNNoise holds its recurrent state during digital silence. Forget
             // stale loud-speech history after a quiet second, before a softer onset.
             silenceFrames_ = activationLevelDb_ < -80 ? std::min(51, silenceFrames_ + 1) : 0;
-            if (silenceFrames_ == 50)
+            if (silenceFrames_ == 50) {
+                independentDenoisers_ = false;
                 for (int channel = 0; channel < channels_; ++channel)
                     rnnoise_init(denoisers_[size_t(channel)].get(), nullptr);
+            }
+            // A mono microphone often supplies two identical channels. Check after
+            // echo cancellation and EQ. Once split, histories stay independent until reset.
+            if (channels_ == 2 && !independentDenoisers_) {
+                for (size_t i = 0; i < frameSamples; i += 2) {
+                    if (frame[i] == frame[i + 1]) continue;
+                    // Pinned RNNoise 70f1d25 stores history inline and borrows only
+                    // immutable built-in weights. Recheck this on dependency upgrades.
+                    std::memcpy(denoisers_[1].get(), denoisers_[0].get(), size_t(rnnoise_get_size()));
+                    independentDenoisers_ = true;
+                    break;
+                }
+            }
             std::array<float, 480> input{};
-            for (int channel = 0; channel < channels_; ++channel) {
+            for (int channel = 0; channel < (independentDenoisers_ ? 2 : 1); ++channel) {
                 for (size_t i = 0; i < 480; ++i)
                     input[i] = std::clamp(frame[i * size_t(channels_) + size_t(channel)], -1.0f, 1.0f) * 32768.0f;
                 const auto firstProbability = rnnoise_process_frame(denoisers_[size_t(channel)].get(), input.data(), input.data());
@@ -141,6 +156,8 @@ QList<QByteArray> VoiceMixer::encode(std::span<const float> samples, int sampleR
                 speechProbability = std::max(speechProbability, double(std::max(firstProbability, secondProbability)));
                 speechConfidence = std::max(speechConfidence, double(std::min(firstProbability, secondProbability)));
             }
+            if (channels_ == 2 && !independentDenoisers_)
+                for (size_t i = 0; i < frameSamples; i += 2) suppressed[i + 1] = suppressed[i];
             speechFrame = speechConfidence >= 0.6;
         }
         if (noiseSuppression_ > 0) {
@@ -479,6 +496,7 @@ VoiceMixer& VoiceMixer::resetCapture() {
     voiceActive_ = false;
     activationLevelDb_ = -96;
     transmitLevel_ = 0;
+    independentDenoisers_ = false;
     for (int channel = 0; channel < channels_; ++channel)
         rnnoise_init(denoisers_[size_t(channel)].get(), nullptr);
     inputRate_ = 0;
