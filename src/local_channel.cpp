@@ -40,6 +40,7 @@ constexpr std::array<int, 6> audioBitrates{128, 64, 32, 20, 12, 8};
 // Keep reliable audio bounded below the general write limit while RTP
 // bindings are established.
 constexpr qint64 maximumQueuedAudio = 128 * 1024;
+constexpr qint64 screenAudioHoldMs = 500;
 constexpr qsizetype primaryCapabilities = 32;
 const QStringList protocolCapabilities = [] {
     QStringList capabilities{
@@ -4143,7 +4144,8 @@ bool LocalChannel::setMusicState(const QString& name, const QString& state, bool
 }
 
 bool LocalChannel::sendMusic(const QByteArray& packet) {
-    if (screenSharing_) return false;
+    if (screenSharing_ && screenAudio_ && screenAudioActiveAt_ >= 0 &&
+        controlClock_.elapsed() - screenAudioActiveAt_ < screenAudioHoldMs) return false;
     if (!hosting() || !musicActive_ || musicState_ != "playing" || packet.isEmpty() || packet.size() > 4000
         || opus_packet_get_nb_samples(reinterpret_cast<const unsigned char*>(packet.constData()), int(packet.size()), 48000) != 960) return false;
     botLastActive_ = clock_();
@@ -4152,9 +4154,13 @@ bool LocalChannel::sendMusic(const QByteArray& packet) {
     return true;
 }
 
-bool LocalChannel::sendScreenAudio(const QByteArray& packet) {
-    if (!screenSharing_ || !screenAudio_ || packet.isEmpty() || packet.size() > 4000
+bool LocalChannel::sendScreenAudio(const QByteArray& packet, double level) {
+    if (!screenSharing_ || !screenAudio_ || !std::isfinite(level) || level < 0 || level > 1 || packet.isEmpty() || packet.size() > 4000
         || opus_packet_get_nb_samples(reinterpret_cast<const unsigned char*>(packet.constData()), int(packet.size()), 48000) != 960) return false;
+    const auto now = controlClock_.elapsed();
+    if (level > .001) screenAudioActiveAt_ = now;
+    if (musicActive_ && musicState_ == "playing" &&
+        (screenAudioActiveAt_ < 0 || now - screenAudioActiveAt_ >= screenAudioHoldMs)) return true;
     botLastActive_ = clock_();
     if (botSleeping_) { botSleeping_ = false; broadcastRoster(); }
     relayAudio(nullptr, packet, true); return true;

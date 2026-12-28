@@ -789,8 +789,10 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(root.state() == "playing" && first->state() == "playing", 15000);
         auto* firstChannel = host.ownChannel(firstId);
         QVERIFY(firstChannel);
+        QSignalSpy ongoing(first, &RadioPlayer::audioPacket);
         QVERIFY(firstChannel->setScreenSharing(true));
-        QTRY_COMPARE_WITH_TIMEOUT(first->state(), QString("unavailable"), 5000);
+        QCOMPARE(first->state(), QString("playing"));
+        QTRY_VERIFY_WITH_TIMEOUT(ongoing.size() >= 3, 5000);
         QCOMPARE(root.state(), QString("playing"));
         QVERIFY(firstChannel->setScreenSharing(false));
         QTRY_COMPARE_WITH_TIMEOUT(first->state(), QString("playing"), 15000);

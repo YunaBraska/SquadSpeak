@@ -42,7 +42,7 @@ bool LocalChannel::setScreenSharing(bool active) {
     if (active && screenBusy(nullptr, this))
         return setStatus(QCoreApplication::translate("ScreenShare", "Close a video view before opening another stream."), false);
     screenSharing_ = active; slowScreenEncodes_ = 0;
-    if (!active) { screenAudio_ = false; closeViewers(); }
+    if (!active) { screenAudio_ = false; screenAudioActiveAt_ = -1; closeViewers(); }
     broadcastRoster(); emit screenChanged(); return true;
 }
 
@@ -50,6 +50,7 @@ bool LocalChannel::setScreenAudio(bool enabled) {
     if (enabled && !screenSharing_) return false;
     if (screenAudio_ == enabled) return true;
     screenAudio_ = enabled;
+    screenAudioActiveAt_ = -1;
     musicRelay_.reset();
     broadcastRoster(); emit screenChanged(); return true;
 }

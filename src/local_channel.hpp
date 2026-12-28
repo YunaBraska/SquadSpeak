@@ -321,7 +321,7 @@ public:
     // admitted text connection and uses a separate TLS stream on the same port.
     bool setScreenSharing(bool active);
     bool setScreenAudio(bool enabled);
-    bool sendScreenAudio(const QByteArray& packet);
+    bool sendScreenAudio(const QByteArray& packet, double level = 1.0);
     [[nodiscard]] QSet<int> screenTiers() const;
     [[nodiscard]] qint64 screenBytesSent() const { return screenBytesSent_; }
     [[nodiscard]] bool screenNeedsKeyFrame(int tier) const;
@@ -644,6 +644,7 @@ private:
     };
     QHash<QSslSocket*, Viewer> viewers_;
     bool screenSharing_ = false, screenAudio_ = false;
+    qint64 screenAudioActiveAt_ = -1;
     qint64 screenSequence_ = 0;
     qint64 screenBytesSent_ = 0;
     int slowScreenEncodes_ = 0;

@@ -444,7 +444,7 @@ RadioPlayer* RadioPlayer::forChannel(const QString& id) {
 
 void RadioPlayer::syncBoundAvailability() {
     if (!channel_) return;
-    setAvailable(channel_->hosting() && !channel_->screenSharing());
+    setAvailable(channel_->hosting());
 }
 
 void RadioPlayer::syncBoundState() {

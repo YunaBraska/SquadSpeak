@@ -50,6 +50,8 @@ Open **Settings > Input** to select a microphone and tune voice activation, echo
 
 ![SquadSpeak input and audio settings]({{ '/assets/screenshots/audio-controls.png' | relative_url }})
 
+The radio keeps playing during silent screen sharing. Shared audio takes priority while it is audible. The radio resumes after half a second of silence.
+
 Use headphones when testing two copies on one computer. This avoids feeding one app's speakers into the other app's microphone.
 
 ## Chat and avatars

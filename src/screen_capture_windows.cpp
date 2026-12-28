@@ -206,7 +206,7 @@ void ScreenShare::pollNative() {
     if (!error.isEmpty()) { fail(error); return; }
     if (ready && audioEnabled_) captureHost_->setScreenAudio(true);
     if (hasAudio) {
-        try { for (const auto& packet : state.encoder.encode(samples, 48000)) captureHost_->sendScreenAudio(packet); }
+        try { for (const auto& packet : state.encoder.encode(samples, 48000)) captureHost_->sendScreenAudio(packet, state.encoder.transmitLevel()); }
         catch (const std::exception& error) { fail(QString::fromUtf8(error.what())); }
     }
 }

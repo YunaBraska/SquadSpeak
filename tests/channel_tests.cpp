@@ -6132,6 +6132,55 @@ private slots:
         QVERIFY(!client.channel.chatReady());
         QVERIFY(client.channel.chatError().contains("Conflicting chat order"));
     }
+    void radioResumesWhenScreenAudioIsSilent() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Screen owner"), guest(dir.filePath("guest"), "Listener");
+        QVERIFY(host.channel.listen(QHostAddress::LocalHost));
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        QVERIFY(guest.joinAndWait(host.channel));
+        QVERIFY(host.channel.setMusicState("Station", "playing", true));
+        const auto music = voicePacket(220);
+        squad::VoiceMixer screenEncoder(2);
+        std::array<float, 1920> samples{};
+        const auto silence = screenEncoder.encode(samples, 48000).first();
+        for (size_t i=0;i<960;++i)
+            samples[2*i] = samples[2*i+1] = float(.2 * std::sin(2 * std::numbers::pi * 440 * i / 48000));
+        const auto audible = screenEncoder.encode(samples, 48000).first();
+        const auto audibleLevel = screenEncoder.transmitLevel();
+        samples.fill(0);
+        QSignalSpy packets(&guest.channel, &LocalChannel::audioReceived);
+        QVERIFY(host.channel.setScreenSharing(true));
+        QVERIFY(host.channel.sendMusic(music));
+        QTRY_COMPARE(packets.size(), 1);
+        QCOMPARE(packets.last().at(1).toByteArray(), music);
+        QVERIFY(host.channel.setScreenAudio(true));
+        QVERIFY(host.channel.sendScreenAudio(silence, 0));
+        QVERIFY(host.channel.sendMusic(music));
+        QTRY_COMPARE(packets.size(), 2);
+        QCOMPARE(packets.last().at(1).toByteArray(), music);
+        QVERIFY(host.channel.sendScreenAudio(audible, audibleLevel));
+        QTRY_COMPARE(packets.size(), 3);
+        QCOMPARE(packets.last().at(1).toByteArray(), audible);
+        QVERIFY(!host.channel.sendMusic(music));
+        for (int i=0;i<55;++i) {
+            const auto packet = screenEncoder.encode(samples, 48000).first();
+            QVERIFY(host.channel.sendScreenAudio(packet, screenEncoder.transmitLevel()));
+            QTest::qWait(20);
+        }
+        QVERIFY(host.channel.sendMusic(music));
+        QTRY_VERIFY(packets.size() >= 4);
+        QTRY_COMPARE(packets.last().at(1).toByteArray(), music);
+        QVERIFY(host.channel.sendScreenAudio(audible, audibleLevel));
+        QVERIFY(!host.channel.sendMusic(music));
+        // A paused or suspended capture may stop delivering even silent frames.
+        QTest::qWait(550);
+        QVERIFY(host.channel.sendMusic(music));
+        QVERIFY(host.channel.sendScreenAudio(audible, audibleLevel));
+        QVERIFY(!host.channel.sendMusic(music));
+        QVERIFY(host.channel.setScreenAudio(false));
+        QVERIFY(host.channel.sendMusic(music));
+    }
+
     void screenAudioFollowsVoiceOrExplicitViewerAndNeverPreview() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Screen owner"), other(dir.filePath("other"), "Other host"),
