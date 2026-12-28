@@ -10,6 +10,7 @@
 #include <QtEndian>
 #include <rtc/rtc.hpp>
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -23,6 +24,21 @@ namespace squad {
 namespace {
 Q_LOGGING_CATEGORY(mediaTransportLog, "squadspeak.media.transport", QtWarningMsg)
 Q_LOGGING_CATEGORY(mediaSenderLog, "squadspeak.media.sender", QtWarningMsg)
+// ICE collapses socket errors into "Failed to gather local ICE candidates".
+// Keep just the native error number. Other RTC diagnostics can contain
+// addresses, candidates and connection details and must remain private.
+void installSocketDiagnostics() {
+    rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel level, const std::string& message) {
+        if (level > rtc::LogLevel::Warning || message.find("juice: UDP socket binding failed") == std::string::npos) return;
+        const auto pos = message.rfind("errno=");
+        if (pos == std::string::npos) return;
+        int code;
+        if (std::from_chars(message.data() + pos + 6, message.data() + message.size(), code).ec == std::errc{})
+            qCWarning(mediaTransportLog, "UDP bind failed, errno=%d", code);
+    });
+}
+Q_COREAPP_STARTUP_FUNCTION(installSocketDiagnostics)
+
 // Bound authenticated source metadata separately from queued audio bytes.
 // A 2 MiB roster cannot contain more distinct 64-byte device IDs.
 constexpr int maximumSources = 2 * 1024 * 1024 / 64;
@@ -64,8 +80,7 @@ struct MediaTransport::State final {
     QHash<quint32, Stream> outgoing, incoming;
     QElapsedTimer clock;
     qint64 acknowledged = -10000, probeAt = -1, probeSent = -1000, qualityAt = 0;
-    // Silence changes only the keepalive cadence. Speech resumes under
-    // the original loss deadline, using TLS until an old path is confirmed.
+    // Idle links send fewer probes. Never extend the active loss deadline.
     qint64 lastVoice = 0;
     bool quiet(qint64 now) const {
         return medium == Medium::Audio && acknowledged >= lastVoice && now - lastVoice >= quietInterval;
@@ -572,15 +587,20 @@ bool MediaTransport::send(const QString& source, const QByteArray& opus, int mis
         if (found == s.outgoing.end() || found->source != source) return false;
     }
     const auto now = s.clock.elapsed();
-    if (s.quiet(now) && !s.failed && timer_.interval() > 5) timer_.start(5);
+    // A healthy idle link can be between probes. Race only the first
+    // frame against TLS until a fresh probe confirms the path. Both copies
+    // share the sequence number, so accept() plays the earliest one once.
+    const bool waking = s.quiet(now);
+    const bool bridge = waking && now - s.acknowledged >= probeDeadline && udpActive();
+    if (waking && !s.failed && timer_.interval() > 5) timer_.start(5);
     s.lastVoice = now;
     auto& stream = *found;
     stream.sequence = quint16(stream.sequence + missing + 1); stream.timestamp += quint32(missing + 1) * 960;
-    if (stream.confirmed && udpActive() && opus.size() + 12 <= maximumDatagram) {
+    if (stream.confirmed && (bridge || udpActive()) && opus.size() + 12 <= maximumDatagram) {
         QByteArray bytes(12, '\0'); bytes[0] = char(0x80); bytes[1] = 111;
         qToBigEndian(stream.sequence, bytes.data() + 2); qToBigEndian(stream.timestamp, bytes.data() + 4);
         qToBigEndian(found.key(), bytes.data() + 8); bytes.append(opus);
-        if (s.write(keepAlive, bytes)) return true;
+        if (s.write(keepAlive, bytes) && !bridge) return true;
     }
     emit signaling({{"kind", "frame"}, {"ssrc", double(found.key())}, {"sequence", stream.sequence}, {"data", QString::fromLatin1(opus.toBase64())}});
     return true;

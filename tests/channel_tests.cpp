@@ -9302,6 +9302,31 @@ private slots:
         QVERIFY(scanner.channel.setDiscoverySearch(false));
     }
 
+    void reopenedRoomIdentifiesUdpPortConflictAndKeepsVoiceConnected() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
+        QVERIFY(host.listenWithUdp());
+        const auto port = host.channel.port();
+        QVERIFY(host.channel.stopHost());
+        QUdpSocket occupying;
+        QVERIFY(occupying.bind(QHostAddress::Any, port, QUdpSocket::DontShareAddress));
+        QVERIFY(host.listenWithUdp());
+        QCOMPARE(host.channel.port(), port);
+        QVERIFY(host.channel.decide(guest.channel.ownId(), true));
+        const QRegularExpression conflict("^UDP bind failed, errno=[0-9]+$");
+        QTest::ignoreMessage(QtWarningMsg, conflict);
+        QVERIFY(host.joinAndWait(host.channel));
+        QTest::ignoreMessage(QtWarningMsg, conflict);
+        QVERIFY(guest.session.setMuted(false));
+        QVERIFY(guest.joinAndWait(host.channel));
+        QTRY_COMPARE(host.channel.participants().size(), 2);
+        QSignalSpy heard(&host.channel, &LocalChannel::audioReceived);
+        const auto packet = voicePacket();
+        QVERIFY(guest.channel.sendAudio(packet));
+        QTRY_COMPARE_WITH_TIMEOUT(heard.size(), 1, 1500);
+        QCOMPARE(heard.front().at(1).toByteArray(), packet);
+    }
+
     void voiceUsesUdpWhileReliableTrafficIsDelayedThenFallsBackAndRecovers() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), source(dir.filePath("source"), "Source"), listener(dir.filePath("listener"), "Listener");

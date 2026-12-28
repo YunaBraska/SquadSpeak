@@ -155,9 +155,9 @@ public:
     static void initialize() {
         // Printing every verbose RTP event adds unmeasured, serialized console
         // I/O to timed sends. Keep warnings and observe native boundaries directly.
-        rtc::InitLogger(rtc::LogLevel::Info, [](rtc::LogLevel level, std::string message) {
-            if (level <= rtc::LogLevel::Warning) qWarning().noquote() << QString::fromStdString(message);
-        });
+        // Keep the application's filtered socket diagnostics. Raw ICE
+        // warnings can include credentials, even when running locally.
+        plog::get()->setMaxSeverity(plog::info);
         plog::get()->addAppender(&observer());
     }
     explicit SendGate(std::string boundary = "Protected SRTP packet, size=", int blockedSenders = 1) {
@@ -663,13 +663,24 @@ private slots:
         QVERIFY(waitForEvents([&] { return std::any_of(impaired.begin(), impaired.end(),
             [](const auto& event) { return event.first().toInt() > 0; }); }, 3000));
     }
+    void quietVoiceLinkThrottlesProbesAndResumesWithoutLosingSpeech_data() {
+        QTest::addColumn<bool>("dropUdp");
+        QTest::newRow("stalled-tls") << false;
+        QTest::newRow("lost-udp") << true;
+    }
     void quietVoiceLinkThrottlesProbesAndResumesWithoutLosingSpeech() {
+        QFETCH(bool, dropUdp);
         DatagramLink link;
         const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
         bool valid = true;
-        connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& m) { valid &= client.receive(m); });
+        bool delay = false;
+        QList<QJsonObject> held;
+        connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& m) {
+            if (delay && m.value("kind") == "frame") held.append(m);
+            else valid &= client.receive(m);
+        });
         connect(&client, &squad::MediaTransport::signaling, &host, [&](const auto& m) { valid &= host.receive(m); });
         QSignalSpy heard(&client, &squad::MediaTransport::audio);
         QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 10000);
@@ -681,9 +692,22 @@ private slots:
         QTest::qWait(2200);
         qInfo() << "Idle control datagrams in 2.2 s" << link.controlPackets;
         QVERIFY(link.controlPackets > 0 && link.controlPackets <= 16);
+        // The relay sees both directions. Anchor the pause to the speaker's
+        // acknowledgement, otherwise the listener's probe can hide the gap.
+        QSignalSpy acknowledged(&host, &squad::MediaTransport::quality);
+        QVERIFY(acknowledged.wait(2200));
+        QTest::qWait(440);
         QVERIFY(host.udpActive() && client.udpActive());
+        link.blocked = dropUdp;
+        delay = !dropUdp;
         QVERIFY(host.send(first, frame));
-        QTRY_COMPARE(heard.size(), 2);
+        QTRY_COMPARE_WITH_TIMEOUT(heard.size(), 2, 500);
+        QCOMPARE(heard.last().at(1).toByteArray(), frame);
+        QCOMPARE(heard.last().at(2).toInt(), 0);
+        if (delay) QCOMPARE(held.size(), 1);
+        delay = false;
+        for (const auto& m : held) QVERIFY(client.receive(m));
+        link.blocked = false;
         QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 2000);
         const int sent = link.audioPackets;
         QVERIFY(host.send(first, frame));
