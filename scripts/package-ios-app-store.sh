@@ -46,7 +46,7 @@ rustup target add aarch64-apple-ios
 rustup_home=$(rustup show home)
 sh "$root/cmake/build-mobile-dependencies.sh" ios-device "$deps" "$stage/dependency-build" "$ios_minimum"
 
-unset SQUADSPEAK_UPDATE_PUBLIC_KEY UPDATE_PUBLIC_KEY
+unset MACOS_UPDATE_PUBLIC_KEY MACOS_UPDATE_PRIVATE_KEY UPDATE_PUBLIC_KEY UPDATE_PRIVATE_KEY
 "$ios_qt/bin/qt-cmake" -S "$root" -B "$stage/build" -G Xcode \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
