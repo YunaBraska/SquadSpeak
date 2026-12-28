@@ -641,8 +641,14 @@ unread message. A bubble opens the matching message, requesting one page
 if needed. The open chat hides duplicate bubbles. Reading through the
 latest text clears unread status. A check on a placed item appears when
 the room state confirms the edit.
-Zoom uses the wheel, pinch or keyboard. The hammer opens one palette for
-objects, floors, individual walls and connections. In a new one-tile room,
+Zoom uses the wheel, pinch or keyboard. Open the hammer and select a tile.
+The chat panel shows its floor, wall and objects. Expand a row to edit it,
+or select it again to fold the picker. Use the arrows to choose a wall
+edge. An interior door connects tiles and an exterior door links rooms.
+Under Objects, choose where to place the item and filter by category.
+Edits apply immediately. Undo and redo stay at the top of the panel.
+For a continuous brush, choose a floor or wall material before selecting
+a tile. In a new one-tile room,
 the floor brush starts selected. Tap the plus next to the floor to extend it
 one tile at a time. While building, doors select the connection for editing.
 Leave build mode to walk through a door. The view follows the passage

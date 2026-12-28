@@ -4890,6 +4890,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Tutti</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Mobili interattivi</translation>
         </message>

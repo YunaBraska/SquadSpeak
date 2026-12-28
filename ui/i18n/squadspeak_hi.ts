@@ -4890,6 +4890,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>सभी</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>इंटरैक्टिव फ़र्नीचर</translation>
         </message>

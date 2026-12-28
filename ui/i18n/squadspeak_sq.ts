@@ -4890,6 +4890,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Të gjitha</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Mobilie ndërvepruese</translation>
         </message>

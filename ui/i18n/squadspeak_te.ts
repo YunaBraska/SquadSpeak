@@ -4890,6 +4890,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>అన్నీ</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>ఇంటరాక్టివ్ ఫర్నిచర్</translation>
         </message>

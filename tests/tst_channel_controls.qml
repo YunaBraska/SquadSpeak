@@ -5548,7 +5548,22 @@ TestCase {
             tryVerify(()=>studio.room.items.some(v=>v[0]===6 && v[1]===5 && v[2]===2))
             tryVerify(()=>child("studioCellObject")?.visible && child("studioCellObject").value===2)
             verify(child("studioCellFloor")?.visible && child("studioCellWall")?.visible)
+            const panel=child("studioBuilderPanel")
+            let bottom=child("studioDone").height
+            for(const name of ["studioBuildFloors","studioBuildWalls","studioBrush_-2"]) {
+                const button=child(name), start=button.mapToItem(panel,0,0).y
+                verify(button.width>=panel.width-36 && button.height>=44 && start>=bottom-1,
+                       name+" must have its own full-width row like the wardrobe")
+                bottom=start+button.height
+            }
+            verify(child("studioMountPicker").text==="Boden")
+            verify(child("studioSectionPicker").text==="Alle")
             shot("layers-"+data.tag)
+            press("studioCellObject")
+            tryVerify(()=>!child("studioFurniture").visible,1500,"Fold the catalogue without losing the tile")
+            compare(child("studioCellObject").value,2)
+            press("studioCellObject")
+            tryVerify(()=>child("studioFurniture").visible)
             press("studioCellFloor")
             press("studioBrush_5")
             tryVerify(()=>studio.room.tiles?.[5*studio.room.w+6]==="5")
@@ -5571,6 +5586,15 @@ TestCase {
             press("studioCellObject")
             tryVerify(()=>child("studioCellObject").value===2)
             shot("inside-door-"+data.tag)
+            press("studioSectionPicker")
+            shot("category-"+data.tag)
+            press("studioSectionPicker")
+            press("studioCategory_tables")
+            tryCompare(child("studioSectionPicker"),"text","Tische")
+            verify(!child("studioFurniture").model.includes(87))
+            press("studioCategory_")
+            tryCompare(child("studioSectionPicker"),"text","Alle")
+            verify(child("studioFurniture").model.includes(87))
             pick(6,0)
             press("studioCellWall")
             press("studioSide_0")
@@ -5624,22 +5648,26 @@ TestCase {
                 verify(view.width<=view.Screen.width+1 && view.height<=view.Screen.height+1,
                        "The whole builder must fit on the actual device display")
             pick(6,4)
+            tapControl(child("studioSectionPicker"))
+            tryVerify(()=>!!child("studioCategory_tables")?.visible)
+            shot("categories")
             const tables=child("studioCategory_tables")
             verify(tables.Accessible.name==="Tische","Identify tables by name instead of a dinner plate")
             tapControl(tables)
             tryVerify(()=>child("studioPick_0")?.visible)
-            verify(tables.Accessible.checked && target.text.includes("Tische"))
+            compare(child("studioSectionPicker").text,"Tische")
             verify(!child("studioPick_87")?.visible,"The selected shelf now only contains tables")
             shot("tische")
             tapControl(child("studioPick_0"))
             tryVerify(()=>studio.room.items.some(v=>v[0]===6 && v[1]===4 && v[2]===0))
-            tapControl(child("studioLayer_1"))
+            press("studioLayer_1")
+            tapControl(child("studioSectionPicker"))
             tryVerify(()=>!!child("studioCategory_windows")?.visible)
             const windows=child("studioCategory_windows")
             compare(windows.Accessible.name,"Fenster")
             tapControl(windows)
             tryVerify(()=>child("studioPick_131")?.visible)
-            tryVerify(()=>windows.Accessible.checked)
+            tryCompare(child("studioSectionPicker"),"text","Fenster")
             tapControl(child("studioPick_131"))
             tryVerify(()=>studio.room.items.some(v=>v[0]===6 && v[2]===131))
             shot("fenster")
@@ -6150,6 +6178,8 @@ TestCase {
         mouseClick(floor,7*60+30,5*48+24)
         tryVerify(()=>get("studioFurniture")?.visible)
         compare(dock.parent,panel)
+        clickAfterLayout(get("studioSectionPicker"))
+        tryVerify(()=>!!get("studioCategory_actions")?.visible)
         const category=get("studioCategory_actions")
         verify(category?.visible)
         clickAfterLayout(category)
@@ -6631,7 +6661,7 @@ TestCase {
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         function put(x,y,kind,layer=0) {
             mouseClick(layer===1?child("studioWall"):floor,x*60+20,layer===1?28:y*48+12)
-            if(layer===2)press("studioLayer_2")
+            if(layer===2){press("studioMountPicker");press("studioLayer_2")}
             press("studioPick_"+kind)
             tryVerify(()=>studio.room.items.some(v=>v[0]===x && v[1]===y && v[2]===kind && (v[5]||0)===layer))
         }
@@ -8524,6 +8554,18 @@ TestCase {
         let studio=openFreshOffice()
         const child=name=>visualChild(view.contentItem,name)
         function press(name) {
+            if(name.startsWith("studioLayer_") || name.startsWith("studioCategory_")) {
+                clickAfterLayout(child(name.startsWith("studioLayer_")?"studioMountPicker":"studioSectionPicker"))
+                const list=child("studioChoices")
+                tryVerify(()=>!!child(name)?.visible)
+                verifyLayout(view)
+                const target=child(name)
+                const y=target.mapToItem(list,0,target.height).y
+                if(y>list.height)mouseWheel(list,40,22,0,-120*Math.ceil((y-list.height)/36))
+                tryVerify(()=>!list.moving && list.contains(target.mapToItem(list,16,target.height/2)))
+                clickAfterLayout(target)
+                return
+            }
             if(name.startsWith("studioPaint_")) {
                 const palette=child("studioPalette")
                 const chip=child(name)
@@ -8534,7 +8576,7 @@ TestCase {
             if(name.startsWith("studioPick_")) {
                 const grid=child("studioFurniture")
                 const index=grid.model.indexOf(Number(name.slice("studioPick_".length)))
-                verify(index>=0,name)
+                verify(index>=0,name+" in "+child("studioSectionPicker").text+" / "+child("studioMountPicker").text)
                 // Wait for the colour strip and scroll the current catalogue, not a recycled tile.
                 verify(waitForFrame(view.contentItem),name)
                 verifyLayout(view)
@@ -8774,7 +8816,12 @@ TestCase {
         const dock=child("studioDone").parent, finish=child("studioSurface_1")
         verify(finish.visible && finish.mapToItem(dock,0,finish.height).y<=dock.height,"All wall materials and finish fit in the active panel")
         if(data.tag!=="desktop")
-            tryVerify(()=>dock.height-finish.mapToItem(dock,0,finish.height).y<=24,750,"Keep the room visible below the last row of materials")
+            tryVerify(()=>{
+                const objects=child("studioBrush_-2")
+                const bottom=objects.mapToItem(dock,0,objects.height).y
+                return finish.mapToItem(dock,0,finish.height).y<=bottom-objects.height+1 &&
+                       bottom<=dock.height+1 && dock.height-bottom<=12
+            },1000,"Keep room visible below the material picker and object row")
         shot("build-wall-tools-"+data.tag)
         function choose(item,x,y) {
             if(data.tag==="desktop")mouseClick(item,x,y)
@@ -9149,7 +9196,8 @@ TestCase {
         mouseClick(studio,x,y)
         tryVerify(()=>child("studioCursor")?.visible)
         const cursor=child("studioCursor")
-        verify(cursor.contains(cursor.mapFromItem(studio,x,y)))
+        verify(cursor.contains(cursor.mapFromItem(studio,x,y)),
+               "Pointer "+x+","+y+" vs "+cursor.mapToItem(studio,30,24)+" in "+studio.frameHeight)
         expectArcadePreview()
         shot("zoom-"+row.tag)
         press("studioDone")
@@ -9295,7 +9343,7 @@ TestCase {
         pick(14,4)
         verify(!child("studioBuildDoor")?.visible,"The furniture palette has no door control")
         press("studioBuildWalls")
-        verify(child("studioBuildDoor").width>=28)
+        tryVerify(()=>child("studioBuildDoor")?.width>=44 && child("studioBuildDoor").height>=44)
         press("studioBuildDoor")
         shot("door-target")
         press("studioNewRoom")
@@ -9419,6 +9467,8 @@ TestCase {
     function test_studioSharedFrameKeepsFinishWhenCyclingPictures() {
         const {studio,child,press,shot,pick,has}=openStudioBuilder()
         pick(3,0,true)
+        // Selecting an existing pane starts in Windows. Frames belong to a different category.
+        if(child("studioSectionPicker").text==="Fenster")press("studioCategory_")
         press("studioPick_12")
         press("studioFinish")
         tryVerify(()=>has(3,0,12,1))
@@ -9554,7 +9604,9 @@ TestCase {
         verify(!child("studioPick_72")?.visible)
         shot("start")
         pick(6,7)
+        press("studioMountPicker")
         verify(!child("studioLayer_2").enabled)
+        press("studioMountPicker")
         press("studioPick_72")
         press("studioPaint_9")
         shot("desk")
@@ -9638,7 +9690,7 @@ TestCase {
         press("studio_build")
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         mouseClick(child("studioWall"),6*60+30,35)
-        tryVerify(()=>child("studioCategory_windows")?.Accessible.checked && child("studioPick_67")?.visible)
+        tryVerify(()=>child("studioSectionPicker")?.text==="Fenster" && child("studioPick_67")?.visible)
         const pane=child("studioPick_67"),grid=child("studioFurniture")
         verifyClickTarget(pane)
         const center=pane.mapToItem(grid,pane.width/2,pane.height/2)

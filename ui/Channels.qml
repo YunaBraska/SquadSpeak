@@ -3345,7 +3345,7 @@ PanelWindow {
                 objectName: "sceneSideSlot"
                 palette: root.gamePalette
                 visible: root.splitChat ? root.buildLeft || ((root.panelOpen || root.sceneDetails) && root.docked) : root.wideLayout || (!root.showChat && !root.details)
-                Layout.preferredWidth: root.buildLeft && !root.wideLayout ? Math.min(280,panes.width*.43) :
+                Layout.preferredWidth: root.buildLeft && !root.wideLayout ? Math.min(350,panes.width*.46) :
                                        root.compactColumns ? Math.min(280,panes.width-332) :
                                        root.wideLayout && (root.showChat || root.details) ? divider.clamp(divider.liveWidth || root.office.sidebar || root.sidebarWidth) : -1
                 Layout.fillWidth: !root.buildLeft && !root.compactColumns && (!root.wideLayout || (!root.showChat && !root.details))
@@ -3944,7 +3944,8 @@ PanelWindow {
         // Space for the grip, composer, unread message and invitation actions.
         readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
                                                             : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
-        height: root.building ? Math.min(324,panes.height*.58,chat.studioView?.paintHeight || Math.max(286,panes.height*.44)) :
+        height: root.building ? (chat.studioView?.build ? Math.min(474,panes.height*.72,chat.studioView.buildPanelHeight || Math.max(366,panes.height*.59))
+                                                         : Math.min(324,panes.height*.58,Math.max(286,panes.height*.44))) :
                 studioRadioListener.opened ? Math.min(panes.height,studioRadioListener.implicitHeight+12) :
                 wardrobe.opened ? Math.min(544,panes.height-Math.min(104,panes.height*.20)) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :

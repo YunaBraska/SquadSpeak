@@ -4890,6 +4890,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Gach rud</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Troscán idirghníomhach</translation>
         </message>

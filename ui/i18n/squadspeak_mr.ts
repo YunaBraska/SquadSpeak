@@ -4890,6 +4890,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>सर्व</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>परस्परसंवादी फर्निचर</translation>
         </message>

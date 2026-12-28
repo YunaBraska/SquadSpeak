@@ -515,49 +515,32 @@ Rectangle {
                         readonly property int value:slot===1?Art.coatCut(root.outfit):root.outfit[slot]
                         readonly property var options:[Art.skins,Art.coats,Art.paints,Art.paints,Art.hats][slot]
                         width:fields.width
-                        Rectangle {width:parent.width;height:1;color:Theme.border}
-                        StudioButton {
+                        StudioPickerRow {
                             id:part
                             objectName:"studioLook_"+row.slot
-                            width:row.width;height:Math.max(48,caption.implicitHeight+12)
-                            quiet:true;picked:row.opened
-                            Accessible.name:caption.text
+                            width:row.width;height:Math.max(48,implicitHeight)
+                            text:closet.labels[row.slot]
+                            picked:row.opened
                             onClicked:closet.expanded=row.opened?-1:row.slot
-                            background:Rectangle {
-                                color:part.down || part.hovered?Theme.raised:"transparent"
-                                radius:Theme.controlRadius
-                                border.width:part.visualFocus?1:0;border.color:Theme.accent
-                            }
-                            contentItem:RowLayout {
-                                spacing:6
-                                Label {
-                                    id:caption
-                                    text:closet.labels[row.slot]
-                                    color:row.opened?Theme.accent:Theme.text
-                                    font.weight:row.opened?Font.DemiBold:Font.Normal
-                                    wrapMode:Text.Wrap;Layout.fillWidth:true;Layout.minimumWidth:0
-                                }
-                                Loader {
-                                    Layout.preferredWidth:50;Layout.preferredHeight:42
-                                    active:row.slot===1
-                                    visible:active
-                                    sourceComponent:Coat {cut:row.value}
-                                }
-                                Rectangle {
-                                    visible:row.slot!==1 && row.slot!==4
-                                    Layout.preferredWidth:48;Layout.preferredHeight:24
-                                    radius:12;border.color:Theme.border
-                                    color:visible?row.options[row.value]:"transparent"
-                                }
-                                Text {
-                                    visible:row.slot===4
-                                    text:row.value?Art.hats[row.value]:"🎩";opacity:row.value?1:.55
-                                    font.pixelSize:23
-                                }
-                                Text {
-                                    text:"›";rotation:row.opened?90:0
-                                    font.pixelSize:24;color:row.opened?Theme.accent:Theme.muted
-                                    horizontalAlignment:Text.AlignHCenter;Layout.preferredWidth:19
+                            preview:Component {
+                                Item {
+                                    Loader {
+                                        anchors.fill:parent
+                                        active:row.slot===1
+                                        sourceComponent:Coat {cut:row.value}
+                                    }
+                                    Rectangle {
+                                        anchors.centerIn:parent
+                                        visible:row.slot!==1 && row.slot!==4
+                                        width:48;height:24;radius:12;border.color:Theme.border
+                                        color:visible?row.options[row.value]:"transparent"
+                                    }
+                                    Text {
+                                        anchors.centerIn:parent
+                                        visible:row.slot===4
+                                        text:row.value?Art.hats[row.value]:"🎩";opacity:row.value?1:.55
+                                        font.pixelSize:23
+                                    }
                                 }
                             }
                         }
@@ -759,8 +742,7 @@ Rectangle {
     property bool inspector:false
     property bool buildInSidebar: false
     property Item editorSlot: null
-    readonly property bool editingCell: build && editor.selected
-    readonly property int paintHeight: build && !editor.selected && editor.mode!=="objects" ? editor.paletteHeight : 0
+    readonly property real buildPanelHeight:build?editor.drawerHeight:0
     color:"#232139";clip:true
     LayoutMirroring.enabled:false
     LayoutMirroring.childrenInherit:true
@@ -926,7 +908,17 @@ Rectangle {
         }
         const base=room.items.find(v=>v[0]===x && v[1]===y && !v[5])
         if(build) {
+            // Opening the drawer changes the fit scale. A zoomed tile should
+            // stay under the pointer unless the drawer would hide it.
+            const tile=Qt.point(60*x+30,wall?36:96+48*y)
+            const focus=magnification>1 && !editor.furnishing && toolbarInset>0 ? scene.mapToItem(root,tile) : null
+            const scale=zoom
             editor.select(x,y,wall?1:0)
+            if(focus && fit>0) {
+                magnification=scale/fit
+                const moved=scene.mapToItem(root,tile)
+                panBy(focus.x-moved.x,Math.min(focus.y,frameHeight-24*scale)-moved.y)
+            }
         } else if(!wall) {
             walkingTo=null;travel.intent=null
             const canSit=!!base && catalog.seats.includes(base[2])
