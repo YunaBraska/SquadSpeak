@@ -29,7 +29,7 @@ The invitation stays valid until revoked in **…**. Revoking it cancels waiting
 
 Select the hammer, then a tile. The three selectors show the object, floor and wall at that spot. Pick one to change it. People stay visible while you build. If the hammer is missing, ask the host for building rights.
 
-To divide a room, choose **Wall**, pick an edge with the arrows and select a material. The door icon opens a passage through that wall. Everyone stays in the same chat and voice room. Use the door with a plus on the outer edge to connect rooms.
+Choose **Wall**, pick an edge and select a wall or door. Inside a room, tap the door from either side to walk through. Chat and voice stay in the same room. A door marked **+** on the outer wall connects to another room or server.
 
 Leave build mode to use the furniture. Select a whiteboard and your avatar walks over to it. Everyone in the room can draw on the board. You can undo your own strokes.
 

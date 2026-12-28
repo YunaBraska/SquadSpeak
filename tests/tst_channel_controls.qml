@@ -5354,7 +5354,7 @@ TestCase {
         } finally {session.setMuted(mic);session.setDeafened(before);restore()}
     }
     function test_studioBuilderKeepsPeopleAndShowsTheSelectedLayers_data() {
-        return [{tag:"desktop",w:1280,h:850},{tag:"phone",w:390,h:760}]
+        return [{tag:"desktop",w:1280,h:850},{tag:"phone",w:390,h:760},{tag:"compact",w:320,h:568}]
     }
     function test_studioBuilderKeepsPeopleAndShowsTheSelectedLayers(data) {
         const {studio,child,press,pick,shot}=openStudioBuilder()
@@ -5376,23 +5376,28 @@ TestCase {
             tryVerify(()=>studio.room.tiles?.[5*studio.room.w+6]==="5")
             press("studioCellWall")
             press("studioSide_1")
-            verify(!child("studioInnerDoor")?.visible && !child("studioBuildDoor")?.visible)
+            verify(child("studioBuildDoor")?.visible,"A door is an interactive wall material")
+            const edge=child("studioEdge")
+            compare(edge.x+edge.width/2,420,"Selection lies on the shared wall")
+            verify(!child("studioCursor").visible,"Highlight only the wall while it is being edited")
             press("studioWallStyle_1")
             tryVerify(()=>child("studioCellWall").value===1)
             shot("inside-wall-"+data.tag)
-            press("studioInnerDoor")
-            tryVerify(()=>child("studioInnerDoor").picked)
+            press("studioBuildDoor")
+            tryVerify(()=>child("studioBuildDoor").picked)
             press("studioUndo")
-            tryVerify(()=>!child("studioInnerDoor").picked)
+            tryVerify(()=>child("studioCellWall").value===1)
             press("studioRedo")
-            tryVerify(()=>child("studioInnerDoor").picked)
+            tryVerify(()=>child("studioBuildDoor").picked)
+            shot("door-material-"+data.tag)
             press("studioCellObject")
             tryVerify(()=>child("studioCellObject").value===2)
             shot("inside-door-"+data.tag)
             pick(6,0)
             press("studioCellWall")
             press("studioSide_0")
-            tryVerify(()=>child("studioBuildDoor")?.visible && !child("studioInnerDoor")?.visible)
+            tryVerify(()=>child("studioBuildDoor")?.visible && !child("studioBuildDoor").picked)
+            shot("exterior-"+data.tag)
         } finally {
             removeTestDividers(studio)
             verify(channel.officeAction(channel.ownId,{op:"tile",room:0,tile:[6,5,prior]}))
@@ -6505,7 +6510,7 @@ TestCase {
         if(data.east) {
             tap("studio_build")
             tryVerify(()=>child("studioFloor")?.visible && Math.abs(child("studioScene").scale-child("studio").zoom)<.01)
-            mouseClick(child("studioFloor"),14*60+30,4*48+24)
+            mouseClick(child("studioFloor"),14*60+55,4*48+24)
             tryVerify(()=>child("studioBuildDoor")?.visible)
             tap("studioBuildDoor")
         } else {openRoomBuilder();tap("studioLinks")}
@@ -8555,6 +8560,7 @@ TestCase {
         tryVerify(()=>studio.room.tiles?.[32]===".")
         choose(floor,3*60+4,2*48+24)
         tryVerify(()=>child("studioEdge")?.visible && child("studioEdge").x>=170)
+        verify(!child("studioBuildDoor")?.visible,"A floor cut-out cannot become a room exit")
         shot("wall-"+data.tag)
         press("studioWallStyle_"+before)
         tryVerify(()=>studio.room.walls?.includes("323"+before))
@@ -8673,6 +8679,46 @@ TestCase {
             verify(channel.officeAction(studio.office.host,{op:"wall",room:0,wall:[x,y,side,-1,true]}))
             tryVerify(()=>!studio.room.partitions?.includes(key))
         }
+    }
+    function test_doorIsOneWallEditAndCrossesFromEitherSide_data() {
+        return [{tag:"east",side:1,dx:1,dy:0},{tag:"south",side:2,dx:0,dy:1}]
+    }
+    function test_doorIsOneWallEditAndCrossesFromEitherSide(data) {
+        const {studio,child,press,pick,shot}=openStudioBuilder()
+        const floor=child("studioFloor"), before=studio.room.tiles
+        const avatar=child("studioActor_"+channel.ownId)
+        const host=studio.office.host
+        try {
+            pick(6,5)
+            verify(!child("studioBuildDoor")?.visible)
+            press("studioCellWall")
+            press("studioSide_"+data.side)
+            verify(child("studioBuildDoor")?.visible,"No intermediate solid wall required")
+            press("studioBuildDoor")
+            tryVerify(()=>studio.room.partitions==="65"+data.side+"7")
+            compare(studio.room.tiles,before)
+            press("studioWallStyle_-1")
+            tryVerify(()=>!studio.room.partitions)
+            press("studioUndo")
+            tryVerify(()=>studio.room.partitions==="65"+data.side+"7")
+            press("studioUndo")
+            tryVerify(()=>!studio.room.partitions)
+            press("studioRedo")
+            tryVerify(()=>studio.room.partitions==="65"+data.side+"7")
+            verify(channel.officeAction(host,{op:"move",room:0,x:6,y:5}))
+            press("studioDone")
+            tryVerify(()=>!studio.build && !avatar.walking && avatar.x===390 && avatar.y===336)
+            for(const step of [1,0]) {
+                // Both clicks hit the same part of the threshold.
+                const x=6+step*data.dx,y=5+step*data.dy
+                mouseClick(floor,390+28*data.dx,264+22*data.dy)
+                compare(studio.tool,"","A nearby avatar must not intercept the doorway")
+                tryVerify(()=>studio.me.x===x && studio.me.y===y && !avatar.walking &&
+                              avatar.x===60*x+30 && avatar.y===48*y+96)
+                compare(studio.office.host,host)
+            }
+            shot("passage-"+data.tag)
+        } finally {removeTestDividers(studio)}
     }
     function test_walkRoundsTheDividerWithoutJumpingThroughIt() {
         const {studio,child,press}=openStudioBuilder()
@@ -8949,7 +8995,9 @@ TestCase {
         press("studioErase")
         tryVerify(()=>!has(3,3,0,0))
         pick(14,4)
-        verify(child("studioBuildDoor").contentItem.width>=28)
+        verify(!child("studioBuildDoor")?.visible,"The furniture palette has no door control")
+        press("studioBuildWalls")
+        verify(child("studioBuildDoor").width>=28)
         press("studioBuildDoor")
         shot("door-target")
         press("studioNewRoom")
@@ -25700,6 +25748,7 @@ TestCase {
         for(let i=0;i<count;++i) {
             if(!studio.build)press("studio_build")
             pick(edges[i][0],edges[i][1])
+            press("studioBuildWalls")
             press("studioBuildDoor")
             press("studioNewRoom")
             child("studioName").text="Raum "+i
@@ -25758,6 +25807,7 @@ TestCase {
         const cinema=channel.addOwnedChannel("Kino")
         tryVerify(()=>studio.rooms.length===2)
         pick(studio.room.w-1,4)
+        press("studioBuildWalls")
         press("studioBuildDoor")
         tryVerify(()=>child("studioNewRoom")?.visible && child("studioLink_"+cinema)?.visible)
         press("studioEntry_1")
@@ -25910,6 +25960,7 @@ TestCase {
         if(supporterLicense.directDistribution)verify(fixtures.setSupporter(false))
         tryVerify(()=>studio.rooms.length===3 && !studio.canAddRoom)
         pick(14,4)
+        press("studioBuildWalls")
         press("studioBuildDoor")
         tryVerify(()=>!!child("studioLink_"+cinema)?.visible)
         verify(!child("studioInvite").visible)

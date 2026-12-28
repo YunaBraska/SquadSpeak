@@ -34,6 +34,7 @@ Rectangle {
     readonly property int shownSide:edgeTarget?.side??firstSide
     readonly property int shownWall: {
         if(!selected)return -1
+        if(studio.doors.some(d=>d.x===column && d.y===row && d.side===shownSide))return 7
         const value=wallAt(column,row,shownSide)
         return value>=0?value&7:Art.exposedEdge(studio.room,column,row,shownSide)?(studio.room.style?.[1]??0):-1
     }
@@ -96,7 +97,7 @@ Rectangle {
     function finishWall(index) {
         // Selecting a wall first edits that wall. Choosing a material before
         // selecting a wall makes it a brush for subsequent edges.
-        const code=index<0 ? -1 : index===7?7:index+(wallFinish<<3)
+        const code=index<0 ? -1 : index+(wallFinish<<3)
         if(edgeSelected && brush===-2)paintEdge(edgeTarget.x,edgeTarget.y,edgeTarget.side,code)
         else {brush=code;edgeTarget=null}
     }
@@ -248,12 +249,12 @@ Rectangle {
         batch.some(d=>!Art.inside(studio.room,d[0],d[1]) || (d[5]===1 && d[1]!==0) ||
             items.some(v=>d[0]===v[0] && d[1]===v[1] && (d[5]||0)===(v[5]||0)))
     function resetBatch(){group=-1;marking=false;corner=[]}
-    readonly property int edge:!selected || (surface!==0 && surface!==1)?-1:
-        row===0 && column>0 && column<studio.room.w-1?0:
-        row===studio.room.h-1 && column>0 && column<studio.room.w-1?2:
-        row>0 && row<studio.room.h-1?(column===0?3:column===studio.room.w-1?1:-1):-1
-    readonly property bool canBuildDoor:edge>=0 && Art.exposedEdge(studio.room,column,row,edge) && !studio.doors.some(d=>d.x===column && d.y===row) &&
-        (edge!==0 || !find(1)) && (studio.canAddRoom || studio.canLink)
+    readonly property bool canBuildDoor: {
+        if(!edgeSelected)return false
+        if(interior)return true
+        const {x,y,side}=edgeTarget
+        return (studio.canAddRoom || studio.canLink) && Art.canOpen(studio.room,side,x,y,studio.doors)
+    }
     readonly property bool selected:column>=0
     readonly property var base:find(0)
     readonly property var current:find(surface)
@@ -328,7 +329,7 @@ Rectangle {
     function resetSelection(){brush=-2;select(-1,0,0)}
     onCanStackChanged:if(!canStack && surface===2)select(column,row,0)
     width:attached?parent.width:!selected?Math.min(570,studio.width-12):dismantle?Math.min(330,studio.width-12):side?250:studio.width-12
-    readonly property bool materialWrap:width-12<(mode==="wall"?9:10)*34-2
+    readonly property bool materialWrap:width-12<10*34-2
     readonly property int paletteHeight:materialWrap?136:94
     height: attached?parent.height:!selected?(mode==="objects"?56:paletteHeight):dismantle?118:side?studio.availableHeight-12:mode!=="objects"?paletteHeight+(mode==="wall"?92:48):Math.min(Math.max(208,studio.availableHeight*(kind>=0?.47:.40)),kind<0?278:320)
     readonly property bool compact:!side || height<500
@@ -539,14 +540,6 @@ Rectangle {
                     onClicked:dock.selectWall(dock.column,dock.row,index,false)
                 }
             }
-            Chip {
-                objectName:"studioInnerDoor"
-                visible:dock.interior && dock.edgeCode>=0
-                glyph:"doors";implicitHeight:40;Layout.fillWidth:true
-                Accessible.name:qsTr("Wall")+" · "+(picked?qsTranslate("Channels","Close"):qsTranslate("Channels","Open"))
-                picked:dock.edgeCode===7
-                onClicked:dock.finishWall(picked?(dock.studio.room.style?.[1]??0):7)
-            }
         }
         Flow {
             id:materials
@@ -554,18 +547,46 @@ Rectangle {
             enabled:!dock.selected || !walls || dock.edgeSelected
             Layout.fillWidth:true;spacing:2
             readonly property bool walls:dock.mode==="wall"
-            readonly property var choices:visible?(walls?[-1,0,1,2,3,4,5,6]:[8,2,0,1,3,4,5,6,-1]):[]
+            readonly property var choices:visible?(walls?[0,1,2,3,4,5,6,-1]:[8,2,0,1,3,4,5,6,-1]):[]
             readonly property int chipWidth:dock.materialWrap?Math.floor((width-8)/5):
-                Math.max(32,Math.min(49,Math.floor((width-2*choices.length)/(choices.length+1))))
+                Math.max(32,Math.min(49,Math.floor((width-18)/10)))
+            Chip {
+                objectName:"studioBuildDoor"
+                visible:materials.walls && dock.canBuildDoor
+                width:materials.chipWidth;height:39
+                picked:dock.interior && dock.edgeCode===7
+                SceneCanvas {
+                    anchors.centerIn:parent
+                    width:86;height:94;scale:Math.min(.36,(parent.width-5)/width)
+                    onPaint:{
+                        const c=getContext("2d");c.reset()
+                        Art.passage(c,1,0,false,"#83efdf",34)
+                    }
+                }
+                Text {
+                    anchors.right:parent.right;anchors.top:parent.top
+                    visible:!dock.interior;text:"+";font.pixelSize:15;font.bold:true
+                    color:Theme.text;style:Text.Outline;styleColor:Theme.surface
+                }
+                Accessible.name:dock.interior?qsTr("Wall")+" · "+qsTranslate("Channels","Open"):qsTranslate("Studio","Rooms")
+                onClicked:{
+                    const t=dock.edgeTarget
+                    if(!dock.canBuildDoor || picked)return
+                    if(dock.interior) {
+                        dock.brush=-2
+                        dock.paintEdge(t.x,t.y,t.side,7)
+                    } else dock.studio.addDoor(t.side,t.side%2?t.y:t.x)
+                }
+            }
             Repeater {
                 model:materials.choices
                 delegate:Chip {
                     required property int modelData
                     objectName:(materials.walls?"studioWallStyle_":"studioBrush_")+modelData
                     width:materials.chipWidth;height:39
-                    enabled:!(materials.walls && dock.interior && dock.edgeCode===7 && modelData<0)
-                    glyph:modelData===-1?(materials.walls?"reset":"erase"):""
-                    picked:materials.walls && dock.wallCode>=0 ? (dock.wallCode&7)===modelData : (dock.selected && !materials.walls ? dock.tileMaterial : dock.brush)===modelData
+                    glyph:modelData===-1?(materials.walls && !dock.interior?"reset":"erase"):""
+                    picked:materials.walls ? (dock.wallCode>=0 && (dock.wallCode&7)===modelData) :
+                        (dock.selected?dock.tileMaterial:dock.brush)===modelData
                     Accessible.name:modelData===-1?qsTranslate("Channels","Remove"):
                         (materials.walls?qsTr("Wall")+" "+Art.walls[modelData]:qsTr("Floor")+" "+(modelData===8?"🪨":Art.floors[modelData]))
                     ToolTip.visible:hovered;ToolTip.text:Accessible.name;ToolTip.delay:420
@@ -799,7 +820,7 @@ Rectangle {
         }
         RowLayout {
             id:objectActions
-            visible:dock.furnishing && (dock.kind>=0 || dock.canBuildDoor || dock.dismantle || dock.group>=0 || !!dock.corner.length)
+            visible:dock.furnishing && (dock.kind>=0 || dock.dismantle || dock.group>=0 || !!dock.corner.length)
             spacing:6;Layout.fillWidth:true
             Layout.minimumHeight:Theme.touchTarget
             Chip {
@@ -817,19 +838,6 @@ Rectangle {
                 visible:!dock.dismantle;text:"↻";font.pixelSize:19;enabled:!dock.locked && dock.kind>=0 && !Art.glass(dock.kind)
                 Accessible.name:qsTranslate("GameHelp","Rotate")
                 onClicked:{dock.turn=(dock.turn+1)%4;dock.apply()}
-            }
-            Chip {
-                objectName:"studioBuildDoor"
-                parent:sides.visible?sides:objectActions
-                visible:dock.canBuildDoor && (!sides.visible || dock.shownSide===dock.edge)
-                implicitWidth:Theme.touchTarget;Layout.preferredHeight:Theme.touchTarget
-                Accessible.name:qsTranslate("Studio","Rooms")
-                primary:true
-                contentItem:Item {
-                    Glyph {symbol:"doors";color:Theme.accentText;width:20;height:20;x:1;anchors.verticalCenter:parent.verticalCenter}
-                    Text {anchors.right:parent.right;anchors.top:parent.top;text:"+";font.pixelSize:13;font.bold:true;color:Theme.accentText}
-                }
-                onClicked:dock.studio.addDoor(dock.edge,dock.edge%2?dock.row:dock.column)
             }
             FinishChip {
                 Layout.fillWidth:true;Layout.preferredHeight:Theme.touchTarget

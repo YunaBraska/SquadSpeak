@@ -784,6 +784,10 @@ Rectangle {
         if(!d || camera.moving || me.x!==d.x || me.y!==d.y)return
         const device=pendingDevice
         walkingTo=null
+        if(d.throughSide!==undefined) {
+            if(Art.partition(room,d.x,d.y,d.throughSide)===7)cue("door")
+            return
+        }
         if(d.itemKey) {
             // A builder may remove or replace a target during the walk.
             if(active && !build && device)device.operate()
@@ -1450,7 +1454,7 @@ Rectangle {
             onCancel:editor.resetSelection()
         }
         Rectangle {
-            objectName:"studioCursor";visible:root.build && editor.selected
+            objectName:"studioCursor";visible:root.build && editor.selected && !editor.edgeSelected
             readonly property var area:editor.selectionRect
             readonly property bool wall:editor.surface===1 && editor.group<0 && !editor.corner.length
             x:area[0]*60;y:wall?0:72+area[1]*48;z:3990
@@ -1479,7 +1483,7 @@ Rectangle {
         Rectangle {
             objectName:"studioEdge"; z:3991
             readonly property var target:editor.edgeTarget
-            readonly property var area:target?Art.edgeRect(target.x,target.y,target.side):[0,0,0,0]
+            readonly property var area:target?Art.edgeRect(target.x,target.y,target.side,editor.interior):[0,0,0,0]
             visible:root.build && editor.edgeSelected
             x:area[0];y:area[1];width:area[2];height:area[3]
             radius:3;color:"#55ffdd77";border.color:"#fff5b4";border.width:2/scene.scale
@@ -1493,14 +1497,22 @@ Rectangle {
             }
         }
         MouseArea {
+            id:floorHit
             objectName:"studioFloor";y:72;width:parent.width;height:root.room.h*48
+            function crossDoor(px,py) {
+                if(!root.room.partitions || root.editingRoom || px<0 || py<0 || px>=width || py>=height)return false
+                const crossing=Art.crossingAt(root.room,root.me,Math.floor(px/60),Math.floor(py/48),px%60,py%48)
+                if(!crossing)return false
+                root.walk(crossing)
+                return true
+            }
             onClicked:mouse=>{
                 const x=Math.floor(mouse.x/60),y=Math.floor(mouse.y/48)
                 if(root.build) {
                     planCursor.focus=false
                     planCursor.at=y*root.room.w+x
                     if(editor.pickEdge(x,y,mouse.x%60,mouse.y%48))return
-                }
+                } else if(crossDoor(mouse.x,mouse.y))return
                 root.interact(x,y,false)
             }
         }
@@ -2322,7 +2334,14 @@ Rectangle {
                     Accessible.onPressAction:activate(false)
                     Keys.onReturnPressed:activate(false)
                     Keys.onSpacePressed:activate(false)
-                    onClicked:event=>activate(event.button===Qt.RightButton)
+                    onClicked:event=>{
+                        // A person just south of a door visually overlaps the threshold.
+                        if(event.button===Qt.LeftButton && root.room.partitions) {
+                            const p=mapToItem(floorHit,event.x,event.y)
+                            if(floorHit.crossDoor(p.x,p.y))return
+                        }
+                        activate(event.button===Qt.RightButton)
+                    }
                 }
                 Label {
                     objectName:"studioFocus_"+actor.unitId

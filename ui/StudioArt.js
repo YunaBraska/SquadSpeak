@@ -21,7 +21,12 @@ function exposedEdge(room,x,y,side) {
     const neighbor=[[0,-1],[1,0],[0,1],[-1,0]][side]
     return !!neighbor && inside(room,x,y) && !inside(room,x+neighbor[0],y+neighbor[1])
 }
-function edgeRect(x,y,side) {
+function edgeRect(x,y,side,interior=false) {
+    if(interior) {
+        const left=60*x, top=72+48*y
+        return side%2 ? [left+(side===1?60:0)-6,top,12,48] :
+                        [left,top+(side===2?48:0)-6,60,12]
+    }
     return [60*x+(side===1?48:0),side===0 && y===0?0:72+48*y+(side===2?36:0),
         side%2?12:60,side===0 && y===0?72:side%2?48:12]
 }
@@ -40,6 +45,19 @@ function partition(room,x,y,side) {
     for(let i=0;i<edges.length;i+=4)if(edges.slice(i,i+3)===key)return parseInt(edges[i+3],36)
     return -1
 }
+// Both floor tiles share the same threshold. A tap always aims across it.
+function crossingAt(room,me,x,y,px,py) {
+    const distances=[py,60-px,48-py,px]
+    let side=-1
+    for(let i=0;i<4;i++) {
+        if(distances[i]>8 || (side>=0 && distances[i]>=distances[side]))continue
+        if(partition(room,x,y,i)===7)side=i
+    }
+    if(side<0)return null
+    const dx=[0,1,0,-1][side],dy=[-1,0,1,0][side]
+    if((me.x-x)*dx+(me.y-y)*dy>0)return {x,y,throughSide:side}
+    return {x:x+dx,y:y+dy,throughSide:(side+2)%4}
+}
 function dividers(c,room) {
     const edges=room.partitions
     for(let i=0;i<edges.length;i+=4) {
@@ -54,6 +72,17 @@ function dividers(c,room) {
         if(door) {
             box(c,0,-4,span,8,2,"#f0ca82")
             box(c,8,-2,span-16,4,2,"#966344")
+            // Two open leaves, seen from above. Leave the walking lane clear.
+            for(const sign of [-1,1]) {
+                c.save()
+                c.translate(sign<0?span-7:7,-3)
+                c.rotate(sign*1.17)
+                const leaf=span/2-8
+                box(c,0,-3,leaf,7,2,"#593a2a")
+                box(c,0,-2,leaf-1,4,1,"#d69d5c")
+                oval(c,leaf-4,2,2,2,"#ffdf75")
+                c.restore()
+            }
         }
         for(const [a,w] of (door?[[0,9],[span-9,9]]:[[0,span]])) {
             box(c,a,-6,w,12,2,tint(base,-.42))
@@ -159,6 +188,15 @@ function shifted(rooms,at,draft) {
     }
     return plan
 }
+// Use the same perimeter and occupancy rules when adding or moving a door.
+function canOpen(room,side,x,y,taken) {
+    const offset=side%2?y:x
+    if(offset<1 || offset>=(side%2?room.h:room.w)-1)return false
+    const location=edge(room,side,offset)
+    return location.x===x && location.y===y && inside(room,x,y) &&
+        (side!==0 || !room.items.some(v=>v[5]===1 && v[0]===x)) &&
+        !taken.some(d=>d.x===x && d.y===y)
+}
 // Openings exclude only the selected door, so parallel doors remain obstacles.
 function openings(rooms,at,exclude) {
     const room=rooms[at], taken=connected(rooms,at,"").filter(d=>d.id!==exclude)
@@ -166,8 +204,7 @@ function openings(rooms,at,exclude) {
         const span=side%2?room.h:room.w, mid=Math.floor(span/2), free=[]
         for(let i=1;i<span-1;++i) {
             const cell=edge(room,side,i)
-            if(!inside(room,cell.x,cell.y) || (!side && room.items.some(v=>v[5]===1 && v[0]===i)))continue
-            if(!taken.some(d=>d.x===cell.x && d.y===cell.y))free.push(i)
+            if(canOpen(room,side,cell.x,cell.y,taken))free.push(i)
         }
         return free.sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)||a-b)
     })

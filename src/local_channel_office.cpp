@@ -390,7 +390,6 @@ bool changeWall(QJsonArray& rooms,int at,const QJsonArray& wall,const QJsonValue
     const auto key=interior?partitionKey(x,y,side):wallKey(x,y,side);
     const int record=wallRecord(walls,key), prior=record<0?-1:walls.mid(record+3,1).toInt(nullptr,36);
     if(!expected.isUndefined() && expected!=prior)return false;
-    if(interior && prior<0 && material==passageCode)return false;
     if(record>=0)walls.remove(record,4);
     if(material>=0)walls.insert(record<0?walls.size():record,key+QString::number(material,36));
     if(walls.isEmpty())room.remove(field);else room.insert(field,walls);
