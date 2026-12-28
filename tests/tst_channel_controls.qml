@@ -142,7 +142,7 @@ TestCase {
             property alias portraitGallery: portraitGallery
             property alias galleryPortraits: galleryPortraits
 
-            Channels { id: view; visible: true; roomSnapshot: test.voiceOnlyWindow===view ? ({}) : network.office }
+            Channels { id: view; roomSnapshot: test.voiceOnlyWindow===view ? ({}) : network.office }
             Channels {
                 id: controllerView; screen: null; network: remoteChannel; voice: remoteSession; visible: false
                 roomSnapshot: test.voiceOnlyWindow===controllerView ? ({}) : network.office
@@ -178,6 +178,7 @@ TestCase {
     }
 
 
+    SignalSpy { id: firstFrame; signalName: "frameSwapped" }
     function initTestCase() {
         // UI journeys check feedback signals. Only dedicated playback tests opt in to sound.
         if (audio.outputAvailable) verify(audio.setNotificationVolume(0))
@@ -191,8 +192,13 @@ TestCase {
         if (Qt.platform.os === "windows") {
             view.maximumWidth = 1200; view.maximumHeight = 1200
         }
-        // The loader may already have rendered its first frame on a busy simulator.
-        verify(waitForFrame(view.contentItem))
+        // Observe the actual window before showing it. iOS can present its only
+        // startup frame during showFullScreen(), before waitForRendering starts.
+        firstFrame.target = view
+        if (Qt.platform.os === "ios") view.showFullScreen()
+        else view.show()
+        firstFrame.wait(Qt.platform.os === "ios" ? 30000 : 5000)
+        firstFrame.target = null
     }
 
     function init() {
