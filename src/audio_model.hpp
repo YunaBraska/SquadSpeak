@@ -261,7 +261,7 @@ private:
     QVariantMap botVoice_;
     SpeechOutput speech_;
     LocalLanguage language_;
-    struct Notification { QString kind, sound, text; double volume; };
+    struct Notification { QString kind, sound, text; double volume, speechVolume; };
     std::deque<Notification> notifications_;
     enum class NotificationPhase { Idle, Tone, Speech, Drain };
     NotificationPhase notificationPhase_ = NotificationPhase::Idle;

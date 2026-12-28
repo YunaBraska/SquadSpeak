@@ -1227,7 +1227,10 @@ The result screen requests its cue once, after the last visible effect.
 Victory, defeat and a draw use different arrangements. A new match or a
 chat announcement can cut the cue short. A cue that misses its moment
 during a chat notification is discarded. Reopening a result never replays
-it. Speech attenuates the music. All cues are synthesized offline and
+it. Game effects and result cues start at 32% of their selected gain during
+speech. If someone starts talking mid-effect, the gain drops over five
+10 ms playback ticks and stays down until that cue ends. This avoids
+volume changes between words. All cues are synthesized offline and
 packaged as local PCM files. There is no looping background music.
 
 The host remains the trusted authority, as for channel chat. This feature does

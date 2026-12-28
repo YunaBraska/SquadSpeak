@@ -911,8 +911,9 @@ Office sounds share the notification output and its volume. The change
 preview uses the same path. Rain follows the local scene. Quiet
 cues stop for speech, notifications, focus areas and hidden offices. Pet
 movement itself is silent. When the room handles arrivals or departures,
-its sound replaces the ordinary join and leave chimes. Explicitly enabled
-spoken announcements retain priority. There is no separate sound or position stream.
+its sound replaces the ordinary join and leave chimes. Door and teleport
+sounds follow the game effects' speech fade, at 35% of their selected
+gain. Explicitly enabled spoken announcements retain priority. There is no separate sound or position stream.
 
 Desks have one seat. The name tag lasts for the occupancy.
 The channel jukebox opens the host's radio controls and a

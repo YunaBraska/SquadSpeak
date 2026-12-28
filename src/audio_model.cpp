@@ -17,6 +17,10 @@
 #include <utility>
 
 namespace {
+bool transitCue(const QString& kind) {
+    return kind == "office-door" || kind == "office-jump";
+}
+
 bool finale(const QString& kind) {
     return kind=="game-win" || kind=="game-triumph" || kind=="game-end" || kind=="game-draw";
 }
@@ -400,12 +404,12 @@ bool AudioModel::talking() const {
 bool AudioModel::playOfficeCue(const QString& kind, double gain) {
     static const QSet<QString> cues{"office-door","office-jump","office-coffee","office-purr",
                                     "office-chirp","office-cloth","office-rain","office-clap"};
-    const bool transit = kind == "office-door" || kind == "office-jump";
+    const bool transit = transitCue(kind);
     if (!cues.contains(kind) || !std::isfinite(gain) || gain<=0 || gain>1 ||
         !eventAudioEnabled() || deafened_ || testActive() || notificationsActive() ||
         (!transit && (clock_.elapsed()<nextOfficeCue_ || talking()))) return false;
     nextOfficeCue_=clock_.elapsed()+1800;
-    return playSound(kind,notificationVolume_*gain*(transit ? (talking() ? .35 : 1.) : kind=="office-rain"?.22:.78),kind,{});
+    return playSound(kind,notificationVolume_*gain*(transit ? 1. : kind=="office-rain"?.22:.78),kind,{});
 }
 
 bool AudioModel::stopOfficeCue() {
@@ -441,7 +445,7 @@ bool AudioModel::playEvent(const QString& kind, const QString& text, const QStri
         }
         // The event owns priority even when a board substitutes a different sound.
         if (!material.isEmpty() && !gameCue(material)) return false;
-        return playSound(material.isEmpty() ? kind : material,notificationVolume_*(talking() ? .32 : 1.),kind,{});
+        return playSound(material.isEmpty() ? kind : material,notificationVolume_,kind,{});
     } else return false;
     return playSound(sound, notificationVolume_, kind, text);
 }
@@ -466,7 +470,8 @@ bool AudioModel::playSound(const QString& sound, double volume, const QString& k
         if (plain.back().isHighSurrogate()) plain.chop(1);
         plain += "...";
     }
-    notifications_.push_back({kind, sound, plain, volume});
+    const auto speechVolume = volume * (transitCue(kind) ? .35 : gameCue(kind) ? .32 : 1.);
+    notifications_.push_back({kind, sound, plain, volume, speechVolume});
     playbackTimer_.start();
     advanceNotifications();
     return true;
@@ -479,7 +484,8 @@ void AudioModel::advanceNotifications() {
         notificationPhase_ = NotificationPhase::Tone;
         notificationStartedAt_ = clock_.elapsed();
         eventSound_.setAudioDevice(output_);
-        eventSound_.setVolume(notice.volume);
+        const bool quiet = notice.speechVolume < notice.volume && talking();
+        eventSound_.setVolume(quiet ? notice.speechVolume : notice.volume);
         eventSound_.setSource(QUrl("qrc:/qt/qml/SquadSpeak/ui/sounds/" + notice.sound + ".wav"));
         eventSound_.play();
         emit notificationProgress(notice.kind, "tone", notice.text);
@@ -489,17 +495,17 @@ void AudioModel::advanceNotifications() {
         // An office cue never delays speech or higher priority notifications.
         if (notice.kind.startsWith("office-") &&
             (notifications_.size()>1 || deafened_ || testActive() ||
-             (notice.kind!="office-door" && notice.kind!="office-jump" && talking()))) stopOfficeCue();
-        if (gameCue(notice.kind)) {
+             (!transitCue(notice.kind) && talking()))) stopOfficeCue();
+        if (notice.speechVolume < notice.volume && eventSound_.isPlaying()) {
             const bool interrupted = deafened_ || testActive() || notifications_.size()>1;
-            // Keep the cadence, but leave the foreground to someone who starts
-            // speaking during the tail. Do not pump the volume up between words.
+            // Reach the speech level in five 10 ms ticks, even for short hits.
+            // Never bring the effect back up between words.
             const auto level = eventSound_.volume();
             if (interrupted) {
-                if (level <= notice.volume*.18 || !eventSound_.isPlaying()) eventSound_.stop();
+                if (level <= notice.volume*.18) eventSound_.stop();
                 else eventSound_.setVolume(level-notice.volume*.18);
-            } else if (finale(notice.kind) && level > notificationVolume_*.33 && talking()) {
-                eventSound_.setVolume(std::max(notificationVolume_*.32,level-notificationVolume_*.09));
+            } else if (level > notice.speechVolume + 1e-6 && talking()) {
+                eventSound_.setVolume(std::max(notice.speechVolume, level - notice.volume * .14));
             }
         }
         if (eventSound_.status() == QSoundEffect::Error || clock_.elapsed() - notificationStartedAt_ > 5000) {
