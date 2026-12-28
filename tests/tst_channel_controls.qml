@@ -14178,6 +14178,16 @@ TestCase {
         compare(guest.game.id,host.game.id)
         verify(host.localSeat!==guest.localSeat)
         compare(guest.players.map(p=>p.id),host.players.map(p=>p.id))
+        if(row.game==="word" || row.game==="draw") {
+            for(const pane of [host,guest])
+                tryCompare(visualChild(pane.contentItem,"board_"+row.game).item,"opacity",1)
+            const prompt=()=>[host,guest].map(p=>visualChild(p.contentItem,"secretPrompt")).find(p=>p?.visible)
+            tryVerify(()=>!!prompt())
+            const label=prompt(), window=label.Window.window
+            verify(waitForFrame(window.contentItem))
+            const point=label.mapToItem(window.contentItem,label.width/2,2)
+            verifyTextContrast(label.color,fixtures.windowPixels(window).pixel(point.x,point.y),row.game+" selection prompt")
+        }
         if(imageDirectory.length)verify(fixtures.saveWindow(controllerView,imageDirectory+"/guest-"+row.game+".png"))
     }
 
@@ -17055,10 +17065,29 @@ TestCase {
             const centered=()=>Math.abs(arrow.x+arrow.width/2-radar.width/2)<1 &&
                                Math.abs(arrow.y+arrow.height/2-radar.width/2)<1
             verify(arrow.visible && centered(),"Local radar stays centered on the pilot")
+            const north=visualChild(radar,"neonCompass_N")
+            const east=visualChild(radar,"neonCompass_E")
+            verify(north?.visible && east?.visible)
+            const center=()=>arrow.mapToItem(radar,arrow.width/2,arrow.height/2)
+            function checkCompass() {
+                const tip=arrow.mapToItem(radar,arrow.width,arrow.height/2)
+                const n=north.mapToItem(radar,north.width/2,north.height/2)
+                const e=east.mapToItem(radar,east.width/2,east.height/2)
+                fuzzyCompare(tip.x,center().x,.2)
+                verify(tip.y<center().y)
+                fuzzyCompare(n.x-center().x,e.y-center().y,.2)
+                fuzzyCompare(n.y-center().y,center().x-e.x,.2)
+                verify(north.mapToItem(radar,north.width,0).x>n.x,"Cardinals remain upright")
+            }
+            checkCompass()
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/local-"+suffix+".png"))
             verify(separateTargets(rect(radar),rect(vitals)),"The radar must leave hearts and armour visible")
             mouseClick(radar)
             tryVerify(()=>radar.checked && radar.width>small+8)
+            verify(!north.visible)
+            compare(visualChild(radar,"neonRadarMap").rotation,0,"The full map stays north up")
+            const tip=arrow.mapToItem(radar,arrow.width,arrow.height/2)
+            fuzzyCompare(tip.x-center().x,arrow.width/2*Math.cos(arrow.rotation*Math.PI/180),.2)
             verify(waitForFrame(view.contentItem))
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/radar-"+suffix+".png"))
             const box=rect(radar)
@@ -17077,7 +17106,8 @@ TestCase {
         const field=visualChild(host.contentItem,"neonField")
         tryCompare(visualChild(host.contentItem,"board_neon").item,"opacity",1)
         const finger=touchEvent(field), x=field.width*.42, y=field.height*.55
-        const heading=visualChild(host.contentItem,"neonHeading"), before=heading.rotation
+        const heading=visualChild(host.contentItem,"neonHeading"), chart=visualChild(host.contentItem,"neonRadarMap")
+        const before=chart.rotation
         finger.press(0,field,x,y).commit()
         try {
             // Read the composited sight while sweeping from the corridor onto a wall.
@@ -17099,7 +17129,11 @@ TestCase {
                 }
             }
         } finally { finger.release(0,field,x+.2*field.width,y).commit() }
-        verify(Math.abs(before-heading.rotation)>45)
+        verify(Math.abs(before-chart.rotation)>45)
+        const radar=visualChild(host.contentItem,"neonRadar")
+        const tip=heading.mapToItem(radar,heading.width,heading.height/2)
+        fuzzyCompare(tip.x,radar.width/2,.2)
+        verify(tip.y<radar.width/2)
         compare(host.game.data.pilots[0][11],0,"Turning must not fire")
     }
 
@@ -17115,13 +17149,13 @@ TestCase {
         tryCompare(visualChild(host.contentItem,"board_neon").item,"opacity",1)
         const chat=findChild(view,"panelChat"), drawer=findChild(view,"sceneDrawer")
         const pilot=()=>host.game.data.pilots[0], shot=pilot()[11]
-        const angle=heading.rotation
+        const chart=item("RadarMap"), angle=chart.rotation
         const drag=touchEvent(field), x=field.width*.56, y=field.height*.55
         drag.press(0,field,x,y).commit()
         drag.move(0,field,x+36,y).commit()
         drag.release(0,field,x+36,y).commit()
-        tryVerify(()=>Math.abs(heading.rotation-angle)>1)
-        const aim=heading.rotation
+        tryVerify(()=>Math.abs(chart.rotation-angle)>1)
+        const aim=heading.rotation-chart.rotation
         tapControl(radar)
         tryCompare(radar,"checked",true)
         const rect=c=>c.mapToItem(view.contentItem,Qt.rect(0,0,c.width,c.height))
@@ -17223,7 +17257,8 @@ TestCase {
         tryVerify(()=>Math.abs(Math.sin(host.game.data.pilots[0][2]))>.1)
         const radar=visualChild(host.contentItem,"neonRadar")
         const arrow=visualChild(radar,"neonHeading")
-        tryVerify(()=>arrow?.visible && Math.cos(arrow.rotation*Math.PI/180-host.game.data.pilots[0][2])>.999,
+        const chart=visualChild(radar,"neonRadarMap")
+        tryVerify(()=>arrow?.visible && Math.cos((arrow.rotation-chart.rotation)*Math.PI/180-host.game.data.pilots[0][2])>.999,
                   1000,"The compass arrow follows the accepted turn")
         if(data.tag==="expanded" && view.width===320)mouseClick(radar)
         shoot()

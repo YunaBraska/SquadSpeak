@@ -749,11 +749,18 @@ ArcadeBoard {
                 width: Math.min(across ? 700 : 458,parent.width*.94); anchors.centerIn: parent
                 spacing: cards ? 16 : across ? 5 : 9
                 visible: root.d.phase===0 && root.author
-                Text {
-                    width: parent.width; horizontalAlignment: Text.AlignHCenter
+                Label {
+                    objectName: "secretPrompt"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(implicitWidth,parent.width)
+                    horizontalAlignment: Text.AlignHCenter
+                    leftPadding: 12; rightPadding: 12; topPadding: 3; bottomPadding: 3
                     color: root.drawing ? "#432940" : "#fff3c8"
                     font.pixelSize:choices.cards ? 22 : 17; font.bold:true
-                    style:Text.Outline; styleColor:root.drawing ? "#ffedc8" : "#311b41"
+                    background: Rectangle {
+                        color: root.drawing ? "#ffedc8" : "#ec21192f"
+                        radius: height/2
+                    }
                     text: qsTr("Choose the secret word"); wrapMode: Text.Wrap
                 }
                 Grid {

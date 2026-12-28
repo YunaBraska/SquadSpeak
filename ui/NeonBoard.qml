@@ -248,6 +248,10 @@ ArcadeBoard {
         readonly property real radius: width/2
         readonly property real span: checked ? root.d.map?.length || 1 : 24
         readonly property real unit: width/span
+        readonly property real heading: (root.alive ? root.angle : (root.eye[2]||0))*180/Math.PI
+        // Turn the cached layers, keeping the overview north up and the objective strip still.
+        readonly property real bearing: checked ? 0 : -90-heading
+        readonly property color goalColor: root.objective[2]>=0 ? Info.color(root.game.sides[root.objective[2]]) : "#ffda78"
         readonly property real leftCell: checked ? 0 : (root.eye[0]||0)-span/2
         readonly property real topCell: checked ? 0 : (root.eye[1]||0)-span/2
         Text {
@@ -279,7 +283,8 @@ ArcadeBoard {
         readonly property bool exposed: motion.exposed
         onExposedChanged: if(exposed) refresh()
         SceneCanvas {
-            id: maze
+            id: maze; objectName: "neonRadarMap"
+            rotation: radar.bearing
             width: parent.width; height: width
             readonly property string arena: root.arena
             onArenaChanged: requestPaint()
@@ -329,14 +334,15 @@ ArcadeBoard {
         }
         SceneCanvas {
             id: contacts
-            anchors.fill: parent
+            width: parent.width; height: width
+            rotation: radar.bearing
             readonly property var blips:root.d.radar||[]
             readonly property var pickups:radar.checked || root.eye[5]<=2 || root.eye[3]<3 ? root.d.gems||[] : []
             readonly property string contactsKey:[root.viewer,root.eye[3],root.eye[5],blips.join(";"),
                                                   pickups.join(";"),root.objective.join(",")].join("/")
             onContactsKeyChanged:if(motion.exposed)requestPaint()
             onPaint: {
-                const c=getContext("2d"), m=width, r=radar.radius, markGoal=root.objective
+                const c=getContext("2d"), r=radar.radius, markGoal=root.objective
                 c.reset()
                 if (!root.d.map?.length) return
                 // The overview shows all supplies. During play only guide the pilot
@@ -363,7 +369,7 @@ ArcadeBoard {
                     const y=(point[1]-radar.topCell)*radar.unit-r
                     const distance=Math.hypot(x,y)
                     if(!radar.checked && distance>r && !allowEdge)return false
-                    const scale=radar.checked ? 1 : Math.min(1,(r-7)/Math.max(1,distance))
+                    const scale=radar.checked ? 1 : Math.min(1,Math.max(8,r-14)/Math.max(1,distance))
                     c.save();c.translate(r+x*scale,r+y*scale)
                     if(arrow && !radar.checked && distance>r) c.rotate(Math.atan2(y,x)+Math.PI/2)
                     return true
@@ -379,16 +385,11 @@ ArcadeBoard {
                     c.restore()
                 }
                 if(markGoal.length) {
-                    const team=markGoal[2]>=0?Info.color(root.game.sides[markGoal[2]]):"#ffda78"
                     if(markGoal[0]>=0 && locate(markGoal,true)) {
-                        c.lineWidth=2;c.strokeStyle=team;c.beginPath()
+                        c.lineWidth=2;c.strokeStyle=radar.goalColor;c.beginPath()
                         c.arc(0,0,Math.max(5,radar.unit*1.4),0,Math.PI*2);c.stroke()
                         c.restore()
                     }
-                    c.fillStyle="#de061126";c.fillRect(0,m,m,25)
-                    Info.mark(c,root.game.mode,12,m+12,16,team)
-                    c.fillStyle=team
-                    if(markGoal[3]>0)c.fillRect(0,m+22,m*markGoal[3]/mission.hold,3)
                 }
                 for(let i=0;i<blips.length;++i) {
                     const mark=blips[i]
@@ -415,12 +416,43 @@ ArcadeBoard {
             }
         }
         SceneCanvas {
+            visible: mission.visible
+            width: radar.width; y: width; height: 25
+            readonly property int progress: root.objective[3] || 0
+            readonly property color team: radar.goalColor
+            onProgressChanged: if (visible) requestPaint()
+            onTeamChanged: if (visible) requestPaint()
+            onPaint: {
+                const c=getContext("2d")
+                c.reset()
+                c.fillStyle="#de061126";c.fillRect(0,0,width,height)
+                Info.mark(c,root.game.mode,12,12,16,team)
+                c.fillStyle=team
+                if(progress>0)c.fillRect(0,22,width*progress/mission.hold,3)
+            }
+        }
+        Repeater {
+            model: ["N","E","S","W"]
+            delegate: Text {
+                required property string modelData
+                required property int index
+                objectName: "neonCompass_"+modelData
+                visible: !radar.checked
+                readonly property real direction: (radar.bearing+index*90)*Math.PI/180
+                x: radar.radius+Math.sin(direction)*(radar.radius-6)-width/2
+                y: radar.radius-Math.cos(direction)*(radar.radius-6)-height/2
+                text: modelData; color: index===0 ? "#ffdc78" : "#f2fbff"
+                font.bold: true; font.pixelSize: radar.width<64 ? 9 : 11
+                style: Text.Outline; styleColor: "#071124"
+            }
+        }
+        SceneCanvas {
             objectName:"neonHeading"
             visible:root.eye[4]>0
             width:20;height:width
             x:(radar.checked ? root.eye[0]*radar.unit : radar.radius)-width/2
             y:(radar.checked ? root.eye[1]*radar.unit : radar.radius)-height/2
-            rotation:(root.alive?root.angle:(root.eye[2]||0))*180/Math.PI
+            rotation:radar.checked ? radar.heading : -90
             onPaint:{
                 const c=getContext("2d");c.reset()
                 Scenery.polygon(c,"white",[18,10,5,15,7,10,5,5])
