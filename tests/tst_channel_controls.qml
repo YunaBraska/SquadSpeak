@@ -12953,6 +12953,101 @@ TestCase {
         }
         leaveGame()
     }
+    function test_blackoutWingsHaveDistinctLandmarks() {
+        resizeGameWindow(390,760)
+        const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("neonFire")?.visible)
+        const snapshot=host.game
+        leaveGame()
+        const n=snapshot.data.map.length, mid=n/2
+        // From the perimeter, landmarks must be visible even when the small
+        // radar only covers a fraction of the station. Sample walls only.
+        for(const [name,x,y,angle,lit] of [
+            ["garden",2.5,mid,Math.PI,(r,g,b)=>g>115 && g>r*1.35 && g>b*1.16],
+            ["relay",n-2.5,mid,0,(r,g,b)=>b>135 && b>g*1.32 && r>g*1.05],
+            ["vault",2.5,2.5,-Math.PI/2,(r,g,b)=>b>148 && b>r*1.7 && b>g*1.07],
+            ["forge",2.5,n-2.5,Math.PI/2,(r,g,b)=>r>164 && r>g*1.28 && g>b*1.26]
+        ]) {
+            const game=JSON.parse(JSON.stringify(snapshot))
+            game.data.pilots[0].splice(0,3,x,y,angle)
+            game.data.pilots[1][0]=-1
+            const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+            const child=id=>visualChild(pane.contentItem,id)
+            tryVerify(()=>!!child("neonField")?.projection)
+            tryCompare(child("board_evac").item,"opacity",1)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/station-"+name+".png"))
+            const field=child("neonField"), ratio=field.Screen.devicePixelRatio
+            const w=Math.floor(field.width*ratio), h=Math.floor(field.height*ratio)
+            const wall=field.getContext("2d").getImageData(0,Math.floor(h*.34),w,Math.floor(h*.31)).data
+            let count=0
+            for(let i=0;i<wall.length;i+=16)
+                if(lit(wall[i],wall[i+1],wall[i+2]))++count
+            verify(count>wall.length/1600,"Missing "+name+" landmark")
+            pane.destroy()
+        }
+    }
+    function test_blackoutTurbineRunsWithoutRepaintingTheStation() {
+        resizeGameWindow(920,620)
+        const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("neonFire")?.visible)
+        const game=host.game
+        leaveGame()
+        // Face the eastern turbine from the centre of a real insertion bay.
+        const data=game.data, mid=Math.floor(data.map.length/2)
+        data.pilots=data.pilots.map(p=>p.slice())
+        data.pilots[0].splice(0,3,mid+.5,mid+.5,0)
+        data.pilots[1][0]=-1
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>!!child("neonField")?.projection)
+        tryCompare(child("board_evac").item,"opacity",1)
+        const field=child("neonField")
+        verify(waitForFrame(view.contentItem))
+        const hub=field.mapToItem(view.contentItem,field.width/2,field.height*.51)
+        const scale=field.projection.focal/(Math.floor(mid/3)-.5)
+        function sample() {
+            const pixel=contentPixels(), blades=[]
+            for(let i=0;i<36;i++) {
+                const a=i*Math.PI/18
+                blades.push(pixel(hub.x+scale*.23*Math.cos(a),hub.y+scale*(.23*Math.sin(a)-.02)).g)
+            }
+            return blades
+        }
+        let paints=0
+        field.painted.connect(()=>++paints)
+        const first=sample()
+        tryVerify(()=>sample().filter((v,i)=>Math.abs(v-first[i])>.08).length>=4,1600,
+                  "Blades must move while the scout stands still")
+        compare(paints,0,"Only the visible machinery should animate")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/turbine.png"))
+    }
+    function test_blackoutNearbySentryStaysInTheSightWhenItsShadowLeavesTheScreen() {
+        resizeGameWindow(390,760)
+        const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("neonFire")?.visible)
+        const game=host.game
+        leaveGame()
+        const data=game.data, station=data.stations[0]
+        // Approach from within the same open tile. The floor is now below
+        // the viewport, but the floating target is at eye level.
+        data.pilots=data.pilots.map(p=>p.slice())
+        data.pilots[0].splice(0,3,station[0]-.36,station[1],0)
+        data.pilots[1][0]=-1
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>!!child("neonField")?.projection)
+        tryCompare(child("board_evac").item,"opacity",1)
+        verify(waitForFrame(view.contentItem))
+        const layer=child("neonContacts"), field=child("neonField"), ratio=layer.Screen.devicePixelRatio
+        const lens=layer.getContext("2d").getImageData(Math.floor(layer.width*.5*ratio),
+            Math.floor((field.height*.51-layer.y)*ratio),1,1).data
+        verify(lens[3]>200 && lens[0]>lens[2],"The live sentry must stay visible under the sight")
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/station-close.png"))
+    }
     function test_blackoutAlertFollowsTheThreatenedScout() {
         const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
         clickAfterLayout(hostControl("arcadeLaunch"))
@@ -13849,14 +13944,14 @@ TestCase {
         // Advance along the open lane with the on-screen stick.
         const pad=hostControl("neonMovePad")
         const startX=me()[0]
-        // A collected boost disappears from the map, then respawns under a
-        // stationary player. Stop clear of its original tile for the six-hit duel.
-        const boosts=host.game.data.gems.filter(g=>g[2]===2)
+        // Avoid both damage boosts and repairs. A repair under a fully shielded
+        // player stays there and can immediately cancel the first return hit.
+        const pickups=host.game.data.gems.filter(g=>g[2]===1 || g[2]===2)
         const touch=touchEvent(pad)
         touch.press(0,pad,pad.width/2,pad.height*.035).commit()
         try {
             tryVerify(()=>Math.abs(me()[0]-startX)>1.5 &&
-                      boosts.every(g=>Math.hypot(me()[0]-g[0],me()[1]-g[1])>1))
+                      pickups.every(g=>Math.hypot(me()[0]-g[0],me()[1]-g[1])>1))
         } finally { touch.release(0,pad,pad.width/2,pad.height*.035).commit() }
         tryVerify(()=>me()[8]===0,6500,"Let any damage pickup expire before checking base damage")
         shot(view,"neon-contact")
@@ -13910,7 +14005,9 @@ TestCase {
                 const fire=visualChild(guest.contentItem,"neonFire")
                 verify(fire.Accessible.description.includes(Info.neonProtection()))
                 clickAfterLayout(fire)
-                tryVerify(()=>rival()[11]===1 && me()[3]===2,900)
+                tryVerify(()=>rival()[11]===1,900,"Guest's first pulse was not accepted")
+                compare(rival()[10],1,"Return pulse missed the host")
+                tryVerify(()=>me()[3]===2,900,"The return hit must cost exactly one shield segment")
                 verify(!host.game.data.wards?.includes(1),"A hit cannot come from a protected shooter")
                 verify(!guard.visible,"The first accepted shot ends the guest's protection")
                 verify(!fire.Accessible.description.includes(Info.neonProtection()))

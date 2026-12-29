@@ -4,51 +4,181 @@
 // The same clipped world panels and depth samples serve both first-person games.
 // Blackout is an enclosed utility station. All fittings stay in world coordinates.
 
-function serviceDeck(panel,x,y,n,wing,roof) {
-    const left=Math.max(0,Math.floor(x)-8), right=Math.min(n,left+17)
-    const near=Math.max(0,Math.floor(y)-8), far=Math.min(n,near+17)
-    const metal="#0c1a21", trim="#526568"
-    // A cold ribbed canopy in the laboratory. The furnace bay uses longitudinal
-    // heat ducts instead, so reversing direction still reveals which end this is.
-    for(const sign of [-1,1]) {
-        const top=sign<0?0:n-wing-.5, end=top+wing+.5
-        if(near>=end || far<=top)continue
-        panel(left,right,top,end,roof,roof,sign<0?"#113649":"#4e2424")
-        if(sign<0) {
-            for(let j=1;j<end;j+=2){
-                panel(left,right,j,j+.42,roof,roof,metal)
-                panel(left,right,j+.11,j+.18,roof,roof,"#7aedff")
+// Match the cold vault, forge, garden and switchyard to the host's two
+// ramp elevations and to the outer edge of the insertion chamber.
+const palette=["#ffcb71","#6fdfff","#ff884d","#9cf99a","#c4a0ff"]
+function sector(x,y,{n,wing,edge}) {
+    if(y<=wing)return 1
+    if(y>=n-wing-1)return 2
+    return x<n/2-edge-.5 ? 3 : x>n/2+edge-.5 ? 4 : 0
+}
+
+// Low skylight over the garden, suspended power rails over the switchyard.
+// Keep the reactor's circular opening clear. The central ring provides its
+// own lighting, so there is no second grid of lamps behind it.
+function serviceDeck(panel,x,y,{n,wing,edge},roof) {
+    const centre=n*.5, span=wing+.5
+    const a=centre-edge-.5, b=n-a, lo=Math.max(0,Math.floor(x)-7), hi=Math.min(n,Math.ceil(x)+7)
+    for(const cold of [true,false]) {
+        const start=cold ? 0:n-span, end=start+span
+        if(y<start-7 || y>end+7)continue
+        panel(lo,hi,start,end,roof,roof,cold?"#183557":"#411d25")
+        const edge=cold ? wing-2 : n-wing+2
+        const d=cold ? 1 : -1
+        panel(lo,hi,edge,edge+d*.43,.34,.34,"#101a23")
+        panel(lo,hi,edge+d*.09,edge+d*.28,.34,.34,cold?"#32a6ce":"#d95625")
+        panel(lo,hi,edge+d*.15,edge+d*.215,.34,.34,cold?"#e1ffff":"#fff7ad")
+        if(cold) {
+            for(let j=1;j<span;j+=2){
+                panel(lo,hi,j,j+.52,roof,roof-.09,"#081d30")
+                panel(lo,hi,j+.28,j+.44,roof-.05,roof-.075,"#a3ebff")
             }
         } else {
-            for(let i=left-left%3;i<right;i+=3) {
-                panel(i,i+.62,top,end,roof,roof,metal)
-                panel(i+.08,i+.44,top,end,roof,roof,"#9f3222")
-                panel(i+.16,i+.23,top,end,roof,roof,"#ffab5c")
+            for(let i=lo-lo%3;i<hi;i+=3) {
+                panel(i,i+.85,start,end,roof-.1,roof-.1,"#170e1b")
+                panel(i+.08,i+.44,start,end,roof-.11,roof-.11,"#92321d")
+                panel(i+.1,i+.21,start,end,roof-.12,roof-.12,"#ffab5c")
             }
         }
     }
-    const a=Math.max(near,wing+.5),b=Math.min(far,n-wing-.5)
-    if(a>=b)return
-    for(let i=left-left%3;i<right;i+=3) {
-        panel(i,i+.28,a,b,roof,roof,metal)
-        panel(i+.26,i+.31,a,b,roof,roof,trim)
-        panel(i+.43,i+.51,a,b,roof,roof,"#87472d")
+    const near=Math.max(span,Math.floor(y)-7), far=Math.min(n-span,Math.ceil(y)+7)
+    if(near>=far)return
+    if(lo<a) {
+        panel(lo,a,near,far,roof,roof,"#144337")
+        for(let j=Math.ceil(near/3)*3;j<far;j+=3) {
+            if(j+.8>n-span)continue
+            panel(lo,a,j,j+.78,roof,roof-.19,"#246052")
+            panel(lo,a,j+.55,j+.78,roof-.13,roof-.19,"#b2f6c0")
+            panel(lo,a,j+.78,j+.96,roof-.19,roof,"#081e21")
+        }
     }
-    for(let j=Math.ceil(a/3)*3;j+.44<=b;j+=3) {
-        panel(left,right,j,j+.32,roof,roof,metal)
-        panel(left,right,j+.29,j+.33,roof,roof,trim)
-        for(let i=left-left%3;i<right;i+=3) {
-            if((i+j)%2)continue
-            const warm=(i*5+j*7+n)%5===0
-            panel(i+.61,i+2.42,j-.06,j+.44,roof,roof,"#091319")
-            panel(i+.73,i+2.3,j+.04,j+.32,roof,roof,warm?"#eb8043":"#7bc6bd")
-            panel(i+.76,i+2.27,j+.09,j+.24,roof,roof,warm?"#fff0ab":"#e6fff6")
+    if(hi>b) {
+        panel(b,hi,near,far,roof,roof,"#251e41")
+        for(let i=b+.5;i<hi;i+=2.5) {
+            panel(i,i+.72,near,far,roof-.23,roof-.23,"#100e20")
+            panel(i+.04,i+.16,near,far,roof-.24,roof-.24,"#9567d4")
+            panel(i+.48,i+.56,near,far,roof-.24,roof-.24,"#d4b8ff")
+        }
+    }
+    // Channelled deck edging leads to the two side halls. Stop at
+    // the foot of the ramps to preserve the elevation change.
+    const bottom=span+2, end=n-bottom
+    if(lo<a && x<a+5) {
+        panel(1,a,bottom,end,0,0,"#47124c35")
+        panel(a-1.23,a-1,bottom,end,0,0,"#071f23")
+        panel(a-1.18,a-1.13,bottom,end,0,0,"#7ab489")
+    }
+    if(hi>b && x>b-5) {
+        panel(b,n-1,bottom,end,0,0,"#4f2c2351")
+        for(const i of [b+.32,b+.83]) {
+            panel(i,i+.18,bottom,end,0,0,"#161929")
+            panel(i+.04,i+.08,bottom,end,0,0,"#ab8ae4")
+        }
+    }
+    for(const j of [span+1,n-span-1.42]){
+        if(j>=near && j<far) {
+            panel(a,b,j,j+.42,roof-.18,roof-.18,"#0c1a21")
+            panel(a,b,j+.11,j+.19,roof-.19,roof-.19,"#89f4e3")
         }
     }
 }
 
+// Silhouettes belong to the wall, so they cannot obstruct movement or
+// suggest a gap where the host has solid cover.
+function exhibit(poly,stripe,zone,k,ink) {
+    if(zone===3) {
+        // Hydroponic bays. Layer the silhouettes behind sloped glass.
+        poly("#0c3c39",[.08,.22,.08,-.32,.22,-.58,.78,-.58,.92,-.32,.92,.22])
+        stripe(.24,.76,-.55,-.49,"#83eac1")
+        for(let i=0;i<3;i++) {
+            const x=.25+i*.24, h=.21+(k*7+i*2)%5*.084
+            const light=i===1 ? "#95ec76":"#4cb486"
+            poly("#538768",[x-.02,.16,x-.01,.13-h,x+.015,.13-h,x+.012,.16])
+            for(let s=0;s<3;s++) {
+                const y=.15-h*s*.33, d=(s+i+k)%2 ? .14:-.14
+                poly(light,[x,y,x+.22*d,y-.104,x+d,y-.15,x+.81*d,y-.04])
+                poly("#1b6853",[x,y,x+d,y-.15,x+.81*d,y-.04])
+            }
+            if(i===k%3)poly("#ffab55",[x,.17-h,x-.068,.08-h,x+.012,.106-h,x+.06,.06-h,x+.046,.14-h])
+        }
+        stripe(.08,.92,.155,.235,"#52746a")
+        stripe(.09,.91,.16,.177,"#a3d8b0")
+        poly("#3e8effdc",[.12,-.28,.25,-.52,.38,-.52,.12,.04])
+        stripe(.72,.74,-.49,.156,"#093436")
+    } else if(zone===4) {
+        // Porcelain insulators and a luminous zigzag between copper contacts.
+        poly("#332752",[.09,-.5,.9,-.5,.9,.13,.8,.22,.18,.22,.09,.13])
+        for(const x of [.22,.78]) {
+            stripe(x-.04,x+.04,-.58,.16,"#bc7549")
+            for(let j=0;j<4;j++) {
+                const y=j*.135-.412
+                poly("#836ec0",[x-.117,y,x-.083,y-.065,x+.083,y-.065,x+.117,y,x+.06,y+.028,x-.06,y+.028])
+                stripe(x-.106,x+.106,y-.024,y,"#d1c3fa")
+            }
+            stripe(x-.09,x+.09,.08,.19,"#101a2d")
+        }
+        poly("#ac7aff",[.54,-.437,.357,-.09,.49,-.09,.42,.12,.651,-.184,.51,-.184])
+        poly("#faf3ff",[.54,-.437,.407,-.129,.54,-.129,.42,.12,.59,-.163,.483,-.163])
+        stripe(.18,.82,-.51,-.476,ink)
+    } else if(zone===1) {
+        // Frosted observation port, staggered crystal strata behind it.
+        poly("#6997b3",[.07,-.38,.22,-.578,.78,-.578,.93,-.38,.93,.12,.78,.228,.22,.228,.07,.12])
+        poly("#124265",[.099,-.36,.24,-.545,.76,-.545,.90,-.36,.90,.09,.75,.19,.25,.19,.099,.09])
+        for(let i=0;i<4;i++) {
+            const x=.24+i*.16, y=-.12-((i*3+k)%5)*.081
+            poly("#55c5ff",[x-.13,.11,x-.08,y+.105,x,y,x+.067,y+.12,x+.11,.11])
+            poly("#20629b",[x,y,x+.067,y+.12,x+.11,.11,x+.004,.11])
+            poly("#daffff",[x-.08,y+.105,x,y,x+.067,y+.12,x+.013,y+.078])
+        }
+        stripe(.18,.82,.08,.13,"#081e3a")
+        stripe(.24,.76,.122,.153,ink)
+        poly("#47aeefff",[.15,-.31,.29,-.5,.43,-.5,.15,-.014])
+    } else {
+        // Hexagonal kiln, hot centre, two staggered armoured baffles.
+        poly("#692327",[.08,.204,.08,-.27,.28,-.515,.72,-.515,.92,-.27,.92,.204])
+        poly("#ff632a",[.16,.19,.16,-.25,.34,-.431,.66,-.431,.84,-.25,.84,.19])
+        poly("#ffc243",[.18,.19,.29,-.19,.46,.008,.59,-.32,.77,.186])
+        stripe(.16,.84,.095,.181,"#fff4a8")
+        for(let i=0;i<4;i++)stripe(.22+i*.158,.28+i*.158,-.43,.176,"#3e252a")
+        stripe(.08,.92,-.065,.01,"#391c21")
+        stripe(.08,.92,-.006,.015,ink)
+        stripe(.084,.92,.166,.196,"#ac4721")
+    }
+}
+
+// Low plant beds and cable trays carry the islands' overhead structures.
+// Even at their lowest point these surfaces cover the eye and weapon line.
+function pedestal(band,stripe,poly,zone,roof,ink,finish,large) {
+    const garden=zone===3
+    band(roof,.5,"#09181e")
+    band(roof+.018,roof+.097,garden?"#456358":"#646075")
+    band(roof+.034,roof+.054,ink)
+    band(roof+.13,.34,finish)
+    band(.39,.412,ink)
+    if(!large)return
+    if(garden) {
+        poly("#1c4438",[.06,-.12,.94,-.12,.8,.28,.2,.28])
+        poly("#37665b",[.12,-.115,.88,-.115,.76,.237,.27,.237])
+        poly("#173938",[.14,-.095,.84,-.095,.78,-.012,.21,-.012])
+        stripe(.41,.6,.129,.15,ink)
+        for(const x of [.16,.79]) {
+            poly("#0a3f34",[x-.12,-.29,x+.16,-.29,x+.06,-.12,x+.1,-.002,x-.01,-.047])
+            poly("#6fb155",[x-.085,-.29,x+.07,-.29,x-.03,-.12])
+        }
+    } else {
+        for(let i=0;i<4;i++) {
+            const x=.1+i*.208
+            poly("#140f23",[x,-.142,x+.16,-.142,x+.13,.29,x+.018,.29])
+            stripe(x+.046,x+.117,-.092,.218,"#814b47")
+            stripe(x+.053,x+.081,-.092,.218,"#dc9767")
+        }
+        stripe(.043,.95,.02,.081,"#18192c")
+        stripe(.053,.91,.034,.054,ink)
+    }
+}
+
 // One perspective-correct face. Skip fine fittings on distant walls.
-function bay(c,band,stripe,material,roof,far,shade,ink,face,rack,finish) {
+function bay(c,band,stripe,poly,material,roof,far,shade,ink,k,rack,finish,zone,large,rim) {
     const glass=material==="3", structural=material==="4"
     band(roof,.5,shade?"#12232b":"#33474a")
     band(roof,roof+.06,"#0a161c")
@@ -56,6 +186,13 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack,finish) {
     band(.398,.427,ink)
     if(far)return
     const steel=shade?"#36484d":"#586b6c"
+    // In a narrow strip most window dividers and bolts fall below a pixel.
+    // Keep the frame and the sector lights, including on oblique faces.
+    if(!large) {
+        stripe(.06,.94,roof+.17,.22,glass ? "#235058" : steel)
+        stripe(.16,.71,roof+.1,roof+.14,ink)
+        return
+    }
     band(roof+.08,roof+.12,steel)
     band(.285,.31,steel)
     if(!rack) {
@@ -66,6 +203,18 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack,finish) {
     stripe(.048,.065,roof,.42,steel)
     if(rack) {
         stripe(.05,.96,roof+.135,.4,"#152931")
+    } else if(zone && !structural && (rim ? (zone===3 || k%2===0) : k===0 || k===3)) {
+        exhibit(poly,stripe,zone,k,ink)
+    } else if(zone===4 && !structural) {
+        stripe(.1,.87,-.37,.16,"#1d1b32")
+        stripe(.13,.74,-.324,-.26,"#89663d")
+        for(let i=0;i<3;i++) {
+            const x=.28+i*.19
+            stripe(x,x+.09,-.32,.19,"#80554b")
+            stripe(x,x+.038,-.32,.19,"#cc9175")
+        }
+        stripe(.1,.87,-.148,-.035,"#0d0e25")
+        stripe(.16,.77,-.124,-.097,"#9d89ff")
     } else if(glass) {
         stripe(.093,.89,-.64,.074,"#13252a")
         stripe(.126,.86,-.59,.036,"#2c636d")
@@ -93,7 +242,6 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack,finish) {
     }
     if(rack)return
     // Fixtures and wear follow the physical panel, not which face is in shadow.
-    const k=(face>>1)%5
     stripe(.13,.78,roof+.085,roof+.143,"#09151a")
     stripe(.15,.29,roof+.1,roof+.128,ink)
     if(k!==2)stripe(.32,.75,roof+.1,roof+.128,k===0?"#ffeac2":"#abdad5")
@@ -101,7 +249,10 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack,finish) {
     for(let i=0;i<3;i++)stripe(.085+i*.068,.12+i*.068,.347,.388)
     c.fillStyle="#e9b55f";c.fill()
     if(k===1 || k===4) {
-        stripe(.78,.93,.205,.44,"#9f4b2d")
+        stripe(.78,.93,.205,.44,"#16252b")
+        stripe(.8,.914,.23,.391,"#73543d")
+        stripe(.825,.889,.255,.353,"#141d24")
+        stripe(.824,.888,.281,.304,ink)
         stripe(.06,.17,roof+.03,-.12,"#19272d")
         stripe(.085,.126,roof+.06,-.22,"#91593e")
     }
@@ -110,7 +261,7 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack,finish) {
 // The same perspective transform draws the rim, glass and rotor on a wall.
 // Polygon coordinates are local to the panel, so a partially hidden turbine
 // does not shrink as someone walks past the doorway.
-function machinery(poly, stripe, ink, cold, rotor) {
+function machinery(poly, stripe, ink, cold, rotor, live) {
     if(rotor) {
         const disk=(r,fill,y)=>{
             const points=[]
@@ -124,6 +275,7 @@ function machinery(poly, stripe, ink, cold, rotor) {
         disk(.398,"#6b8785",-.03)
         disk(.363,"#11232b",-.021)
         disk(.328,"#050d11",-.022)
+        if(live)return
         for(let i=0;i<7;i++){
             const a=i*Math.PI*2/7,x=Math.cos(a),y=Math.sin(a)
             poly(i<4?"#385057":"#4d6c6d",[.5+x*.06,-.02+y*.06,.5+x*.237+y*.19,-.02+y*.237-x*.19,
@@ -145,10 +297,39 @@ function machinery(poly, stripe, ink, cold, rotor) {
             stripe(x-.012,x+.262,.154,.23,"#455863")
             stripe(x,x+.25,-.384,-.35,ink)
         }
-        stripe(.145,.85,-.129,-.078,"#1b303a")
-        stripe(.145,.85,-.129,-.119,"#6c878c")
+        if(!live) {
+            stripe(.145,.85,-.129,-.078,"#1b303a")
+            stripe(.145,.85,-.129,-.119,"#6c878c")
+        }
         stripe(.34,.66,.242,.266,ink)
     }
+}
+
+// The static housing and its moving parts share the same centre. One blade
+// carries a warning stripe, making the direction readable at a low frame rate.
+function impeller(c) {
+    c.translate(64,64)
+    for(let i=0;i<7;i++) {
+        c.rotate(Math.PI*2/7)
+        Art.polygon(c,"#17272d",[6,1,43,-35,62,-4,54,10,19,13])
+        Art.polygon(c,"#557880",[9,1,46,-34,62,-7,54,5,21,10])
+        Art.polygon(c,"#a4c4bf",[9,1,46,-34,49,-29,24,-6])
+        Art.polygon(c,"#345559",[19,7,60,-11,53,4,22,10])
+        if(!i)Art.polygon(c,"#ffb34e",[38,-25,46,-34,61,-8,55,2,47,5])
+    }
+    for(const [r,ink] of [[22,"#06161e"],[18,"#749294"],[14,"#293f46"],[8,"#ffca73"]]) {
+        c.fillStyle=ink;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill()
+    }
+    c.fillStyle="#e9ffff";c.fillRect(10,-2,6,4)
+}
+
+function press(c) {
+    Art.polygon(c,"#08191f",[0,0,128,0,128,20,115,30,13,30,0,20])
+    c.fillStyle="#935435";c.fillRect(3,3,122,16)
+    c.fillStyle="#ffc15a";c.fillRect(3,3,122,3)
+    for(let i=10;i<112;i+=20)
+        Art.polygon(c,"#2b2725",[i+6,6,i+15,6,i+8,18,i-1,18])
+    c.fillStyle="#789595";c.fillRect(14,22,100,4)
 }
 
 // The same chassis carries the live sentry and the exposed pickup.

@@ -3,7 +3,7 @@
 
 // Build static scenery once from the same floor plan as the radar. All solids
 // sit above head height or over solid cells, leaving the firing lanes free.
-function build(n,wing,gates,indoor,rows) {
+function build({n,wing,gates,rows,edge},indoor) {
     if(wing<0 || !n)return []
     const mid=n/2, groups=[], tau=Math.PI*2
     let mesh
@@ -40,10 +40,6 @@ function build(n,wing,gates,indoor,rows) {
     }
     if(indoor) {
         const center=Math.floor(mid)
-        // Find the hub and the openings on the actual host map. Their
-        // positions vary by seed, and no prop may mark a solid wall as a door.
-        let edge=1
-        while(edge<center && rows[center][center+edge]===".")++edge
         const radius=edge-.82
         for(const cross of [false,true])for(const side of [-1,1]) {
             const wall=center+side*edge
@@ -53,7 +49,76 @@ function build(n,wing,gates,indoor,rows) {
                 const first=i
                 while(i<center+edge && open(i))++i
                 const y=wall+.5-side*.5
-                beam((first+i)*.5,y,(i-first)*.5,cross,side<0?"#74fff0":"#ffa347",true)
+                const light=indoor[cross ? (side<0 ? 3 : 4) : (side<0 ? 1 : 2)]
+                beam((first+i)*.5,y,(i-first)*.5,cross,light,true)
+                // Light the threshold and point toward the matching wing.
+                // Keep the marker inside the door so it cannot draw over a wall.
+                const t=-side
+                face("#0a1c24",[[-.78,0,0],[.78,0,0],[.78,t*.78,0],[-.78,t*.78,0]])
+                face(light,[[-.76,t*.04,0],[.76,t*.04,0],[.76,t*.1,0],[-.76,t*.1,0]])
+                face(light,[[0,t*.19,0],[.47,t*.57,0],[.47,t*.76,0],[0,t*.45,0],[-.47,t*.76,0],[-.47,t*.57,0]])
+            }
+        }
+        // The last row of each production line has a gantry. The structures
+        // follow the actual islands, including the staggered end of each vault.
+        for (const cold of [true,false]) {
+            const row=cold ? wing-3 : n-wing+2
+            for(let x=2;x<n-2;){
+                if(rows[row][x]!=="1"){++x;continue}
+                const left=x
+                while(rows[row][x]==="1")++x
+                const y=cold ? row+1.4 : row-.5
+                at((left+x)*.5,y,1.8,8)
+                if(cold) {
+                    for(let i=-2;i<=2;++i){
+                        const dx=i*.45, tip=1.09+Math.abs(i)*.114
+                        belt(dx,0,1.64,.246,tip,0,["#357ea1","#8cd5ec","#c7ffff","#4894cd"],4)
+                    }
+                    face("#bdfaff",[[-1.3,-.25,1.64],[1.3,-.25,1.64],[1.3,.25,1.64],[-1.3,.25,1.64]])
+                } else {
+                    face("#231a22",[[-1.6,-.18,1.55],[1.6,-.18,1.55],[1.6,.18,1.55],[-1.6,.18,1.55]])
+                    for(const z of [-.18,.18]){
+                        face("#8a4826",[[-1.6,z,1.55],[1.6,z,1.55],[1.6,z,1.72],[-1.6,z,1.72]])
+                        face("#ffbe46",[[-1.6,z,1.55],[1.6,z,1.55],[1.6,z,1.58],[-1.6,z,1.58]])
+                    }
+                    belt(0,0,1.57,.32,1.32,.21,["#282230","#e48824","#543024"],6)
+                    for(const sign of [-1,1]){
+                        const u=sign*.12,d=sign*.32
+                        face("#e8a34a",[[u,0,1.4],[d,0,1.24],[d,0,1.08],[u,0,1.02],[sign*.19,0,1.18]])
+                    }
+                }
+            }
+        }
+        // Locate real centre islands on the map rather than reconstructing
+        // their seeded positions. Canopies and cables never occupy a lane.
+        for(let y=wing+2;y<n-wing-2;y++)for(let x=6;x<center-edge-1;x++) {
+            if(rows[y][x]==="3" && rows[y][x+1]==="3" && rows[y-1][x]==="3" && rows[y+1][x]==="3") {
+                at(x+.5,y+.5,2.4,15)
+                belt(0,0,.76,.66,1.54,.21,["#1b443e","#337965","#84b269"],7)
+                for(let i=0;i<11;i++) {
+                    const a=i*tau/11, dx=Math.cos(a),dy=Math.sin(a)
+                    const r=1.5+.22*(i%4), h=1.17-(i%3)*.14
+                    const tip=[r*dx,r*dy,h], base=[0,0,1.46]
+                    const top=[dx,dy,1.65], p=[dx-dy*.48,dy+dx*.48,1.44], q=[dx+dy*.48,dy-dx*.48,1.44]
+                    face(i%3?"#499751":"#92bc53",[base,p,tip,top])
+                    face(i%3?"#15594c":"#30763e",[base,top,tip,q])
+                    if(i%2)belt(dx*1.4,dy*1.4,1.24,.11,.866,0,["#f98b42","#f8cf56"],4)
+                }
+                mesh.light=[1.49,1.15,"#5ef383"]
+            }
+            const east=n-1-x
+            if(rows[y][east+1]==="3" && rows[y][east]==="." &&
+                rows[y-1][east-1]==="3" && rows[y+1][east-1]==="3") {
+                at(east+.5,y+.5,2,15)
+                for(const sign of [-1,1]) {
+                    belt(0,sign,.76,.38,1.65,.23,["#451e4b","#8c5363","#c78574"],6)
+                    for(let i=0;i<3;i++)belt(0,sign,.93+i*.245,.46,1.05+i*.245,.34,["#8769cf","#c7a2ff"],6)
+                    face("#110c2c",[[-.12,sign,1.57],[.12,sign,1.57],[.12,0,1.18],[-.12,0,1.18]])
+                    face("#cfadff",[[-.04,sign,1.56],[.04,sign,1.56],[.04,0,1.17],[-.04,0,1.17]])
+                }
+                belt(0,0,1.34,.4,1.09,.22,["#7651a3","#a37cee","#dac7ff"],6)
+                belt(0,0,1.09,.22,.93,0,["#fcf2ff","#dac7ff"],6)
+                mesh.light=[1.14,1.35,"#9953ff"]
             }
         }
         at(mid,mid,radius+.8,radius*2.35)
@@ -179,7 +244,7 @@ function build(n,wing,gates,indoor,rows) {
         face(light,[[-half*.44,-.06,high-.005],[half*.44,-.06,high-.005],[half*.44,.06,high-.005],[-half*.44,.06,high-.005]])
     }
     for(const g of gates) {
-        const light=indoor?(g.sign>0?"#74fff0":"#ffa347"):(g.sign>0?"#acf6ff":"#ff8e69")
+        const light=indoor ? indoor[g.sign>0 ? 1 : 2] : (g.sign>0?"#acf6ff":"#ff8e69")
         beam((g.left+g.right)*.5,g.top,(g.right-g.left)*.5,false,light,false)
     }
     return groups

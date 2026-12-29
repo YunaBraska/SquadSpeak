@@ -500,8 +500,12 @@ ends in a draw.
 
 Blackout uses the same first-person movement and projection as Neon Tag.
 The host generates a separate deck 27 to 41 cells wide with staggered airlocks.
-The insertion chamber has a circular overhead reactor. Straight cold storage
-aisles mark the north side and offset cargo stacks mark the south side.
+Colored thresholds around the reactor lead to the northern cold vaults,
+southern repair presses, western garden and eastern switchyard. The cold
+aisles bend and the presses have T-shaped footprints. Starting at four
+seats, the wider side halls also have a planter and switchgear for cover.
+Turbines and presses use the shared scene clock while visible. Their moving
+parts are local decorations. The host map defines cover and passage.
 The outer service loop lets scouts flank sentries or reach a fallen teammate
 without crossing the cargo ramp. The squad must recover 4 to 11 cores.
 Everyone must be alive and within three cells of the exit with a clear line

@@ -2433,6 +2433,42 @@ private slots:
         }
     }
 
+    void blackoutWingsHaveDistinctNavigableRoomOutlines() {
+        for (int seats : {2, 8, 16}) for (int seed=1; seed<=8; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto rows=m.view()["data"].toObject()["map"].toArray();
+            const int n=rows.size(), wing=(n/2)/2;
+            const auto tile=[&](int x,int y) { return rows[y].toString().at(x); };
+            bool northStep=false, southT=false, westRecess=false, eastRecess=false;
+            for (int y=2; y<wing-3; ++y) for (int x=3; x<n-4; ++x)
+                northStep |= tile(x,y)=='1' && tile(x,y+1)=='.' && tile(x+1,y+1)=='1';
+            for (int y=n-wing+2; y<=n-3; ++y) for (int x=4; x<n-4; ++x)
+                southT |= tile(x-1,y)=='1' && tile(x,y)=='1' && tile(x+1,y)=='1' && (tile(x,y+1)=='1' || tile(x,y-1)=='1');
+            for (int y=wing+2; y<n-wing-2; ++y) {
+                westRecess |= tile(4,y)=='3';
+                eastRecess |= tile(n-5,y)=='3';
+            }
+            QVERIFY(northStep);
+            QVERIFY(southT);
+            QVERIFY(westRecess);
+            QVERIFY(eastRecess);
+            // Once the side aisles are wide enough, each gets an island of
+            // real cover instead of a larger empty rectangle.
+            const int hub=n/2-n/6;
+            if(hub>=10) {
+                for (int side : {-1,1}) {
+                    int cover=0;
+                    for (int x=6; x<hub-1; ++x) for(int y=wing+2; y<n-wing-2; ++y)
+                        cover+=tile(side<0?x:n-1-x,y)!='.';
+                    QVERIFY(cover>=4);
+                }
+            }
+        }
+    }
+
     void blackoutMaintenanceLoopConnectsEveryWingAndSheltersInsertion() {
         for (int seats=2; seats<=16; ++seats) for (int seed=1; seed<=8; ++seed) {
             Match m(seed);

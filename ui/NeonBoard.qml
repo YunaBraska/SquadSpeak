@@ -50,6 +50,7 @@ ArcadeBoard {
     // Aim and firing stay immediate. Sample only translation between host updates.
     SceneMotion {
         id:motion; enabled:false
+        ambience:!!field.projection?.drives?.length
         onExposedChanged:if(!exposed)root.releaseControls()
         onFrameTimeChanged: {
             const amount=root.turnAxis
@@ -88,7 +89,14 @@ ArcadeBoard {
                 gates.push({left:start,right:x,top:y+.5,sign:y===wing?1:-1})
             }
         }
-        return {wing,n,gates,rows,scenery:Arena.build(n,wing,gates,extraction,rows)}
+        // Find the actual bulkhead once. The radar, the lights and the 3D
+        // geometry all follow the same immutable host map, including replays.
+        const center=Math.floor(n/2)
+        let edge=1
+        if(extraction)while(edge<center && rows[center][center+edge]===".")++edge
+        const plan={wing,n,gates,rows,edge}
+        plan.scenery=Arena.build(plan,extraction ? Blackout.palette : null)
+        return plan
     }
     function elevation(y) {
         if(decks.wing<0)return 0
@@ -338,11 +346,10 @@ ArcadeBoard {
                 c.fillStyle=root.extraction?"#eb081c1d":"#e6091228";c.fillRect(0,0,width,height)
                 const wing=root.decks.wing
                 if(wing>=0) {
-                    if(!root.extraction) {
-                        c.fillStyle="#4a2446";c.fillRect(0,0,(wing+1-left)*unit,height)
-                        c.fillStyle="#163858";c.fillRect((rows.length-wing-1-left)*unit,0,width,height)
-                    }
-                    c.fillStyle=root.extraction?"#214545":"#273c5a";c.fillRect(0,-top*unit,width,(wing+1)*unit)
+                    const edge=root.extraction ? Math.floor(rows.length/2)-root.decks.edge : wing+1
+                    c.fillStyle=root.extraction?"#163d31":"#4a2446";c.fillRect(0,0,(edge-left)*unit,height)
+                    c.fillStyle=root.extraction?"#32294c":"#163858";c.fillRect((rows.length-edge-left)*unit,0,width,height)
+                    c.fillStyle=root.extraction?"#183557":"#273c5a";c.fillRect(0,-top*unit,width,(wing+1)*unit)
                     c.fillStyle=root.extraction?"#513829":"#422c47";c.fillRect(0,(rows.length-wing-1-top)*unit,width,(wing+1)*unit)
                     for(const gate of root.decks.gates) {
                         c.fillStyle=gate.sign>0?"#84eee5":"#ffbe74"
@@ -607,7 +614,7 @@ ArcadeBoard {
                 c.closePath();c.fillStyle=ink;c.fill()
             }
             const wing=deck.wing, ceiling=1.68
-            if(root.extraction) Blackout.serviceDeck(panel,p[0],p[1],n,wing,ceiling)
+            if(root.extraction) Blackout.serviceDeck(panel,p[0],p[1],deck,ceiling)
             else if(wing>=0)for(const sign of [1,-1]) {
                 const back=sign>0 ? 0 : n, edge=back+sign*(wing+.5)
                 if(!inFrustum(0,n,back,edge))continue
@@ -638,8 +645,8 @@ ArcadeBoard {
                 c.lineTo(half+(u0+t*(u1-u0))*b,horizon+(eye-base+t*(base-top))*b)
             }
             if(wing>=0) {
-                panel(lo,hi,0,wing+.5,.34,.34,root.extraction?"#aa164849":"#a115375c")
-                panel(lo,hi,n-wing-.5,n,.34,.34,root.extraction?"#aa583326":"#a13a213c")
+                panel(lo,hi,0,wing+.5,.34,.34,root.extraction?"#80134b66":"#a115375c")
+                panel(lo,hi,n-wing-.5,n,.34,.34,root.extraction?"#80583326":"#a13a213c")
             }
             // Broken reflections disappear toward the viewer. Keep them
             // under the projected paving and walls, out of the pickup pass.
@@ -693,8 +700,8 @@ ArcadeBoard {
             // costs the same number of paths at 20 or 500 pixels on screen.
             // Retain every depth sample for the original visibility test below.
             c.globalAlpha=1
-            const indoor=root.extraction
-            let tileX=0,tileY=0
+            const indoor=root.extraction, drives=[]
+            let tileX=0,tileY=0,zone=0
             let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false,material='',lift=0
             function facade(end) {
                 const span=end-sx0
@@ -710,7 +717,10 @@ ArcadeBoard {
                 }
                 const du=u1-u0
                 const bulkhead=material==="4", glazed=material==="3"
-                const roof=bulkhead ? eye-ceiling-lift : glazed ? -.76 : indoor && material==="1" ? -.66 : -.5
+                const rim=tileX===0 || tileY===0 || tileX===n-1 || tileY===n-1
+                const pedestal=zone>=3 && glazed && tileX>=6 && tileX<n-6
+                const roof=bulkhead || (indoor && rim) ? eye-ceiling-lift :
+                           pedestal ? -.29 : glazed ? -.76 : indoor && material==="1" ? -.66 : -.5
                 // Project arbitrary wall decals through the same reciprocal-depth
                 // mapping as the strips. Clip in face space at occluded edges.
                 function poly(ink,path) {
@@ -730,7 +740,7 @@ ArcadeBoard {
                     }
                     c.closePath();c.fillStyle=ink;c.fill()
                 }
-                const large=!far && span>32 && Math.abs(du)>.00001
+                const large=!far && span>(indoor ? 52 : 32) && Math.abs(du)>.00001
                 const middle=tileY>wing && tileY<n-wing-1
                 const bay=shaded?tileX:tileY
                 const exposed=!bulkhead
@@ -778,10 +788,27 @@ ArcadeBoard {
                     finish.addColorStop(1,indoor?"#091419":"#09112c")
                 }
                 if(indoor) {
-                    const rotor=middle && bay===Math.floor(n/2) && (glazed || tileY<n/2)
-                    const rack=large && exposed && (rotor || (middle ? bay%3===1 : bay%2===0))
-                    Blackout.bay(c,band,stripe,material,roof,far,shaded,accent,face,rack,finish)
-                    if(rack)Blackout.machinery(poly,stripe,accent,tileY<n/2,rotor)
+                    if(pedestal) {
+                        Blackout.pedestal(band,stripe,poly,zone,roof,accent,finish,large)
+                        contact()
+                        return
+                    }
+                    const rotor=zone===0 && bay===Math.floor(n/2) && (glazed || tileY<n/2)
+                    const island=tileX>0 && tileX<n-1 && tileY>0 && tileY<n-1
+                    const pattern=(tileX*3+tileY*7)%5
+                    const rack=large && exposed && (rotor || (zone===0 ? bay%3===1 :
+                               (zone===1 || zone===2) && island && bay%2===0))
+                    Blackout.bay(c,band,stripe,poly,material,roof,far,shaded,accent,pattern,rack,finish,zone,large,rim)
+                    if(rack) {
+                        const press=tileY>=n-wing-1
+                        // Only animate a front-visible spindle. Grazing and distant
+                        // views keep the housing with its static low-detail insert.
+                        const t=(.5-u0)/du
+                        const live=(rotor || press) && drives.length<3 && span>=58 &&
+                            t>0 && t<1 && Math.min(h0,h1)>Math.abs(slope*(prevX-sx0)/du)*.35
+                        if(live)drives.push({left:sx0,span:prevX-sx0,u:u0,du,a:h1,b:h0,lift,rotor,pattern})
+                        Blackout.machinery(poly,stripe,accent,tileY<n/2,rotor,live)
+                    }
                     contact()
                     // Project a lamp onto its actual mounting point. A clipped
                     // light stays fixed on its wall as the player turns.
@@ -914,7 +941,8 @@ ArcadeBoard {
                     sx0=x;h0=h;u0=u;face=next;shaded=side
                     material=wall;tileX=ix;tileY=iy
                     lift=elevation-root.elevation(iy+.5)
-                    accent=root.extraction ? (iy<=wing?"#a8e8d2":iy>=n-wing-1?"#ff8561":"#ffcb71") : iy<=wing?"#62ece8":iy>=n-wing-1?"#ffbb6c":
+                    if(indoor)zone=Blackout.sector(ix,iy,deck)
+                    accent=indoor ? Blackout.palette[zone] : iy<=wing?"#62ece8":iy>=n-wing-1?"#ffbb6c":
                            ix<=wing?"#94aaff":ix>=n-wing-1?"#f985cf":root.tint[2]
                 }
                 prevX=x;h1=h;u1=u
@@ -940,7 +968,7 @@ ArcadeBoard {
                     }
                 }
             }
-            projection={p,a,cos,sin,step,depth,focal,elevation}
+            projection={p,a,cos,sin,step,depth,focal,elevation,drives}
         }
         property Item aimSource: null
         property point previous: Qt.point(0,0)
@@ -986,6 +1014,50 @@ ArcadeBoard {
                 const x=point.position.x
                 if(hovered && last>=0 && root.activeFocus && !mouseAim.pressed)root.rotate((x-last)*.0053)
                 last=hovered?x:-1
+            }
+        }
+    }
+    // Keep moving components on the same wall plane as their housing.
+    // The texture rotates or slides in local space. The same homography as
+    // stripe() maps it to the clipped span without recasting any wall rays.
+    Repeater {
+        model:root.extraction ? 3 : 0
+        delegate:Item {
+            id:machine
+            required property int index
+            readonly property var mount:field.projection?.drives?.[index] ?? null
+            visible:!!mount
+            x:mount?.left ?? 0
+            width:mount?.span ?? 0
+            height:root.height
+            clip:true
+            Item {
+                transform:Matrix4x4 {
+                    matrix: {
+                        const m=machine.mount
+                        if(!m)return Qt.matrix4x4()
+                        // Local origin is the centre of the spindle. Scale is 200 units per tile.
+                        const k=1/(200*m.du), t=(.5-m.u)/m.du, rise=m.b-m.a
+                        const w=m.a+t*rise, h=m.a*m.b, top=root.height*.51
+                        return Qt.matrix4x4(m.span*k*m.b,0,0,m.span*t*m.b,
+                                            top*rise*k,h/200,0,top*w+(m.lift-.02)*h,
+                                            0,0,1,0, rise*k,0,0,w)
+                    }
+                }
+                SceneCanvas {
+                    readonly property bool rotary: !!machine.mount?.rotor
+                    readonly property real phase:visible ? motion.phase(rotary ? 4100 : 2870) : 0
+                    width:128;height:rotary ? 128 : 30
+                    x:-64
+                    y:rotary ? -64 : -37+27*Math.sin(phase*Math.PI*2+(machine.mount?.pattern ?? 0))
+                    rotation:rotary ? phase*360 : 0
+                    onRotaryChanged:requestPaint()
+                    onPaint: {
+                        const c=getContext("2d");c.reset()
+                        if(rotary)Blackout.impeller(c)
+                        else Blackout.press(c)
+                    }
+                }
             }
         }
     }
@@ -1049,7 +1121,10 @@ ArcadeBoard {
                     // Only the icon is size-limited. Never clamp the world point.
                     const offset=(.5+view.elevation-root.elevation(v[1]))*focal/z
                     const size=Math.max(13,Math.min(76,focal/z*.69*.42))
-                    if(horizon+offset+size*.22>=0 && horizon+offset-2*size<=height)
+                    // A sentry floats half a tile above its shadow. On close
+                    // approaches the shadow can be well below the screen.
+                    const top=v[2]===4 ? .5*focal/z+root.height*.26 : 2*size
+                    if(horizon+offset+size*.22>=0 && horizon+offset-top<=height)
                         sprites.push({x,z,idx:i,v,size,offset})
                     return
                 }

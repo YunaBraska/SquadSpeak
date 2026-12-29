@@ -1394,25 +1394,47 @@ void Arcade::Neon::deploySquad(Arcade& a) {
         const int ramp=mid-3+a.roll(5);
         for (int x=3; x<n-3; ++x)
             if (x<ramp || x>=ramp+3) map[deck][x]='4';
+        // A dogleg in the cold vaults, a crosshead at the end of each
+        // repair press. Vary each island, keeping two clear aisles between.
         for (int x=4; x<n-5; x+=5) {
-            const int rack=2+a.roll(2);
-            // Straight cold storage aisles in the north. In the south,
-            // turn one case out of each bank to form an elbow or a slim
-            // column. Keep the same area, two free lanes and the perimeter.
-            for (int y=rack; y<=wing-3; ++y) {
-                auto& row=map[side<0 ? y : n-1-y];
-                row[x]='1';
-                if (side<0 || y!=wing-3) row[x+1]='1';
-            }
-            if (side>0) {
-                if (rack==wing-3) map[n-rack][x]='1';
-                else map[n-1-rack][x+2]='1';
+            const bool reverse=a.roll(2);
+            if (side<0) {
+                for (int y=2; y<=wing-3; ++y) {
+                    const int start=x+int((y<wing/2)!=reverse);
+                    map[y][start]=map[y][start+1]='1';
+                }
+            } else {
+                const int head=reverse ? n-3 : n-wing+2;
+                for (int y=n-wing+2; y<=n-3; ++y) map[y][x]='1';
+                map[head][x-1]=map[head][x+1]='1';
             }
         }
-        const int wall=side<0 ? 3 : n-4;
+        // A stepped west gallery and a recessed east gallery. The returns
+        // join the wall so there is no misleading diagonal slit at a corner.
         const int hatch=mid-2+a.roll(4);
-        for (int y=wing+2; y<n-wing-2; ++y)
-            if (y<hatch || y>=hatch+2) map[y][wall]='3';
+        for (int y=wing+2; y<n-wing-2; ++y) {
+            if (y==hatch || y==hatch+1) continue;
+            if (side<0) {
+                if (y<=mid-2) map[y][4]='3';
+                if (y>=mid-2) map[y][3]='3';
+            } else {
+                const int distance=std::abs(y-mid);
+                if (distance<=2) map[y][n-4]='3';
+                if (distance>=2) map[y][n-5]='3';
+            }
+        }
+    }
+    // On larger decks the side halls have room for a diamond planter and
+    // a forked substation. Leave an aisle between each island and both walls.
+    if (mid-radius>=10) {
+        const int west=(mid-radius+4)/2, east=n-1-west;
+        const int y=mid+(theme%2 ? 2 : -2);
+        for (int i=-1; i<=1; ++i) {
+            map[y+i][west]=map[y][west+i]='3';
+            map[n-1-y+i][east+1]='3';
+        }
+        for (int i : {-1,1})
+            map[n-1-y+i][east]=map[n-1-y+i][east-1]='3';
     }
     for (int i = 0; i < a.capacity; ++i) {
         Pilot p;
