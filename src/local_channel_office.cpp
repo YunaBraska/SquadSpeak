@@ -348,7 +348,7 @@ bool validWalls(const QJsonObject& room,bool interior=false) {
         const int side=walls[i+2].digitValue(), material=walls.mid(i+3,1).toInt(nullptr,36);
         const auto key=walls.mid(i,3);
         if(!validX || !validY || x<0 || x>=w || y<0 || y>=h || side<0 || side>3 ||
-           (!wallTreatment(material,lastWall) && !(interior && material==passageCode)) || key!=wallKey(x,y,side) ||
+           (!wallTreatment(material,lastWall) && material!=passageCode) || key!=wallKey(x,y,side) ||
            walls[i+3]!=QString::number(material,36).front() || keys.contains(key))return false;
         if(interior && ((side!=1 && side!=2) || !position(room,x,y) ||
                 !position(room,x+stepX[side],y+stepY[side])))return false;
@@ -364,17 +364,23 @@ void trimWalls(QJsonObject& room) {
     }
     if(walls.isEmpty())room.remove("walls");else room.insert("walls",walls);
 }
-bool changeWall(QJsonArray& rooms,int at,const QJsonArray& wall,const QJsonValue& expected,int maxMaterial) {
+bool changeWall(QJsonArray& rooms,int at,const QJsonArray& wall,const QJsonValue& expected,int maxMaterial,bool canEditFrame) {
     auto room=rooms[at].toObject();
     const bool interior=wall.size()==5 && wall.at(4)==true;
     if((!interior && wall.size()!=4) || !position(room,wall[0],wall[1]) || !between(wall[2],0,3) ||
        !between(wall[3],-1,31))return false;
     const int x=wall[0].toInt(),y=wall[1].toInt(),side=wall[2].toInt(),material=wall[3].toInt();
-    if(material!=-1 && !wallTreatment(material,maxMaterial) && !(interior && material==passageCode))return false;
+    if(material!=-1 && !wallTreatment(material,maxMaterial) && material!=passageCode)return false;
     if(interior!=position(room,x+stepX[side],y+stepY[side]))return false;
     // Both ends of every kind of doorway own their threshold. A finish may
     // remain underneath a newly added door, but the opening cannot be painted.
     const QPoint point(x,y);
+    if(!interior && material==passageCode) {
+        const int offset=side%2?y:x;
+        if(point!=doorway(room,side,offset) || offset<1 || offset>=room[side%2?"h":"w"].toInt()-1)return false;
+        if(side==0)for(const auto v:room["items"].toArray())
+            if(v.toArray().at(5)==1 && v.toArray().at(0)==x)return false;
+    }
     for(const auto value:room.value("doors").toArray()) {
         const auto door=value.toArray();
         if(door[2]==side && doorway(room,side,door[3].toInt())==point)return false;
@@ -389,6 +395,7 @@ bool changeWall(QJsonArray& rooms,int at,const QJsonArray& wall,const QJsonValue
     auto walls=room[field].toString();
     const auto key=interior?partitionKey(x,y,side):wallKey(x,y,side);
     const int record=wallRecord(walls,key), prior=record<0?-1:walls.mid(record+3,1).toInt(nullptr,36);
+    if(!interior && !canEditFrame && (material==passageCode || prior==passageCode))return false;
     if(!expected.isUndefined() && expected!=prior)return false;
     if(record>=0)walls.remove(record,4);
     if(material>=0)walls.insert(record<0?walls.size():record,key+QString::number(material,36));
@@ -1440,8 +1447,9 @@ QVariantMap LocalChannel::officeCatalog() const {
 
 void LocalChannel::updateBedRest() {
     // Listen to the joined voice room even while the user is reading another chat.
-    const auto c = clients_.value(joinedHostId_);
-    const auto me = c ? c->officePeople.value(ownId()).toObject() : QJsonObject{};
+    // The local office is already connected before the first voice join.
+    const auto c = clients_.value(joinedHostId_.isEmpty() ? ownId() : joinedHostId_);
+    const auto me = c && c->accepted ? c->officePeople.value(ownId()).toObject() : QJsonObject{};
     if (me["sit"].toBool()) {
         const auto room = c->officeRooms.at(me["room"].toInt(-1)).toObject();
         const int seat = seatKind(room, me["x"].toInt(), me["y"].toInt());
@@ -1493,6 +1501,7 @@ QVariantMap LocalChannel::office() const {
     view.insert("pets",species);
     view.insert("trips",c->officePets.toVariantList());
     view.insert("partitions",c->capabilities.contains("office-partitions"));
+    view.insert("doorframes",c->capabilities.contains("office-doorframes"));
     view.insert("petSupport",c->capabilities.contains("office-pets") &&
         (c->extendedOffice || std::any_of(species.cbegin(),species.cend(),[](const auto& k){return k.toInt()>0;})));
     QVariantMap external;
@@ -1894,6 +1903,11 @@ bool LocalChannel::sendPlan(QSslSocket* socket,QJsonObject envelope,bool accessC
             continue;
         }
         if(!it->capabilities.contains("office-partitions"))r.remove("partitions");
+        if(!it->capabilities.contains("office-doorframes") && r.contains("walls")) {
+            auto walls=r["walls"].toString();
+            for(int j=int(walls.size())-4;j>=0;j-=4)if(walls[j+3]=='7')walls.remove(j,4);
+            if(walls.isEmpty())r.remove("walls");else r.insert("walls",walls);
+        }
         if(r["parent"]!=-1 && !admitted(r["parent"].toInt())) {
             r["parent"]=-1;r["door"]=-1;r.remove("side");r.remove("back");
         }
@@ -2307,6 +2321,20 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
             style[3]=a["entry"];
             link.insert("style",style);
         };
+        // An unlinked frame is a wall treatment. Move the linked opening
+        // without leaving a second, disconnected door at its old position.
+        auto clearFrame=[&](int index,int side,int offset) {
+            auto original=rooms[index].toObject();
+            auto walls=original["walls"].toString();
+            if(walls.isEmpty())return false;
+            const auto point=doorway(original,side,offset);
+            const int pos=wallRecord(walls,wallKey(point.x(),point.y(),side));
+            if(pos<0 || walls[pos+3]!='7')return false;
+            walls.remove(pos,4);
+            if(walls.isEmpty())original.remove("walls");else original.insert("walls",walls);
+            rooms[index]=original;
+            return true;
+        };
         if(op=="shift" && !selected.isEmpty() && !selected.startsWith("tree:")) {
             if(!managesRooms(p.id) || a["room"]!=at || !between(a["side"],0,3) ||
                !between(a["door"],1,room[a["side"].toInt()%2?"h":"w"].toInt()-2))return false;
@@ -2315,6 +2343,7 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
             auto list=room["doors"].toArray();auto d=list[slot].toArray();
             const int side=a["side"].toInt();
             int target=-1;
+            clearFrame(at,d[2].toInt(),d[3].toInt());
             d[2]=side;d[3]=a["door"];
             if(pairedDoor(d)) {
                 target=roomIndex(d[1].toString());
@@ -2322,6 +2351,8 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
                 const auto other=rooms[target].toObject();
                 const int reverse=doorIndex(other,selected);
                 if(reverse<0)return false;
+                const auto old=other["doors"].toArray()[reverse].toArray();
+                clearFrame(target,old[2].toInt(),old[3].toInt());
                 d[4]=a["back"];
                 setDoorStyle(d);
                 updateDoor(target,reverse,reverseDoor(d,room["id"]));
@@ -2359,12 +2390,15 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
             const int child=reverse?at:target;
             auto link=rooms[child].toObject();
             if(!selected.isEmpty() && selected!=treeDoor(link))return false;
+            const int parent=link["parent"].toInt(), previousSide=link["side"].toInt();
+            const bool parentChanged=clearFrame(parent,previousSide,link["door"].toInt());
+            if(clearFrame(child,(previousSide+2)%4,link["back"].toInt(-1)))link=rooms[child].toObject();
             link.insert("side",reverse?(side+2)%4:side);
             link.insert("door",reverse?a["back"]:a["door"]);
             link.insert("back",reverse?a["door"]:a["back"]);
             applyEntry(link);
             rooms[child]=link;
-            if(!validRooms(rooms) || !storeRooms(rooms,child))return false;
+            if(!validRooms(rooms) || !storeRooms(rooms,child,parentChanged?parent:-1))return false;
             host->rebuildPlan();
             return true;
         }
@@ -2502,8 +2536,10 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
             host->refreshPets(hostTime(),at);
             return true;
         } else if(op=="wall") {
-            if(!knownStyle(room,p.officeLimits) || !changeWall(rooms,at,a["wall"].toArray(),a.value("expect"),
-                    std::min(lastWall,p.officeLimits.at(2).toInt(-1))) || !validRooms(rooms))return false;
+            const auto wall=a["wall"].toArray();
+            const bool canEditFrame=managesRooms(p.id) && p.capabilities.contains("office-doorframes");
+            if(!knownStyle(room,p.officeLimits) || !changeWall(rooms,at,wall,a.value("expect"),
+                    std::min(lastWall,p.officeLimits.at(2).toInt(-1)),canEditFrame) || !validRooms(rooms))return false;
             if(!storeRooms(rooms,at))return false;
             if(a["wall"].toArray().size()==5)host->refreshPets(hostTime(),at);
             // Only the occupants and neighboring cutaways display this edge.

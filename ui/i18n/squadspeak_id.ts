@@ -502,8 +502,8 @@
             <translation>Akses Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Bagikan nama DNS seperti my-channel.duckdns.org:%1. Router atau penyedia DDNS memperbarui alamat IP-nya; SquadSpeak mencari alamat nama tersebut lagi saat menyambung ulang.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Bagikan nama DNS seperti my-room.duckdns.org:%1. Router atau penyedia DDNS memperbarui alamat IP-nya; SquadSpeak mencari alamat nama tersebut lagi saat menyambung ulang.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Kurangi gerakan</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animasikan potret</translation>
+            <source>Export</source>
+            <translation>Ekspor</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Gambar tidak cocok dengan tanda terima host.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Gambar telah kedaluwarsa atau tidak ada di kanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Penyimpanan gambar tidak dapat dibuat.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Perangkat yang diblokir tidak valid.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Masa berlaku pesan kanal tidak valid.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Kontrol jarak jauh tersimpan tidak valid.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kanal lokal belum siap.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

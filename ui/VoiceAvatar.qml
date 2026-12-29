@@ -31,8 +31,8 @@ Item {
     readonly property var clipRow: atlasLayout.rows[stateRow]
     readonly property real activeDuration: clipRow.duration * clipRow.repeats
     readonly property real cycleLength: activeDuration + clipRow.pause + (clipRow.pause > 0 ? animationSeed % (systemMessage ? 6000 : 1500) : 0)
-    readonly property real phase: (animationTime + animationSeed) % cycleLength
-    readonly property real cycle: Math.floor((animationTime + animationSeed) / cycleLength)
+    readonly property real phase: animated && online ? (animationTime + animationSeed) % cycleLength : 0
+    readonly property real cycle: animated && online ? Math.floor((animationTime + animationSeed) / cycleLength) : 0
     readonly property bool canSpeak: online && available && !muted
     readonly property real activity: canSpeak && isFinite(level) && level > 0.001
         ? Math.min(1, (20 * Math.log(level) / Math.LN10 + 60) / 40) : 0

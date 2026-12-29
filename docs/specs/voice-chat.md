@@ -644,7 +644,10 @@ the room state confirms the edit.
 Zoom uses the wheel, pinch or keyboard. Open the hammer and select a tile.
 The chat panel shows its floor, wall and objects. Expand a row to edit it,
 or select it again to fold the picker. Use the arrows to choose a wall
-edge. An interior door connects tiles and an exterior door links rooms.
+edge. An interior door connects tiles. Placing an exterior door adds a frame
+immediately. It stays closed until a room manager selects it in build mode
+and links a new room, another room on the host or a remote destination.
+Disconnecting a door leaves the room and its history in place.
 Under Objects, choose where to place the item and filter by category.
 Edits apply immediately. Undo and redo stay at the top of the panel.
 For a continuous brush, choose a floor or wall material before selecting
@@ -659,8 +662,9 @@ comes from the free set. Each client derives the office outfit locally
 until the person chooses a custom look. The portrait beside the name uses
 the existing voice level, animation preference and sleep status. A sleeping
 portrait indicates one hour without speech. It says nothing about typing.
-Reduce motion and animated portraits each have System, On and Off settings.
-Reduced motion keeps walking continuous. Speech uses the portrait's own frames.
+Reduce motion controls portraits and scenery together. Select System, On or Off
+in Settings. Tap a fountain to switch motion on or off locally. Walking stays
+continuous. A speaking border remains visible when the portrait is still.
 Use a wardrobe to open the shared chat and host panel. Edit your name and avatar, then choose clothing, primary and secondary colours, skin tone and accessories. The preview updates in the room. Closing the wardrobe restores the previous panel. Guests can edit their own profile without building rights.
 The starter lobby has four indoor areas around a garden path. The arcade,
 sleeping and dressing area, whiteboard corner and coffee lounge each have

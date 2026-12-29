@@ -502,8 +502,8 @@
             <translation>Připojení k internetu</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Zadejte název DNS, například my-channel.duckdns.org:%1. Váš router nebo poskytovatel DDNS udržuje aktuální IP adresu; SquadSpeak název znovu vyřeší při opětovném připojení.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Zadejte název DNS, například my-room.duckdns.org:%1. Váš router nebo poskytovatel DDNS udržuje aktuální IP adresu; SquadSpeak název znovu vyřeší při opětovném připojení.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Omezit pohyb</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animovat portréty</translation>
+            <source>Export</source>
+            <translation>Exportovat</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Obrázek neodpovídá potvrzení hostitele.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Obrázek vypršel nebo není v kanálu.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Úložiště obrázků se nepodařilo vytvořit.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Neplatné zablokované zařízení.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Neplatná životnost zprávy kanálu.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Neplatné uložené dálkové ovládání.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Místní kanál není připraven.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

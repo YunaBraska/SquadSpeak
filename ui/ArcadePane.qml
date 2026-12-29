@@ -44,9 +44,10 @@ Item {
     readonly property var sizes: waiting ? pane.network.arcadeRules[game.game].sizes : []
     readonly property int sizeIndex: sizes.indexOf(game.capacity)
     readonly property var winner: players.find(p=>p.id===game.winner)
-    readonly property bool draw: !winner && game.game!=="echo" && !(game.game==="forest" && game.teams===1)
+    readonly property bool expedition:game.game==="echo" || game.game==="evac"
+    readonly property bool draw: !winner && !expedition && !(game.game==="forest" && game.teams===1)
     readonly property string resultCue: draw ? "game-draw" : !won(pane.me) ? "game-end" :
-        ["cloud","storm","frontier","forest","neon","convoy","echo","islands"].includes(game.game) ?
+        ["cloud","storm","frontier","forest","neon","convoy","echo","evac","islands"].includes(game.game) ?
             "game-triumph" : "game-win"
     readonly property bool grouped: teams && game.teams>1
     // Relay ranks squads throughout the match. Word and sketch results
@@ -180,6 +181,8 @@ Item {
             return [points,column("✓ "+qsTr("Areas"),i=>points.read(i)-(pending[i]||0),1,"arcade-territory"),
                     column(qsTranslate("FunkenBoard","At game end"),i=>pending[i]||0,0,"⌛")]
         }
+        case "evac": return [points,column(qsTranslate("EchoBoard","Supplies"),i=>d.salvaged[i]),
+                           column(qsTr("Saves"),i=>d.rescues[i],1,"arcade-rescue")]
         case "echo": return [points,column(qsTranslate("EchoBoard","Clues"),i=>d.results[i][0]),
                             column(qsTranslate("EchoBoard","Rescue"),i=>d.results[i][1],1,"SOS"),
                             column(qsTranslate("EchoBoard","Relays"),i=>d.results[i][2]),
@@ -868,7 +871,7 @@ Item {
                     fontSizeMode: Text.Fit; minimumPixelSize: Theme.fontSize(14); maximumLineCount: 2
                     elide: Text.ElideRight
                     text: root.cancelled ? qsTranslate("GameCard","Game ended") :
-                        podium.echo ? (root.winner ? qsTranslate("GamePane","Victory") : qsTranslate("GamePane","Defeat")) :
+                        root.expedition ? (root.winner ? qsTranslate("GamePane","Victory") : qsTranslate("GamePane","Defeat")) :
                         !root.winner ? (root.draw ? qsTr("Draw") : qsTranslate("GamePane","Defeat")) :
                         qsTranslate("GameCard","%1 wins!").arg(root.teams ? root.teamName(root.winner.team) : root.winner.name)
                 }

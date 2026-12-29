@@ -502,8 +502,8 @@
             <translation>Доступ у Інтэрнэт</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Абагуліць імя DNS, напрыклад my-channel.duckdns.org:%1. Ваш маршрутызатар або пастаўшчык DDNS абнаўляе свой IP-адрас; SquadSpeak зноў вырашае імя пры паўторным падключэнні.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Абагуліць імя DNS, напрыклад my-room.duckdns.org:%1. Ваш маршрутызатар або пастаўшчык DDNS абнаўляе свой IP-адрас; SquadSpeak зноў вырашае імя пры паўторным падключэнні.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Паменшыць рух</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Ажыўленыя партрэты</translation>
+            <source>Export</source>
+            <translation>Экспартаваць</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Выява не адпавядае пацверджанню хоста.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Тэрмін выявы скончыўся або яе няма ў канале.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Не ўдалося стварыць сховішча выяў.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Недапушчальная заблакіраваная прылада.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Недапушчальны тэрмін паведамлення канала.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Недапушчальнае захаванае дыстанцыйнае кіраванне.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Лакальны канал не гатовы.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

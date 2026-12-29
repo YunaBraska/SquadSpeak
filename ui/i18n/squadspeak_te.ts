@@ -502,8 +502,8 @@
             <translation>ఇంటర్నెట్ సదుపాయం</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 వంటి DNS పేరును ఉపయోగించండి. మీ రూటర్ లేదా DDNS ప్రొవైడర్ దాని IP చిరునామాను నవీకరిస్తుంది; SquadSpeak మళ్లీ కనెక్ట్ అయినప్పుడు పేరును తిరిగి పరిష్కరిస్తుంది.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 వంటి DNS పేరును ఉపయోగించండి. మీ రూటర్ లేదా DDNS ప్రొవైడర్ దాని IP చిరునామాను నవీకరిస్తుంది; SquadSpeak మళ్లీ కనెక్ట్ అయినప్పుడు పేరును తిరిగి పరిష్కరిస్తుంది.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>చలనాన్ని తగ్గించు</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>చిత్రాలను యానిమేట్ చేయండి</translation>
+            <source>Export</source>
+            <translation>ఎగుమతి</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>చిత్రం హోస్ట్ రసీదుతో సరిపోలడం లేదు.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>చిత్రం గడువు ముగిసింది లేదా ఛానల్లో లేదు.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>చిత్ర నిల్వను సృష్టించడం సాధ్యపడలేదు.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>చెల్లని నిరోధిత పరికరం.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>చానల్ సందేశానికి చెల్లని గడువు.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>చెల్లని భద్రపరచిన రిమోట్ నియంత్రణ.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>లోకల్ ఛానల్ సిద్ధంగా లేదు.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

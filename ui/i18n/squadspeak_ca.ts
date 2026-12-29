@@ -502,8 +502,8 @@
             <translation>Accés a Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Comparteix un nom DNS com ara my-channel.duckdns.org:%1. El vostre encaminador o proveïdor de DDNS manté la seva adreça IP actualitzada; SquadSpeak torna a resoldre el nom quan es torna a connectar.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Comparteix un nom DNS com ara my-room.duckdns.org:%1. El vostre encaminador o proveïdor de DDNS manté la seva adreça IP actualitzada; SquadSpeak torna a resoldre el nom quan es torna a connectar.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Redueix el moviment</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animar retrats</translation>
+            <source>Export</source>
+            <translation>Exporta</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>La imatge no coincideix amb la confirmació de recepció de l'amfitrió.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>La imatge ha caducat o no és al canal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>No s'ha pogut crear l'emmagatzematge d'imatges.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Dispositiu bloquejat no vàlid.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Durada dels missatges del canal no vàlida.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>El control remot desat no és vàlid.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>El canal local no està preparat.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

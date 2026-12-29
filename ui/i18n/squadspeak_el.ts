@@ -502,8 +502,8 @@
             <translation>Πρόσβαση στο Διαδίκτυο</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Μοιραστείτε ένα όνομα DNS όπως my-channel.duckdns.org:%1. Ο δρομολογητής ή ο πάροχος DDNS διατηρεί ενημερωμένη τη διεύθυνση IP του. Το SquadSpeak επιλύει ξανά το όνομα κατά την επανασύνδεση.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Μοιραστείτε ένα όνομα DNS όπως my-room.duckdns.org:%1. Ο δρομολογητής ή ο πάροχος DDNS διατηρεί ενημερωμένη τη διεύθυνση IP του. Το SquadSpeak επιλύει ξανά το όνομα κατά την επανασύνδεση.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Μείωση κίνησης</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Κινούμενα πορτρέτα</translation>
+            <source>Export</source>
+            <translation>Εξαγωγή</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Η εικόνα δεν αντιστοιχεί στην επιβεβαίωση παραλαβής του διακομιστή.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Η εικόνα έχει λήξει ή δεν υπάρχει στο κανάλι.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Δεν ήταν δυνατή η δημιουργία χώρου αποθήκευσης εικόνων.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Μη έγκυρη αποκλεισμένη συσκευή.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Μη έγκυρη διάρκεια ισχύος μηνυμάτων καναλιού.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Ο αποθηκευμένος απομακρυσμένος έλεγχος δεν είναι έγκυρος.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Το τοπικό κανάλι δεν είναι έτοιμο.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

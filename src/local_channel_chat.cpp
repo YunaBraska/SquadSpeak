@@ -190,7 +190,7 @@ QJsonObject LocalChannel::hostHistory(const QJsonObject& query) {
         && (!cursorValue.isDouble() || cursorValue.toDouble(-1) != double(cursor)))
         || (direction != "latest" && direction != "older" && direction != "newer"))
         throw std::invalid_argument("History requires an integer cursor from 0 to 9007199254740991 and direction latest, older or newer.");
-    if (!hosting_ || !history_) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local channel is not ready."));
+    if (!hosting_ || !history_) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local room or message is not ready."));
     history_->expire(clock_());
     return history_->page(cursor, direction, !query.contains("extended") || query.value("extended").toBool());
 }
@@ -342,7 +342,7 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             const auto days = payload.value("lifetimeDays").toInt(1);
             if (!ChatHistory::validLifetime(qint64(days) * ChatHistory::lifetime)
                 || (payload.contains("lifetimeDays") && payload.value("lifetimeDays").toDouble() != days))
-                throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid channel message lifetime."));
+                throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid message lifetime."));
             const auto key = QByteArray::fromBase64Encoding(payload.value("key").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
             const auto epoch = payload.value("epoch").toString();
             if (!key || key.decoded.size() != 32 || QUuid(epoch).isNull()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat key."));

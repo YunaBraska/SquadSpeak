@@ -97,9 +97,13 @@ Rectangle {
     readonly property var memberById: {
         const index={}
         for(const m of members)index[m.id]=m
-        // At home the local profile exists before the user joins voice.
-        if(!index[own] && office.host===own)
-            index[own]={id:own,name:profileName,avatarId:portrait,muted:true}
+        // The local badge follows the same effective switches as the footer.
+        // Chat-only roster entries describe a closed stream, not the switches.
+        if(index[own] || office.host===own) {
+            const local=network.remoteMode ? network.remoteView : voice
+            index[own]=Object.assign({id:own,name:profileName,avatarId:portrait},index[own],
+                                     {muted:local.muted,deafened:local.deafened})
+        }
         return index
     }
     readonly property bool canDismantle:!!me.edit
@@ -114,9 +118,9 @@ Rectangle {
         id:motion
         visible:!planLoader.active
         followPointer:!root.inspector && !root.tool && !root.historyVisible && !root.doorWalk && !root.overview
-        ambience:root.weather>=2
         petsWalking:animals.inMotion
     }
+    readonly property double ambientTick:motion.activeScene?Math.floor(portraitTime/125)*125:-1
     property double stamp: network.officeNow()
     readonly property int minutes: Math.floor(stamp/60000)%1440
     readonly property string clockText: String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0")
@@ -202,21 +206,22 @@ Rectangle {
     readonly property real frameWidth:width-(build && editor.side && !editor.attached?editor.width+12:0)
     readonly property real availableHeight:Math.max(0,height-toolbarInset)
     readonly property real frameHeight:Math.max(0,availableHeight-(shifting && !tools.inEditor?tools.height+10:build && !editor.side?editor.height+12:0))
-    readonly property var extent:Art.bounds(room,build?[]:doors)
-    readonly property real fit:Math.min((frameWidth-18)/extent.w,(frameHeight-(build?58:110))/extent.h)
+    readonly property var extent:Art.bounds(room,editingRoom && (!overview || !shifting)?[]:doors)
+    readonly property real fit:Math.min((frameWidth-18)/extent.w,(frameHeight-(editingRoom?58:110))/extent.h)
     property bool overview:false
-    property real magnification:1
+    // Express user zoom in scene units. Opening a drawer must not fit the world again.
+    property real chosenZoom:0
     // Store the builder offset in room coordinates so rotation keeps the same landmark.
     property real scrollX:0
     property real scrollY:0
-    readonly property real baseZoom:Math.max(width<580?.82:.70,Math.min(1.34,width/885,(height-32)/630))
+    readonly property real baseZoom:Math.max(Window.width<580?.82:.70,Math.min(1.34,Window.width/885,(height-32)/630))
     // The closed tool row stays above the drawer. Keep headwear, the name
     // and both feet in the remaining strip without losing the user's zoom.
     readonly property real walkHeight:Math.max(1,frameHeight-buttons.height-16)
     property bool dressing:false
-    readonly property bool freeCamera:build || (overview && !dressing) || shifting
-    readonly property real zoom:Math.max(.005,freeCamera ? magnification*fit :
-        Math.min(magnification*baseZoom,(walkHeight-6)/124))
+    readonly property bool freeCamera:editingRoom || overview
+    readonly property real zoom:Math.max(.005,overview && !singleTile ? fit : Math.min(chosenZoom || (singleTile?Math.max(1,baseZoom):baseZoom),
+        freeCamera ? 2.75 : (walkHeight-6)/124))
     function panBy(dx,dy) {
         scrollX=Math.max(-scene.maxX,Math.min(scene.maxX,scene.panX+dx))/zoom
         scrollY=Math.max(-scene.maxY,Math.min(scene.maxY,scene.panY+dy))/zoom
@@ -226,9 +231,11 @@ Rectangle {
         if (settleView.running) settleView.complete()
         const anchor=build && point ? scene.mapFromItem(root,point) : null
         const next=Math.min(2.75,Math.max(Math.min(fit,baseZoom),zoom*factor))
-        if(!build && !shifting) overview=next<=fit+.001 && factor<1
-        magnification=next/(build||overview||shifting?fit:baseZoom)
-        if(anchor) {
+        overview=!singleTile && next<=fit+.001 && factor<1
+        chosenZoom=next
+        if(overview) {
+            scrollX=0;scrollY=0
+        } else if(anchor) {
             const moved=scene.mapToItem(root,anchor)
             panBy(point.x+dx-moved.x,point.y+dy-moved.y)
         } else if(build && editor.selected) {
@@ -239,9 +246,15 @@ Rectangle {
     function resetCamera() {
         // A new view replaces the remaining camera travel, not the actor's last step.
         if (settleView.running) settleView.complete()
-        magnification=1;scrollX=0;scrollY=0
+        chosenZoom=0;scrollX=0;scrollY=0
     }
-    onBuildChanged:resetCamera()
+    onEditingRoomChanged: {
+        if(editingRoom && singleTile)focusFirstTile()
+        else if(editingRoom && !overview && scene) {
+            scrollX=room.w*30-scene.focusX
+            scrollY=scene.height/2-scene.focusY+(scene.footLine-frameHeight/2-22)/zoom
+        }
+    }
     readonly property var joins:Art.joins(contents)
     readonly property var contents:build?editor.preview:room.items
     function itemAction(spec) {
@@ -253,6 +266,7 @@ Rectangle {
         if(kind===105 || kind===106)return "connection"
         if(kind===12)return "picture"
         if(kind===46)return "radio"
+        if(kind===45)return "motion"
         return [0,9,51,97,Art.fixtures.wardrobe].includes(kind)?"use":""
     }
     function canUseItem(spec,role=itemAction(spec)) {
@@ -321,7 +335,7 @@ Rectangle {
         adjustment={to:d.to,id:d.id,target:d.portal?d.to:rooms[d.to].id,portal:!!d.portal,name:d.name,entry:d.entry||0,
                     side:d.side,door:lateral?d.y:d.x,back:d.portal || !d.dest?0:lateral?d.dest.y:d.dest.x,
                     near:Art.openings(rooms,at,d.id),far:d.portal || d.locked?[]:Art.openings(rooms,d.to,d.id)}
-        movingRoom=false;tool="shift";resetCamera()
+        movingRoom=false;tool="shift"
     }
     function proposal(side,door,back) {
         const d=adjustment
@@ -477,8 +491,8 @@ Rectangle {
                     Label {text:qsTr("Avatar");color:Theme.muted}
                     ListView {
                         id:heads
-                        width:parent.width;height:54
-                        clip:true;orientation:ListView.Horizontal;spacing:5
+                        width:parent.width;height:88
+                        clip:true;orientation:ListView.Horizontal;spacing:6
                         model:(root.network.remoteMode?root.network.remoteView.supporter:root.voice.supporterEnabled)?root.voice.avatars:root.voice.avatars.slice(0,10)
                         boundsBehavior:Flickable.StopAtBounds
                         function showPortrait() {
@@ -492,10 +506,16 @@ Rectangle {
                         delegate:StudioButton {
                             required property string modelData
                             objectName:"studioHead_"+modelData
-                            width:48;height:48;Accessible.name:modelData
+                            id:faceOption
+                            width:78;height:78;Accessible.name:modelData;hoverEnabled:true
                             picked:root.portrait===modelData
                             onClicked:root.network.remoteMode ? root.network.remoteAction("profile",{avatar:modelData}) : root.voice.setAvatar(modelData)
-                            contentItem:VoiceAvatar {avatar:parent.modelData;animated:false;circular:true}
+                            contentItem:VoiceAvatar {
+                                avatar:faceOption.modelData;identity:avatar;circular:true
+                                animated:visible && root.animatedAvatars && (faceOption.hovered || faceOption.visualFocus || faceOption.down)
+                                level:animated?.35:0
+                                animationTime:animated ? root.portraitTime : 0
+                            }
                             background:Rectangle {
                                 radius:width/2;color:parent.picked?Theme.accent:"transparent"
                                 border.width:parent.visualFocus?2:0;border.color:Theme.text
@@ -769,7 +789,7 @@ Rectangle {
     }
     function addDoor(side,offset) {
         previousRooms=rooms.length
-        configure(canAddRoom);tool="links"
+        configure(canAddRoom);doorName.clear();tool="links"
         doorPlan={side,offset}
     }
     function configure(add) {
@@ -790,8 +810,8 @@ Rectangle {
         for(let i=0;i<room.w-2 && (doors.some(d=>d.y===0 && d.x===slot) || room.items.some(v=>v[5]===1 && v[0]===slot));++i)slot=1+slot%(room.w-2)
         return slot
     }
-    function commitRoom() {
-        action(create?"room":"resize",{name:nameField.text,w:across.value,h:deep.value,theme:roomTheme,
+    function commitRoom(name=nameField.text) {
+        action(create?"room":"resize",{name,w:across.value,h:deep.value,theme:roomTheme,
                door:doorPlan?.offset??freeDoor(),side:doorPlan?.side??0,style:styleChoice,singleTile:create})
     }
     function portal(id,address="") {
@@ -909,14 +929,12 @@ Rectangle {
         }
         const base=room.items.find(v=>v[0]===x && v[1]===y && !v[5])
         if(build) {
-            // Opening the drawer changes the fit scale. A zoomed tile should
-            // stay under the pointer unless the drawer would hide it.
+            // Only pan a selected tile if the drawer would cover it.
             const tile=Qt.point(60*x+30,wall?36:96+48*y)
-            const focus=magnification>1 && !editor.furnishing && toolbarInset>0 ? scene.mapToItem(root,tile) : null
+            const focus=zoom>fit && !editor.furnishing && toolbarInset>0 ? scene.mapToItem(root,tile) : null
             const scale=zoom
             editor.select(x,y,wall?1:0)
             if(focus && fit>0) {
-                magnification=scale/fit
                 const moved=scene.mapToItem(root,tile)
                 panBy(focus.x-moved.x,Math.min(focus.y,frameHeight-24*scale)-moved.y)
             }
@@ -1017,8 +1035,11 @@ Rectangle {
         if(d.locked || !root.grabToImage(enter,Qt.size(Math.round(width*factor),Math.round(height*factor))))enter(null)
     }
     onMeChanged:if(walkingTo)Qt.callLater(crossThreshold)
+    readonly property bool solidFloor:room.tiles?!room.tiles.includes("."):!room.style?.[2]
+    readonly property bool singleTile:!!room.tiles && room.tiles.replace(/\./g,"").length===1
     onAtChanged: {
         editor.clearHistory()
+        if(singleTile)overview=false
         if(!doorWalk)resetCamera()
         // Also centre when the two rooms happen to have identical coordinates.
         scene.arriving=true
@@ -1029,20 +1050,17 @@ Rectangle {
     onToolChanged: {
         if(tool==="build") {
             crossing.clear()
-            if(canEdit && room.tiles && room.tiles.replace(/\./g,"").length===1) {
-                editor.chooseMode("floor")
-                Qt.callLater(focusFirstTile)
-            } else editor.resetSelection()
+            editor.resetSelection()
+            if(canEdit && singleTile)editor.chooseMode("floor")
         }
         if(tool)walkingTo=null
         if(tool!=="picture")selectedPicture=null
         if(tool!=="shift")adjustment=null
     }
     function focusFirstTile() {
-        if(!build || editor.mode!=="floor" || !room.tiles)return
+        if(!singleTile)return
         const cell=room.tiles.search(/[^.]/)
-        if(cell<0 || fit>=1)return
-        changeZoom(1/zoom)
+        if(cell<0)return
         scrollX=scene.width/2-60*(cell%room.w+.5)
         scrollY=scene.height/2-96-48*Math.floor(cell/room.w)
     }
@@ -1051,7 +1069,7 @@ Rectangle {
         if(build || shifting || tool==="picture" || tool==="rooms")tool=""
     }
     onCanDismantleChanged:if(!canDismantle && build)tool=""
-    onOfficeChanged: if(tool==="rooms" && office.rooms?.length>previousRooms)tool=""
+    onOfficeChanged: if((tool==="rooms" || (tool==="links" && doorPlan)) && office.rooms?.length>previousRooms)tool=""
     property int previousRooms: 0
     Connections {
         target:root.network
@@ -1441,22 +1459,24 @@ Rectangle {
             visible: root.active && view.condition>=2
             opacity:root.rainOpacity
             count: view.outdoors ? 38 : 12
-            covered:visible && view.outdoors && !root.room.tiles && !root.room.style?.[2]
-                ? Qt.rect(scene.x+16,scene.y+16,Math.max(0,scene.width*scene.scale-32),Math.max(0,scene.height*scene.scale-32))
+            covered:visible && view===landscape && root.solidFloor
+                ? Qt.rect(scene.x+18*scene.scale,scene.y+80*scene.scale,
+                          Math.max(0,(scene.width-36)*scene.scale),Math.max(0,(scene.height-104)*scene.scale))
                 : Qt.rect(0,0,0,0)
             room: true
             rain: view.condition===2 || view.condition===4
             snow: view.condition===3
             tint: "#d8e9faff"
-            time: visible && motion.activeScene ? motion.ambientTime : -1
+            time:visible?root.ambientTick:-1
         }
     }
     // Both layers use the same local light and weather as the windows.
     Vista {
+        id:landscape
         seed:root.room.theme+149
         // A solid room covering the viewport occludes the outdoor layers.
         // Leave the sky in place at open walls, windows and door cuts.
-        visible: !!root.room.tiles || !!root.room.style?.[2] || root.build ||
+        visible: !root.solidFloor || root.build || root.doors.length>0 ||
             scene.x+18*scene.scale>0 || scene.y+80*scene.scale>0 ||
             scene.x+(scene.width-18)*scene.scale<root.width ||
             scene.y+(scene.height-24)*scene.scale<root.height
@@ -1470,7 +1490,7 @@ Rectangle {
     Item {
         width:root.frameWidth;height:root.frameHeight
         Shortcut { sequence:"Ctrl+0";enabled:root.visible
-            onActivated:{root.resetCamera();if(!root.build)root.overview=!root.overview} }
+            onActivated:{root.resetCamera();root.overview=!root.singleTile && (root.build || !root.overview)} }
         Shortcut { sequences:[StandardKey.ZoomIn];enabled:root.visible;onActivated:root.changeZoom(1.25) }
         Shortcut { sequences:[StandardKey.ZoomOut];enabled:root.visible;onActivated:root.changeZoom(.8) }
         WheelHandler {
@@ -1498,8 +1518,8 @@ Rectangle {
         transformOrigin:Item.TopLeft;scale:root.zoom
         width:root.room.w*60;height:root.room.h*48+90
         // In a zoomed editor the outermost tile must be reachable at the centre.
-        readonly property real maxX:root.magnification>1?(width/2-30)*scale:Math.max(0,(width*scale-root.frameWidth)/2+18)
-        readonly property real maxY:root.magnification>1?(height/2-24)*scale:Math.max(0,(height*scale-root.frameHeight+60)/2+18)
+        readonly property real maxX:root.singleTile || !root.overview?(width/2-30)*scale:Math.max(0,(width*scale-root.frameWidth)/2+18)
+        readonly property real maxY:root.singleTile || !root.overview?(height/2-24)*scale:Math.max(0,(height*scale-root.frameHeight+60)/2+18)
         function aligned(value) {
             if (GraphicsInfo.api!==GraphicsInfo.Software) return value
             const dpr=Screen.devicePixelRatio || 1
@@ -1538,10 +1558,10 @@ Rectangle {
         readonly property real panX:Math.min(maxX,Math.max(-maxX,root.scrollX*scale))
         readonly property real panY:Math.min(maxY,Math.max(-maxY,root.scrollY*scale))
         x:aligned(root.frameWidth/2+slideX-(root.freeCamera?root.extent.x+root.extent.w/2:focusX)*scale+
-            (root.build?panX:0))
+            (root.editingRoom?panX:0))
         y:aligned(slideY+(root.freeCamera ?
             root.frameHeight/2-(root.extent.y+root.extent.h/2)*scale : footLine-focusY*scale)+
-            (root.build?22+panY:root.freeCamera?-6:0))
+            (root.editingRoom?22+panY:root.freeCamera?-6:0))
         Behavior on scale { enabled:!root.build; NumberAnimation {duration:Theme.reducedMotion?0:180} }
         SceneMotion.Travel {
             id:camera
@@ -1902,13 +1922,35 @@ Rectangle {
                         background:Rectangle {color:"#343247";radius:5}
                     }
                     Loader {
+                        active:obj.kind===45 && obj.inFrame && !root.build && !Theme.reducedMotion
+                        sourceComponent: Item {
+                            objectName:"studioFountain_"+obj.index
+                            // Only move the glints. The stone and water stay on the cached layer.
+                            // A short glint travels down each jet. Run continuously on focus,
+                            // otherwise let the cached water rest between glints.
+                            readonly property int tick: Math.max(0,root.ambientTick/125)%60
+                            readonly property real phase: use.highlighted || use.selected ? tick%12/12 : Math.min(tick,12)/12
+                            Repeater {
+                                model:4
+                                Rectangle {
+                                    required property int index
+                                    visible:parent.phase<1
+                                    readonly property real t:(parent.phase+(index%2)*.5)%1
+                                    x:(index<2?-1:1)*(10+7*t*(2-t))-1.4
+                                    y:-37+28*t*t
+                                    width:2.8;height:4;radius:1.4;color:"#f5ffff"
+                                }
+                            }
+                        }
+                    }
+                    Loader {
                         active:obj.kind===46 && obj.inFrame && root.musicPlaying && !root.build
                         sourceComponent:Item {
                             id:equalizer
                             objectName:"studioRadioWave"
                             // A steady level still identifies an active station.
                             // Limit decorative redraws independently of the portrait frame rate.
-                            readonly property real beat:motion.activeScene ? Math.floor(root.portraitTime/100)%1000*.4 : 0
+                            readonly property real beat:motion.activeScene ? root.ambientTick/125%1000*.5 : 0
                             y:obj.mount===2 ? -14 : 0
                             Repeater {
                                 model:5
@@ -1954,7 +1996,7 @@ Rectangle {
                         readonly property bool selected:interaction.target===use
                         readonly property string actionGlyph:display?"screen":arcade?"game":petItem?"paw":
                             obj.connection?(obj.roomPad?"doors":"receiver"):
-                            obj.kind===51?"blueprint":obj.kind===46?"music":obj.kind===12?"image":
+                            obj.kind===45?"settings":obj.kind===51?"blueprint":obj.kind===46?"music":obj.kind===12?"image":
                             obj.kind===Art.fixtures.wardrobe?"outfit":obj.kind===0?"furnish":
                             standingUp?"person":obj.kind===10 || obj.kind===Art.fixtures.bed?"sleep":seat?"furnish":"tabletop"
                         width:obj.kind===89?92:obj.kind===10?68:obj.kind===1||obj.kind===102?94:display || obj.kind===51?80:48
@@ -1975,6 +2017,7 @@ Rectangle {
                         Accessible.name:display?(root.tvActive?qsTranslate("ScreenPanel","Open screen stream"):qsTranslate("Channels","Share screen")):
                             arcade?qsTranslate("ArcadeInfo","Arcade"):petItem?qsTr("Pets")+" · "+Art.icons[obj.kind]:
                             obj.connection?qsTranslate("Channels","Join"):
+                            obj.kind===45?qsTranslate("Channels","Reduce motion"):
                             obj.kind===51?qsTranslate("Channels","Open")+" · 📝":obj.kind===46?qsTranslate("Channels","Radio"):
                             obj.kind===12?qsTranslate("Channels","Open")+" · 🖼️":obj.kind===Art.fixtures.wardrobe?qsTranslate("Channels","Appearance"):
                             obj.kind===0 || seat?qsTranslate("Channels","Move")+" · "+(standingUp?"🧍":obj.kind===10 || obj.kind===Art.fixtures.bed?"🛏️":"🪑"):
@@ -2023,6 +2066,7 @@ Rectangle {
                             else if(obj.kind===12){root.selectedPicture=obj.spec;root.tool="picture"}
                             else if(obj.kind===Art.fixtures.wardrobe){root.tool="";root.wardrobeRequested()}
                             else if(obj.kind===51)root.panel("ink")
+                            else if(obj.kind===45)root.voice.setMotionMode(Theme.reducedMotion?"off":"on")
                             else if(obj.kind===46)root.radioRequested()
                             else if(obj.connection)obj.useConnection()
                             else if(arcade)root.arcadeRequested(obj.kind===63?"funken":"")
@@ -2142,6 +2186,28 @@ Rectangle {
                             root.action("jump",{to:root.jumpTarget,x,y})
                         }
                     }
+                }
+            }
+        }
+        // An empty frame is scenery until its owner chooses a destination.
+        // Never treat it as a route or publish a room for it.
+        Repeater {
+            model:Art.wallOverrides(root.room).filter(d=>d.material===7 &&
+                Art.canOpen(root.room,d.side,d.x,d.y,root.doors))
+            Passage {
+                id:frameDoor
+                required property var modelData
+                readonly property int offset:lateral?modelData.y:modelData.x
+                objectName:"studioUnlinkedDoor_"+side+"_"+offset
+                side:modelData.side;style:1;nearRoom:root.room
+                x:(side===1?scene.width:side===3?0:(offset+.5)*60)-width/2
+                y:(lateral?96+offset*48:(side===0?0:scene.height)+Art.seamOffset)-height/2
+                z:root.build?4000:side===2?1899:y+height/2
+                enabled:root.build && root.canEdit && !!root.office.manager
+                opacity:enabled?1:.76
+                MouseArea {
+                    anchors.fill:parent;cursorShape:Qt.PointingHandCursor
+                    onClicked:root.addDoor(frameDoor.side,frameDoor.offset)
                 }
             }
         }
@@ -2993,6 +3059,21 @@ Rectangle {
                             elide:Text.ElideRight;font.bold:true
                         }
                         StudioButton {
+                            objectName:"studioShiftAccess";glyph:"shield"
+                            visible:!!root.office.manager && !root.adjustment?.portal
+                            Accessible.name:qsTranslate("Channels","Manage member")
+                            onClicked:root.channelRequested({op:"access",to:root.adjustment.target})
+                        }
+                        StudioButton {
+                            objectName:"studioShiftUnlink";glyph:"remove"
+                            visible:!!root.office.manager
+                            Accessible.name:qsTranslate("Channels","Remove")
+                            onClicked:{
+                                root.action("unlink",{to:root.adjustment.target,doorId:root.adjustment.id})
+                                root.tool="build"
+                            }
+                        }
+                        StudioButton {
                             objectName:"studioShiftSave";text:"✓";primary:true
                             Accessible.name:qsTranslate("Channels","Save")
                             onClicked:root.saveShift()
@@ -3160,11 +3241,23 @@ Rectangle {
                             onClicked:root.invitationRequested(root.doorPlan)
                         }
                     }
-                    StudioButton {
-                        objectName:"studioNewRoom";visible:!!root.doorPlan && root.canAddRoom
-                        primary:true;Layout.fillWidth:true;Layout.minimumWidth:0
-                        text:"＋  "+qsTranslate("Channels","New room")
-                        onClicked:{root.tool="rooms";root.create=true}
+                    RowLayout {
+                        visible:!!root.doorPlan && root.canAddRoom
+                        Layout.fillWidth:true
+                        TextField {
+                            id:doorName;objectName:"studioDoorName"
+                            Layout.fillWidth:true;Layout.minimumWidth:0;maximumLength:32
+                            placeholderText:qsTranslate("Channels","New room")
+                            Accessible.name:placeholderText;color:Theme.text;placeholderTextColor:Theme.muted
+                            background:Rectangle {radius:9;color:Theme.input;border.color:doorName.activeFocus?Theme.accent:Theme.border}
+                            onAccepted:if(text.trim() && root.canAddRoom)root.commitRoom(text.trim())
+                        }
+                        StudioButton {
+                            objectName:"studioCreateDoorTarget";glyph:"check";primary:true
+                            enabled:!!doorName.text.trim()
+                            Accessible.name:qsTranslate("Channels","New room")
+                            onClicked:root.commitRoom(doorName.text.trim())
+                        }
                     }
                     Repeater {
                         model:root.tool==="links" && root.office.manager && !root.doorPlan?root.doors:[]

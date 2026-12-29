@@ -4,7 +4,7 @@ const crystalLives = 12
 const materials = {
     cloud: ["wind","tower","trap"], relic: ["fold","coins","ward"],
     forest: ["tower","coins","trap"], convoy: ["rigging","reef","trap"],
-    echo: ["phase","bell","mist"], funken: ["fold","spark","mist"],
+    evac: ["rigging","bell","trap"], echo: ["phase","bell","mist"], funken: ["fold","spark","mist"],
     frontier: ["tower","coins","ward"], storm: ["sprout","spark","ward"],
     trail: ["sprout","sprout","mist"], islands: ["reef","bell","mist"],
     loot: ["fold","coins","trap"], word: ["ink","bell","mist"],
@@ -38,6 +38,7 @@ function actionCue(game, kind, pan=0) {
 }
 function title(id) {
     switch (id) {
+    case "evac": return "Blackout"
     case "convoy": return qsTranslate("ArcadeInfo","Fog Convoy")
     case "funken": return qsTranslate("ArcadeInfo","Spark Grove")
     case "frontier": return qsTranslate("FrontierBoard","Frontier Realms")

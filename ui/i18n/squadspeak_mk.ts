@@ -502,8 +502,8 @@
             <translation>Интернет пристап</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Споделете име на DNS како што е my-channel.duckdns.org:%1. Вашиот рутер или провајдер на DDNS ја ажурира својата IP адреса; SquadSpeak повторно го решава името при повторно поврзување.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Споделете име на DNS како што е my-room.duckdns.org:%1. Вашиот рутер или провајдер на DDNS ја ажурира својата IP адреса; SquadSpeak повторно го решава името при повторно поврзување.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Намали движење</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Анимирајте портрети</translation>
+            <source>Export</source>
+            <translation>Извези</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Сликата не се совпаѓа со потврдата од домаќинот.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Сликата истекла или не е присутна во каналот.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Складиштето за слики не може да се создаде.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Невалиден блокиран уред.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Невалидно траење на пораката во каналот.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Невалидно зачувано далечинско управување.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Локалниот канал не е подготвен.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

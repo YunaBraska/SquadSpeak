@@ -502,8 +502,8 @@
             <translation>Aċċess għall-Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Aqsam isem DNS bħal my-channel.duckdns.org:%1. Ir-router jew il-fornitur tad-DDNS iżomm l-indirizz IP aġġornat; SquadSpeak jerġa' jsolvi l-isem meta jerġa' jgħaqqad.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Aqsam isem DNS bħal my-room.duckdns.org:%1. Ir-router jew il-fornitur tad-DDNS iżomm l-indirizz IP aġġornat; SquadSpeak jerġa' jsolvi l-isem meta jerġa' jgħaqqad.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Naqqas il-moviment</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Anima r-ritratti</translation>
+            <source>Export</source>
+            <translation>Esporta</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>L-immaġni ma taqbilx mal-konferma tal-wasla mingħand il-host.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>L-immaġni skadiet jew mhijiex fil-kanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Il-ħażna tal-immaġnijiet ma setgħetx tinħoloq.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Apparat imblukkat invalidu.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Tul ta' validità invalidu għall-messaġġi tal-kanal.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Il-kontroll mill-bogħod issejvjat huwa invalidu.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Il-kanal lokali mhuwiex lest.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

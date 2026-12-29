@@ -58,7 +58,9 @@ Rectangle {
     }
     function canPaintEdge(x,y,side) {
         return !dismantle && studio.canRestyle && Art.inside(studio.room,x,y) &&
-            (Art.exposedEdge(studio.room,x,y,side) || !!studio.office.partitions) &&
+            (Art.exposedEdge(studio.room,x,y,side)
+                ? (studio.office.manager || Art.wallOverride(studio.room,x,y,side)!==7)
+                : !!studio.office.partitions) &&
             !studio.doors.some(d=>d.x===x && d.y===y && d.side===side)
     }
     readonly property bool edgeSelected:!!edgeTarget && canPaintEdge(edgeTarget.x,edgeTarget.y,edgeTarget.side)
@@ -254,7 +256,7 @@ Rectangle {
         if(!edgeSelected)return false
         if(interior)return true
         const {x,y,side}=edgeTarget
-        return (studio.canAddRoom || studio.canLink) && Art.canOpen(studio.room,side,x,y,studio.doors)
+        return !!studio.office.manager && (studio.office.doorframes || studio.canAddRoom || studio.canLink) && Art.canOpen(studio.room,side,x,y,studio.doors)
     }
     readonly property bool selected:column>=0
     readonly property var base:find(0)
@@ -472,18 +474,13 @@ Rectangle {
             objectName:"studioBuildDoor"
             visible:materials.walls && dock.canBuildDoor
             width:materials.chipWidth;height:Theme.touchTarget
-            picked:dock.interior && dock.edgeCode===7
+            picked:dock.edgeCode===7
             MaterialPreview {anchors.centerIn:parent;width:35;height:38;code:7;wall:true}
-            Text {
-                anchors.right:parent.right;anchors.top:parent.top
-                visible:!dock.interior;text:"+";font.pixelSize:15;font.bold:true
-                color:Theme.text;style:Text.Outline;styleColor:Theme.surface
-            }
             Accessible.name:dock.interior?qsTr("Wall")+" · "+qsTranslate("Channels","Open"):qsTranslate("Studio","Rooms")
             onClicked:{
                 const t=dock.edgeTarget
-                if(!dock.canBuildDoor || picked)return
-                if(dock.interior) {
+                if(!dock.canBuildDoor)return
+                if(dock.interior || (dock.studio.office.doorframes && !picked)) {
                     dock.brush=-2
                     dock.paintEdge(t.x,t.y,t.side,7)
                 } else dock.studio.addDoor(t.side,t.side%2?t.y:t.x)
@@ -514,7 +511,7 @@ Rectangle {
             }
         }
         FinishChip {
-            visible:materials.visible && (!dock.selected || materials.walls && dock.edgeCode>=0 && dock.edgeCode!==7)
+            visible:materials.visible && dock.edgeCode!==7 && (!dock.selected || materials.walls && dock.edgeCode>=0)
             enabled:dock.studio.canRestyle
             objectName:"studioSurface_"+(materials.walls?1:0)
             readonly property int section:materials.walls?5:4

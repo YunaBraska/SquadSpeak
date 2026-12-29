@@ -502,8 +502,8 @@
             <translation>Acces la internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Partajați un nume DNS, cum ar fi my-channel.duckdns.org:%1. Routerul sau furnizorul DDNS își păstrează adresa IP actualizată; SquadSpeak rezolvă numele din nou la reconectare.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Partajați un nume DNS, cum ar fi my-room.duckdns.org:%1. Routerul sau furnizorul DDNS își păstrează adresa IP actualizată; SquadSpeak rezolvă numele din nou la reconectare.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Redu mișcarea</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animați portrete</translation>
+            <source>Export</source>
+            <translation>Exportă</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Imaginea nu corespunde confirmării de primire a gazdei.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Imaginea a expirat sau nu se află în canal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Stocarea imaginilor nu a putut fi creată.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Dispozitiv blocat nevalid.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Durată de valabilitate nevalidă pentru mesajele canalului.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Controlul la distanță salvat este nevalid.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Canalul local nu este pregătit.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

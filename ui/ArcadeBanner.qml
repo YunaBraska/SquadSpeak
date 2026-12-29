@@ -10,7 +10,7 @@ Image {
     required property string gameId
     property color surround: Theme.surface
     ArcadeCorners { border.color: banner.surround }
-    readonly property bool painted: gameId==="storm" || gameId==="echo" || gameId==="frontier" || gameId==="funken" || gameId==="convoy"
+    readonly property bool painted: gameId==="storm" || gameId==="evac" || gameId==="echo" || gameId==="frontier" || gameId==="funken" || gameId==="convoy"
     source: !painted && /^[a-z]+$/.test(gameId) ? Info.art("banner-"+gameId) : ""
     fillMode: Image.PreserveAspectCrop
     clip: true
@@ -60,6 +60,25 @@ Image {
                 for(let r=125;r>=65;r-=15) sun(sx,103,r,"#21ffecb3")
                 sun(sx,103,63,"#fff6b8")
                 for(let i=0;i<60;i++) sun((i*57.4)%w,12+(i*79)%150,1+i%3,"#aefffdd2")
+                if(banner.gameId==="evac") {
+                    c.fillStyle="#da0a2439";c.fillRect(0,0,w,256)
+                    for(let i=0;i<w;i+=37) {
+                        const roof=126+(i*751)%92
+                        c.fillStyle="#12263c";c.fillRect(i,roof,36,256-roof)
+                        for(let y=roof+8;y<244;y+=13) {
+                            c.fillStyle=y%3?"#254766":"#dc9361";c.fillRect(i+6,y,21,4)
+                        }
+                    }
+                    poly([m-22,92,m-96,256,m+96,256,m+22,92],"#5566fff1")
+                    poly([m-106,50,m-24,68,m,44,m+24,68,m+106,50,m+66,101,m+18,100,m,136,m-18,100,m-66,101],"#081722")
+                    for(const side of [-1,1]) {
+                        poly([m+side*94,60,m+side*24,75,m+side*63,89],"#568898")
+                        sun(m+side*55,98,6,"#82ffe5")
+                    }
+                    Info.mark(c,"core",m,83,40,"#ffe2a1")
+                    Info.mark(c,"core",m,206,57,"#ffca54")
+                    return
+                }
                 if(banner.gameId==="funken") {
                     c.fillStyle="#306e60";c.fillRect(0,144,w,112)
                     c.save();c.translate(m-170,116);c.scale(.7,.7)

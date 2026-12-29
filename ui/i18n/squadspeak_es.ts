@@ -502,8 +502,8 @@
             <translation>Acceso a Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Comparte un nombre DNS como my-channel.duckdns.org:%1. Tu router o proveedor DDNS actualiza su dirección IP; SquadSpeak vuelve a resolver el nombre al reconectar.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Comparte un nombre DNS como my-room.duckdns.org:%1. Tu router o proveedor DDNS actualiza su dirección IP; SquadSpeak vuelve a resolver el nombre al reconectar.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Reducir movimiento</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animar retratos</translation>
+            <source>Export</source>
+            <translation>Exportar</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>La imagen no coincide con el recibo del anfitrión.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>La imagen ha caducado o no está presente en el canal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>No se pudo crear el almacenamiento de imágenes.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Dispositivo bloqueado no válido.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Duración del mensaje del canal no válida.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Control remoto guardado no válido.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>El canal local no está listo.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

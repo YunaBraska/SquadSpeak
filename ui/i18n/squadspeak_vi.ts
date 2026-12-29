@@ -502,8 +502,8 @@
             <translation>Truy cập Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Chia sẻ tên DNS như my-channel.duckdns.org:%1. Bộ định tuyến hoặc nhà cung cấp DDNS cập nhật địa chỉ IP; SquadSpeak phân giải lại tên khi kết nối lại.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Chia sẻ tên DNS như my-room.duckdns.org:%1. Bộ định tuyến hoặc nhà cung cấp DDNS cập nhật địa chỉ IP; SquadSpeak phân giải lại tên khi kết nối lại.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Giảm chuyển động</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Tạo hoạt ảnh cho chân dung</translation>
+            <source>Export</source>
+            <translation>Xuất</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Hình ảnh không khớp với biên nhận của máy chủ.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Hình ảnh đã hết hạn hoặc không có trong kênh.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Không thể tạo bộ nhớ hình ảnh.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Thiết bị bị chặn không hợp lệ.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Thời hạn tin nhắn kênh không hợp lệ.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Điều khiển từ xa đã lưu không hợp lệ.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kênh cục bộ chưa sẵn sàng.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

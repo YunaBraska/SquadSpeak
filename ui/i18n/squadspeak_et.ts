@@ -502,8 +502,8 @@
             <translation>Internetile juurdepääs</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Jaga DNS-nime, näiteks my-channel.duckdns.org:%1. Su router või DDNS-teenusepakkuja hoiab IP-aadressi ajakohasena; SquadSpeak lahendab nime uuesti ühenduse taastamisel.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Jaga DNS-nime, näiteks my-room.duckdns.org:%1. Su router või DDNS-teenusepakkuja hoiab IP-aadressi ajakohasena; SquadSpeak lahendab nime uuesti ühenduse taastamisel.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Vähenda liikumist</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animeeri portrete</translation>
+            <source>Export</source>
+            <translation>Ekspordi</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Pilt ei vasta hosti vastuvõtukinnitusele.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Pilt on aegunud või puudub kanalist.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Piltide salvestusruumi ei saanud luua.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Vigane blokeeritud seade.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Vigane kanalisõnumite kehtivusaeg.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Salvestatud kaugjuhtimine on vigane.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kohalik kanal ei ole valmis.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

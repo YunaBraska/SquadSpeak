@@ -415,7 +415,7 @@ bool LocalChannel::sendPrivate(Client& c, const QString& text, const QByteArray&
         if (!c || c->pending.value("request") != request) return;
         try {
             if (!error.isEmpty()) throw std::runtime_error(error.toStdString());
-            if (c->blockedByMe || c->blockedByPeer || !privateTransport(c->deviceId)) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local channel is not ready."));
+            if (c->blockedByMe || c->blockedByPeer || !privateTransport(c->deviceId)) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local room or message is not ready."));
             auto messageText = text; QJsonObject content;
             const auto binding = context(c->deviceId, id, request, ownId());
             if (!png.isEmpty()) {

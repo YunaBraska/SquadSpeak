@@ -502,8 +502,8 @@
             <translation>Qasje në internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Ndani një emër DNS si my-channel.duckdns.org:%1. Ruteri ose ofruesi juaj DDNS e mban adresën IP të përditësuar; SquadSpeak zgjidh përsëri emrin kur rilidhet.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Ndani një emër DNS si my-room.duckdns.org:%1. Ruteri ose ofruesi juaj DDNS e mban adresën IP të përditësuar; SquadSpeak zgjidh përsëri emrin kur rilidhet.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Zvogëlo lëvizjen</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animoni portrete</translation>
+            <source>Export</source>
+            <translation>Eksporto</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Imazhi nuk përputhet me konfirmimin e hostit.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Imazhi ka skaduar ose nuk është në kanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Hapësira e imazheve nuk mund të krijohej.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Pajisje e bllokuar e pavlefshme.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Kohëzgjatje e pavlefshme e mesazhit të kanalit.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Kontroll në distancë i ruajtur i pavlefshëm.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kanali lokal nuk është gati.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

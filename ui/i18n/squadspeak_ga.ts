@@ -502,8 +502,8 @@
             <translation>Rochtain Idirlín</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Roinn ainm DNS ar nós my-channel.duckdns.org:%1. Coinníonn do ródaire nó do sholáthraí DDNS a sheoladh IP cothrom le dáta; Réitíonn SquadSpeak an t-ainm arís agus é ag athcheangal.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Roinn ainm DNS ar nós my-room.duckdns.org:%1. Coinníonn do ródaire nó do sholáthraí DDNS a sheoladh IP cothrom le dáta; Réitíonn SquadSpeak an t-ainm arís agus é ag athcheangal.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Laghdaigh gluaiseacht</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Portráidí beochana</translation>
+            <source>Export</source>
+            <translation>Easpórtáil</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Ní mheaitseálann an íomhá dearbhú fála an óstaigh.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Tá an íomhá imithe in éag nó níl sí sa chainéal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Níorbh fhéidir stóras íomhánna a chruthú.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Gléas blocáilte neamhbhailí.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Tréimhse bailíochta neamhbhailí do theachtaireachtaí an chainéil.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Tá an cianrialú sábháilte neamhbhailí.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Níl an cainéal áitiúil réidh.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

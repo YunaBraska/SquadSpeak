@@ -502,8 +502,8 @@
             <translation>Интернетке кіру</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 сияқты DNS атауын ортақ пайдаланыңыз. Маршрутизатор немесе DDNS провайдері IP мекенжайын жаңартып отырады; SquadSpeak қайта қосылу кезінде атауды қайта шешеді.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 сияқты DNS атауын ортақ пайдаланыңыз. Маршрутизатор немесе DDNS провайдері IP мекенжайын жаңартып отырады; SquadSpeak қайта қосылу кезінде атауды қайта шешеді.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Қозғалысты азайту</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Анимациялық портреттер</translation>
+            <source>Export</source>
+            <translation>Экспорттау</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Сурет хост растауына сәйкес келмейді.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Суреттің мерзімі біткен немесе ол арнада жоқ.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Сурет қоймасын жасау мүмкін болмады.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Жарамсыз бұғатталған құрылғы.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Арна хабарының жарамсыз мерзімі.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Сақталған қашықтан басқару жарамсыз.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Жергілікті арна дайын емес.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

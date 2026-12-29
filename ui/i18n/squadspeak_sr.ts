@@ -502,7 +502,7 @@
             <translation>Приступ Интернету</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
             <translation>Поделите ДНС име као што је ми-цханнел.дуцкднс.орг:%1. Ваш рутер или ДДНС провајдер одржава своју ИП адресу ажурираном; СкуадСпеак поново решава име када се поново повезује.</translation>
         </message>
         <message>
@@ -654,8 +654,8 @@
             <translation>Смањи кретање</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Анимирајте портрете</translation>
+            <source>Export</source>
+            <translation>Извези</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Слика не одговара потврди пријема сервера.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Слика је истекла или није присутна у каналу.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Није могуће направити складиште слика.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Неисправан блокирани уређај.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Неисправно трајање порука канала.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Сачувано даљинско управљање је неисправно.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Локални канал није спреман.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

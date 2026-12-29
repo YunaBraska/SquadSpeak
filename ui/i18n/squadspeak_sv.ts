@@ -502,7 +502,7 @@
             <translation>Internetåtkomst</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
             <translation>Dela ett DNS-namn som min-kanal.duckdns.org:%1. Din router eller DDNS-leverantör håller IP-adressen uppdaterad. SquadSpeak slår upp namnet igen vid återanslutning.</translation>
         </message>
         <message>
@@ -654,8 +654,8 @@
             <translation>Minska rörelse</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animera porträtt</translation>
+            <source>Export</source>
+            <translation>Exportera</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Bilden stämmer inte med värdens mottagningsbekräftelse.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Bilden har löpt ut eller finns inte i kanalen.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Bildlagringen kunde inte skapas.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Ogiltig blockerad enhet.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Ogiltig livslängd för kanalmeddelanden.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Den sparade fjärrstyrningen är ogiltig.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Den lokala kanalen är inte redo.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

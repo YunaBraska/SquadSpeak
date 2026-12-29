@@ -502,8 +502,8 @@
             <translation>انٹرنیٹ تک رسائی</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>DNS نام کا اشتراک کریں جیسے my-channel.duckdns.org:%1۔ آپ کا راؤٹر یا DDNS فراہم کنندہ اپنا IP پتہ اپ ڈیٹ رکھتا ہے۔ دوبارہ منسلک ہونے پر اسکواڈ اسپیک نام کو دوبارہ حل کرتا ہے۔</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>DNS نام کا اشتراک کریں جیسے my-room.duckdns.org:%1۔ آپ کا راؤٹر یا DDNS فراہم کنندہ اپنا IP پتہ اپ ڈیٹ رکھتا ہے۔ دوبارہ منسلک ہونے پر اسکواڈ اسپیک نام کو دوبارہ حل کرتا ہے۔</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>حرکت کم کریں</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>متحرک پورٹریٹ</translation>
+            <source>Export</source>
+            <translation>برآمد کریں</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>تصویر میزبان کی رسید سے مطابقت نہیں رکھتی۔</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>تصویر کی میعاد ختم ہو گئی ہے یا چینل میں موجود نہیں ہے۔</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>تصاویر کا اسٹوریج نہیں بنایا جا سکا۔</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>غلط مسدود آلہ۔</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>چینل پیغام کی غلط مدت۔</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>محفوظ شدہ ریموٹ کنٹرول غلط ہے۔</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>مقامی چینل تیار نہیں ہے۔</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

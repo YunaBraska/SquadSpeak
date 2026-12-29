@@ -502,8 +502,8 @@
             <translation>インターネット接続</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 のようなDNS名を共有します. ルーターまたはDDNSサービスがIPアドレスを更新し, SquadSpeakは再接続時に名前を再解決します.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 のようなDNS名を共有します. ルーターまたはDDNSサービスがIPアドレスを更新し, SquadSpeakは再接続時に名前を再解決します.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>視差効果を減らす</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>ポートレートをアニメーション表示</translation>
+            <source>Export</source>
+            <translation>エクスポート</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>画像がホストの受領確認と一致しません。</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>画像の期限が切れているか、チャンネルに存在しません。</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>画像ストレージを作成できませんでした。</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>無効なブロック済みデバイスです。</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>チャンネルメッセージの有効期間が無効です。</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>保存済みリモート制御が無効です。</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>ローカルチャンネルの準備ができていません。</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Voice chat, shared rooms and games
-description: Build a room with friends or coworkers, talk, draw and play 15 games in SquadSpeak. Host from the same app, online or on a local network without internet.
+description: Build a room with friends or coworkers, talk, draw and play 16 games in SquadSpeak. Host from the same app, online or on a local network without internet.
 ---
 
 <div class="landing">
@@ -11,7 +11,7 @@ description: Build a room with friends or coworkers, talk, draw and play 15 game
     <h1>Your own place to hang out.</h1>
     <p class="lead">Build a room together, chat over coffee or start a game without leaving the call.</p>
     <p class="landing-network">Host and join from one app, online or on a local network without internet. No account or separate server required.</p>
-    <p class="actions"><a class="button" href="{{ '/install.html' | relative_url }}">Get SquadSpeak</a><a class="button secondary" href="#arcade">See all 15 games</a></p>
+    <p class="actions"><a class="button" href="{{ '/install.html' | relative_url }}">Get SquadSpeak</a><a class="button secondary" href="#arcade">See all 16 games</a></p>
     <p class="landing-platforms">macOS · Windows · Linux</p>
   </div>
   <figure class="hero-art">
@@ -46,7 +46,7 @@ description: Build a room with friends or coworkers, talk, draw and play 15 game
 <section class="section landing-arcade" id="arcade" aria-labelledby="arcade-title">
   <div class="preview-heading">
     <p class="eyebrow">The Arcade</p>
-    <h2 id="arcade-title">15 games, one voice room.</h2>
+    <h2 id="arcade-title">16 games, one voice room.</h2>
     <p class="section-intro">Draw a clue in Quick Sketch, build a settlement in Frontier Realms or explore a ruined world together in Echoes. Invite the room in one tap. Bots fill the empty seats, so you can start on your own or play with up to 16 people.</p>
   </div>
   <div class="landing-media arcade-media">
@@ -79,6 +79,7 @@ description: Build a room with friends or coworkers, talk, draw and play 15 game
         <li><div><strong>Sleeping Treasure</strong><span>Cards, clues and risky chests</span></div><small>2–10</small></li>
         <li><div><strong>Spark Grove</strong><span>Tile placement and trade routes</span></div><small>1–8</small></li>
         <li><div><strong>Echoes</strong><span>Cooperative puzzle expedition</span></div><small>1–4</small></li>
+        <li><div><strong>Blackout</strong><span>Scout hazards, recover supplies and extract together</span></div><small>2–4</small></li>
       </ul>
     </section>
     <section class="game-category">

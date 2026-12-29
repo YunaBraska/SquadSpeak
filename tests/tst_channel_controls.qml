@@ -227,8 +227,7 @@ TestCase {
         view.requestActivate()
         tryCompare(view, "active", true)
         session.setMotionMode("system")
-        session.setAvatarAnimation("system")
-        remoteSession.setAvatarAnimation("system")
+        remoteSession.setMotionMode("system")
         findChild(view, "channelsScroll").contentItem.contentY = 0
         session.setMuted(true)
         session.setPttButtonHeld(false)
@@ -319,6 +318,17 @@ TestCase {
             }
         }
         for (const id of channel.ownedChannels.map(c=>c.id)) if (id !== channel.ownId) verify(channel.removeOwnedChannel(id))
+        // A detached door remains as an editable wall in the shared test home.
+        const home=channel.ownId
+        if(channel.hosting && channel.office.rooms?.[0]?.walls?.length) {
+            if(channel.joinedHostId!==home)verify(channel.joinSaved(home))
+            tryVerify(()=>channel.office.host===home && !!channel.office.rooms?.[0])
+            const frames=StudioArt.wallOverrides(channel.office.rooms[0]).filter(d=>d.material===7)
+            for(const d of frames) {
+                verify(channel.officeAction(home,{op:"wall",room:0,wall:[d.x,d.y,d.side,-1]}))
+                tryVerify(()=>StudioArt.wallOverride(channel.office.rooms[0],d.x,d.y,d.side)<0)
+            }
+        }
         radio.cancelStationCheck()
         findChild(view, "chatDraft").text = ""
         findChild(view, "chatPanel").drafts = ({})
@@ -653,7 +663,7 @@ TestCase {
                 {tag: "large", width: 1100, height: 820, count: 1}]
     }
     function test_compactRosterLeavesRoomForNotices(data) {
-        verify(session.setAvatar("courier")); verify(session.setAvatarAnimation("off"))
+        verify(session.setAvatar("courier")); verify(session.setMotionMode("on"))
         view.width = data.width; view.height = data.height
         verify(fixtures.startHost())
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
@@ -1925,9 +1935,9 @@ TestCase {
         session.setMuted(false)
         tryCompare(gamePortrait, "muted", false)
         compare(gamePortrait.animationTime, view.avatarTime)
-        session.setAvatarAnimation("off"); tryCompare(gamePortrait, "animated", false)
-        session.setAvatarAnimation("on"); tryCompare(gamePortrait, "animated", true)
-        session.setAvatarAnimation("system")
+        session.setMotionMode("on"); tryCompare(gamePortrait, "animated", false)
+        session.setMotionMode("off"); tryCompare(gamePortrait, "animated", true)
+        session.setMotionMode("system")
         session.setMuted(true)
         tryCompare(gamePortrait, "speaking", false)
         verify(fixtures.pressAccessible(findChild(board, "gameInfo")))
@@ -5591,6 +5601,74 @@ TestCase {
             })
         }
     }
+    function test_studioHomeBedTracksTheFooterBeforeJoiningVoice() {
+        view.width=1160;view.height=760
+        verify(fixtures.startHost())
+        verify(channel.initialize())
+        tryCompare(channel,"chatReady",true)
+        const office=visualChild(view.contentItem,"studio")
+        tryVerify(()=>office?.visible && !!office.me)
+        verify(!channel.joined)
+        const pick=name=>visualChild(office,name)
+        const mic=findChild(view,"mute"), speaker=findChild(view,"deafen")
+        const actor=pick("studioActor_"+channel.ownId)
+        const restore=preserveTiles(office,[[5,4,0]])
+        try {
+            verify(session.setMuted(false))
+            verify(session.setDeafened(false))
+            verify(channel.officeAction(office.office.host,{op:"place",room:0,item:[5,4,89,5,0]}))
+            const bed=()=>pick("studioUse_"+office.room.items.findIndex(v=>v[0]===5 && v[1]===4 && v[2]===89))
+            tryVerify(()=>!!bed()?.visible)
+            clickAfterLayout(bed())
+            tryVerify(()=>office.me.sit && office.me.x===5)
+            tryVerify(()=>mic.checked && speaker.checked && session.muted && session.deafened)
+            tryVerify(()=>actor.member.muted && actor.member.deafened)
+            clickAfterLayout(mic)
+            tryVerify(()=>!mic.checked && !actor.member.muted && actor.member.deafened)
+            mouseClick(bed(),bed().width-8,bed().height-9)
+            tryVerify(()=>!office.me.sit && !speaker.checked && !actor.member.deafened)
+            verify(!session.muted && !session.deafened && !channel.joined)
+        } finally {
+            if(office.me.sit) {
+                verify(channel.officeAction(office.office.host,{op:"move",room:0,x:office.me.x,y:office.me.y}))
+                tryVerify(()=>!office.me.sit)
+            }
+            restore()
+        }
+    }
+    function test_studioBuilderPreservesWalkingZoom() {
+        view.width=1280;view.height=810
+        const office=openFreshOffice(),scene=visualChild(office,"studioScene")
+        office.changeZoom(1.34)
+        tryVerify(()=>Math.abs(scene.scale-office.zoom)<.01)
+        const before=scene.scale
+        clickAfterLayout(visualChild(office,"studio_build"))
+        tryCompare(office,"build",true)
+        verify(waitForFrame(view.contentItem))
+        fuzzyCompare(scene.scale,before,.01,"Opening the build panel must preserve magnification")
+        office.tool=""
+        tryVerify(()=>Math.abs(scene.scale-before)<.01)
+    }
+    function test_studioFountainControlsMotion() {
+        view.width=1120;view.height=790
+        const office=openFreshOffice(),pick=name=>visualChild(office,name)
+        const restore=preserveTiles(office,[[5,4,0]])
+        try {
+            verify(session.setMotionMode("off"))
+            verify(channel.officeAction(office.office.host,{op:"place",room:0,item:[5,4,45,5,0]}))
+            const index=()=>office.room.items.findIndex(v=>v[0]===5 && v[1]===4 && v[2]===45)
+            const item=()=>pick("studioUse_"+index())
+            tryVerify(()=>!!item()?.visible)
+            verify(item().enabled)
+            clickAfterLayout(item())
+            tryCompare(session,"motionMode","on")
+            tryCompare(view,"animateAvatars",false)
+            tryVerify(()=>!pick("studioFountain_"+index())?.visible)
+            clickAfterLayout(item())
+            tryCompare(session,"motionMode","off")
+            tryVerify(()=>!!pick("studioFountain_"+index())?.visible)
+        } finally {restore();session.setMotionMode("system")}
+    }
     function test_studioBedAndDecorUseDifferentInteractions() {
         view.width=1030;view.height=760
         const office=openFreshOffice(),pick=name=>visualChild(office,name)
@@ -6016,7 +6094,7 @@ TestCase {
         try {
             if(audio.outputAvailable)verify(audio.setOutputVolume(0))
             verify(session.setLanguage("de"))
-            verify(session.setAvatarAnimation("on"))
+            verify(session.setMotionMode("off"))
             view.width=390;view.height=790
             verify(fixtures.startHost());verify(channel.decide(remoteChannel.ownId,true))
             verify(remoteSession.setMuted(false))
@@ -6321,6 +6399,7 @@ TestCase {
         for(const kind of equipment)verify(get("studioFurniture").model.includes(kind),String(kind))
         tryVerify(()=>!!get("studioPick_36")?.visible)
         expectArcadePreview()
+        if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
         tryVerify(()=>Math.abs(get("studioScene").scale-studio.fit)<.01)
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/builder-"+row.tag+".png"))
@@ -6337,7 +6416,7 @@ TestCase {
             tryVerify(()=>!window.panelOpen)
         }
         verify(waitForFrame(window.contentItem))
-        if(!studio.overview)mouseWheel(studio,studio.width/2,studio.height/2,0,-2400)
+        if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
         const scene=visualChild(studio,"studioScene")
         tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.01)
         verify(waitForFrame(window.contentItem))
@@ -6655,6 +6734,7 @@ TestCase {
         // The setup used the five edits allowed per second.
         wait(1050)
         press("studio_build")
+        if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         mouseClick(child("studioFloor"),2*60+30,2*48+24)
         tryVerify(()=>child("studioErase")?.enabled)
@@ -6805,6 +6885,7 @@ TestCase {
         mouseClick(floor,6*60+20,6*48+12)
         tryVerify(()=>studio.me.y===6)
         press("studio_build")
+        if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         function put(x,y,kind,layer=0) {
             mouseClick(layer===1?child("studioWall"):floor,x*60+20,layer===1?28:y*48+12)
@@ -6820,7 +6901,7 @@ TestCase {
         put(3,4,13,2)
         put(6,0,14,1)
         press("studioDone")
-        keyClick(Qt.Key_0,Qt.ControlModifier)
+        if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         shot("decor")
         keyClick(Qt.Key_0,Qt.ControlModifier)
@@ -6934,9 +7015,15 @@ TestCase {
         if(data.east) {
             tap("studio_build")
             tryVerify(()=>child("studioFloor")?.visible && Math.abs(child("studioScene").scale-child("studio").zoom)<.01)
+            const office=child("studio")
+            mouseWheel(office,office.width/2,office.height/2,0,-2400)
+            tryVerify(()=>Math.abs(child("studioScene").scale-office.fit)<.01)
+            verifyClickTarget(child("studioFloor"))
             mouseClick(child("studioFloor"),14*60+55,4*48+24)
+            verify(waitForFrame(view.contentItem))
             tryVerify(()=>child("studioBuildDoor")?.visible)
             tap("studioBuildDoor")
+            tap("studioUnlinkedDoor_1_4")
         } else {openRoomBuilder();tap("studioLinks")}
         if(data.east)shot("studio-external")
         tap("studioInvite")
@@ -7223,7 +7310,7 @@ TestCase {
     function test_studioArtWalksAcrossGardenAndFurnishedInteriorWithoutRepaintingFloor() {
         verify(session.setLanguage("en"))
         resizeGameWindow(1180,850)
-        verify(session.setAvatarAnimation("on"))
+        verify(session.setMotionMode("off"))
         let studio=openFreshOffice()
         const child=name=>visualChild(view.contentItem,name)
         function screenshot(name) {
@@ -7272,7 +7359,7 @@ TestCase {
     function test_studioActionHintIsReadableAndActivatesDevice(data) {
         verify(session.setLanguage("en"))
         resizeGameWindow(data.w,data.h)
-        verify(session.setAvatarAnimation("on"))
+        verify(session.setMotionMode("off"))
         const studio=openFreshOffice(), host=channel.ownId
         const child=name=>visualChild(studio,name)
         const restore=preserveTiles(studio,[[5,4,0],[9,4,0],[8,6,0]])
@@ -7330,7 +7417,7 @@ TestCase {
 
     function test_studioRemovedDeviceDropsItsTargetHighlightImmediately() {
         resizeGameWindow(1150,840)
-        verify(session.setAvatarAnimation("on"))
+        verify(session.setMotionMode("off"))
         const studio=openFreshOffice(), host=channel.ownId
         const child=name=>visualChild(studio,name)
         const restore=preserveTiles(studio,[[2,4,0],[12,4,0]])
@@ -7421,7 +7508,7 @@ TestCase {
     }
     function test_studioDenseDevicesKeepNearestHintAndTouchTarget() {
         resizeGameWindow(390,760)
-        verify(session.setAvatarAnimation("on"))
+        verify(session.setMotionMode("off"))
         const studio=openFreshOffice(),host=channel.ownId
         const child=name=>visualChild(studio,name)
         const restore=preserveTiles(studio,[[5,4,0],[6,4,0],[7,4,0],[8,4,0]])
@@ -7548,7 +7635,7 @@ TestCase {
 
     function test_studioWalkingKeepsFeetOnPlaneAndSortsResidentsByDepth() {
         resizeGameWindow(1150,840)
-        verify(session.setAvatarAnimation("on"))
+        verify(session.setMotionMode("off"))
         const studio=openFreshOffice(), host=channel.ownId
         const child=name=>visualChild(studio,name)
         verify(channel.decide(remoteChannel.ownId,true))
@@ -7629,10 +7716,10 @@ TestCase {
     }
     function test_studioExplicitAvatarMotionShowsEachWalkDespiteSystemReduction() {
         resizeGameWindow(1024,740)
-        const previous=session.avatarAnimation
+        const previous=session.motionMode
         try {
             systemAppearance.reducedMotion=true
-            verify(session.setAvatarAnimation("on"))
+            verify(session.setMotionMode("off"))
             const studio=openFreshOffice(), host=channel.ownId
             const child=name=>visualChild(studio,name)
             verify(channel.decide(remoteChannel.ownId,true))
@@ -7662,7 +7749,7 @@ TestCase {
                 compare(figure.phase,-1)
                 verify(child("studioPortrait_"+client.ownId).animated)
             }
-            verify(session.setAvatarAnimation("system"))
+            verify(session.setMotionMode("system"))
             tryVerify(()=>!child("studioPortrait_"+host).animated)
             verify(channel.officeAction(host,{op:"move",room:0,x:7,y:5}))
             tryVerify(()=>child("studioFigure_"+host).phase>=0,1000,"Reduced ambient motion must still show footfalls")
@@ -7672,13 +7759,13 @@ TestCase {
             tryCompare(mark.border,"width",2,1200)
         } finally {
             if(remoteChannel.joined)remoteChannel.leave()
-            session.setAvatarAnimation(previous)
+            session.setMotionMode(previous)
             systemAppearance.reducedMotion=false
         }
     }
     function test_studioPausesHiddenPortraitsAndStopsWalkingAtRest() {
         resizeGameWindow(390,760)
-        verify(session.setAvatarAnimation("on"))
+        verify(session.setMotionMode("off"))
         const studio=openFreshOffice(), host=channel.ownId
         const child=name=>visualChild(studio,name)
         verify(channel.decide(remoteChannel.ownId,true))
@@ -7725,7 +7812,7 @@ TestCase {
     function test_studioWalkShowsDestinationAndArrivalWithoutStaleMarkers() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(1280,840)
-        verify(session.setAvatarAnimation("on"))
+        verify(session.setMotionMode("off"))
         const studio=openFreshOffice(), host=channel.ownId
         const child=name=>visualChild(studio,name)
         const actor=child("studioActor_"+host)
@@ -7752,7 +7839,7 @@ TestCase {
         verify(arrival.visible && arrival.border.width>2,"Completed movement highlights the actual arrival tile")
         tryCompare(arrival.border,"width",2,1200)
         systemAppearance.reducedMotion=true
-        verify(session.setAvatarAnimation("system"))
+        verify(session.setMotionMode("system"))
         mouseClick(floor,6.5*60,5.5*48)
         tryVerify(()=>marker.visible)
         tryCompare(actor,"x",390,2500)
@@ -8752,7 +8839,9 @@ TestCase {
         }
         function pick(x,y,wall=false) {
             const row=child(wall?"studioWall":"studioFloor")
+            verifyClickTarget(row)
             mouseClick(row,x*60+30,wall?32:y*48+24)
+            verify(waitForFrame(view.contentItem))
             tryVerify(()=>child("studioCursor")?.visible)
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
             verify(waitForFrame(view.contentItem))
@@ -8762,7 +8851,9 @@ TestCase {
         }
         press("studio_build")
         tryVerify(()=>!!child("studioApply"))
-        tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+        // These scenarios click remote edges. Zoom out explicitly like a user.
+        if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
+        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         return {studio,child,press,shot,pick,has}
     }
 
@@ -9341,7 +9432,7 @@ TestCase {
         if(view.touchControls)orientChat(true)
         else resizeGameWindow(1280,920)
         verify(waitForFrame(view.contentItem))
-        tryVerify(()=>Math.abs(scene.scale-previous)>.02)
+        fuzzyCompare(scene.scale,previous,.02,"Keep the chosen zoom when the window changes shape")
         verify(!child("studioCursor")?.visible)
         fuzzyCompare(center().x,before.x,3,"Resizing should keep the same map column in the middle")
         shot("rotated-zoom")
@@ -9533,10 +9624,10 @@ TestCase {
         press("studioBuildWalls")
         tryVerify(()=>child("studioBuildDoor")?.width>=44 && child("studioBuildDoor").height>=44)
         press("studioBuildDoor")
+        press("studioUnlinkedDoor_1_4")
         shot("door-target")
-        press("studioNewRoom")
-        child("studioName").text="Küche"
-        press("studioSave")
+        child("studioDoorName").text="Küche"
+        press("studioCreateDoorTarget")
         tryCompare(studio,"tool","")
         tryVerify(()=>studio.rooms.length===2 && !!studio.rooms[1].tiles)
         compare(studio.rooms[1].tiles.replace(/\./g,"").length,1)
@@ -9549,8 +9640,10 @@ TestCase {
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
         tryVerify(()=>child("studioScene").scale*48>=38,1200,"The first floor tile should be large enough to tap on a phone")
         verify(child("studioBuildFloors").picked,"A one-tile room opens with a usable floor brush")
+        verify(!child("studioBack")?.visible,"The floor brush must not keep the previous room’s door selected")
         const brush=child("studioFloor").mapToItem(studio,30,4*48+24)
-        verify(brush.x>studio.frameWidth*.25 && brush.x<studio.frameWidth*.75,"Centre the first tile, including rooms entered along an edge")
+        verify(brush.x>studio.frameWidth*.25 && brush.x<studio.frameWidth*.75,
+               "First tile should be central after entering from a side door, x="+brush.x+" width="+studio.frameWidth)
         shot("one")
         const canvas=studioFloorCanvas(child("studioScene"))
         // Two rows beyond the threshold there is no floor, wall or build target.
@@ -9611,7 +9704,7 @@ TestCase {
         compare(studio.rooms[count].style.join(","),"1,1,0,0,1,2")
         compare(studio.rooms[count].side,1)
         compare(studio.rooms[count].door,4)
-        keyClick(Qt.Key_0,Qt.ControlModifier)
+        if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         const adjacent=child("studioAdjacent_"+count)
         verify(!!adjacent && adjacent.visible)
@@ -9876,6 +9969,7 @@ TestCase {
         tryVerify(()=>Math.abs(child("studioScene").scale-base*1.5625)<.01)
         shot("hanami")
         press("studio_build")
+        if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         mouseClick(child("studioWall"),6*60+30,35)
         tryVerify(()=>child("studioSectionPicker")?.text==="Fenster" && child("studioPick_67")?.visible)
@@ -12723,7 +12817,7 @@ TestCase {
         view.chatExpanded=true
         controllerView.show();controllerView.chatExpanded=true
         tryVerify(()=>remoteChannel.canStartGame)
-        const request={id:"",round:0,game:row.game,capacity:2,teams:row.game==="echo"?1:2}
+        const request={id:"",round:0,game:row.game,capacity:2,teams:channel.arcadeRules[row.game].teams===1?1:2}
         verify(channel.gameAction("start",request))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -12767,6 +12861,32 @@ TestCase {
         return Object.assign(trip,{panes})
     }
 
+    function test_blackoutSquadSharesScansAndPassesControl() {
+        const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
+        const ally=name=>visualChild(guest.contentItem,name)
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("evacScan")?.enabled && ally("evacScan")?.visible)
+        verify(!ally("evacScan").enabled)
+        compare(host.game.data.risk[11],-1)
+        shot(view,"blackout-start")
+        clickAfterLayout(hostControl("evacScan"))
+        tryVerify(()=>ally("evacStep_11")?.enabled && guest.game.data.risk[11]>=0)
+        verify(!hostControl("evacStep_11").enabled)
+        verify(!ally("evacScan").enabled)
+        shot(controllerView,"blackout-scan")
+        clickAfterLayout(ally("evacStep_11"))
+        tryVerify(()=>host.game.data.at===11 && hostControl("evacCover").enabled)
+        clickAfterLayout(hostControl("evacCover"))
+        tryVerify(()=>guest.game.data.shield===2)
+        clickAfterLayout(ally("evacStep_10"))
+        tryVerify(()=>host.game.data.shield===0 && host.game.data.damage===0)
+        if(!view.touchControls) {
+            resizeGameWindow(1150,770)
+            tryVerify(()=>hostControl("evacStep_11").width>60)
+            shot(view,"blackout-wide")
+        }
+        leaveGame()
+    }
     function test_returningGuestCanSteerAgain_data() {
         return [{tag:"neon"},{tag:"trail"}]
     }
@@ -14717,7 +14837,7 @@ TestCase {
         return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
     }
     function test_guestReturnsToTheSameBoardAfterTransportLoss(row) {
-        const {host,guest}=joinArcadeFromChat({game:row.game,capacity:2,teams:row.game==="echo"?1:2})
+        const {host,guest}=joinArcadeFromChat({game:row.game,capacity:2,teams:channel.arcadeRules[row.game].teams===1?1:2})
         const id=host.game.id
         clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
         tryVerify(()=>[host,guest].every(p=>p.visible && p.game.id===id && ["preparing","playing"].includes(p.game.phase)))
@@ -16236,7 +16356,7 @@ TestCase {
         const previousVolume=audio.outputVolume, previousMuted=remoteSession.muted
         try {
             if(audio.outputAvailable) verify(audio.setOutputVolume(0))
-            verify(session.setAvatarAnimation(data.setting))
+            verify(session.setMotionMode(data.setting==="system"?"system":data.setting==="on"?"off":"on"))
             verify(fixtures.startHost())
             verify(channel.decide(remoteChannel.ownId,true))
             verify(remoteSession.setMuted(false))
@@ -16877,7 +16997,7 @@ TestCase {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
         openHostedChat()
-        const request={id:"",round:0,game:row.game,capacity:2,teams:row.game==="echo" ? 1 : 2}
+        const request={id:"",round:0,game:row.game,capacity:2,teams:channel.arcadeRules[row.game].teams===1 ? 1 : 2}
         if(row.game==="trail")Object.assign(request,{capacity:4,teams:4,duration:90})
         verify(channel.gameAction("start",request))
         const pane=findChild(view,"gamePane")
@@ -18652,7 +18772,7 @@ TestCase {
         tryVerify(()=>!!visualChild(pane.contentItem,"arcadeAvatar_0"))
         if(data.game==="cloud") {
             const avatar=visualChild(pane.contentItem,"arcadeAvatar_0")
-            session.setAvatarAnimation("on")
+            session.setMotionMode("off")
             tryCompare(avatar,"animated",true)
             compare(avatar.animationTime,view.avatarTime)
             session.setMuted(true)
@@ -18660,7 +18780,7 @@ TestCase {
             session.setMuted(false)
             tryCompare(avatar,"muted",false)
             session.setMuted(true)
-            session.setAvatarAnimation("system")
+            session.setMotionMode("system")
         }
         if (data.game === "draw" || data.game === "word")
             compare(pane.game.language, deck)
@@ -22756,6 +22876,8 @@ TestCase {
         for (const name of ["cancelIdentityImport", "confirmIdentityImport"]) {
             if (name === "confirmIdentityImport") section.prepare(fixtures.identityExportFile(true))
             const control = findChild(section, name)
+            // Feedback and the identity preview have different heights, especially at 200%.
+            verifyClickTarget(control)
             tryVerify(function() {
                 view.update()
                 const position = control.mapToItem(scroll, 0, 0)
@@ -22764,8 +22886,10 @@ TestCase {
                 const visible = control.mapToItem(scroll, 0, 0)
                 return visible.y >= 0 && visible.y + control.height <= scroll.height
             })
-            mouseClick(control)
-            tryVerify(function() { return !section.preview.uid })
+            const x=control.mapToItem(scroll,0,0).x
+            verify(x>=-1 && x+control.width<=scroll.width+1,name+" should fit the viewport")
+            clickAfterLayout(control)
+            tryVerify(function() { return !section.preview.uid },5000,name)
             compare(channel.teamSpeakIdentityId(), name === "cancelIdentityImport" ? original : uid)
         }
         verify(!section.failed)
@@ -24045,7 +24169,7 @@ TestCase {
     }
 
     function test_voiceParticipants(data) {
-        verify(remoteSession.setAvatarAnimation(data.animation))
+        verify(remoteSession.setMotionMode(data.animation==="system"?"system":data.animation==="on"?"off":"on"))
         verify(session.setAvatar("ember-dragon"))
         startControlledVoice(data.count)
         const levels = ({})
@@ -24176,7 +24300,7 @@ TestCase {
         tryCompare(findChild(controllerView, "activeSpeakersScrollBar"), "visible", true)
         compare(findChild(controllerView, "voiceConnection").text, channel.channelName)
         verify(!findChild(controllerView, "chatPanel").showingEmptyContent)
-        remoteSession.setAvatarAnimation("off")
+        remoteSession.setMotionMode("on")
         strip.positionViewAtEnd()
         const last = active[active.length - 1]
         tryVerify(function() { return visualChild(strip, "speaker_" + last.id) !== null })
@@ -24431,7 +24555,7 @@ TestCase {
         tryCompare(view,"animateAvatars",true)
     }
 
-    function test_avatarAnimationChoice_data() {
+    function test_motionChoice_data() {
         return [
             {tag: "wide", language: "en", width: 1120, scale: 100},
             {tag: "compact-de", language: "de", width: 360, scale: 100},
@@ -24439,13 +24563,13 @@ TestCase {
             {tag: "large-text", language: "en", width: 360, scale: 200}
         ]
     }
-    function test_avatarAnimationChoice(row) {
+    function test_motionChoice(row) {
         verify(session.setLanguage(row.language))
         verify(session.setTextScale(row.scale))
         view.width = row.width; view.height = 680
         view.openSettings(0)
-        const choice = findChild(view, "avatarAnimationChoice")
-        verify(choice, "Avatar animation must offer On, Off and System")
+        const choice = findChild(view, "motionChoice")
+        verify(choice && !findChild(view, "avatarAnimationChoice"), "One motion preference covers portraits")
         compare(choice.count, 3)
         tryCompare(choice, "currentIndex", 2)
         reveal(choice)
@@ -24455,11 +24579,11 @@ TestCase {
             choice.forceActiveFocus()
             keyClick(Qt.Key_Home)
             for (let index = 0; index < ["on", "off", "system"].indexOf(mode); ++index) keyClick(Qt.Key_Down)
-            compare(session.avatarAnimation, mode)
+            compare(session.motionMode, mode)
             tryCompare(choice.contentItem, "truncated", false)
             for (const reduced of [false, true]) {
                 systemAppearance.reducedMotion = reduced
-                const moving = mode === "on" || (mode === "system" && !reduced)
+                const moving = mode === "off" || (mode === "system" && !reduced)
                 compare(view.animateAvatars, moving)
                 const columns = new Set()
                 for (const time of [0, 127, 305, 423]) {
@@ -24472,12 +24596,12 @@ TestCase {
                 portrait.systemMessage = true
                 verify(portrait.atlasSource.toString().endsWith(moving ? "system-animated.png" : "system.png"))
                 portrait.systemMessage = false
-                compare(session.avatarAnimation, mode)
+                compare(session.motionMode, mode)
             }
         }
         verify(waitForFrame(view.contentItem))
         verify(choice.width <= view.width)
-        const label = findChild(view, "avatarAnimationLabel")
+        const label = findChild(view, "motionLabel")
         verify(label && label.width > 0 && label.height >= label.implicitHeight)
         reveal(choice)
         verify(waitForFrame(view.contentItem))
@@ -24488,7 +24612,7 @@ TestCase {
     function test_systemAccessibilityChangesKeepSavedPreferences() {
         portrait.visible = true; portrait.online = true
         portrait.animated = Qt.binding(() => view.animateAvatars)
-        verify(session.setAvatarAnimation("system"))
+        verify(session.setMotionMode("system"))
         verify(session.setTextScale(125))
         systemAppearance.reducedMotion = true
         systemAppearance.textScale = 1.5
@@ -24497,7 +24621,7 @@ TestCase {
             portrait.animationTime = time
             compare(portrait.column, 0)
         }
-        compare(session.avatarAnimation, "system")
+        compare(session.motionMode, "system")
         compare(session.textScale, 125)
         portrait.systemMessage = true
         verify(waitForFrame(portrait))
@@ -25036,10 +25160,10 @@ TestCase {
             compare(messagePortrait.frame, rowPortrait.frame)
             compare(messagePortrait.variant, rowPortrait.variant)
         }
-        remoteSession.setAvatarAnimation("off")
+        remoteSession.setMotionMode("on")
         compare(messagePortrait.frame, 0); compare(rowPortrait.frame, 0)
         verify(messagePortrait.activity > 0, "Disabling animation preserves the speaking indicator")
-        remoteSession.setAvatarAnimation("system")
+        remoteSession.setMotionMode("system")
         session.setDeafened(false)
         session.setMuted(true)
         tryCompare(messagePortrait, "stateRow", 2)
@@ -25081,8 +25205,8 @@ TestCase {
             mouseClick(findChild(controllerView,"panelChat"))
             tryCompare(controlledBoard, "visible", true)
         }
-        remoteSession.setAvatarAnimation("off"); tryCompare(playingPortrait, "animated", false)
-        remoteSession.setAvatarAnimation("system")
+        remoteSession.setMotionMode("on"); tryCompare(playingPortrait, "animated", false)
+        remoteSession.setMotionMode("system")
         session.setMuted(true); tryCompare(playingPortrait, "speaking", false)
         compare(channel.currentGame.phase, "waiting")
         controlledBoard.close()
@@ -25483,7 +25607,7 @@ TestCase {
     }
     function test_returningToChatPaintsWithoutScrolling(data) {
         if (data.tag !== "native") { view.width = data.width; view.height = data.height }
-        session.setAvatarAnimation("off")
+        session.setMotionMode("on")
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(remoteChannel.decide(channel.ownId, true))
         verify(channel.join(channel.ownId, "127.0.0.1", channel.servicePort))
@@ -25752,7 +25876,7 @@ TestCase {
         return [{tag: "animated", animated: true}, {tag: "static", animated: false}]
     }
     function test_scrollbarTracksLoadedMessagesWithoutResizing(data) {
-        session.setAvatarAnimation(data.animated ? "on" : "off")
+        session.setMotionMode(data.animated ? "off" : "on")
         verify(fixtures.expireChat())
         verify(fixtures.startHost())
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
@@ -26471,9 +26595,10 @@ TestCase {
             pick(edges[i][0],edges[i][1])
             press("studioBuildWalls")
             press("studioBuildDoor")
-            press("studioNewRoom")
-            child("studioName").text="Raum "+i
-            press("studioSave")
+            const side=[3,0,1,2][i]
+            press("studioUnlinkedDoor_"+side+"_"+edges[i][side%2?1:0])
+            child("studioDoorName").text="Raum "+i
+            press("studioCreateDoorTarget")
             tryVerify(()=>studio.rooms.length===initial+i+1)
         }
         function overlaps(a,b) {
@@ -26530,13 +26655,32 @@ TestCase {
         pick(studio.room.w-1,4)
         press("studioBuildWalls")
         press("studioBuildDoor")
-        tryVerify(()=>child("studioNewRoom")?.visible && child("studioLink_"+cinema)?.visible)
+        tryVerify(()=>child("studioBuildDoor")?.picked && studio.build)
+        compare(studio.doors.length,0)
+        verify(!child("studioNewRoom")?.visible)
+        press("studioDone")
+        const edge="studioUnlinkedDoor_1_4"
+        tryVerify(()=>child(edge)?.visible && !child(edge).enabled)
+        press("studio_build")
+        tryVerify(()=>child(edge)?.enabled)
+        const location=()=>child(edge).mapToItem(studio,child(edge).width/2,child(edge).height/2)
+        mouseWheel(studio,location().x,location().y,0,180)
+        tryVerify(()=>!studio.overview)
+        verify(waitForFrame(view.contentItem))
+        const anchor=location(),scale=child("studioScene").scale
+        press(edge)
+        tryVerify(()=>child("studioDoorName")?.visible && child("studioLink_"+cinema)?.visible)
+        verify(waitForFrame(view.contentItem))
+        fuzzyCompare(child("studioScene").scale,scale,.01)
+        fuzzyCompare(location().x,anchor.x,2,"Target selection preserves the focused doorway")
+        fuzzyCompare(location().y,anchor.y,2)
         press("studioEntry_1")
         shot("andocken")
         press("studioLink_"+cinema)
         tryVerify(()=>studio.rooms[1].parent===0)
         press("studio_build")
-        tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+        keyClick(Qt.Key_0,Qt.ControlModifier)
+        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         const door=child("studioPassage_1")
         mouseClick(door,door.width*.5,door.height*.5)
         tryCompare(studio,"tool","shift")
@@ -26558,6 +26702,7 @@ TestCase {
         press("studioShiftSave")
         tryCompare(studio,"tool","")
         tryVerify(()=>studio.rooms[1].door===5 && studio.rooms[1].back===6)
+        verify(!child(edge),"Moving a linked doorway cannot leave a second empty frame")
         const y=studio.doors[0].ry
         press("studio_build")
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
@@ -26683,6 +26828,7 @@ TestCase {
         pick(14,4)
         press("studioBuildWalls")
         press("studioBuildDoor")
+        press("studioUnlinkedDoor_1_4")
         tryVerify(()=>!!child("studioLink_"+cinema)?.visible)
         verify(!child("studioInvite").visible)
         shot("channel")
@@ -27192,7 +27338,7 @@ TestCase {
     }
 
     function test_studioFigureUsesTheSelectedVoicePortrait() {
-        const previous=session.avatar, animation=session.avatarAnimation
+        const previous=session.avatar, animation=session.motionMode
         try {
             view.width=1280;view.height=810
             const studio=openFreshOffice(), id=channel.ownId
@@ -27207,7 +27353,7 @@ TestCase {
             actor.opacityChanged.connect(watch)
             verify(session.setAvatar("courier"))
             tryCompare(portrait(),"displayAvatar","courier")
-            verify(session.setAvatarAnimation("off"))
+            verify(session.setMotionMode("on"))
             tryCompare(portrait(),"animated",false)
             verify(waitForFrame(view.contentItem))
             const scene=visualChild(studio,"studioScene")
@@ -27219,17 +27365,17 @@ TestCase {
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-profile-figure.png"))
         } finally {
             session.setAvatar(previous)
-            session.setAvatarAnimation(animation)
+            session.setMotionMode(animation)
         }
     }
 
     function test_studioProfileHeadsMatchTheOfficeFigures() {
-        const previous=session.avatar, animation=session.avatarAnimation, reduced=systemAppearance.reducedMotion
+        const previous=session.avatar, animation=session.motionMode, reduced=systemAppearance.reducedMotion
         try {
             view.width=900;view.height=700
             const studio=openFreshOffice(), id=channel.ownId
             const face=()=>visualChild(studio,"studioPortrait_"+id)
-            verify(session.setAvatarAnimation("on"))
+            verify(session.setMotionMode("off"))
             systemAppearance.reducedMotion=false
             for(let i=0;i<5;i++)keySequence(StandardKey.ZoomIn)
             tryVerify(()=>studio.zoom>2)
@@ -27241,11 +27387,11 @@ TestCase {
             }
             systemAppearance.reducedMotion=true
             verify(face().animated)
-            verify(session.setAvatarAnimation("system"))
+            verify(session.setMotionMode("system"))
             tryVerify(()=>!!face() && !face().animated)
         } finally {
             systemAppearance.reducedMotion=reduced
-            session.setAvatar(previous);session.setAvatarAnimation(animation)
+            session.setAvatar(previous);session.setMotionMode(animation)
         }
     }
     function test_officeFooterUsesOnePanelForMembersSettingsAndRoom_data() {

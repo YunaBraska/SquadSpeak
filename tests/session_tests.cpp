@@ -410,7 +410,7 @@ private slots:
             QVERIFY(!restored.setAvatar("../arbitrary-file"));
         } catch (const std::exception& error) { QFAIL(error.what()); }
     }
-    void reducedMotionPersistsIndependentlyOfPortraits() {
+    void motionModePersists() {
         QTemporaryDir directory;
         const auto path = directory.filePath("session");
         VoiceSession session(path);
@@ -419,64 +419,28 @@ private slots:
             QVERIFY(session.setMotionMode(mode));
             VoiceSession restored(path);
             QCOMPARE(restored.motionMode(), QString(mode));
-            QCOMPARE(restored.avatarAnimation(), QString("system"));
         }
         QVERIFY(!session.setMotionMode("invalid"));
         QCOMPARE(session.motionMode(), QString("system"));
     }
-    void avatarPreferencePersistsWithoutChangingTransmission() {
+    void olderPortraitSettingsCannotOverrideMotionOrLeakIntoAnExport() {
         QTemporaryDir directory;
         const auto path = directory.filePath("session");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(R"({"version":1,"userName":"Reader","muted":true,"avatarAnimation":"on","motionMode":"on"})");
+        file.close();
         VoiceSession session(path);
-        QCOMPARE(session.avatarAnimation(), QString("system"));
+        QCOMPARE(session.motionMode(), QString("on"));
+        QVERIFY(session.applyPreferences({{"avatarAnimation", "off"}}));
+        QCOMPARE(session.motionMode(), QString("on"));
+        QVERIFY(!session.portablePreferences().contains("avatarAnimation"));
         QVERIFY(session.setMuted(false));
-        for (const auto* mode : {"on", "off", "system"}) {
-            QVERIFY(session.setAvatarAnimation(mode));
-            QVERIFY(session.setAvatarAnimation(mode));
-            QCOMPARE(session.avatarAnimation(), QString(mode));
-            QVERIFY(session.transmissionAllowed());
-            VoiceSession restored(path);
-            QCOMPARE(restored.avatarAnimation(), QString(mode));
-            QVERIFY(restored.transmissionAllowed());
-        }
-        for (const auto* invalid : {"", "auto", "ON"}) {
-            QVERIFY(!session.setAvatarAnimation(invalid));
-            QCOMPARE(session.avatarAnimation(), QString("system"));
-            VoiceSession restored(path);
-            QCOMPARE(restored.avatarAnimation(), QString("system"));
-        }
-        VoiceSession failed(directory.filePath("absent/session"));
-        QVERIFY(!failed.setAvatarAnimation("off"));
-        QCOMPARE(failed.avatarAnimation(), QString("system"));
-    }
-
-    void avatarAnimationLoadsLegacyPreferences_data() {
-        QTest::addColumn<QJsonObject>("settings");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("missing") << QJsonObject{} << QString("system");
-        QTest::newRow("legacy-on") << QJsonObject{{"animatedAvatars", true}} << QString("system");
-        QTest::newRow("legacy-off") << QJsonObject{{"animatedAvatars", false}} << QString("off");
-        QTest::newRow("explicit-mode-wins") << QJsonObject{{"animatedAvatars", false}, {"avatarAnimation", "on"}} << QString("on");
-    }
-    void avatarAnimationLoadsLegacyPreferences() {
-        QFETCH(QJsonObject, settings); QFETCH(QString, expected);
-        QTemporaryDir directory;
-        const auto path = directory.filePath("session");
-        settings.insert("version", 1); settings.insert("userName", "Reader"); settings.insert("muted", true);
-        const auto original = QJsonDocument(settings).toJson();
-        QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));
-        QCOMPARE(file.write(original), original.size()); file.close();
-        VoiceSession loaded(path);
-        QCOMPARE(loaded.avatarAnimation(), expected);
-        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original); file.close();
-        QVERIFY(loaded.setAvatarAnimation(expected));
-        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original); file.close();
-        QVERIFY(loaded.setMuted(false));
-        VoiceSession restored(path); QCOMPARE(restored.avatarAnimation(), expected);
+        VoiceSession restored(path);
+        QCOMPARE(restored.motionMode(), QString("on"));
+        QVERIFY(!restored.muted());
         QVERIFY(file.open(QIODevice::ReadOnly));
-        const auto saved = QJsonDocument::fromJson(file.readAll()).object();
-        QCOMPARE(saved.value("avatarAnimation").toString(), expected);
-        QVERIFY(!saved.contains("animatedAvatars"));
+        QVERIFY(!QJsonDocument::fromJson(file.readAll()).object().contains("avatarAnimation"));
     }
 
     void changingOnePreferencePreservesFieldsFromNewerVersions() {

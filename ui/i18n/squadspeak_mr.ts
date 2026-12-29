@@ -502,8 +502,8 @@
             <translation>इंटरनेट प्रवेश</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>DNS नाव शेअर करा जसे की my-channel.duckdns.org:%1. तुमचा राउटर किंवा DDNS प्रदाता त्याचा IP पत्ता अपडेट ठेवतो; पुन्हा कनेक्ट करताना SquadSpeak नावाचे निराकरण करते.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>DNS नाव शेअर करा जसे की my-room.duckdns.org:%1. तुमचा राउटर किंवा DDNS प्रदाता त्याचा IP पत्ता अपडेट ठेवतो; पुन्हा कनेक्ट करताना SquadSpeak नावाचे निराकरण करते.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>हालचाल कमी करा</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>ॲनिमेट पोर्ट्रेट</translation>
+            <source>Export</source>
+            <translation>निर्यात करा</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>प्रतिमा होस्टच्या पावतीशी जुळत नाही.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>प्रतिमेची मुदत संपली आहे किंवा ती चॅनेलमध्ये नाही.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>प्रतिमा स्टोरेज तयार करता आले नाही.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>अवैध अवरोधित उपकरण.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>चॅनेल संदेशाची अवैध मुदत.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>अवैध जतन केलेले दूरस्थ नियंत्रण.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>स्थानिक चॅनेल तयार नाही.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

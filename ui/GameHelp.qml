@@ -137,6 +137,11 @@ PanelDialog {
                 ["✎", qsTr("Draw while everyone else guesses")],
                 [Info.clock(duration), qsTr("Guess early for more points")], goal]
         }
+        case "evac": return [
+            ["◇ ×2 → ⌂", qsTranslate("EchoBoard","Bring supplies back to the bunker")],
+            ["⌖  −1", qsTranslate("EchoBoard","Scout")],
+            ["⬡  −2", qsTranslate("EchoBoard","Guard")],
+            ["✚  ♥ +4", qsTranslate("EchoBoard","Rescue")]]
         case "echo": return [
             ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],
             ["2 / 3", qsTr("Two clues reveal the answer")],

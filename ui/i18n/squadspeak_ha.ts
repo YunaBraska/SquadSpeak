@@ -502,8 +502,8 @@
             <translation>Samun dammar intanet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Rarraki sunan gaba, kamar 'my-channel.duckdns.org:%1'. Mai aikin ku ko mai ba da sabar DDNS ya kiyashi adiresi na gaba mai sabo; SquadSpeak zai sake warware sunan lokacin da ya sake shiga.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Rarraki sunan gaba, kamar 'my-room.duckdns.org:%1'. Mai aikin ku ko mai ba da sabar DDNS ya kiyashi adiresi na gaba mai sabo; SquadSpeak zai sake warware sunan lokacin da ya sake shiga.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Rage motsi</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Saurarin hotunan mutane</translation>
+            <source>Export</source>
+            <translation>Fitar</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Hoton bai dace da shaidar karɓa ta uwar garken ba.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Hoton ya ƙare ko ba ya cikin tashar.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Ba a iya ƙirƙirar ma'ajiyar hotuna ba.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Na'urar da aka toshe ba ta inganta ba.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Tsawon rayuwar saƙonnin tashar bai inganta ba.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Sarrafawar nesa da aka adana ba ta inganta ba.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Tashar cikin gida ba ta shirya ba.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

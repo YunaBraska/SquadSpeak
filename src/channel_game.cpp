@@ -310,7 +310,7 @@ bool ChannelGame::end(const QString& reason, const QString& departingIdentity) {
         }
     }
     const bool forfeit = players_.size() == 2 && !departingIdentity.isEmpty() &&
-                         (!arcade_ || (phase_ != "waiting" && arcade_->game != "echo"));
+                         (!arcade_ || (phase_ != "waiting" && arcade_->game != "echo" && arcade_->game != "evac"));
     phase_ = forfeit ? "finished" : "cancelled";
     winner_ = forfeit ? players_[players_[0].id == departingIdentity ? 1 : 0].id : QString{};
     reason_ = reason.left(64); turn_ = -1; duelFrom_ = -1; duelTo_ = -1;
@@ -914,7 +914,7 @@ void ChannelGame::finishArcade() {
     if (!arcade_->finished) return;
     phase_ = "finished";
     if (arcade_->winner >= 0) {
-        const int victor = arcade_->game == "echo" ? arcade_->nextHuman(-1) : arcade_->winner;
+        const int victor = (arcade_->game == "echo" || arcade_->game == "evac") ? arcade_->nextHuman(-1) : arcade_->winner;
         if (victor >= 0 && victor < players_.size()) winner_ = players_[victor].id;
         if (const auto* sea = std::get_if<Arcade::Islands>(&arcade_->board);
             sea && sea->defendingCaptain == victor && !arcade_->substitutes.value(victor).isEmpty())
@@ -926,7 +926,7 @@ int ChannelGame::interval() const {
     if (!arcade_ || arcade_->game == "elements") return phase_ == "preparing" && arcade_ ? 280 : 1450;
     if (arcade_->game == "storm" || arcade_->game == "frontier") return 200;
     if (arcade_->game == "convoy" || arcade_->game == "relic") return 1000;
-    if (arcade_->game == "echo" || arcade_->game == "funken") return 1250;
+    if (arcade_->game == "echo" || arcade_->game == "evac" || arcade_->game == "funken") return 1250;
     return 100;
 }
 

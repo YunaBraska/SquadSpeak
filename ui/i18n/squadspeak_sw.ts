@@ -502,8 +502,8 @@
             <translation>Ufikiaji wa mtandao</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Shiriki jina la DNS kama vile my-channel.duckdns.org:%1. Router yako au mtoa huduma wa DDNS huendelea kusasisha anwani yake ya IP; SquadSpeak hutatua jina tena wakati unarejea.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Shiriki jina la DNS kama vile my-room.duckdns.org:%1. Router yako au mtoa huduma wa DDNS huendelea kusasisha anwani yake ya IP; SquadSpeak hutatua jina tena wakati unarejea.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Punguza mwendo</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Anisha picha za wasanii</translation>
+            <source>Export</source>
+            <translation>Hamisha</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Picha hailingani na risiti ya mwenyeji.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Picha imeisha muda au haipo kwenye kituo.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Hifadhi ya picha haikuweza kuundwa.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Kifaa kilichozuiwa si sahihi.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Muda wa ujumbe wa kituo si sahihi.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Udhibiti wa mbali uliohifadhiwa si sahihi.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kituo cha ndani hakiko tayari.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

@@ -353,8 +353,7 @@ PanelWindow {
             invitation.text=code
         }
     }
-    readonly property bool animateAvatars: voice.avatarAnimation === "on"
-        || (voice.avatarAnimation === "system" && !Theme.reducedMotion)
+    readonly property bool animateAvatars: !Theme.reducesMotion(voice.motionMode)
     property var supporter: typeof supporterLicense !== "undefined" ? supporterLicense : null
     readonly property var donationLinks: supporter !== null && supporter.donationLinks !== undefined
         ? supporter.donationLinks : []
@@ -435,7 +434,14 @@ PanelWindow {
     readonly property var inspectedChannel: channelList.find(c => c.id === inspectedHost) || privateChatList.find(c => c.id === inspectedHost) || ({})
     readonly property var voiceChannel: channelList.find(c => c.id === activeHost) || ({})
     property double avatarTime: Date.now()
-    Timer { interval: root.animateAvatars ? Atlas.frameInterval() : 80; running: Theme.windowPresented(root.visibility); repeat: true; onTriggered: root.avatarTime = Date.now() }
+    Timer {
+        // Only speech and an active wardrobe preview need the fastest atlas row.
+        interval: root.animateAvatars && (root.speakers.length || chat.studioView?.dressing)
+                  ? Atlas.frameInterval() : root.speakers.length ? 80 : 125
+        running: Theme.windowPresented(root.visibility)
+        repeat: true
+        onTriggered: root.avatarTime = Date.now()
+    }
     readonly property bool showChat: chatExpanded && (inspectedHost.length > 0 || (gameSelected && !!gamePane.game.id))
     property var roomSnapshot: network.office
     readonly property var office: {
@@ -1756,7 +1762,7 @@ PanelWindow {
                             Layout.fillWidth:true
                             Label { text:qsTr("Profile"); Layout.fillWidth:true; color:Theme.text; elide:Text.ElideRight }
                             ActionButton { objectName:"loadProfile"; text:qsTr("Import"); onClicked:readProfile.open() }
-                            ActionButton { objectName:"saveProfile"; text:qsTr("Save"); onClicked:writeProfile.open() }
+                            ActionButton { objectName:"saveProfile"; text:qsTr("Export"); onClicked:writeProfile.open() }
                             FileDialog {
                                 id:readProfile
                                 title:qsTr("Import")+" · "+qsTr("Profile")
@@ -1766,7 +1772,7 @@ PanelWindow {
                             FileDialog {
                                 id:writeProfile
                                 fileMode:FileDialog.SaveFile
-                                title:qsTr("Save")+" · "+qsTr("Profile")
+                                title:qsTr("Export")+" · "+qsTr("Profile")
                                 defaultSuffix:"json"
                                 nameFilters:["SquadSpeak (*.json)"]
                                 onAccepted:root.showNotice(qsTr("Profile")+(root.network.exportProfile(selectedFile)?"  ✓":"  ✕"))
@@ -1961,10 +1967,6 @@ PanelWindow {
                         MotionChoice {
                             title: qsTr("Reduce motion"); key: "motion"; value: root.voice.motionMode
                             onPicked: mode => root.voice.setMotionMode(mode)
-                        }
-                        MotionChoice {
-                            title: qsTr("Animate portraits"); key: "avatarAnimation"; value: root.voice.avatarAnimation
-                            onPicked: mode => root.voice.setAvatarAnimation(mode)
                         }
                     }
                 }
@@ -2470,7 +2472,7 @@ PanelWindow {
                     id: internetHelp
                     objectName: "internetHelp"
                     visible: false; Layout.fillWidth: true; spacing: 8
-                    DetailText { text: qsTr("Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.").arg(channelInfo.entry.port || 48763); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
+                    DetailText { text: qsTr("Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.").arg(channelInfo.entry.port || 48763); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     DetailText { objectName: "internetPortHelp"; text: qsTr("On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.").arg(channelInfo.entry.port || 48763).arg("TCP/UDP"); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     DetailText { text: qsTr("DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server."); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     RowLayout {

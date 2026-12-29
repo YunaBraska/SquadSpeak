@@ -1287,3 +1287,162 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
     }
     return data;
 }
+
+// Blackout. The squad travels together. Each turn one member leads,
+// scouts ahead or covers a teammate. Unseen hazards stay on the host.
+namespace {
+int gridDistance(int a, int b) {
+    return std::abs(a/5-b/5)+std::abs(a%5-b%5);
+}
+}
+
+void Arcade::Evac::setup(Arcade& a) {
+    hp.fill(5,a.capacity);
+    salvaged.fill(0,a.capacity);
+    rescues.fill(0,a.capacity);
+    risk.fill(-1,cells);
+    risk[pad]=0;
+    for(int i=0;i<cells;++i)threats.append(a.roll(5)/2);
+    // One relay per quadrant, never directly adjacent to the landing pad.
+    for(int corner:{0,4,20,24}) {
+        const int node=corner+((corner%5==0)?1:-1)*a.roll(2)+((corner<5)?5:-5)*a.roll(2);
+        nodes.append(node);
+        threats[node]=2+a.roll(2);
+    }
+}
+
+bool Arcade::Evac::act(Arcade& a,int seat,const QJsonObject& in) {
+    if(seat!=turn || a.finished)return false;
+    const auto op=in["op"].toString();
+    const int next=in["at"].toInt(-1);
+    if(in.size()!=(op=="step"?2:1))return false;
+    int loss=0,cost=1;
+    if(op=="step") {
+        if(next<0 || next>=cells || gridDistance(at,next)!=1)return false;
+        // A scanned room is less dangerous on entry. Cleared rooms stay safe.
+        loss=std::max(0,(risk[next]<0?threats[next]:risk[next])-shield);
+        hp[seat]=std::max(0,hp[seat]-loss);
+        shield=0;
+        risk[next]=0;
+        if(at==pad)outbound=true;
+        at=next;
+        if(nodes.removeOne(at)) {
+            if(nodes.size()<=2)outbound=false;
+            ++salvaged[seat];
+            a.scores[seat]+=5;
+        }
+    } else if(op=="scan") {
+        if(!scans)return false;
+        bool found=false;
+        for(int i=0;i<cells;++i)if(risk[i]<0 && gridDistance(i,at)<=2) {
+            risk[i]=std::max(0,threats[i]-1);
+            found=true;
+        }
+        if(!found)return false;
+        --scans;
+        ++a.scores[seat];
+    } else if(op=="cover") {
+        if(shield)return false;
+        shield=2;
+    } else if(op=="rescue") {
+        const int down=hp.indexOf(0);
+        if(down<0)return false;
+        hp[down]=4;
+        ++rescues[seat];
+        a.scores[seat]+=3;
+        cost=2;
+    } else if(op=="extract") {
+        if(at!=pad || nodes.size()>2 || hp.contains(0) || a.bot(seat))return false;
+        a.finished=true;
+        a.winner=a.nextHuman(-1);
+        for(auto& points:a.scores)points+=4-int(nodes.size());
+        return true;
+    } else return false;
+    last=seat;
+    damage=loss;
+    air=std::max(0,air-cost);
+    if(!air || std::none_of(hp.cbegin(),hp.cend(),[](int h){return h>0;})) {
+        a.finished=true;
+        return true;
+    }
+    do {turn=(turn+1)%a.capacity;} while(!hp[turn]);
+    // Never let an automatic seat spend recovered cargo or lead the squad
+    // out of the landing zone before a person decides to push or leave.
+    if(at==pad && nodes.size()<=2 && !hp.contains(0))turn=a.nextHuman(seat);
+    return true;
+}
+
+bool Arcade::Evac::tick(Arcade& a) {
+    if(!a.bot(turn))return false;
+    if(hp.contains(0))return act(a,turn,{{"op","rescue"}});
+    if(at==pad && nodes.size()<=2) {
+        turn=a.nextHuman(turn);
+        return true;
+    }
+    int aim=pad;
+    if(outbound && !nodes.isEmpty()) {
+        aim=nodes.first();
+        for(int node:nodes)if(gridDistance(at,node)<gridDistance(at,aim))aim=node;
+    }
+    const auto profile=a.profile(turn);
+    int next=-1, best=99;
+    for(int i=0;i<cells;++i) {
+        if(gridDistance(at,i)!=1 || gridDistance(i,aim)>=gridDistance(at,aim))continue;
+        const int danger=risk[i]<0?1:risk[i];
+        if(danger<best){next=i;best=danger;}
+    }
+    if(next<0)return false;
+    const bool cautious=profile.style==BotProfile::Cautious;
+    const int reserve=gridDistance(at,aim)+gridDistance(aim,pad)+(nodes.size()>2?3:0);
+    if(air>reserve+1 && !shield) {
+        if(risk[next]<0 && scans && (cautious || nodes.contains(next)))return act(a,turn,{{"op","scan"}});
+        if(best>=2 || (hp[turn]<=2 && best))return act(a,turn,{{"op","cover"}});
+    }
+    return act(a,turn,{{"op","step"},{"at",next}});
+}
+
+QJsonObject Arcade::Evac::view(const Arcade&,int) const {
+    const auto values=[](const QVector<int>& row) {
+        QJsonArray result;
+        for(int i:row)result.append(i);
+        return result;
+    };
+    return {{"at",at},{"turn",turn},{"air",air},{"scans",scans},{"shield",shield},
+            {"last",last},{"damage",damage},{"cargo",4-int(nodes.size())},{"risk",values(risk)},
+            {"nodes",values(nodes)},{"hp",values(hp)},{"salvaged",values(salvaged)},{"rescues",values(rescues)}};
+}
+
+bool Arcade::Evac::valid(const QJsonObject& state) {
+    const auto d=state["data"].toObject();
+    const int n=state["capacity"].toInt(), at=d["at"].toInt(-1), turn=d["turn"].toInt(-1);
+    const int air=d["air"].toInt(-1), cargo=d["cargo"].toInt(-1);
+    auto range=[](const QJsonValue& value,int lo,int hi){
+        const int i=value.toInt(lo-1);
+        return lo<=i && i<=hi;
+    };
+    if(at<0 || at>=cells || turn<0 || turn>=n || air<0 || air>airSupply ||
+       cargo<0 || cargo>4 || !range(d["last"],-1,n-1) || !range(d["scans"],0,3) ||
+       (d["shield"]!=0 && d["shield"]!=2) || !range(d["damage"],0,3))return false;
+    auto row=[&](const char* key,int count,int lo,int hi) {
+        const auto array=d[key].toArray();
+        return d[key].isArray() && array.size()==count &&
+            std::all_of(array.cbegin(),array.cend(),[&](const auto& v){return range(v,lo,hi);});
+    };
+    if(!row("hp",n,0,5) || !row("rescues",n,0,airSupply) || !row("salvaged",n,0,4) ||
+       !row("nodes",4-cargo,0,cells-1) || !row("risk",cells,-1,2))return false;
+    const auto risk=d["risk"].toArray(), hp=d["hp"].toArray();
+    if(risk[pad]!=0 || risk[at]!=0)return false;
+    QSet<int> seen;
+    for(auto node:d["nodes"].toArray()) {
+        const int i=node.toInt();
+        if(seen.contains(i) || gridDistance(i,pad)<2 || risk[i]==0)return false;
+        seen.insert(i);
+    }
+    int recovered=0;
+    for(const auto v:d["salvaged"].toArray())recovered+=v.toInt();
+    if(recovered!=cargo)return false;
+    const bool alive=std::any_of(hp.cbegin(),hp.cend(),[](auto v){return v.toInt()>0;});
+    if(state["phase"]!="finished")return air && hp[turn]!=0 && state["winner"]=="";
+    if(!air || !alive)return state["winner"]=="";
+    return at==pad && cargo>=2 && !hp.contains(0) && state["winner"]==state["owner"];
+}

@@ -502,8 +502,8 @@
             <translation>İnternet erişimi</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 gibi bir DNS adı paylaşın. Yönlendiriciniz veya DDNS sağlayıcınız IP adresini günceller; SquadSpeak yeniden bağlanırken adı tekrar çözümler.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 gibi bir DNS adı paylaşın. Yönlendiriciniz veya DDNS sağlayıcınız IP adresini günceller; SquadSpeak yeniden bağlanırken adı tekrar çözümler.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Hareketi azalt</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Portreleri canlandır</translation>
+            <source>Export</source>
+            <translation>Dışa aktar</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Görüntü ana bilgisayar makbuzuyla eşleşmiyor.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Görüntünün süresi doldu veya kanalda mevcut değil.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Görüntü depolaması oluşturulamadı.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Geçersiz engellenmiş cihaz.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Geçersiz kanal ileti süresi.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Geçersiz kaydedilmiş uzaktan denetim.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Yerel kanal hazır değil.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

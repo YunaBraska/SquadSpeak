@@ -1,7 +1,7 @@
 # SquadSpeak
 
 A place to hang out with friends and coworkers. Build a room together, talk,
-send messages, sketch on the whiteboard and start one of 15 games without
+send messages, sketch on the whiteboard and start one of 16 games without
 leaving the call.
 
 One desktop app hosts and joins rooms. No separate server or chat account is

@@ -3189,6 +3189,11 @@ private slots:
         for(const auto& m:std::as_const(messages)) if(m["id"]==id) handle=m["handle"].toInt();
         QVERIFY(handle>0 && handle<=65535);
         messages.clear();
+        // Install the seat whose coordinates are asserted in the movement frame.
+        // Changes to the starter room must not turn this into an invalid sit.
+        QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{4,3,102,2,0,0}}}));
+        QTRY_COMPARE(messages.size(),1);
+        messages.clear();
         if(pets) {
             // Start the walk clear of the occupied seat, independent of the office seed.
             QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{3,4,100,2,0,0}}}));
@@ -3714,6 +3719,32 @@ private slots:
         QTRY_COMPARE(grid(host,1).count('.'),106);
     }
 
+    void officeExteriorDoorFramesRequireRoomManagementEvenToRepaint() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Builder");
+        QVERIFY(host.listenWithUdp());
+        const auto id=host.channel.ownId(), peer=guest.channel.ownId();
+        QVERIFY(host.channel.decide(peer,true));
+        for(auto* d:{&host,&guest}) {
+            QVERIFY(d->join(host.channel));
+            QTRY_VERIFY(!d->channel.office().isEmpty());
+        }
+        QVERIFY(host.channel.manageRoom(id,"grant:build",peer));
+        QTRY_VERIFY(guest.channel.office()["people"].toMap()[peer].toMap()["edit"].toBool());
+        auto paint=[&](Device& d,int material) {
+            return d.channel.officeAction(id,{{"op","wall"},{"room",0},{"wall",QVariantList{0,3,3,material}}});
+        };
+        const auto walls=[&]{return guest.channel.office()["rooms"].toList().first().toMap()["walls"].toString();};
+        QSignalSpy denied(&guest.channel,&LocalChannel::officeRejected);
+        QVERIFY(paint(guest,7));QTRY_COMPARE(denied.size(),1);
+        QVERIFY(paint(host,7));QTRY_COMPARE(walls(),QString("0337"));
+        QVERIFY(paint(guest,1));QTRY_COMPARE(denied.size(),2);
+        QVERIFY(paint(guest,-1));QTRY_COMPARE(denied.size(),3);
+        QCOMPARE(walls(),QString("0337"));
+        QVERIFY(paint(host,-1));QTRY_VERIFY(walls().isEmpty());
+        QVERIFY(paint(guest,1));QTRY_COMPARE(walls(),QString("0331"));
+    }
+
     void officeWallSegmentsSurviveConcurrentEditsAndHostRestart() {
         QTemporaryDir dir;
         const auto identity=TlsIdentity::create();
@@ -3750,7 +3781,7 @@ private slots:
             QVERIFY(paint(host,id,3,3,0,1));QTRY_COMPARE(invalid.size(),2);
             QVERIFY(paint(host,id,0,3,4,1));QTRY_COMPARE(invalid.size(),3);
             QVERIFY(paint(host,id,15,3,1,1));QTRY_COMPARE(invalid.size(),4);
-            QVERIFY(paint(host,id,0,3,3,7));QTRY_COMPARE(invalid.size(),5);
+            QVERIFY(paint(host,id,0,0,3,7));QTRY_COMPARE(invalid.size(),5);
             QCOMPARE(walls(host),walls(guest));
             // Removing and restoring the floor may hide a finish temporarily.
             const auto hole=[&](int material){return host.channel.officeAction(id,{{"op","tile"},{"room",0},{"tile",QVariantList{2,2,material}}});};

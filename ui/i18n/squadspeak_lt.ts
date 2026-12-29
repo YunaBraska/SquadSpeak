@@ -502,8 +502,8 @@
             <translation>interneto prieiga</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Bendrinkite DNS pavadinimą, pvz., my-channel.duckdns.org:%1. Jūsų maršrutizatorius arba DDNS teikėjas nuolat atnaujina savo IP adresą; SquadSpeak vėl nustato pavadinimą, kai prisijungia iš naujo.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Bendrinkite DNS pavadinimą, pvz., my-room.duckdns.org:%1. Jūsų maršrutizatorius arba DDNS teikėjas nuolat atnaujina savo IP adresą; SquadSpeak vėl nustato pavadinimą, kai prisijungia iš naujo.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Sumažinti judesį</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animuokite portretus</translation>
+            <source>Export</source>
+            <translation>Eksportuoti</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Paveikslėlis neatitinka serverio gavimo patvirtinimo.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Paveikslėlis nebegalioja arba jo nėra kanale.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Nepavyko sukurti paveikslėlių saugyklos.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Netinkamas užblokuotas įrenginys.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Netinkamas kanalo pranešimų galiojimo laikas.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Išsaugotas nuotolinis valdymas netinkamas.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Vietinis kanalas neparuoštas.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

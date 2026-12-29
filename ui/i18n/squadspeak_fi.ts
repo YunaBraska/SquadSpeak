@@ -502,8 +502,8 @@
             <translation>Internet-yhteys</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Jaa DNS-nimi, kuten esimerkiksi my-channel.duckdns.org:%1. Reitittimesi tai DDNS-palveluntarjoajasi pitää IP-osoitteen ajan tasalla; SquadSpeak selvittää nimen uudelleen yhteyden uudelleen muodostamisen yhteydessä.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Jaa DNS-nimi, kuten esimerkiksi my-room.duckdns.org:%1. Reitittimesi tai DDNS-palveluntarjoajasi pitää IP-osoitteen ajan tasalla; SquadSpeak selvittää nimen uudelleen yhteyden uudelleen muodostamisen yhteydessä.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Vähennä liikettä</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animaatioprofiilit</translation>
+            <source>Export</source>
+            <translation>Vie</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Kuva ei vastaa palvelimen vastaanottokuittausta.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Kuva on vanhentunut tai sitä ei ole kanavalla.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Kuvien tallennustilaa ei voitu luoda.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Virheellinen estetty laite.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Virheellinen kanavaviestien voimassaoloaika.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Tallennettu etäohjaus on virheellinen.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Paikallinen kanava ei ole valmis.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

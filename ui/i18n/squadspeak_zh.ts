@@ -502,8 +502,8 @@
             <translation>互联网访问</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>分享 my-channel.duckdns.org:%1 这样的 DNS 名称. 路由器或 DDNS 服务商会更新其 IP 地址; SquadSpeak 会在重新连接时再次解析名称.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>分享 my-room.duckdns.org:%1 这样的 DNS 名称. 路由器或 DDNS 服务商会更新其 IP 地址; SquadSpeak 会在重新连接时再次解析名称.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>减弱动态效果</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>动画头像</translation>
+            <source>Export</source>
+            <translation>导出</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>图像与主机回执不匹配。</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>图像已过期或不在频道中。</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>无法创建图像存储。</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>无效的已阻止设备。</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>频道消息有效期无效。</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>已保存的远程控制无效。</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>本地频道尚未就绪。</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

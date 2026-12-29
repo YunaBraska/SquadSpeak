@@ -502,8 +502,8 @@
             <translation>Access a l'internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Inditgai in num da DNS sco my-channel.duckdns.org:%1. Voss router u ils DDNS mantegna actual l'adressa dad IP; SquadSpeak schlia puspè il num, sche Vus As colliais puspè.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Inditgai in num da DNS sco my-room.duckdns.org:%1. Voss router u ils DDNS mantegna actual l'adressa dad IP; SquadSpeak schlia puspè il num, sche Vus As colliais puspè.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +654,8 @@
             <translation>Reducir il moviment</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Purtrets animads</translation>
+            <source>Export</source>
+            <translation>Exportar</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2540,6 @@
             <translation>Il maletg na correspunda betg a la conferma da recepziun dal host.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Il maletg è scadì u n'è betg en il chanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>La memoria per maletgs na po betg vegnir creada.</translation>
         </message>
@@ -2554,10 +2550,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Apparat bloccà nunvalaivel.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Durada da validitad nunvalaivla dals messadis dal chanal.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2686,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>La telecumanda memorisada è nunvalaivla.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Il chanal local n'è betg pront.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>

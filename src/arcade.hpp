@@ -298,5 +298,16 @@ struct Arcade final {
         bool tick(Arcade&);
         QJsonObject view(const Arcade&, int) const;
     };
-    std::variant<std::monostate, Cloud, Islands, ForestDefense, Loot, Trail, Neon, Party, Relic, Storm, EchoExpedition, Frontier, Funken, Convoy> board;
+    struct Evac {
+        static constexpr int pad=12, cells=25, airSupply=23;
+        int at=pad, turn=0, air=airSupply, scans=3, shield=0, last=-1, damage=0;
+        bool outbound=true;
+        QVector<int> threats, risk, nodes, hp, salvaged, rescues;
+        void setup(Arcade&);
+        bool act(Arcade&, int seat, const QJsonObject&);
+        bool tick(Arcade&);
+        QJsonObject view(const Arcade&, int) const;
+        static bool valid(const QJsonObject& state);
+    };
+    std::variant<std::monostate, Evac, Cloud, Islands, ForestDefense, Loot, Trail, Neon, Party, Relic, Storm, EchoExpedition, Frontier, Funken, Convoy> board;
 };

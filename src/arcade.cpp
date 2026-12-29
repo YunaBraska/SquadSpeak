@@ -12,7 +12,7 @@ const QList<Arcade::Title>& Arcade::titles() {
         {"neon","Neon",1,{120,180,240},{"core","escort","control","rescue"}},
         {"elements","Elements"}, {"relic","Relic"},
         {"word","Party",1,{60,90,120},{"hints"}}, {"draw","Party",1,{30,45,60},{"relay","flip"}},
-        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}
+        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Evac"}
     };
     return all;
 }
@@ -43,7 +43,7 @@ int Arcade::high() const {
 }
 
 int Arcade::teamCount(const QString& game, int n, int previous, bool solo) {
-    if (game == "echo") return 1;
+    if (game == "echo" || game == "evac") return 1;
     if (game == "funken") return n;
     if (game == "forest") return std::min(n,previous);
     if (game == "word" || game == "draw" || (game == "neon" && !solo)) return groups(n);
@@ -55,6 +55,7 @@ int Arcade::teamCount(const QString& game, int n, int previous, bool solo) {
 bool Arcade::supported(const QString& game, int capacity, int teams, const QString& mode) {
     if (capacity < 1 || capacity > 16 || teams < 1 || teams > capacity) return false;
     if (game == "forest") return capacity <= 12 && teams <= 4;
+    if (game == "evac") return capacity>=2 && capacity<=4 && teams==1;
     if (game == "echo") return capacity <= 4 && teams == 1;
     if (game == "funken") return capacity <= 8 && teams == capacity;
     if (game == "storm" || game == "frontier" || game == "convoy") return capacity <= 12 && teams == 2 && capacity % 2 == 0;
@@ -97,6 +98,7 @@ void Arcade::launch(const QVector<bool>& computers, quint32 seed) {
     if (game == "forest") board.emplace<ForestDefense>().start(seed, capacity, teams, computers);
     if (game == "frontier") board.emplace<Frontier>().setup(*this);
     if (game == "storm") board.emplace<Storm>().setup(*this);
+    if (game == "evac") board.emplace<Evac>().setup(*this);
     if (game == "echo") board.emplace<EchoExpedition>().setup(*this);
     if (game == "convoy") board.emplace<Convoy>().setup(*this);
     if (game == "funken") board.emplace<Funken>().deal(*this);
@@ -143,6 +145,7 @@ bool Arcade::pending() const {
     if (auto* funken = std::get_if<Funken>(&board)) return bot(funken->turn);
     if (auto* forest = std::get_if<ForestDefense>(&board)) return forest->pending();
     if (auto* storm = std::get_if<Storm>(&board)) return storm->serial > 0;
+    if (auto* evac = std::get_if<Evac>(&board)) return bot(evac->turn);
     if (auto* echo = std::get_if<EchoExpedition>(&board)) return echo->pending(*this);
     if (auto* c = std::get_if<Cloud>(&board)) return c->fighting;
     if (auto* i = std::get_if<Islands>(&board)) return i->sailing;
@@ -197,6 +200,7 @@ bool Arcade::valid(const QJsonObject& state) {
     const auto data = state.value("data").toObject();
     if (state.value("phase") == "waiting") return data.isEmpty();
     if (state.value("phase") == "cancelled" && data.isEmpty()) return true;
+    if (game == "evac") return Evac::valid(state);
     if (game == "convoy") return Convoy::valid(data,n);
     if (game == "funken") return Funken::valid(state);
     if (game == "frontier") return Frontier::valid(data,n,state["phase"]=="finished" && state["reason"]=="");
