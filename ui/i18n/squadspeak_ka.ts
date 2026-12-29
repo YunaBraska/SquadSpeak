@@ -1118,6 +1118,10 @@
             <translation>წაშალოთ საკუთარი ოთახი?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>წაიშლება ამ ოთახის ისტორია, სურათები და ნებართვები.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>ეს წაშლის ამ ოთახის ისტორიას, სურათებს, ნებართვებს და რადიოს პარამეტრებს.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>შეყვანა სრული JSON სტრიქონის მიღებამდე დასრულდა.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>არხის ID (არასავალდებულო). ნაგულისხმევად გამოიყენება მთავარი არხი.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

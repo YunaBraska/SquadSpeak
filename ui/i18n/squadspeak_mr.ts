@@ -1118,6 +1118,10 @@
             <translation>स्वतःचे खोली काढायचे?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>यामुळे या खोलीचा इतिहास, प्रतिमा आणि परवानग्या हटवल्या जातील.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>हे या खोलीचा इतिहास, प्रतिमा, परवानग्या आणि रेडिओ सेटिंग्ज हटवते.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>पूर्ण JSON ओळ होण्यापूर्वी इनपुट संपले.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>चॅनेल आयडी (ऐच्छिक). न दिल्यास मुख्य चॅनेल वापरले जाते.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

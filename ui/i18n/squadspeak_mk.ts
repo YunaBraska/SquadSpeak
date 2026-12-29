@@ -1118,6 +1118,10 @@
             <translation>Да се отстрани сопствениот соба?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Ќе се избришат историјата, сликите и дозволите на оваа соба.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Ова ја брише историјата, сликите, дозволите и поставките за радио на оваа соба.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Влезот заврши пред целосен JSON ред.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Идентификатор на каналот (незадолжително). Стандардно се користи главниот канал.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

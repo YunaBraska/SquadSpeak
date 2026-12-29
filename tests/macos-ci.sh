@@ -1,8 +1,8 @@
 #!/bin/sh
 # Build the same native bundle locally and on a disposable macOS runner.
 set -eu
-update_seed=${UPDATE_PRIVATE_KEY:-}
-unset UPDATE_PRIVATE_KEY
+update_seed=${UPDATE_PRIVATE_KEY:-${MACOS_UPDATE_PRIVATE_KEY:-}}
+unset UPDATE_PRIVATE_KEY MACOS_UPDATE_PRIVATE_KEY
 
 test "$#" -ge 2 && test "$#" -le 3 || {
     printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [tools|prepare|build|test|package|all]\n' >&2; exit 2;
@@ -10,7 +10,7 @@ test "$#" -ge 2 && test "$#" -le 3 || {
 phase=${3:-all}
 SQUADSPEAK_VERSION=${SQUADSPEAK_VERSION:-${VERSION:-}}
 if test -n "$SQUADSPEAK_VERSION"; then export SQUADSPEAK_VERSION; else unset SQUADSPEAK_VERSION; fi
-export SQUADSPEAK_UPDATE_PUBLIC_KEY="${SQUADSPEAK_UPDATE_PUBLIC_KEY:-${UPDATE_PUBLIC_KEY:-}}"
+update_public=${UPDATE_PUBLIC_KEY:-${MACOS_UPDATE_PUBLIC_KEY:-}}
 case "$phase" in tools|prepare|build|test|package|all) ;; *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;; esac
 qt_prefix=$1
 mkdir -p "$2"
@@ -151,8 +151,8 @@ if test -n "${SQUADSPEAK_VERSION:-}"; then set -- "-DSQUADSPEAK_VERSION=$SQUADSP
 if command -v ccache >/dev/null 2>&1; then
     set -- "$@" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 fi
-if test -n "${SQUADSPEAK_UPDATE_PUBLIC_KEY:-}"; then
-    set -- "$@" "-DSQUADSPEAK_UPDATE_PUBLIC_KEY=$SQUADSPEAK_UPDATE_PUBLIC_KEY"
+if test -n "$update_public"; then
+    set -- "$@" "-DSQUADSPEAK_UPDATE_PUBLIC_KEY=$update_public"
 fi
 if test -n "${SQUADSPEAK_BUNDLE_ID:-}"; then
     set -- "$@" "-DSQUADSPEAK_BUNDLE_ID=$SQUADSPEAK_BUNDLE_ID"
@@ -319,7 +319,7 @@ der = bytes.fromhex("302e020100300506032b657004220420") + seed
 pub = subprocess.check_output([sys.argv[1], "pkey", "-inform", "DER", "-pubout", "-outform", "DER"], input=der)
 if len(seed) != 32 or base64.b64encode(pub[-32:]).decode() != sys.argv[2]:
     raise SystemExit("Update private/public key mismatch")
-' "$prefix/bin/openssl" "$SQUADSPEAK_UPDATE_PUBLIC_KEY"
+' "$prefix/bin/openssl" "$update_public"
     sign_update() {
         printf '%s' "$update_seed" | "$build_root/app/_deps/sparkle-src/bin/sign_update" --ed-key-file - "$@"
     }
@@ -331,7 +331,7 @@ if len(seed) != 32 or base64.b64encode(pub[-32:]).decode() != sys.argv[2]:
     if test "${SQUADSPEAK_PREFLIGHT:-false}" = true; then set -- --preflight; fi
     python3 "$source_root/cmake/build_appcasts.py" --version "$SQUADSPEAK_VERSION" \
         --repository YunaBraska/SquadSpeak --output-dir "$build_root/artifacts" \
-        --public-key "$SQUADSPEAK_UPDATE_PUBLIC_KEY" "--$flag-archive" "$archive" "--$flag-signature" "$signature" "$@"
+        --public-key "$update_public" "--$flag-archive" "$archive" "--$flag-signature" "$signature" "$@"
     feed="$build_root/artifacts/appcast-macos-$architecture.xml"
     sign_update "$feed"
     sign_update --verify "$feed"

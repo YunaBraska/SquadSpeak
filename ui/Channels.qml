@@ -490,7 +490,7 @@ PanelWindow {
         && (delegatedModeration || (memberHost ? memberHost.hostClients : []).some(function(p) { return p.id === root.selectedMember.id }))
     readonly property bool canGrantMemberControl: !remote && !selectedMember.music && selectedMember.id !== network.ownId
         && ((!!memberHost && canModerateMember) || network.controllers.some(function(p) { return p.id === root.selectedMember.id }))
-    readonly property bool canStopMemberRadio: !remote && !!selectedMember.music && !!memberHost
+    readonly property bool canStopMemberRadio: radio.enabled && !remote && !!selectedMember.music && !!memberHost
     readonly property var hostRadio: { const revision = network.ownedChannels; return selectedOwner ? radio.forChannel(selectedHost) : radio }
     property string inspectedRequestHost: ""
     function changeRemoteAccess(id) {
@@ -738,6 +738,7 @@ PanelWindow {
         }
     }
     function canControlRadio(id) {
+        if (!radio.enabled) return false
         const revision = network.ownedChannels
         return !!id && ((!remote && !!network.ownChannel(id)) || (id===office.host && !!office.radio) || !!network.roomManagement(id).radio)
     }
@@ -1438,7 +1439,7 @@ PanelWindow {
                 ActionButton { objectName: "stopCurrentStation"; text: qsTr("Stop"); glyph: "stop"; iconOnly: true; flat: true; onClicked: root.hostRadio.stop() }
             }
             Label { Layout.fillWidth: true; visible: radioBrowser.local && (root.hostRadio ? root.hostRadio.error : radio.error).length > 0; text: root.hostRadio ? root.hostRadio.error : radio.error; textFormat: Text.PlainText; color: Theme.danger; wrapMode: Text.Wrap }
-            Label { Layout.fillWidth: true; text: qsTr("Radio Browser snapshot: %1").arg(radio.catalogInfo.retrievedAt.slice(0, 10)); color: Theme.muted; font.pixelSize: Theme.fontSize(12); wrapMode: Text.Wrap }
+            Label { Layout.fillWidth: true; text: radio.enabled ? qsTr("Radio Browser snapshot: %1").arg(radio.catalogInfo.retrievedAt.slice(0, 10)) : ""; color: Theme.muted; font.pixelSize: Theme.fontSize(12); wrapMode: Text.Wrap }
             RowLayout {
                 Layout.fillWidth: true
                 ActionButton { text: qsTr("Source"); flat: true; onClicked: Qt.openUrlExternally(radio.catalogInfo.source) }
@@ -2396,7 +2397,7 @@ PanelWindow {
                     glyph:"shield";text:qsTr("Manage member")
                     onClicked:channelInfo.accessFilter="all"
                 }
-                RadioTransport { visible:!channelInfo.manageable && !!channelInfo.rights.radio }
+                RadioTransport { visible:radio.enabled && !channelInfo.manageable && !!channelInfo.rights.radio }
                 RoomRow {
                     objectName:"devicePreferences"
                     text:qsTr("Settings for this device");glyph:"headphones"
@@ -3015,7 +3016,7 @@ PanelWindow {
                     delegate:OptionCheck {
                         required property var modelData
                         objectName:modelData[0]==="build"?"accessGrant_"+memberPermissions.userId:"permission_"+modelData[0]
-                        visible:memberPermissions.grant
+                        visible:memberPermissions.grant && (modelData[0] !== "radio" || radio.enabled)
                         Layout.fillWidth:true; Layout.minimumHeight:42
                         text:modelData[1]
                         checked:!!memberPermissions.person?.[modelData[2]]
@@ -3089,7 +3090,7 @@ PanelWindow {
         buttons: Dialog.Cancel
         onOpened: channelId = root.selectedHost
         contentItem: ColumnLayout {
-            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("This deletes this room's history, images, permissions and radio settings.") }
+            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: radio.enabled ? qsTr("This deletes this room's history, images, permissions and radio settings.") : qsTr("This deletes this room's history, images and permissions.") }
             ActionButton { objectName: "confirmRemoveOwnChannel"; text: qsTr("Remove"); destructive: true; onClicked: { const active = root.network.joinedHostId === removeOwnChannel.channelId
                 const owned = !!root.selectedOwner
                 if (root.network.manageRoom(removeOwnChannel.channelId,"delete",removeOwnChannel.channelId)) {
@@ -3515,7 +3516,7 @@ PanelWindow {
                                     Label { visible: channelRow.privateConversation; text: modelData.peerOnline ? qsTr("Online") : qsTr("Offline"); color: root.scenePalette.placeholderText; font.pixelSize: Theme.fontSize(11) }
                                     Glyph { objectName: "joinedChannel_" + modelData.id; visible: channelRow.active; symbol: "headphones"; description: qsTr("Connected to voice"); color: root.scenePalette.highlight }
                                     ElementsIcon { objectName: "channelGame_" + modelData.id; visible: !!modelData.game; implicitWidth: 24; implicitHeight: 24 }
-                                    Glyph { objectName: "channelMusic_" + modelData.id; visible: !channelRow.privateConversation && !!modelData.music; symbol: "music"; description: qsTr("Radio"); color: root.scenePalette.highlight }
+                                    Glyph { objectName: "channelMusic_" + modelData.id; visible: radio.enabled && !channelRow.privateConversation && !!modelData.music; symbol: "music"; description: qsTr("Radio"); color: root.scenePalette.highlight }
                                     Label {
                                         visible: !channelRow.owned && !channelRow.privateConversation && !channelRow.privateFolder && !modelData.online
                                         text: root.accessLabel(modelData.access)
@@ -3708,7 +3709,7 @@ PanelWindow {
                                 Label { objectName: "chatOnlyHint"; text: root.viewingVoice ? qsTr("Connected to voice") : root.current.chatReady ? qsTr("Chat only") : qsTr("Not connected"); font.pixelSize: Theme.fontSize(11); color: root.current.chatReady ? chatContext.hint : root.scenePalette.placeholderText }
                             }
                             Glyph { objectName: "conversationOwned"; symbol: "home"; visible: !root.inspectedChannel.private && (!!root.inspectedChannel.owned || root.inspectedHost === (root.current.ownId || root.network.ownId)); description: qsTr("You host"); color: root.scenePalette.highlight }
-                            Glyph { symbol: "music"; visible: !!root.inspectedChannel.music; description: qsTr("Radio"); color: root.scenePalette.highlight }
+                            Glyph { symbol: "music"; visible: radio.enabled && !!root.inspectedChannel.music; description: qsTr("Radio"); color: root.scenePalette.highlight }
                             ActionButton {
                                 objectName: "conversationOptions"
                                 text: qsTr("Room options"); glyph: "more"; iconOnly: true; flat: true
@@ -3996,7 +3997,7 @@ PanelWindow {
         }
         MenuAction {
             objectName:"studioRadioManagement";glyph:"music";text:qsTr("Radio")
-            visible:!!root.office.radio
+            visible:radio.enabled && !!root.office.radio
             onTriggered:root.showStations(root.inspectedHost)
         }
         MenuAction {
@@ -4194,7 +4195,7 @@ PanelWindow {
                     horizontalAlignment: Text.AlignLeft
                     Accessible.name: root.atHome ? text+", "+qsTr("Chat only") : !root.current.joined ? qsTranslate("LocalChannel", "Not joined to a voice room.") : [qsTr("Connected to voice") + ": " + text,
                         !!root.voiceChannel.owned || root.activeHost === (root.current.ownId || root.network.ownId) ? qsTr("You host") : "",
-                        root.voiceChannel.music ? qsTr("Radio") : ""].filter(Boolean).join(", ")
+                        radio.enabled && root.voiceChannel.music ? qsTr("Radio") : ""].filter(Boolean).join(", ")
                     contentItem: RowLayout {
                         spacing: 4
                         Glyph { symbol: root.studioSelected ? "doors" : root.teamVoice ? "lock" : "headphones"; color: root.current.joined ? root.scenePalette.highlight : root.scenePalette.placeholderText }

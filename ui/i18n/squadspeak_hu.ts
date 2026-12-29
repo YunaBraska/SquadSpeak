@@ -1118,6 +1118,10 @@
             <translation>Saját szoba eltávolítása?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Ezzel törli a szoba előzményeit, képeit és engedélyeit.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Törli a szoba előzményeit, képeit, engedélyeit és rádióbeállításait.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>A bemenet teljes JSON-sor nélkül ért véget.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Csatornaazonosító (nem kötelező). Alapértelmezés szerint a fő csatorna lesz használatban.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>
