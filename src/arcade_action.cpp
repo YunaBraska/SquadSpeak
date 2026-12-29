@@ -31,6 +31,12 @@ constexpr int neonProtectionTicks = 20;
 constexpr double neonTargetRadius = .35;
 constexpr double neonMinAngle = .038;
 
+int insertionRadius(int width) { return width/6; }
+
+double fromBulkhead(QPointF offset,int width) {
+    return std::max(std::abs(offset.x()),std::abs(offset.y())) - insertionRadius(width);
+}
+
 int neonLives(const Arcade& a) {
     const int reserves = std::clamp(a.duration / 60, 2, 4);
     // In a duel there is no partner to revive a scout or contest a point.
@@ -962,8 +968,12 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         if (target) {
             --target->armour;
             target->operatorSeat=s;
-            target->charge = 0;
-            target->target = -1;
+            // A glancing hit must not permanently stun a charging sentry.
+            if (!target->armour) {
+                target->charge = 0;
+                target->target = -1;
+            }
+            deployed = true;
             ++me.hits;
             ++a.scores[s];
         }
@@ -1051,12 +1061,30 @@ bool Arcade::Neon::tick(Arcade& a) {
         for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost, &p.exposed, &p.ability})
             if (*counter) --*counter;
     }
+    // Support follows the first human out of insertion. A reconnecting
+    // squad with only substitutes left must still be able to advance.
+    if (!stations.isEmpty() && !deployed) {
+        bool waiting=false;
+        for (int i=0;i<pilots.size();++i) {
+            if (a.bot(i) || !pilots[i].hp) continue;
+            const auto offset=pilots[i].p-gems.front().p;
+            if (fromBulkhead(offset,map.size())>=-1.) {
+                deployed=true;
+                break;
+            }
+            waiting=true;
+        }
+        deployed |= !waiting;
+    }
     QSet<int> alive;
     QVector<int> points(a.teams);
     for (int i = 0; i < a.capacity; ++i) {
         auto& p = pilots[i];
         if (!p.lives || !p.hp) continue;
-        if (a.bot(i) && !stations.isEmpty()) supportSquad(a, i);
+        if (a.bot(i) && !stations.isEmpty()) {
+            if (!deployed) continue;
+            supportSquad(a, i);
+        }
         else if (a.bot(i)) {
             const auto bot = a.profile(i);
             // A ready squadmate can help even at full health. Let the usual
@@ -1456,7 +1484,7 @@ void Arcade::Neon::deploySquad(Arcade& a) {
     contractKindsSeen=0;
     // Recessed airlocks shelter the insertion bay. Offset the doors so the
     // team can split up without exposing the whole bay to a single sentry.
-    const int radius=mid/3, wing=mid/2;
+    const int radius=insertionRadius(n), wing=mid/2;
     for (int side : {-1,1}) {
         const int bulkhead=mid+side*radius, gate=side*(1+a.roll(radius-3));
         for (int i=-radius; i<=radius; ++i) {
@@ -1567,7 +1595,8 @@ void Arcade::Neon::deploySquad(Arcade& a) {
         gems.append({point,0});
         if (gems.size()==3) break;
     }
-    for (const auto& gem:gems) supplyRoutes.append(routeTo(gem.p));
+    supplyRoutes.append(home);
+    for (int i=1;i<gems.size();++i) supplyRoutes.append(routeTo(gems[i].p));
     side=choices.isEmpty() ? hub : QPointF(choices.front()%n+.5,choices.front()/n+.5);
     for (const int cell:choices) {
         const QPointF point(cell%n+.5,cell/n+.5);
@@ -1697,12 +1726,25 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
     }
     if (home && contractPhase!=2 && length(target-p.p) < (contractPhase==1 || contractPhase==4 ? .8 : 2.4) && clear(p.p,target)) return;
     p.angle = routeHeading(p.p, goal);
-    // Cover a partner even if the threat belongs to a different route.
-    for (const auto& st : stations) {
-        if (st.armour <= 0 || st.hacked || length(st.p-p.p) > 10 || !clear(p.p,st.p)) continue;
-        p.angle = direction(st.p-p.p);
-        if (!p.reload && p.energy && a.clock%(5+profile.patience) == 0)
-            act(a, seat, {{"op","pulse"},{"angle",p.angle}});
+    // Cover the most urgent threat in range. Reuse the same acquisition
+    // delay as the arena pilots, instead of sniping from outside detection.
+    int threat=-1;
+    for (int i=0;i<stations.size();++i) {
+        const auto& st=stations[i];
+        if (st.armour<=0 || st.hacked || length(st.p-p.p)>=8 || !clear(p.p,st.p)) continue;
+        if (threat<0 || st.charge>stations[threat].charge) threat=i;
+    }
+    if (p.aimTarget!=threat) {
+        p.aimTarget=threat;
+        p.reaction=4+profile.patience;
+    }
+    if (threat>=0) {
+        p.angle=direction(stations[threat].p-p.p);
+        if (p.reaction) --p.reaction;
+        else if (!p.reload && p.energy) {
+            act(a,seat,{{"op","pulse"},{"angle",p.angle}});
+            p.reaction=profile.patience;
+        }
         return;
     }
     if ((goal > stations.size() && length(target-p.p) < 1) ||
@@ -1746,7 +1788,30 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             target = i;
             range = distance;
         }
-        if (target < 0) { st.charge = 0; st.target = -1; continue; }
+        if (target < 0) {
+            st.charge=0;
+            st.target=-1;
+            // Alternating mobile sentries intercept along the existing route
+            // to the hub. Fixed sentries keep guarding the deeper objectives.
+            // Never chase a quiet scout in sight or enter the insertion bay.
+            if (deployed && st.armour && !contractPhase && stationIndex%2==0) {
+                const int n=map.size();
+                const auto offset=st.p-gems.front().p;
+                if (fromBulkhead(offset,n)<=1.) continue;
+                if (std::any_of(pilots.cbegin(),pilots.cend(),[&](const Pilot& pilot) {
+                    return pilot.hp && length(st.p-pilot.p)<8 && clear(st.p,pilot.p);
+                })) continue;
+                const int cell=int(st.p.y())*n+int(st.p.x());
+                if (st.waypoint<0) st.waypoint=supplyRoutes.front()[cell];
+                const QPointF next(st.waypoint%n+.5,st.waypoint/n+.5);
+                const auto diff=next-st.p;
+                const auto remaining=length(diff);
+                if (remaining<=.125) { st.p=next; st.waypoint=-1; }
+                else st.p+=diff*(.125/remaining);
+                if (cell!=int(st.p.y())*n+int(st.p.x())) routes[stationIndex]=routeTo(st.p);
+            }
+            continue;
+        }
         if (target != st.target) { st.charge = 0; st.target = target; }
         auto& p = pilots[target];
         if (!st.armour) {

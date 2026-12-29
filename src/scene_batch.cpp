@@ -50,8 +50,9 @@ public:
             // Software nodes added after the initial frame need the existing board transform.
             markDirty(DirtyMatrix);
         }
-        node->setSourceRect(tile);
-        node->setRect(area);
+        // Motion changes geometry much more often than the atlas frame.
+        if (node->sourceRect()!=tile) node->setSourceRect(tile);
+        if (node->rect()!=area) node->setRect(area);
     }
     void trim() {
         while (next) {
@@ -271,7 +272,7 @@ public:
         start = at;
         duration = ms;
         smooth = ease;
-        if (smooth || stride > 0) {
+        if (!turns.isEmpty() || smooth || stride > 0) {
             originDistance = smooth && !moving() ? 0 : distance;
             length = 0;
             auto last = origin;
@@ -524,8 +525,6 @@ class SceneWeather : public SceneBatch {
             const double offset =
                 room ? double(i * 337) / period : ((seed % 1009 + i * 337 + i * i * 53) % 1009) / 1009.;
             const double t = std::fmod(time / period + offset, 1.);
-            const double alpha = room ? 1 : (rain ? .42 : .82) * std::sin(t * std::numbers::pi);
-            const int frame = qRound(alpha * (levels - 1));
             const double x = room ? (i * 23 % 79) * width() / 79
                                   : (seed % 541 + i * 151) % 541 * width() / 541 + drift * (i % 3) * .65 +
                                         (rain ? (1 - t) * 42 : std::sin(t * 6.28) * 9);
@@ -533,6 +532,8 @@ class SceneWeather : public SceneBatch {
                                   : (rain || snow ? t : 1 - t) * height();
             // The opaque part of the room hides the whole drop, including its tail.
             if (covered.contains(x,y)) continue;
+            const double alpha = room ? 1 : (rain ? .42 : .82) * std::sin(t * std::numbers::pi);
+            const int frame = qRound(alpha * (levels - 1));
             const double diameter = room ? 2 : 2 + i % 3;
             const double length = room ? 7 : 11;
             sheet.put(

@@ -183,6 +183,8 @@ ArcadeBoard {
         motionInterval:28
         // Keep the light and tilt. Only animate particles when there is a visible margin.
         ambience:field.width*field.height<width*height*.8
+        solidArea: Qt.rect((width-field.across)*.5+12,field.y+(field.height-field.acrossY)*.5+16,
+                           Math.max(0,field.across-24),Math.max(0,field.acrossY-32))
     }
     ArcadeBoard.DirectionSurface {
         id: field
@@ -204,6 +206,7 @@ ArcadeBoard {
         anchors.centerIn: parent; anchors.verticalCenterOffset: (5-hudHeight)/2
         // Use the quiet margins beside a letterboxed arena for nearby names.
         readonly property real across: root.tall ? height : width
+        readonly property real acrossY: root.tall ? width : height
         readonly property real gutter: Math.max(0,(root.width-across)/2-4)
         readonly property real tagLimit: Math.max(52,Math.min(96,root.width/4))
         function labelX(x,half) {return Math.max(half+2-gutter,Math.min(across+gutter-half-2,x))}
@@ -306,7 +309,7 @@ ArcadeBoard {
                 const {a,b}=paths[i]
                 const half=(heads.itemAt(i)?.tagWidth || 110)/2
                 const clamp=x=>labelX(x,half)
-                const neck=root.current[i][0].slice(1,6).map(point)
+                const neck=root.current[i][0]
                 // Keep a clear position rather than jumping back to the
                 // default on every bend. Corners are the last resort.
                 const important=i===root.seat || i===carrier || i===contact
@@ -333,7 +336,12 @@ ArcadeBoard {
                     if(tag.y<tag.ry || tag.y>depth-tag.ry)continue
                     const hit=p=>Math.abs(p.x-tag.x)<tag.rx+p.rx && Math.abs(p.y-tag.y)<tag.ry+p.ry
                     if(used.some(hit))continue
-                    let cost=neck.some(p=>Math.abs(p.x-tag.x)<tag.rx+3 && Math.abs(p.y-tag.y)<tag.ry+3)?1:0
+                    let cost=0
+                    for(let k=1;k<neck.length && k<6;++k) {
+                        const px=(neck[k]%w)*scaleX, py=Math.floor(neck[k]/w)*scaleY
+                        if(Math.abs((tall?span-py:px)-tag.x)<tag.rx+3 &&
+                           Math.abs((tall?px:py)-tag.y)<tag.ry+3) {cost=1;break}
+                    }
                     if(Math.abs(slot.y)>1)cost+=2
                     // Prefer a plate directly above or below my head, even across a thin tail.
                     if(i===root.seat && Math.abs(x-a.x)>r)cost+=2
@@ -764,12 +772,12 @@ ArcadeBoard {
                 }
                 Rectangle {
                     id: plate
-                    readonly property real centerX:root.tall?field.height-head.y-head.height/2:head.x+head.width/2
+                    readonly property real centerX:!visible ? 0 : root.tall?field.height-head.y-head.height/2:head.x+head.width/2
                     readonly property var slot:field.labelSide[head.index]
                     readonly property real dx:(slot?.x||0)*(head.width/2+width/2+6)
                     x:(head.width-width)/2+field.labelX(centerX+dx,width/2)-centerX
                     visible:!!slot || head.holder
-                    readonly property real centerY:root.tall?head.x+head.width/2:head.y+head.height/2
+                    readonly property real centerY:!visible || slot ? 0 : root.tall?head.x+head.width/2:head.y+head.height/2
                     y:(head.height-height)/2+(slot?.y ?? (centerY<40?1:-1))*(head.height/2+15)
                     border.color: head.index===root.seat ? "#fffcca" : "#ffb79b"
                     border.width: head.index===root.seat ? 2 : field.contact===head.index ? 1 : 0

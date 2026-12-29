@@ -245,7 +245,7 @@ struct Arcade final {
         QVector<Gem> gems;
         struct Station {
             QPointF p;
-            int armour = 3, charge = 0, target = -1, disabled = 0, hacked = 0, operatorSeat = -1;
+            int armour = 3, charge = 0, target = -1, disabled = 0, hacked = 0, operatorSeat = -1, waypoint = -1;
         };
         // Flow fields belong to the host. A station stops attracting players
         // when they recover its cargo. The last field leads to the airlock.
@@ -254,6 +254,7 @@ struct Arcade final {
         struct Barrier { QPointF p; int time; };
         QVector<Barrier> barriers;
         int cargo = 0, reveal = 0;
+        bool deployed = false;
         int sector = 1, sectorCount = 0, contractKind = 0, contractPhase = 0;
         int contractProgress = 0, carrier = -1, contractKindsSeen = 0;
         int resumePhase = 0, heldProgress = 0;

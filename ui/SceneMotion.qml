@@ -401,16 +401,18 @@ Item {
         onAnimateChanged: if (!animate && moving) Qt.callLater(stopOutsideView)
         onDestinationChanged: if (ready) {
             const turns=animate && routeTo ? routeTo(Qt.point(cx,cy),destination) : null
+            const direct=destination.x!==cx || destination.y!==cy
+            if (!direct && !moving)return
             let distance=0
-            if (turns?.length) {
+            if (speed>0 && turns?.length) {
                 let x=cx,y=cy
                 for(const point of turns) {
                     distance+=Math.hypot(point.x-x,point.y-y)
                     x=point.x;y=point.y
                 }
-            } else distance=Math.hypot(destination.x-cx,destination.y-cy)
+            } else if (speed>0) distance=Math.hypot(destination.x-cx,destination.y-cy)
             const ms=speed>0 ? Math.ceil(1000*distance/speed)+120 : duration
-            const start=animate && distance>0 ? clock.animateFor(ms,true) : 0
+            const start=animate && direct && ms>0 ? clock.animateFor(ms,true) : 0
             if(turns?.length)travel(clock.frames,destination,start,ms,smooth,turns)
             else travel(clock.frames,destination,start,ms,smooth)
         }

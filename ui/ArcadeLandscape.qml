@@ -28,6 +28,8 @@ SceneMotion {
     readonly property int weather: climate.weather
     readonly property bool rain: !indoors && (weather===2 || weather===4 || (weather===3 && season!==3))
     readonly property bool snow: !indoors && weather===3 && season===3 && scene!=="islands"
+    // In scene coordinates, inset enough to leave the full particle at edges.
+    property rect solidArea: Qt.rect(0,0,0,0)
     readonly property real unit: Math.min(width,height)
     readonly property real shift: Math.min(14,unit*.029)
     // Bound raster cost independently of pinch zoom. Panning and light use scene graph transforms.
@@ -124,6 +126,9 @@ SceneMotion {
         SceneWeather {
             anchors.fill: parent
             visible: root.activeScene && root.ambience
+            covered: root.solidArea.width>0 ?
+                Qt.rect(root.solidArea.x-light.x,root.solidArea.y-light.y,root.solidArea.width,root.solidArea.height) :
+                root.solidArea
             count: root.rain ? 46 : 26
             rain: root.rain
             snow: root.snow

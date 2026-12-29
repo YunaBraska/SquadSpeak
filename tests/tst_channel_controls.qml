@@ -8915,10 +8915,10 @@ TestCase {
 
     function test_studioMinuteStepMovesShadowsOnceAndStormStillFades() {
         const room=openFreshOffice()
-        const noon=720
-        // Keep the host sky stable between minutes, including across a weather period.
-        room.office=Object.assign({},room.office,{sky:[360,1080,0,false]})
-        room.stamp=noon*60000+1000
+        tryVerify(()=>room.active)
+        // The real host refreshes the clock on join and on pong. Keep every
+        // minute in sunlight, including when this test runs after sunset.
+        room.office=Object.assign({},room.office,{sky:[0,1439,0,false]})
         tryVerify(()=>Math.abs(room.sunX+room.solar.x)<.00001 && room.weather===0 && room.transmission===1,7200)
         let moves=0,lightChanges=0
         const shade=()=>visualChild(room,"studioShadow_0")
@@ -8928,7 +8928,7 @@ TestCase {
         room.sunXChanged.connect(moved)
         room.transmissionChanged.connect(changed)
         try {
-            room.stamp+=60000
+            room.stamp+=room.minutes===1439 ? -60000 : 60000
             tryVerify(()=>moves>0)
             verify(moves<=1 && Math.abs(room.sunX+room.solar.x)<.00001,"A minute of solar motion must not spin the renderer")
             room.office=Object.assign({},room.office,{sky:[room.sunrise,room.sunset,4,false]})
@@ -12978,6 +12978,9 @@ TestCase {
         const [me,ally]=host.game.data.pilots
         const heading=Math.atan2(ally[1]-me[1],ally[0]-me[0])
         viewer.rotate(heading+Math.PI-viewer.angle)
+        // Wait for the new wall rays first, then the contact layer that consumes them.
+        tryVerify(()=>layer.view && Math.cos(layer.view.a-heading)<-.99)
+        verify(waitForFrame(view.contentItem))
         tryVerify(()=>!viewer.visiblePilots[1])
         verify(waitForFrame(view.contentItem))
         let paints=0
@@ -13011,6 +13014,9 @@ TestCase {
         verify(!!sector && sector.visible,"Show sector progress independently of recovered cores")
         compare(sector.text,"1/"+host.game.data.contract[1])
         compare(ally("blackoutSector").text,sector.text)
+        const task=hostControl("blackoutTask")
+        tryVerify(()=>task?.visible && task.text.length>0 && !task.truncated)
+        compare(ally("blackoutTask").text,task.text)
         verify(route.Accessible.name.includes(hostControl("neonFire").Accessible.name),
                "The first waypoint is an armed sentry. Show the action needed to disarm it.")
         tryVerify(()=>host.game.data.seconds<host.game.duration,2500)
@@ -13129,6 +13135,29 @@ TestCase {
                 occupied.push(box)
             }
         }
+    }
+
+    function test_blackoutExtractionShowsProgressButRejoiningShowsTheCurrentTask() {
+        resizeGameWindow(390,760)
+        const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("blackoutTask")?.visible)
+        const first=host.game
+        leaveGame()
+        const next=JSON.parse(JSON.stringify(first))
+        next.data.contract[0]=2
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:first,identity:first.owner})
+        const task=()=>visualChild(pane.contentItem,"blackoutTask")
+        tryVerify(()=>task()?.visible && task().text.length>0)
+        const original=task().text
+        pane.game=next
+        tryVerify(()=>task().text.includes("✓") && task().text.includes("2/"+next.data.contract[1]))
+        tryCompare(visualChild(pane.contentItem,"board_evac").item,"opacity",1)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/sector-advance.png"))
+        pane.destroy()
+        const joined=createTemporaryObject(matchSummary,view.contentItem,{game:next,identity:first.owner})
+        tryVerify(()=>visualChild(joined.contentItem,"blackoutTask")?.visible)
+        compare(visualChild(joined.contentItem,"blackoutTask").text,original)
     }
 
     function test_blackoutObjectiveChangesBothTheSightAndRadar() {
@@ -17420,6 +17449,16 @@ TestCase {
             }
         }
     }
+    function test_sceneLinearTripFollowsCornersWithoutAWalkCycle() {
+        const surface=createTemporaryObject(traveller,view.contentItem)
+        const leg=surface.path
+        leg.routeTo=(a,b)=>[Qt.point(b.x,a.y),b]
+        surface.goal=Qt.point(80,80)
+        tryVerify(()=>leg.cx>0 && leg.cx<80 && leg.cy===0,800,"Travel along the first leg")
+        tryVerify(()=>leg.cx===80 && leg.cy>0 && leg.cy<80,800,"Turn at the corner")
+        tryCompare(leg,"cy",80)
+        verify(!leg.moving)
+    }
     function test_sceneShortMoveAfterHidingLongTripReachesItsTarget() {
         const surface=createTemporaryObject(traveller,view.contentItem)
         verify(surface.activeScene)
@@ -17804,6 +17843,31 @@ TestCase {
         }
     }
 
+    function test_neonWallsKeepTheirFinishAfterSlowTurns() {
+        resizeGameWindow(812,390)
+        const game=fixtures.neonConcourse(0)
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const field=visualChild(pane.contentItem,"neonField")
+        tryVerify(()=>!!field.projection)
+        const camera=field.parent
+        camera.forceActiveFocus()
+        const initial=field.projection.a
+        // Compare only the wall canvas. HUD and animated actors update independently.
+        const wall=()=>field.toDataURL()
+        tryCompare(camera,"opacity",1)
+        verify(waitForFrame(view.contentItem))
+        const before=wall()
+        keyPress(Qt.Key_Right)
+        try {
+            for(let i=0;i<8;i++){sleep(95); wait(22)}
+            verify(Math.abs(field.projection.a-initial)>.1)
+        } finally { keyRelease(Qt.Key_Right) }
+        camera.rotate(initial-camera.angle)
+        tryVerify(()=>Math.abs(Math.sin(field.projection.a-initial))<.001)
+        verify(waitForFrame(view.contentItem))
+        verify(before.length>0 && before===wall(),"The same wall cannot change material when the frame rate drops")
+    }
+
     function test_neonWallHidesTheFarShoulderAtACorner() {
         resizeGameWindow(390,760)
         const game=fixtures.neonConcourse(0)
@@ -17872,7 +17936,7 @@ TestCase {
         enterNeonLane(live)
         const snap=live.game
         // Replay three points along the actual open lane. The energy cell at
-        // the centre must stand on its tile even when icon growth is capped.
+        // the centre must stay on the same ground plane as the pilot.
         for(const z of [1.1, 2, 6]) {
             const data=Object.assign({},snap.data)
             data.gems=snap.data.gems.filter(g=>g[0]===13.5 && g[1]===13.5)
@@ -17889,7 +17953,7 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             const foot=field.mapToItem(view.contentItem,field.width/2,field.height*.51+field.projection.focal*.5/z)
             const pixel=contentPixels()
-            const radius=Math.min(76,Math.max(13,field.projection.focal*.69*.42/z))*.78*.86
+            const radius=field.projection.focal*.69*.42/z*.78*.86
             let edge=false
             for(let y=-3;y<=3;++y)for(let x=-3;x<=3;++x){
                 const c=pixel(foot.x-radius+x,foot.y+y)
@@ -18712,6 +18776,76 @@ TestCase {
             finger.press(0,field(),x,y).commit();finger.release(0,field(),x,y).commit()
         } else mouseClick(field(),x,y)
         tryVerify(()=>shots()===1,1500,"A deliberate tap still fires")
+    }
+
+    function test_neonMouseAtTheEdgeKeepsTurningAndEscapeStopsIt() {
+        resizeGameWindow(1120,760)
+        const pane=startNeonDuel("classic")
+        const field=visualChild(pane.contentItem,"neonField")
+        verify(waitForFrame(view.contentItem))
+        const heading=()=>pane.game.data.pilots[0][2]
+        mouseMove(field,field.width*.45,field.height*.52)
+        mouseMove(field,field.width-2,field.height*.52)
+        wait(240)
+        const first=heading()
+        tryVerify(()=>Math.abs(Math.sin(heading()-first))>.35,1050,"Turn beyond the monitor edge")
+        keyClick(Qt.Key_Escape)
+        wait(210)
+        const stopped=heading()
+        wait(300)
+        compare(heading(),stopped)
+        compare(pane.game.data.pilots[0][11],0)
+    }
+
+    function test_neonCrossingAllyLeavesTheFiringLineClear_data() {
+        return [{tag:"ally",same:true},{tag:"opponent",same:false}]
+    }
+    function test_neonCrossingAllyLeavesTheFiringLineClear(row) {
+        resizeGameWindow(390,760)
+        const game=fixtures.neonConcourse(0)
+        const data=game.data, mid=Math.floor(data.map.length/2)
+        data.gems=[]
+        game.sides=game.sides.slice()
+        game.sides[1]=row.same ? game.sides[0] : 1-game.sides[0]
+        data.pilots=data.pilots.map(p=>p.slice())
+        data.pilots[0].splice(0,3,mid+.5,mid+.5,0)
+        data.pilots[1].splice(0,3,mid+.8,mid+.5,Math.PI)
+        data.pilots.forEach((p,i)=>{if(i>1)p[0]=-1})
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const layer=visualChild(pane.contentItem,"neonContacts")
+        tryVerify(()=>!!layer.view && layer.available)
+        verify(waitForFrame(pane.contentItem))
+        const scale=layer.Screen.devicePixelRatio
+        const pixels=layer.getContext("2d").getImageData(Math.floor(layer.width*scale/2)-5,
+            Math.floor(layer.height*scale/2)-5,10,10).data
+        let solid=0
+        for(let i=3;i<pixels.length;i+=4)if(pixels[i]>200)++solid
+        if(row.same)compare(solid,0,"A passing teammate must not cover the sight")
+        else verify(solid>50,"A nearby opponent must remain visible")
+    }
+
+    function test_neonClosePilotStaysAtTruePerspectiveScale() {
+        resizeGameWindow(1120,760)
+        const game=fixtures.neonConcourse(0)
+        const data=game.data, mid=Math.floor(data.map.length/2)
+        data.pilots=data.pilots.map(p=>p.slice())
+        data.pilots[0].splice(0,3,mid+.5,mid+.5,0)
+        data.pilots[1].splice(0,3,mid+1.5,mid+.5,Math.PI)
+        data.pilots.forEach((p,i)=>{if(i>1)p[0]=-1})
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const field=visualChild(pane.contentItem,"neonField")
+        tryVerify(()=>!!field.projection)
+        const layer=visualChild(pane.contentItem,"neonContacts")
+        tryVerify(()=>layer.visible && layer.available)
+        verify(waitForFrame(pane.contentItem))
+        const ratio=layer.Screen.devicePixelRatio
+        // At one tile the legs extend below the old fixed-size miniature.
+        const sole=Math.min(layer.height-6,field.height*.51-layer.y+field.projection.focal*.38)
+        const pixels=layer.getContext("2d").getImageData(Math.floor(layer.width*.33*ratio),
+            Math.floor(sole*ratio),Math.floor(layer.width*.34*ratio),4).data
+        let solid=0
+        for(let i=3;i<pixels.length;i+=4)if(pixels[i]>200)++solid
+        verify(solid>22,"Close pilots must not float at the horizon")
     }
 
     function test_neonDesktopAimMoveAndPulseWithoutIdleWorldRepaints() {

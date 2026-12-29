@@ -498,7 +498,17 @@ Hits vary with the match seed, tick and attacker. Repeating a formation
 does not end a match. A castle must fall. If both fall together, the game
 ends in a draw.
 
-Blackout uses the same first-person movement and projection as Neon Tag.
+Blackout and Neon Tag share first-person movement and projection. Move
+the mouse toward a side of the arena to keep turning. Move back into
+the centre or press Escape to stop. Passing teammates fade at close range
+so they cannot block the sight. Opponents remain visible at the same range.
+The renderer keeps wall materials and lighting stable under frame pressure.
+
+Blackout starts each sector with the squad in the insertion bay. Bots
+wait for a player to leave the bay or hit a sentry. A team consisting
+entirely of substitutes can advance on its own. Once the squad moves
+out, alternating sentries approach the hub along the walkable paths.
+They stop short of the bay. The others guard the outer objectives.
 The host generates a separate deck 27 to 41 cells wide with staggered airlocks.
 Each pair starts on its own arc around the reactor, facing the route to its first cache.
 The first step is clear even with all 16 seats occupied.
@@ -568,8 +578,10 @@ The original repair action remains available to every specialist.
 Hold Shift, tap the footprints or move the stick no further than halfway to
 avoid detection from three to eight cells away. Inside three cells a sentry
 can still see a quiet scout. Firing exposes the shooter for 2.5 seconds.
-A direct hit interrupts the two-second charge. Breaking sight or switching
-targets resets it. Only the targeted scout receives the optional `alarm`
+A single damaging shot leaves the two-second charge running while the
+sentry still has armour. Break sight, disable the sentry or destroy it
+before it fires. Switching targets also resets the charge. Only the
+targeted scout receives the optional `alarm`
 station index in their view. If several sentries aim at one scout, the
 indicator shows the one closest to firing.
 

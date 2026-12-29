@@ -46,6 +46,15 @@ ArcadeBoard {
     property real strafe: 0
     property real forward: 0
     property int turnAxis: 0
+    property real edgeAxis: 0
+    readonly property real steering: turnAxis || edgeAxis
+    function edgeTurn(x) {
+        const margin=Math.min(32,field.width*.06)
+        const amount=1-Math.max(0,Math.min(x,field.width-x))/margin
+        const next=alive && activeFocus && margin>0 && amount>0 ? (x<margin?-1:1)*amount*1.6 : 0
+        if(next && !steering)turnStamp=motion.animateFor(160)
+        edgeAxis=next
+    }
     property double turnStamp: 0
     property int previousHits: 0
     property int previousLives: 0
@@ -75,7 +84,7 @@ ArcadeBoard {
         ambience:!!field.projection?.drives?.length
         onExposedChanged:if(!exposed)root.releaseControls()
         onFrameTimeChanged: {
-            const amount=root.turnAxis
+            const amount=root.steering
             if(!amount || !root.alive || !exposed)return
             const elapsed=Math.max(0,Math.min(80,frameTime-root.turnStamp))
             root.turnStamp=frameTime
@@ -116,7 +125,9 @@ ArcadeBoard {
         const center=Math.floor(n/2)
         let edge=1
         if(extraction)while(edge<center && rows[center][center+edge]===".")++edge
-        const plan={wing,n,gates,rows,edge}
+        const cells=new Uint8Array(n*n)
+        for(let y=0;y<n;++y)for(let x=0;x<n;++x)cells[y*n+x]=rows[y].charCodeAt(x)
+        const plan={wing,n,gates,rows,edge,cells}
         plan.scenery=Arena.build(plan,extraction ? Blackout.palette : null)
         return plan
     }
@@ -160,7 +171,7 @@ ArcadeBoard {
     }
     function releaseControls(notify=true) {
         const wasMoving=strafe||forward||Object.values(pressed).some(Boolean)
-        pressed={};turnAxis=0;strafe=0;forward=0;fireHeld=false;dirty=false
+        pressed={};turnAxis=0;edgeAxis=0;strafe=0;forward=0;fireHeld=false;dirty=false
         field.aimSource=null
         movePad.steering=false
         if(notify && wasMoving && alive)sendWalk()
@@ -194,11 +205,11 @@ ArcadeBoard {
     onActiveFocusChanged: if(!activeFocus)releaseControls()
     Timer {
         interval:100;repeat:true
-        running:motion.exposed && root.alive && (root.dirty || root.fireHeld || root.strafe!==0 ||
+        running:motion.exposed && root.alive && (root.dirty || root.steering || root.fireHeld || root.strafe!==0 ||
             root.forward!==0 || Object.values(root.pressed).some(Boolean))
         onTriggered: {
             const k=root.pressed
-            if(root.turnAxis)motion.animateFor(160)
+            if(root.steering)motion.animateFor(160)
             const moving=root.strafe||root.forward||k[Qt.Key_W]||k[Qt.Key_A]||k[Qt.Key_S]||k[Qt.Key_D]||k[Qt.Key_Up]||k[Qt.Key_Down]
             // The host expires movement after four ticks. Renew a held direction
             // every third tick; pointer changes are coalesced to this same cadence.
@@ -222,6 +233,7 @@ ArcadeBoard {
                     releaseControls(false)
                     hurt.stop();flankFade.stop();confirmHit.stop()
                     previousLives=0
+                    sectorBanner.restart()
                 }
                 lastSector=assignment[0]
             }
@@ -292,6 +304,7 @@ ArcadeBoard {
         rotation:visible ? (heading-root.angle)*180/Math.PI : 0
         Accessible.ignored:true
     }
+    Timer { id:sectorBanner; interval:3600 }
     Rectangle {
         id:routeHint; objectName:"blackoutMission"
         visible:root.extraction; z:2
@@ -303,18 +316,36 @@ ArcadeBoard {
         HudGuard {}
         readonly property bool arrived:root.homebound && !!root.d.atExit
         readonly property bool armed:root.extraction && !root.rescue && root.stage===0 &&
-            root.stations.some(s=>s[0]===root.objective[0] && s[1]===root.objective[1] && s[2]>0)
+            root.stations.some((s,i)=>s[0]===root.objective[0] && s[1]===root.objective[1] && s[2]>0 && !root.d.effects?.[i]?.[1])
         readonly property string partner:root.rescue && root.alive ? root.game.players?.[root.objective[2]]?.name||"" : ""
         readonly property color ink:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":
             root.defend?"#8aeaff":root.freight?"#b6adff":root.escort?"#ffce83":"#ffe1a1"
         y:inHeader ? 10 : Math.min(reticle.y-height-6,Math.max(vitals.height+16,radar.height+12))
-        width:route.width+18;height:30;radius:15
-        color:"#e1101b23";border.color:ink
-        Accessible.role:Accessible.StaticText
-        Accessible.name:(root.rescue || root.escort ? qsTranslate("EchoBoard","Rescue") :
+        readonly property string instruction: !root.alive ? "SOS" :
+            root.rescue || root.escort ? qsTranslate("EchoBoard","Rescue") :
             root.freight ? (root.stage===1 ? qsTranslate("EchoBoard","Supplies") : qsTranslate("ArcadeInfo","Escort")) :
             root.defend ? qsTranslate("ArcadeInfo","Control point") : root.homebound ?
-            qsTranslate("EchoBoard","Evacuate survivors") : armed ? fire.Accessible.name : qsTranslate("EchoBoard","Supplies"))+" "+hint.text
+            qsTranslate("EchoBoard","Evacuate survivors") : armed ?
+            qsTranslate("ArcadePane","Disable nearby sentries") : qsTranslate("GamePane","Core")
+        TextMetrics { id:taskMetrics; font:objectiveLabel.font; text:objectiveLabel.text }
+        width:Math.max(route.width,objectiveLabel.visible ? Math.min(taskMetrics.advanceWidth+2,root.width-44,300) : 0)+18
+        height:objectiveLabel.visible ? 49 : 30
+        radius:15
+        color:"#e1101b23";border.color:ink
+        Accessible.role:Accessible.StaticText
+        Accessible.name:instruction+(armed ? " · "+fire.Accessible.name : "")+" "+hint.text
+        Text {
+            id:objectiveLabel; objectName:"blackoutTask"
+            visible:root.alive && root.height>320
+            anchors.horizontalCenter:parent.horizontalCenter
+            width:parent.width-18
+            y:5; color:"#fffbec"; font.pixelSize:13; font.bold:true
+            horizontalAlignment:Text.AlignHCenter; textFormat:Text.PlainText
+            elide:Text.ElideRight
+            text:sectorBanner.running && root.lastSector>1 ?
+                 "✓  "+qsTranslate("EchoBoard","Sector %1").arg(root.lastSector-1)+"  →  "+root.lastSector+"/"+root.contract[1] :
+                 routeHint.instruction
+        }
         Rectangle {
             visible:root.defend
             x:10;y:parent.height-3;height:3;radius:1.5
@@ -322,7 +353,7 @@ ArcadeBoard {
             color:routeHint.ink
         }
         Row {
-            id:route; anchors.centerIn:parent; spacing:5
+            id:route; anchors.horizontalCenter:parent.horizontalCenter; y:parent.height-25; spacing:5
             SceneCanvas {
                 visible:root.extraction && !root.homebound
                 width:20;height:20;anchors.verticalCenter:parent.verticalCenter
@@ -489,7 +520,7 @@ ArcadeBoard {
             readonly property var pickups:radar.checked || root.eye[5]<=2 || root.eye[3]<3 ? root.d.gems||[] : []
             readonly property string supplyKey:radar.checked ? (root.d.supply||[]).map(p=>Math.ceil(p[2]/10)).join(",") : ""
             readonly property string contactsKey:[root.viewer,root.missionIcon,root.bonus.join(","),supplyKey,root.eye[3],root.eye[5],blips.join(";"),
-                                                  pickups.join(";"),root.objective.join(","),root.stations.map(s=>s[2]).join(","),
+                                                  pickups.join(";"),root.objective.join(","),root.stations.map(s=>s[2]<0 ? "-" : [s[0],s[1],s[2]].join(",")).join(";"),
                                                   root.stage,root.carrier,root.effectKey,(root.d.shields||[]).map(s=>s[0]+","+s[1]).join(";")].join("/")
             onContactsKeyChanged:if(motion.exposed)requestPaint()
             onPaint: {
@@ -668,7 +699,7 @@ ArcadeBoard {
         // A match has one immutable maze. Only a different viewpoint, maze
         // or viewport can invalidate its walls. Contacts use these same rays.
         property var projection: null
-        readonly property string visualKey:[root.game.id,root.viewer,root.d.theme,
+        readonly property string visualKey:[root.game.id,root.viewer,root.d.theme,root.arena,
             root.alive ? root.angle : root.eye[2]].join("/")
         onVisualKeyChanged:if(exposed)requestPaint()
         onExposedChanged:if(exposed)requestPaint()
@@ -677,7 +708,7 @@ ArcadeBoard {
             const c=getContext("2d");c.reset()
             // Use plain cached rows for every ray. Reading the network's variant
             // list here pays the Qt-to-JS conversion inside the innermost loop.
-            const p=[camera.cx,camera.cy,root.eye[2]],map=root.decks.rows, n=map.length
+            const p=[camera.cx,camera.cy,root.eye[2]],n=root.decks.n
             if(!root.eye.length||!n||width<1||height<1 || p[0]<=0 || p[1]<=0) {
                 projection=null
                 return
@@ -740,6 +771,12 @@ ArcadeBoard {
                 const rx=x0-p[0], ry=y0-p[1], dx=x1-x0, dy=y1-y0
                 const z0=rx*cos+ry*sin, u0=ry*cos-rx*sin
                 const dz=dx*cos, du=-dx*sin, ez=dy*sin, eu=dy*cos
+                // Clip floor and ceiling panels at the nearest visible row.
+                // Projecting almost horizontal faces through the camera plane
+                // otherwise feeds enormous coordinates to the rasterizer.
+                const gap=base>eye && top>eye ? Math.min(base,top)-eye : eye-Math.max(base,top)
+                const clip=Math.max(.08,gap*focal/(horizon+1))
+                if(z0+Math.max(0,dz)+Math.max(0,ez)<=clip)return
                 let z=z0+ez,u=u0+eu,v=eye-top
                 c.beginPath()
                 for(let k=0;k<4;++k) {
@@ -747,11 +784,11 @@ ArcadeBoard {
                     const b=z0+(right?dz:0)+(back?ez:0)
                     const a=u0+(right?du:0)+(back?eu:0)
                     const y=eye-(back?top:base)
-                    if((z>.08)!==(b>.08)) {
-                        const t=(.08-z)/(b-z)
-                        c.lineTo(half+(u+(a-u)*t)*focal/.08,horizon+(v+(y-v)*t)*focal/.08)
+                    if((z>clip)!==(b>clip)) {
+                        const t=(clip-z)/(b-z)
+                        c.lineTo(half+(u+(a-u)*t)*focal/clip,horizon+(v+(y-v)*t)*focal/clip)
                     }
-                    if(b>.08)c.lineTo(half+a*focal/b,horizon+y*focal/b)
+                    if(b>clip)c.lineTo(half+a*focal/b,horizon+y*focal/b)
                     z=b;u=a;v=y
                 }
                 c.closePath();c.fillStyle=ink;c.fill()
@@ -782,8 +819,10 @@ ArcadeBoard {
                 if(!inFrustum(x0,x1,y0,y1))return
                 const z0=(x0-p[0])*cos+(y0-p[1])*sin,z1=(x1-p[0])*cos+(y1-p[1])*sin
                 const u0=(y0-p[1])*cos-(x0-p[0])*sin,u1=(y1-p[1])*cos-(x1-p[0])*sin
-                const s=z0<.08?(.08-z0)/(z1-z0):0,t=z1<.08?(.08-z0)/(z1-z0):1
-                const a=focal/Math.max(.08,z0),b=focal/Math.max(.08,z1)
+                const clip=Math.max(.08,(eye-Math.max(base,top))*focal/(horizon+2))
+                if(z0<=clip && z1<=clip)return
+                const s=z0<clip?(clip-z0)/(z1-z0):0,t=z1<clip?(clip-z0)/(z1-z0):1
+                const a=focal/Math.max(clip,z0),b=focal/Math.max(clip,z1)
                 c.moveTo(half+(u0+s*(u1-u0))*a,horizon+(eye-base+s*(base-top))*a)
                 c.lineTo(half+(u0+t*(u1-u0))*b,horizon+(eye-base+t*(base-top))*b)
             }
@@ -835,10 +874,12 @@ ArcadeBoard {
                 for(const x of [left+.035,right-.1])
                     panel(x,x+.065,top,top+sign*2,.34,0,light)
             }
-            Arena.draw(c,deck.scenery,p[0],p[1],eye,cos,sin,focal,half,horizon,motion.busy)
-            // Reduce only wall samples under sustained load. Aim, hit testing,
-            // players and the HUD stay in the original coordinate system.
-            const step=Math.max(2,Math.ceil(width/(motion.busy?210:370))),depth=[]
+            // The frame clock sheds work under pressure. Keep the same
+            // material, lights and silhouette for a given viewpoint.
+            Arena.draw(c,deck.scenery,p[0],p[1],eye,cos,sin,focal,half,horizon)
+            // The depth grid and architectural detail stay stable under load.
+            // Changing ray spacing in motion makes door jambs oscillate.
+            const step=Math.max(2,Math.ceil(width/370)),depth=new Float64Array(Math.ceil(width/step))
             // Coalesce consecutive rays that see one face. A continuous panel
             // costs the same number of paths at 20 or 500 pixels on screen.
             // Retain every depth sample for the original visibility test below.
@@ -848,7 +889,7 @@ ArcadeBoard {
             let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false,material='',lift=0
             function facade(end) {
                 const span=end-sx0
-                const far=Math.max(h0,h1)<52 || span<16
+                const far=Math.max(h0,h1)<52 || span<step*2
                 const x0=sx0-.45,x1=end+.45
                 const slope=(h1-h0)/Math.max(1,prevX-sx0)
                 const right=Math.max(1,h1+slope*(end-prevX))
@@ -883,13 +924,15 @@ ArcadeBoard {
                     }
                     c.closePath();c.fillStyle=ink;c.fill()
                 }
-                const large=!far && span>(indoor ? 52 : 32) && Math.abs(du)>.00001
+                // Do not change the material as the viewport crops a moving wall.
+                const projected=Math.abs(du)>.00001 ? (prevX-sx0)/Math.abs(du) : 0
+                const large=!far && projected>(indoor ? 52 : 32)
                 const middle=tileY>wing && tileY<n-wing-1
                 const bay=shaded?tileX:tileY
                 const exposed=!bulkhead
                 function contact() {
                     if(far)return
-                    if(!large || motion.busy) {
+                    if(!large) {
                         band(.5,.57,"#63030b16")
                         return
                     }
@@ -917,7 +960,7 @@ ArcadeBoard {
                 // base coat itself, leaving emissive strips at full contrast.
                 const paint=indoor ? (shaded?"#213439":"#455758") : (shaded?"#111d36":"#293461")
                 let finish=paint
-                if(large && span>64 && !motion.busy) {
+                if(large && projected>64) {
                     // Reference the centre of the physical face. Clipping a wall
                     // at the viewport edge must not move its highlight.
                     const t=(.5-u0)/du, denom=(1-t)*h1+t*h0
@@ -955,7 +998,7 @@ ArcadeBoard {
                     contact()
                     // Project a lamp onto its actual mounting point. A clipped
                     // light stays fixed on its wall as the player turns.
-                    if(large && !motion.busy && (rack || ((face>>1)%5)===0)) {
+                    if(large && (rack || ((face>>1)%5)===0)) {
                         const t=(.53-u0)/du
                         if(t>0 && t<1) {
                             const u=(prevX-sx0)*t*h0/((1-t)*h1+t*h0)
@@ -1029,7 +1072,7 @@ ArcadeBoard {
                     stripe(.105,.95,-.43,.028,"#385383")
                     stripe(.105,.95,-.17,.028,"#173059")
                     stripe(.16,.88,-.11,.028,"#091633")
-                    if(large && !motion.busy) {
+                    if(large) {
                         poly("#3382eaff",[.18,-.43,.34,-.43,.67,.028,.54,.028])
                         poly("#20fcffff",[.38,-.43,.43,-.43,.76,.028,.71,.028])
                     }
@@ -1057,10 +1100,11 @@ ArcadeBoard {
                 }
                 c.fillStyle=accent;c.fill()
             }
-            const ox=p[0],oy=p[1],cellX=Math.floor(ox),cellY=Math.floor(oy)
+            const ox=p[0],oy=p[1],cellX=Math.floor(ox),cellY=Math.floor(oy), cells=deck.cells, floorCode=".".charCodeAt(0)
             const range=root.shotRange, minDepth=range*focal/Math.hypot(focal,half)
             let firstFar=-1
-            for(let x=0;x<width;x+=step) {
+            for(let ray=0;ray<depth.length;++ray) {
+                const x=ray*step
                 const f=(x-half)/focal,dx=cos-f*sin,dy=sin+f*cos
                 let ix=cellX,iy=cellY
                 const sx=dx<0?-1:1,sy=dy<0?-1:1
@@ -1069,20 +1113,20 @@ ArcadeBoard {
                 let dist=40, side=false, wall
                 for(let j=0;j<90;++j) {
                     // Same closed corner as the host. Hit the solid face first.
-                    side=Math.abs(rx-ry)<1e-10 ? map[iy]?.[ix+sx]==="." : rx>ry
+                    side=Math.abs(rx-ry)<1e-10 ? cells[iy*n+ix+sx]===floorCode : rx>ry
                     if(side){iy+=sy;dist=ry;ry+=ty}else{ix+=sx;dist=rx;rx+=tx}
-                    wall=map[iy]?.[ix]
-                    if(wall!==".")break
+                    wall=cells[iy*n+ix]
+                    if(wall!==floorCode)break
                 }
-                if(firstFar<0 && dist>=minDepth)firstFar=depth.length
-                depth.push(dist)
+                if(firstFar<0 && dist>=minDepth)firstFar=ray
+                depth[ray]=dist
                 const h=Math.min(height*4,focal/Math.max(.1,dist))
                 const u=side?ox+dist*dx-ix:oy+dist*dy-iy
                 const next=((iy+1)*(n+2)+ix+1)*2+Number(side)
                 if(next!==face) {
                     if(face>=0)facade(x)
                     sx0=x;h0=h;u0=u;face=next;shaded=side
-                    material=wall;tileX=ix;tileY=iy
+                    material=String.fromCharCode(wall);tileX=ix;tileY=iy
                     lift=elevation-root.elevation(iy+.5)
                     if(indoor)zone=Blackout.sector(ix,iy,deck)
                     accent=indoor ? Blackout.palette[zone] : iy<=wing?"#62ece8":iy>=n-wing-1?"#ffbb6c":
@@ -1122,6 +1166,7 @@ ArcadeBoard {
         }
         function dragAim(source,point,scale) {
             if(aimSource!==source)return
+            if(source===mouseAim)root.edgeTurn(point.x)
             const dx=point.x-previous.x,dy=point.y-previous.y
             root.rotate(dx*scale)
             // A vertical swipe is still a drag, even though it doesn't turn the camera.
@@ -1130,6 +1175,7 @@ ArcadeBoard {
         function finishAim(source,point) {
             if(aimSource!==source)return
             aimSource=null
+            root.edgeAxis=0
             if(point && travel+Math.hypot(point.x-previous.x,point.y-previous.y)<7)root.pulse()
         }
         MouseArea {
@@ -1152,10 +1198,24 @@ ArcadeBoard {
             blocking:false
             cursorShape:root.alive && root.activeFocus ? Qt.BlankCursor : Qt.ArrowCursor
             property real last: -1
-            onHoveredChanged: last=hovered?point.position.x:-1
+            onHoveredChanged: {
+                last=hovered?point.position.x:-1
+                if(!hovered && !mouseAim.pressed)root.edgeAxis=0
+            }
             onPointChanged: {
                 const x=point.position.x
-                if(hovered && last>=0 && root.activeFocus && !mouseAim.pressed)root.rotate((x-last)*.0053)
+                // A stationary cursor can re-enter when a window or map changes.
+                // Only real movement in the viewport should start a turn.
+                if(hovered && (point.position.y>=actions.y && x>=actions.x ||
+                               point.position.y>=movePad.y && x<=movePad.x+movePad.width)) {
+                    root.edgeAxis=0
+                    last=-1
+                    return
+                }
+                if(hovered && last>=0 && x!==last && root.activeFocus && !mouseAim.pressed) {
+                    root.rotate((x-last)*.0053)
+                    root.edgeTurn(x)
+                }
                 last=hovered?x:-1
             }
         }
@@ -1220,8 +1280,7 @@ ArcadeBoard {
             c.fillStyle=visor;c.fillRect(0,0,width,height)
         }
     }
-    // Actors occupy just the central band of the frustum. Never recast
-    // walls for a shot, a pickup or a change in a teammate’s pose.
+    // Never recast walls for a shot, a pickup or a change in a teammate’s pose.
     SceneCanvas {
         id: cast
         objectName:"neonContacts"
@@ -1234,18 +1293,21 @@ ArcadeBoard {
             function onFrameTimeChanged() { cast.requestPaint() }
         }
         width:root.width
-        // A nearby pickup casts light farther below the horizon than a player.
-        y:Math.max(0,Math.floor(root.height*.27)-24)
-        height:Math.min(root.height-y,Math.ceil(root.height*.85)-y+2)
+        height:root.height
         readonly property var view:field.projection
-        onViewChanged:if(motion.exposed)requestPaint()
+        // Empty sky and changes behind a wall need no transparent actor upload.
+        property bool occupied:false
+        onViewChanged:if(motion.exposed && occupied)requestPaint()
         function locate(v,throughCover) {
             const {p,cos,sin,step,depth,focal}=view
             const dx=v[0]-p[0],dy=v[1]-p[1],z=dx*cos+dy*sin
             if(z<.15)return null
             const x=width/2+(dy*cos-dx*sin)*focal/z
-            if(x<0 || x>=width || (!throughCover && z>depth[Math.floor(x/step)]))return null
-            return {x,z}
+            const margin=focal*.55/z
+            if(x < -margin || x>=width+margin)return null
+            const column=Math.max(0,Math.min(depth.length-1,Math.floor(x/step)))
+            if(!throughCover && z>depth[column])return null
+            return {x,z,hidden:z>depth[column]}
         }
         // Keep the radar independent. Only poses inside the current wall rays
         // invalidate the actor layer. A turn of our own recomputes the rays.
@@ -1254,69 +1316,85 @@ ArcadeBoard {
             if(view && motion.exposed)root.pilots.forEach((v,i)=>{
                 if(i===root.viewer || v[0]<0 || !v[4])return
                 const at=locate(v,false)
-                if(at)result.push({v,i,at})
+                if(!at)return
+                // Friendly suits have no collision volume. Fade a crossing
+                // ally with world distance, so turning alone cannot change it.
+                if(root.ally(i) && (!root.extraction || v[3])) {
+                    const d=Math.hypot(v[0]-view.p[0],v[1]-view.p[1])
+                    if(d<=.55)return
+                    const t=Math.min(1,(d-.55)/.65)
+                    at.opacity=t*t*(3-2*t)
+                }
+                result.push({v,i,at})
             })
+            return result
+        }
+        readonly property var objects: {
+            const result=[]
+            if(!view || !motion.exposed)return result
+            function add(v,scan=false) {
+                const at=cast.locate(v,scan)
+                if(at)result.push({v,at})
+            }
+            for(const gem of root.d.gems||[])add(gem)
+            if(root.bonus[2])add([root.bonus[0],root.bonus[1],5])
+            root.stations.forEach((s,i)=>{
+                if(s[2]>=0)add([s[0],s[1],4,s[2],s[3],root.effectKey[i]],root.scanning)
+            })
+            const goal=root.objective
+            if(goal[0]>=0 && (!root.extraction || root.homebound || root.escort || root.freight || root.defend))
+                add([goal[0],goal[1],3])
             return result
         }
         readonly property string contactsKey: [
             projectedPilots.map(({v,i})=>
                 [i,v[0],v[1],v[2],v[3],!!v[5],v[6]===1 ? 2 : v[6],v[9],root.wards.includes(i)].join(",")).join(";"),
-            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";"),root.missionIcon,root.bonus.join(","),root.scanning,root.effectKey,root.stage,root.carrier,Math.floor(root.held*20)
+            objects.map(o=>o.v.join(",")).join(";"),root.missionIcon,root.stage,root.carrier,Math.floor(root.held*20)
         ].join("/")
         onContactsKeyChanged:if(motion.exposed)requestPaint()
         onPaint: {
             const c=getContext("2d");c.reset()
             let advancing=false
-            if(!view){root.visiblePilots=[];steps=[];settling=false;return}
+            occupied=!!view && !!(projectedPilots.length || objects.length)
+            if(!occupied){root.visiblePilots=[];steps=[];settling=false;return}
             const {p,step,depth,focal}=view
             const horizon=root.height*.51-y
             const sprites=[], badges=[], nextSteps=[]
             function project(v,i,at) {
-                if(!at)at=cast.locate(v,v[2]===4 && root.scanning)
-                if(!at)return
                 const {x,z}=at
                 if(i<0) {
                     // Anchor the ring to the same ground plane as the floor grid.
                     // Only the icon is size-limited. Never clamp the world point.
                     const offset=(.5+view.elevation-root.elevation(v[1]))*focal/z
-                    const size=Math.max(13,Math.min(76,focal/z*.69*.42))
+                    const size=focal/z*.69*.42
                     // A sentry floats half a tile above its shadow. On close
                     // approaches the shadow can be well below the screen.
-                    const top=v[2]===4 ? .5*focal/z+root.height*.26 : 2*size
+                    const top=v[2]===4 ? focal/z : 2*size
                     if(horizon+offset+size*.22>=0 && horizon+offset-top<=height)
-                        sprites.push({x,z,idx:i,v,size,offset,hidden:z>depth[Math.floor(x/step)]})
+                        sprites.push({x,z,idx:i,v,size,offset,hidden:at.hidden})
                     return
                 }
-                // Project the same floor point for a pilot and a pickup. Only clamp
-                // at point blank range, where the head would leave the viewport.
-                const cell=focal/z
-                const size=Math.max(26,Math.min(root.height*.54,cell*1.03))
-                // Distant contacts are enlarged to a readable minimum. Keep the
-                // centre of this miniature on the sight line rather than lifting it.
-                const sole=(view.elevation-root.elevation(v[1]))*cell+Math.max(.5*cell,26*.445)
-                const offset=Math.max(-horizon+size*.50,Math.min(height-horizon-size*.49,sole-size*.445))
+                // The viewport clips the model. Clamping its size or its feet
+                // makes it slide across the ground when we approach.
+                const cell=focal/z, size=cell*1.03
+                const offset=(.5+view.elevation-root.elevation(v[1]))*cell-size*.445
                 // A teammate may see an opponent beyond our own firing range.
                 const distant=!root.ally(i) && Math.hypot(v[0]-p[0],v[1]-p[1])>=root.shotRange
-                sprites.push({x,z,idx:i,v,size,offset,distant})
+                sprites.push({x,z,idx:i,v,size,offset,distant,opacity:at.opacity??1})
             }
             for(const {v,i,at} of projectedPilots)project(v,i,at)
-            const markGoal=root.objective
-            for(const gem of root.d.gems||[])project(gem,-1)
-            if(root.bonus[2])project([root.bonus[0],root.bonus[1],5],-1)
-            root.stations.forEach((st,i)=>{if(st[2]>=0)project([st[0],st[1],4,st[2],st[3],root.effectKey[i]],-1)})
-            if(markGoal[0]>=0 && (!root.extraction || root.homebound || root.escort || root.freight || root.defend))
-                project([markGoal[0],markGoal[1],3],-1)
+            for(const {v,at} of objects)project(v,-1,at)
             sprites.sort((a,b)=>b.z-a.z)
             // Reserve nameplates from near to far. Portraits are QML items above
             // the canvas, so the painter's order alone cannot hide a distant one.
             for(let i=sprites.length-1;i>=0;--i) {
                 const t=sprites[i]
                 if(t.idx<0)continue
-                if(t.distant)continue
+                if(t.distant || t.opacity<.5)continue
                 t.label=true
                 for(let j=i+1;j<sprites.length;++j) {
                     const nearer=sprites[j]
-                    if(nearer.idx<0)continue
+                    if(nearer.idx<0 || nearer.opacity<.5)continue
                     const gap=Math.abs(t.x-nearer.x)
                     if(gap<nearer.size*.39+15 || (nearer.label && gap<116 && (nearer.size-t.size)*.46<46)) {
                         t.label=false
@@ -1334,10 +1412,10 @@ ArcadeBoard {
                 }
                 // Reuse the wall pass. Centre visibility alone lets shoulders and drone
                 // lights bleed through cover. Clip only when a nearby face intersects.
-                const range=t.idx>=0 ? s*.55 : t.v[2]===4 ? Math.max(16,Math.min(focal*.47/t.z,root.height*.3)) : s*1.6
+                const range=t.idx>=0 ? s*.55 : t.v[2]===4 ? focal*.47/t.z : s*1.6
                 const first=Math.max(0,Math.floor((t.x-range)/step))
                 const last=Math.min(depth.length-1,Math.floor((t.x+range)/step))
-                let l=Math.floor(t.x/step),r=l
+                let l=Math.max(0,Math.min(depth.length-1,Math.floor(t.x/step))),r=l
                 while(l>first && depth[l-1]>=t.z)--l
                 while(r<last && depth[r+1]>=t.z)++r
                 if(l>first || r<last) {
@@ -1348,7 +1426,7 @@ ArcadeBoard {
                     if(t.v[2]===4) {
                         // Suspended sentry, charge arc and a recoverable core share one footprint.
                         const armour=t.v[3], charge=t.v[4], ink=armour?"#ff795f":"#5affd6"
-                        const unit=Math.max(14,Math.min(focal*.42/t.z,root.height*.26))
+                        const unit=focal*.42/t.z
                         c.fillStyle="#9607101b";c.beginPath();c.ellipse(-unit*.76,-unit*.09,unit*1.52,unit*.31);c.fill()
                         c.translate(0,-.5*focal/t.z)
                         c.scale(unit/24,unit/24)
@@ -1406,7 +1484,7 @@ ArcadeBoard {
                         c.restore()
                         continue
                     }
-                    if(t.distant)c.globalAlpha=.42
+                    c.globalAlpha=t.distant ? .42 : t.opacity
                     c.save();c.scale(s/100,s/100)
                     if(root.wards.includes(t.idx)) {
                         c.strokeStyle="#affaff";c.fillStyle="#365ce9ff";c.lineWidth=3
@@ -1439,7 +1517,7 @@ ArcadeBoard {
                             Math.cos(t.v[2]-bearing)<-.973) {
                         c.strokeStyle="#ffab61";c.lineWidth=2.5
                         for(const start of [-.8,Math.PI-.8]) {
-                            c.beginPath();c.arc(0,0,s*.41,start,start+1.6);c.stroke()
+                            c.beginPath();c.arc(0,0,Math.max(11,s*.41),start,start+1.6);c.stroke()
                         }
                     }
                     if(t.v[3]<3) {
@@ -1447,7 +1525,7 @@ ArcadeBoard {
                         c.fillStyle="#14233c";c.fillRect(-bar*.5,-s*.46-3,bar,5)
                         c.fillStyle=color;c.fillRect(1-bar*.5,-s*.46-2,(bar-2)*t.v[3]/3,3)
                     }
-                    if(t.label && t.x>=14 && t.x<=width-14)
+                    if(t.label && t.x>=14 && t.x<=width-14 && root.height*.51+t.offset-s*.46>=27)
                         badges[t.idx]=[Math.round(t.x),Math.round(root.height*.51+t.offset-s*.46-27)]
                 }
                 c.restore()
@@ -2106,6 +2184,7 @@ ArcadeBoard {
         }
     }
     Grid {
+        id:actions
         columns: root.extraction && root.width<630 && root.height>350 ? 1 : 3
         horizontalItemAlignment: Grid.AlignRight
         verticalItemAlignment: Grid.AlignBottom
@@ -2173,7 +2252,7 @@ ArcadeBoard {
             }
             enabled:root.alive
             opacity:root.me[5]?1:.64
-            onPressed:{root.forceActiveFocus();root.fireHeld=true;root.pulse()}
+            onPressed:{root.edgeAxis=0;root.forceActiveFocus();root.fireHeld=true;root.pulse()}
             onReleased:root.fireHeld=false
             onCanceled:root.fireHeld=false
         }

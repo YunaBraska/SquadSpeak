@@ -269,21 +269,24 @@ function emblem(poly,west,signal) {
 
 // Paint before solid faces. The scene and its floor markings use the same
 // camera and near plane, and the wall pass occludes them without a new timer.
-function draw(c,groups,px,py,eye,cos,sin,focal,half,horizon,busy) {
+function draw(c,groups,px,py,eye,cos,sin,focal,half,horizon) {
     const visible=[], cone=half/focal, vertical=horizon/focal
     for(const g of groups) {
         const x=g.x-px,y=g.y-py,z=x*cos+y*sin,u=y*cos-x*sin
         if(z+g.r<=.08 || z>g.limit || Math.abs(u)>(z+g.r)*cone+g.r)continue
-        visible.push({g,z,u})
+        g.depth=z
+        g.offset=u
+        visible.push(g)
     }
-    visible.sort((a,b)=>b.z-a.z)
-    for(const item of visible) {
-        const {g,z,u}=item
-        if(!busy && g.light && z>g.light[1]*.75) {
+    const faces=[]
+    visible.sort((a,b)=>b.depth-a.depth)
+    for(const g of visible) {
+        const z=g.depth,u=g.offset
+        if(g.light && z>g.light[1]*.75) {
             const h=focal/z
             Art.glow(c,half+u*h,horizon+(eye-g.light[0])*h,g.light[1]*h,g.light[1]*h,g.light[2],.42)
         }
-        const faces=[]
+        faces.length=0
         for(let i=0;i<g.faces.length;++i) {
             const f=g.faces[i]
             const distance=z+f.x*cos+f.y*sin
