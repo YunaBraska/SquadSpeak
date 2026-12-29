@@ -3,7 +3,6 @@
 #include <QJsonDocument>
 #include <QLoggingCategory>
 #include <QNetworkDatagram>
-#include <QSslSocket>
 #include <algorithm>
 #include <cerrno>
 
@@ -127,7 +126,7 @@ void LocalChannel::Discovery::clearSearch() {
     }
 }
 
-void LocalChannel::Discovery::finishProbe(QSslSocket* socket) {
+void LocalChannel::Discovery::finishProbe(RoomSocket* socket) {
     if (!probes_.contains(socket)) return;
     probes_.remove(socket);
     socket->abort();
@@ -139,18 +138,12 @@ void LocalChannel::Discovery::pump() {
     if (!searching) return;
     while (probes_.size() < 16 && !queue_.isEmpty()) {
         const auto target = queue_.takeFirst();
-        auto* socket = new QSslSocket(this);
+        auto* socket = new RoomSocket(this, owner_.networkThread(), owner_.identity_->configuration());
         probes_.insert(socket, {target, {}});
-        socket->setReadBufferSize(2 * maximumFrame);
-        socket->setSslConfiguration(owner_.identity_->configuration());
-        connect(socket, &QSslSocket::sslErrors, this, [this, socket](const QList<QSslError>& errors) {
-            if (probes_.contains(socket) && !TlsIdentity::peerId(socket->peerCertificate()).isEmpty()
-                && acceptableCertificateErrors(errors)) socket->ignoreSslErrors(errors);
-        });
-        connect(socket, &QSslSocket::encrypted, this, [this, socket] {
+        connect(socket, &RoomSocket::encrypted, this, [this, socket] {
             if (probes_.contains(socket)) writeMessage(socket, {{"type", "discover"}, {"version", 1}});
         });
-        connect(socket, &QSslSocket::readyRead, this, [this, socket] {
+        connect(socket, &RoomSocket::readyRead, this, [this, socket] {
             auto it = probes_.find(socket);
             if (it == probes_.end()) return;
             auto buffer = std::move(it->buffer);
@@ -168,13 +161,12 @@ void LocalChannel::Discovery::pump() {
             });
             if (probes_.contains(socket)) probes_[socket].buffer = std::move(buffer);
         });
-        connect(socket, &QSslSocket::errorOccurred, this, [this, socket](QAbstractSocket::SocketError) {
+        connect(socket, &RoomSocket::errorOccurred, this, [this, socket](QAbstractSocket::SocketError) {
             finishProbe(socket);
         });
-        connect(socket, &QSslSocket::disconnected, this, [this, socket] { finishProbe(socket); });
+        connect(socket, &RoomSocket::disconnected, this, [this, socket] { finishProbe(socket); });
         QTimer::singleShot(1500, socket, [this, socket] { finishProbe(socket); });
-        socket->connectToHostEncrypted(target.address, target.port, target.address, QIODevice::ReadWrite,
-                                       QAbstractSocket::IPv4Protocol);
+        socket->connectToHostEncrypted(target.address, target.port, target.address, QAbstractSocket::IPv4Protocol);
     }
     if (queue_.isEmpty() && probes_.isEmpty()) {
         searching = false;

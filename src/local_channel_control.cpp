@@ -3,7 +3,6 @@
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QSslSocket>
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
@@ -50,7 +49,7 @@ QVariantList LocalChannel::controllers() const {
     return result;
 }
 
-bool LocalChannel::acceptControlState(QSslSocket* socket, const QJsonObject& message) {
+bool LocalChannel::acceptControlState(RoomSocket* socket, const QJsonObject& message) {
     const auto id = peers_.value(socket).id;
     auto entries = control_.value("controllers").toObject();
     auto previous = entries.value(id).toObject();
@@ -75,7 +74,7 @@ bool LocalChannel::decideControl(const QString& id, bool allow) {
     if (service_) return service_->decideControl(id, allow);
     if (!validId(id)) return setControlStatus(tr("Invalid device identity."), false);
     auto entries = control_.value("controllers").toObject();
-    QSslSocket* selected = nullptr;
+    RoomSocket* selected = nullptr;
     QString pendingName;
     for (const auto& peer : peers_) if (peer.id == id && peer.controller && peer.pending) { pendingName = peer.name; break; }
     if (allow) {
@@ -327,34 +326,27 @@ void LocalChannel::connectControl() {
     if (!remoteMode() || !ready() || controller_ || target.isEmpty() || target.value("blocked").toBool() || controlStopped_) return;
     const auto address = target.value("address").toString();
     const bool preferIpv4 = QHostAddress(address).isNull();
-    auto* socket = new QSslSocket(this);
+    const auto expected = target.value("id").toString();
+    auto* socket = new RoomSocket(this, networkThread(), identity_->configuration(), expected);
     controller_ = socket; controlBuffer_.clear();
     controlReply_ = controlClock_.elapsed();
-    socket->setReadBufferSize(2 * maximumFrame);
-    socket->setSslConfiguration(identity_->configuration());
-    const auto expected = target.value("id").toString();
-    connect(socket, &QSslSocket::sslErrors, this, [this, socket, expected](const QList<QSslError>& errors) {
-        socket->setProperty("squadTlsSeen", true);
-        if (TlsIdentity::peerId(socket->peerCertificate()) != expected) {
-            blockControl(tr("The control target has a different device identity. Remote control stopped."));
-        } else if (acceptableCertificateErrors(errors)) socket->ignoreSslErrors(errors);
+    connect(socket, &RoomSocket::identityRejected, this, [this, socket] {
+        if (controller_ == socket) blockControl(tr("The control target has a different device identity. Remote control stopped."));
     });
-    connect(socket, &QSslSocket::encrypted, this, [this, socket, expected] {
-        socket->setProperty("squadTlsSeen", true);
+    connect(socket, &RoomSocket::encrypted, this, [this, socket, expected] {
         if (TlsIdentity::peerId(socket->peerCertificate()) != expected) {
             blockControl(tr("The control target's device identity does not match.")); return;
         }
-        socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
         writeMessage(socket, withCapabilities({{"type", "controlHello"}, {"version", 1}, {"name", session_.userName()},
             {"held", session_.pttInputHeld()}, {"revision", session_.pttInputRevision()},
             {"pairing", control_.value("target").toObject().value("pairing")}}));
     });
-    connect(socket, &QSslSocket::readyRead, this, [this, socket] {
+    connect(socket, &RoomSocket::readyRead, this, [this, socket] {
         auto buffer = std::move(controlBuffer_);
         readMessages(socket, buffer, [this](const QJsonObject& message) { controlMessage(message); });
         if (controller_ == socket) controlBuffer_ = std::move(buffer);
     });
-    connect(socket, &QSslSocket::errorOccurred, this, [this, socket, address, port = quint16(target.value("port").toInt()), ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
+    connect(socket, &RoomSocket::errorOccurred, this, [this, socket, address, port = quint16(target.value("port").toInt()), ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
         if (controller_ != socket) return;
         if (ipv4Attempt && addressConnectionFailure(error, socket)) {
             ipv4Attempt = false;
@@ -369,7 +361,7 @@ void LocalChannel::connectControl() {
         const auto reason = socket->errorString(); closeControl();
         setControlStatus(tr("Remote control interrupted: %1. Reconnecting.").arg(reason), false);
     });
-    connect(socket, &QSslSocket::disconnected, this, [this, socket] {
+    connect(socket, &RoomSocket::disconnected, this, [this, socket] {
         if (controller_ != socket) return;
         if (socket->property("squadIpv6Retry").toBool()) return;
         closeControl(); setControlStatus(tr("Control target is not connected. The last key state is retained."));
@@ -384,7 +376,7 @@ void LocalChannel::sendControlState() {
     writeMessage(controller_, {{"type", "pttState"}, {"held", session_.pttInputHeld()}, {"revision", session_.pttInputRevision()}});
 }
 
-void LocalChannel::sendRemoteView(QSslSocket* socket, bool gameOnly, bool officeOnly) {
+void LocalChannel::sendRemoteView(RoomSocket* socket, bool gameOnly, bool officeOnly) {
     if (hostOnly_ || remoteMode()) return;
     std::optional<QJsonObject> scene;
     const auto controllers = control_.value("controllers").toObject();
@@ -696,7 +688,7 @@ bool LocalChannel::applyRemoteView(const QByteArray& bytes) {
     downloadImage(); return true;
 }
 
-bool LocalChannel::handleRemoteAction(QSslSocket* socket, const QJsonObject& message) {
+bool LocalChannel::handleRemoteAction(RoomSocket* socket, const QJsonObject& message) {
     const auto action = message.value("action").toString();
     const auto data = message.value("data").toObject();
     if (action.isEmpty() || action.size() > 32 || QJsonDocument(data).toJson(QJsonDocument::Compact).size() > maximumFrame - 512) { socket->abort(); return false; }

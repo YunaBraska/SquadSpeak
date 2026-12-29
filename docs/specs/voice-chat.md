@@ -436,9 +436,22 @@ An updated roster supplies the authorised sources and team boundaries.
 Room changes invalidate queued capture. TeamSpeak and Mumble drain their
 provider queues on the same media thread, pausing across roster changes
 until the room accepts the new membership. Data reaching the engine still
-passes the playback, participant and mute checks. TLS signalling, reliable
-fallback and rooms with pre-UDP peers still use the control event loop.
-While sharing a screen the control loop arbitrates between music and screen audio.
+passes the playback, participant and mute checks.
+
+The service binds its listening port locally. Its existing media thread owns
+live TLS sockets, DNS lookups, handshakes and certificate checks. The room
+still checks the expected device, admission, permissions and team membership.
+Only an admitted media connection can handle source bindings, acknowledgements
+and reliable audio without the window thread. Pending room changes take
+precedence over that path. Closing the connection cancels pending writes.
+The wire format and saved public-key pins are unchanged.
+
+Each connection reads partial TLS records even when one application frame
+spans several records. A bounded handoff applies backpressure to the socket.
+One write budget covers posted bytes and native buffers so that a screen
+producer resumes when the queue drains. Pre-UDP peers still use the room
+event loop for voice forwarding. While sharing a screen the control loop
+arbitrates between music and screen audio.
 
 UDP audio encryption and socket writes MUST run outside the Qt owner thread through
 one shared sender. Ready connections take turns, preserving packet order within

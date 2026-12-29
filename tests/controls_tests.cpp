@@ -527,12 +527,32 @@ public slots:
         radio.stop();
         return continuous && resumed;
     }
-    bool conversationDuringBlockedUi() {
+    bool handshakeDuringBlockedUi() {
+        QTemporaryDir dir;
+        Guest host(dir.filePath("host"));
+        if (!listenTestChannel(host.channel)) return false;
+        QSslSocket peer;
+        peer.setSslConfiguration(TlsIdentity::create().configuration());
+        connect(&peer, &QSslSocket::sslErrors, &peer, [&](const QList<QSslError>& errors) {
+            if (TlsIdentity::peerId(peer.peerCertificate()) == host.channel.ownId()) peer.ignoreSslErrors(errors);
+        });
+        peer.connectToHostEncrypted("127.0.0.1", host.channel.port());
+        // No event processing on the host's UI while the real peer negotiates.
+        return peer.waitForEncrypted(1600) && TlsIdentity::peerId(peer.peerCertificate()) == host.channel.ownId();
+    }
+    bool conversationDuringBlockedUi(bool reserveUdp = false, bool firstWord = false) {
         QTemporaryDir dir;
         QSemaphore heard;
         AudioModel input(dir.filePath("input.ini")), output(dir.filePath("output.ini"));
         Guest host(dir.filePath("host")), source(dir.filePath("source")), listener(dir.filePath("listener"));
-        if (!listenTestChannel(host.channel)) return false;
+        QTcpServer tcp;
+        QUdpSocket udp;
+        if (reserveUdp) {
+            if (!listenWithReservedUdp(tcp, udp)) return false;
+            const auto port = tcp.serverPort();
+            tcp.close();
+            if (!host.channel.listen(QHostAddress::LocalHost, port)) return false;
+        } else if (!listenTestChannel(host.channel)) return false;
         for (auto* guest : {&source, &listener}) {
             if (!host.channel.decide(guest->channel.ownId(),true) ||
                 !guest->channel.join(host.channel.ownId(),"127.0.0.1",host.channel.port()) ||
@@ -554,10 +574,14 @@ public slots:
         input.bindTransport(source.channel);
         output.bindTransport(listener.channel);
         if (!output.setParticipants(listener.channel.audioSources(),listener.channel.joinedHostId()) ||
-            !output.setVoiceState(true,false) || !input.setVoiceState(true,true,true)) return false;
+            !output.setVoiceState(true,false)) return false;
+        // Let membership settle before the first capture. There is no
+        // microphone SSRC yet and the UI cannot negotiate it for us.
+        if (firstWord) QTest::qWait(250);
+        if (!input.setVoiceState(true,true,true)) return false;
         // Allow both local ICE links to warm up. All three windows share the
         // blocked dispatcher. No timer or buffered tail can fake a conversation.
-        if (!QTest::qWaitFor([&]{return heard.available()>=65;},7000)) {
+        if (!firstWord && !QTest::qWaitFor([&]{return heard.available()>=65;},7000)) {
             qWarning()<<"Voice warmup failed"<<heard.available(); return false;
         }
         heard.tryAcquire(heard.available());
@@ -1112,7 +1136,7 @@ public slots:
 
     Q_INVOKABLE bool interruptGuestConnection() {
         // Drop the loopback transport. Both peers must recover through their normal socket handlers.
-        for (auto* socket : remoteChannel_->findChildren<QSslSocket*>()) {
+        for (auto* socket : remoteChannel_->findChildren<RoomSocket*>()) {
             if (socket->peerPort() != channel_->port() || !socket->peerAddress().isLoopback() || !socket->isEncrypted()) continue;
             socket->abort();
             return true;

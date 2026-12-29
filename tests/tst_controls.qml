@@ -76,6 +76,15 @@ Item {
             if (!radio.enabled) skip("Radio disabled in this build")
             verify(fixtures.localRadioDuringBlockedUi(true))
         }
+        function test_incomingHandshakeCompletesDuringBlockedUi() {
+            verify(fixtures.handshakeDuringBlockedUi())
+        }
+        function test_firstWordDuringBlockedUiWithoutUdp() {
+            verify(fixtures.conversationDuringBlockedUi(true, true))
+        }
+        function test_voiceContinuesDuringBlockedUiWithoutUdp() {
+            verify(fixtures.conversationDuringBlockedUi(true))
+        }
         function test_networkVoiceContinuesDuringBlockedUi() {
             verify(fixtures.conversationDuringBlockedUi())
         }

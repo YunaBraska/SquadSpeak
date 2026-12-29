@@ -78,7 +78,7 @@ bool LocalChannel::mediaOverloaded() const {
     return host->controlClock_.elapsed() < host->mediaBusyUntil_ || squad::MediaTransport::overloaded();
 }
 
-void LocalChannel::acceptViewer(QSslSocket* socket, int minimumTier, bool audioAllowed, bool audio, bool udp) {
+void LocalChannel::acceptViewer(RoomSocket* socket, int minimumTier, bool audioAllowed, bool audio, bool udp) {
     if (minimumTier < 0 || minimumTier > 3) { socket->abort(); return; }
     const auto id = peers_.value(socket).id;
     const auto admitted = std::any_of(peers_.cbegin(), peers_.cend(), [&id](const auto& peer) {
@@ -95,10 +95,9 @@ void LocalChannel::acceptViewer(QSslSocket* socket, int minimumTier, bool audioA
     Viewer viewer; viewer.id = id; viewer.minimumTier = minimumTier; viewer.tier = std::max(1, minimumTier);
     viewer.audioAllowed = audioAllowed; viewer.audio = audioAllowed && audio;
     viewers_.insert(socket, std::move(viewer));
-    connect(socket, &QSslSocket::readyRead, this, [this, socket] { readViewer(socket); });
-    connect(socket, &QSslSocket::bytesWritten, this, [this, socket] { pumpScreen(socket); });
-    connect(socket, &QSslSocket::encryptedBytesWritten, this, [this, socket] { pumpScreen(socket); });
-    connect(socket, &QSslSocket::disconnected, this, [this, socket] {
+    connect(socket, &RoomSocket::readyRead, this, [this, socket] { readViewer(socket); });
+    connect(socket, &RoomSocket::writable, this, [this, socket] { pumpScreen(socket); });
+    connect(socket, &RoomSocket::disconnected, this, [this, socket] {
         viewers_.remove(socket); socket->deleteLater(); emit screenChanged();
     });
     if (udp) {
@@ -179,7 +178,7 @@ bool LocalChannel::sendScreenFrame(int tier, const QJsonObject& format, const QB
     return true;
 }
 
-void LocalChannel::pumpScreen(QSslSocket* socket) {
+void LocalChannel::pumpScreen(RoomSocket* socket) {
     // Only a small socket window is queued. Each receiver holds at most one
     // implicitly shared encoded frame, never an accumulating frame backlog.
     auto it = viewers_.find(socket);
@@ -198,7 +197,7 @@ void LocalChannel::pumpScreen(QSslSocket* socket) {
         }
         return;
     }
-    while (it->offset < it->packet.size() && socket->bytesToWrite() + socket->encryptedBytesToWrite() < 32768) {
+    while (it->offset < it->packet.size() && socket->queuedBytes() < RoomSocket::screenWindow) {
         const auto offset = it->offset;
         const auto chunk = it->packet.mid(offset, chunkSize);
         it->offset += chunk.size();
@@ -210,14 +209,14 @@ void LocalChannel::pumpScreen(QSslSocket* socket) {
     }
 }
 
-void LocalChannel::readViewer(QSslSocket* socket) {
+void LocalChannel::readViewer(RoomSocket* socket) {
     if (!viewers_.contains(socket)) return;
     auto buffer = std::move(viewers_[socket].buffer);
     readMessages(socket, buffer, [this, socket](const QJsonObject& message) { viewerMessage(socket, message); });
     if (viewers_.contains(socket)) viewers_[socket].buffer = std::move(buffer);
 }
 
-void LocalChannel::viewerMessage(QSslSocket* socket, const QJsonObject& message) {
+void LocalChannel::viewerMessage(RoomSocket* socket, const QJsonObject& message) {
     auto it = viewers_.find(socket);
     if (it == viewers_.end()) return;
     const auto type = message.value("type").toString();
@@ -248,7 +247,7 @@ void LocalChannel::viewerMessage(QSslSocket* socket, const QJsonObject& message)
     finishScreen(socket, serial, decode);
 }
 
-void LocalChannel::finishScreen(QSslSocket* socket, qint64 serial, int decode, bool lost) {
+void LocalChannel::finishScreen(RoomSocket* socket, qint64 serial, int decode, bool lost) {
     auto it = viewers_.find(socket);
     if (it == viewers_.end()) return;
     if (decode < 0 || decode > 60000) { socket->abort(); return; }
@@ -328,26 +327,20 @@ void LocalChannel::closeScreen(Client& c) {
 void LocalChannel::connectScreen(Client& c) {
     if (!identity_ || !c.accepted || !c.screenAvailable || c.screenSocket) return;
     auto connection = clients_.value(c.id);
-    auto* socket = new QSslSocket(this); c.screenSocket = socket;
-    socket->setReadBufferSize(131072);
-    socket->setSslConfiguration(identity_->configuration());
-    connect(socket, &QSslSocket::sslErrors, this, [socket, connection](const QList<QSslError>& errors) {
+    auto* socket = new RoomSocket(this, networkThread(), identity_->configuration(), c.deviceId); c.screenSocket = socket;
+    connect(socket, &RoomSocket::identityRejected, socket, &RoomSocket::abort);
+    connect(socket, &RoomSocket::encrypted, this, [this, socket, connection] {
         if (TlsIdentity::peerId(socket->peerCertificate()) != connection->deviceId) { socket->abort(); return; }
-        if (acceptableCertificateErrors(errors)) socket->ignoreSslErrors(errors);
-    });
-    connect(socket, &QSslSocket::encrypted, this, [this, socket, connection] {
-        if (TlsIdentity::peerId(socket->peerCertificate()) != connection->deviceId) { socket->abort(); return; }
-        socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
         emit participantsChanged();
         writeMessage(socket, {{"type", "screenHello"}, {"version", 1}, {"targetChannel", connection->id}, {"minimumTier", connection->screenMinimumTier}, {"audio", connection->screenAudioWanted}, {"capabilities", QJsonArray{QStringLiteral("screen-share"), QStringLiteral("screen-audio"), QStringLiteral("udp-screen")}}});
     });
-    connect(socket, &QSslSocket::readyRead, this, [this, socket, connection] {
+    connect(socket, &RoomSocket::readyRead, this, [this, socket, connection] {
         auto buffer = std::move(connection->screenBuffer);
         readMessages(socket, buffer, [this, connection](const QJsonObject& message) { receiveScreen(*connection, message); });
         if (connection->screenSocket == socket) connection->screenBuffer = std::move(buffer);
     });
-    connect(socket, &QSslSocket::disconnected, this, [this, connection] { closeScreen(*connection); });
-    connect(socket, &QSslSocket::errorOccurred, this, [this, socket, connection](QAbstractSocket::SocketError) {
+    connect(socket, &RoomSocket::disconnected, this, [this, connection] { closeScreen(*connection); });
+    connect(socket, &RoomSocket::errorOccurred, this, [this, socket, connection](QAbstractSocket::SocketError) {
         if (socket->state() == QAbstractSocket::UnconnectedState && connection->screenSocket == socket) closeScreen(*connection);
     });
     // Follow the authenticated control connection's resolved address. Its normal

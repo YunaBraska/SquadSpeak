@@ -45,7 +45,7 @@ This review does not certify every physical device or mark mobile release-ready.
 | Spectrum, manual/automatic input cuts and gain, clipping warning | Done | `AudioProcessor`, `SpectrumView`; independent per-microphone Auto flags, conservative rumble reduction and peak protection. 20 recorded voices across 80 clean/rumble cases, persistence and UI contracts. Raw ADC damage remains visible; offline reconstruction is evaluated separately |
 | Remote control without local participation | Done | `LocalChannel`, `VoiceSession`; multi-client channel and UI contracts |
 | Receiver loudness normalization and music attenuation | Done | `VoiceMixer`, output profiles; mixer/audio/UI contracts |
-| Negotiated UDP audio and video with TLS fallback | Done | `MediaTransport`, `LocalChannel`; authenticated ICE/DTLS-SRTP voice and an unordered WebRTC DataChannel for screen frames. Real TLS/UDP impairment, fallback/recovery, maximum-frame, malformed-frame, 64-client and lifetime checks. Quality remains independent per receiver; physical network/load acceptance is below |
+| Negotiated UDP audio and video with TLS fallback | Done | `MediaTransport`, `RoomSocket`, `LocalChannel`; authenticated ICE/DTLS-SRTP voice and an unordered WebRTC DataChannel for screen frames. Real TLS/UDP impairment, fallback/recovery, maximum-frame, malformed-frame, 64-client and lifetime checks. Quality remains independent per receiver; physical network/load acceptance is below |
 | Radio catalog, CRUD, reconnect and shared chat-only bot | Done | `RadioPlayer`; radio/channel/headless/UI contracts. Station availability is external and can change |
 | Language selection and app-authored translations | Done | All 55 agreed languages are selectable: English plus 54 catalogs, with complete source coverage. Session/source/UI contracts and localized desktop/headless startup pass; CLI/JSON tokens stay stable. Technical checks do not imply native-speaker certification |
 | Headless configuration and bot administration | Done | `headless.cpp`; subprocess contracts, bounded history and persisted password commands; no personal user or local audio |
@@ -73,8 +73,9 @@ Bluetooth audio devices are distinct from Bluetooth-only app networking, which i
 ### Office and game ideas
 
 Use the [per-game acceptance checks](specs/channel-games.md#office-and-game-quality)
-for each title and the office. Keep TLS connection setup and voice fallback
-during a blocked window thread open until both paths keep making progress.
+for each title and the office. The [transport checks](specs/voice-chat.md)
+exercise inbound and outbound TLS handshakes and negotiated voice fallback
+during a blocked window thread, including the first microphone frame.
 
 The [room and game panel](specs/voice-chat.md#office-rooms) shares one composer.
 The 320, 390, 844 and 1280 pixel layouts cover resizes, dismissal, settings

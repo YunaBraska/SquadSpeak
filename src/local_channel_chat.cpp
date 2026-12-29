@@ -6,7 +6,6 @@
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QSslSocket>
 #include <QUuid>
 #include <algorithm>
 #include <stdexcept>
@@ -119,7 +118,7 @@ void LocalChannel::addNotice(Client& c, const QString& kind, const QString& memb
     emit chatChanged();
 }
 
-void LocalChannel::sendChatKey(QSslSocket* socket) {
+void LocalChannel::sendChatKey(RoomSocket* socket) {
     if (!history_ || !peers_.value(socket).joined || peers_.value(socket).controller) return;
     writeMessage(socket, {{"type", "chatKey"}, {"epoch", hostChatEpoch_},
         {"key", QString::fromLatin1(hostChatKey_.toBase64())}, {"lifetimeDays", peers_.value(socket).capabilities.contains("extended-retention") ? messageLifetimeDays() : std::min(messageLifetimeDays(), 30)}, {"now", std::max(history_->time(), clock_())}});
@@ -136,7 +135,7 @@ void LocalChannel::rotateChatKey() {
     }
 }
 
-bool LocalChannel::writeSealed(QSslSocket* socket, const QJsonObject& payload, const QString& epoch,
+bool LocalChannel::writeSealed(RoomSocket* socket, const QJsonObject& payload, const QString& epoch,
                                const QByteArray& key, const QByteArray& context, bool binary, bool motionZip) {
     if (binary) {
         const auto sealed = TlsIdentity::seal(ChannelWire::payload(payload, motionZip), key, context);
@@ -147,7 +146,7 @@ bool LocalChannel::writeSealed(QSslSocket* socket, const QJsonObject& payload, c
     return writeMessage(socket, {{"type","chat"},{"epoch",epoch},{"data",QString::fromLatin1(sealed.toBase64())}});
 }
 
-bool LocalChannel::writeChat(QSslSocket* socket, const QJsonObject& payload, const QString& conversation) {
+bool LocalChannel::writeChat(RoomSocket* socket, const QJsonObject& payload, const QString& conversation) {
     if (!conversation.isEmpty())
         return writeMessage(socket, {{"type", "privateChat"}, {"conversation", conversation}, {"payload", payload}});
     const auto context = "SquadSpeak/chat/v1/" + channelId().toUtf8() + '/' + hostChatEpoch_.toUtf8() + "/host";
@@ -195,7 +194,7 @@ QJsonObject LocalChannel::hostHistory(const QJsonObject& query) {
     return history_->page(cursor, direction, !query.contains("extended") || query.value("extended").toBool());
 }
 
-bool LocalChannel::hostChat(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
+bool LocalChannel::hostChat(RoomSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
     if (!history_ || peers_.value(socket).capabilities.contains("binary-chat") != !sealed.isEmpty()) { socket->abort(); return false; }
     try {
         // A membership change can race an already encrypted submission. Send
@@ -657,7 +656,7 @@ bool LocalChannel::publishSystem(const QString& text, const QJsonObject& event) 
     }
 }
 
-bool LocalChannel::hostImage(QSslSocket* socket, const QJsonObject& payload, qint64 now, ChatHistory* store, const QString& conversation) {
+bool LocalChannel::hostImage(RoomSocket* socket, const QJsonObject& payload, qint64 now, ChatHistory* store, const QString& conversation) {
     if (!store) store = history_.get();
     const auto reply = [this, socket, &conversation](const QJsonObject& value) { return writeChat(socket, value, conversation); };
     const auto kind = payload.value("kind").toString();
@@ -831,7 +830,7 @@ bool LocalChannel::sendImageRequest(const QString& hash, qint64 offset) {
     return sendChatCommand({{"kind", "imageGet"}, {"hash", secret.isEmpty() ? hash : secret.value("wireHash").toString()}, {"offset", offset}});
 }
 
-void LocalChannel::sendRemoteImage(QSslSocket* socket) {
+void LocalChannel::sendRemoteImage(RoomSocket* socket) {
     if (!peers_.contains(socket)) return;
     const auto request = peers_.value(socket).remoteImageRequest;
     if (request.isEmpty()) return;

@@ -1,6 +1,5 @@
 #include "local_channel.hpp"
 #include <QJsonDocument>
-#include <QSslSocket>
 #include <QUuid>
 #include <QVarLengthArray>
 #include <algorithm>
@@ -495,7 +494,7 @@ bool LocalChannel::occupiedGame(const QString& identity) const {
                                          [&](const auto& channel) { return occupied(*channel); });
 }
 
-bool LocalChannel::hostGameAction(QSslSocket* socket, const QJsonObject& command) {
+bool LocalChannel::hostGameAction(RoomSocket* socket, const QJsonObject& command) {
     auto peer = peers_.find(socket);
     if (peer == peers_.end() || !peer->joined || peer->controller || peer->observer || !peer->capabilities.contains("channel-games")) return false;
     const auto now = controlClock_.elapsed();
@@ -572,7 +571,7 @@ bool LocalChannel::hostGameAction(QSslSocket* socket, const QJsonObject& command
     return true;
 }
 
-void LocalChannel::sendGames(QSslSocket* socket) {
+void LocalChannel::sendGames(RoomSocket* socket) {
     const auto peer = peers_.constFind(socket);
     if (!history_ || peer == peers_.cend() || !peer->joined || peer->controller || peer->observer || !peer->capabilities.contains("channel-games")) return;
     const auto identity = peer->id;
@@ -607,11 +606,11 @@ void LocalChannel::sendGames(QSslSocket* socket) {
     }
 }
 
-void LocalChannel::publishGame(const QString& id, QSslSocket* actor, const QString& receipt, QSslSocket* only) {
+void LocalChannel::publishGame(const QString& id, RoomSocket* actor, const QString& receipt, RoomSocket* only) {
     const auto game = hostGames_.constFind(id);
     if (!history_ || game == hostGames_.cend()) return;
     const auto snapshot = *game;
-    for (auto* socket : only ? QList<QSslSocket*>{only} : peers_.keys()) {
+    for (auto* socket : only ? QList<RoomSocket*>{only} : peers_.keys()) {
         auto peerPosition = peers_.find(socket);
         if (peerPosition == peers_.end()) continue;
         auto& peer = *peerPosition;

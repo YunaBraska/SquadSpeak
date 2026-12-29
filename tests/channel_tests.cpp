@@ -239,7 +239,7 @@ class DelayedLink final : public QObject {
         target->flush();
     }
 public:
-    qint64 receivedBytes = 0;
+    qint64 receivedBytes = 0, upstreamBytes = 0;
     int delay = 0, udpDelay = -1, audioDatagrams = 0, videoDatagrams = 0, audioDropEvery = 0;
     bool blockUdp = false, holdReliable = false, holdUpstream = false;
     int microphoneDatagrams = 0;
@@ -256,6 +256,7 @@ public:
             if (videoOnly && !primary_) primary_ = link->downstream;
             connect(link->downstream, &QTcpSocket::readyRead, this, [this, link] {
                 if (!link->upstream || link->upstream->state() != QAbstractSocket::ConnectedState) return;
+                upstreamBytes += link->downstream->bytesAvailable();
                 if (holdUpstream) pending_.emplace_back(clock_.elapsed(), link->upstream, link->downstream->readAll());
                 else forward(link->upstream, link->downstream->readAll());
             });
@@ -8700,7 +8701,7 @@ private slots:
 
     void officeClientAcceptsOnlyCompleteCompatiblePlans_data() {
         QTest::addColumn<QString>("scenario");
-        for(const auto* name:{"new-decoration","oversize","missing-start","repeated-part","interleaved",
+        for(const auto* name:{"new-decoration","oversize","missing-start","repeated-part","interleaved","media-interleaved",
                                "changed-size","no-capability","label-overflow"})
             QTest::newRow(name)<<QString::fromLatin1(name);
     }
@@ -8722,6 +8723,7 @@ private slots:
         QTRY_VERIFY(socket->bytesAvailable()>4);
         socket->readAll();
         QJsonArray capabilities{"office"};
+        if (scenario == "media-interleaved") capabilities.append("udp-audio");
         if(scenario!="no-capability") capabilities.append("office-plan-parts");
         socket->write(wireFrame({{"type","join"},{"result","accepted"},{"capabilities",capabilities}}));
         QJsonObject room{{"id",identity.id()},{"name","Gallery"},{"parent",-1},{"door",-1},
@@ -8753,6 +8755,13 @@ private slots:
             };
             const auto first=part(scenario=="oversize"?300000:160000,scenario=="missing-start"?65527:0);
             socket->write(first);
+            if (scenario == "media-interleaved") {
+                // A separately delivered source binding cannot split a plan,
+                // even after the first part has left the socket's read queue.
+                QTest::qWait(150);
+                socket->write(wireFrame({{"type","media"},{"kind","source"},{"id",identity.id()},
+                                         {"ssrc",42},{"sequence",1}}));
+            }
             if(scenario=="repeated-part")socket->write(first);
             if(scenario=="changed-size")socket->write(part(160001,65527));
             if(scenario=="interleaved")socket->write(wireFrame({{"type","office"},{"time",2000}}));
@@ -9554,6 +9563,63 @@ private slots:
         QVERIFY(scanner.channel.setDiscoverySearch(false));
     }
 
+    void outgoingHandshakeCompletesDuringBlockedUi() {
+        struct Endpoint final : QTcpServer {
+            QSslSocket peer;
+            void incomingConnection(qintptr fd) override {
+                if (peer.setSocketDescriptor(fd)) peer.startServerEncryption();
+            }
+        } server;
+        QTemporaryDir dir;
+        Device client(dir.filePath("guest"), "Guest");
+        const auto identity = TlsIdentity::create();
+        server.peer.setSslConfiguration(identity.configuration());
+        connect(&server.peer, &QSslSocket::sslErrors, &server, [&](const QList<QSslError>& errors) {
+            if (TlsIdentity::peerId(server.peer.peerCertificate()) == client.channel.ownId()) server.peer.ignoreSslErrors(errors);
+        });
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        QVERIFY(client.channel.join(identity.id(), "127.0.0.1", server.serverPort()));
+        // Pump only the peer's native TCP/TLS sockets, never the app dispatcher.
+        QVERIFY(server.waitForNewConnection(1600));
+        QVERIFY(server.peer.waitForEncrypted(1600));
+        QCOMPARE(TlsIdentity::peerId(server.peer.peerCertificate()), client.channel.ownId());
+    }
+
+    void kickedSpeakerCannotDeliverHeldTlsAudioAfterReadmission() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), source(dir.filePath("source"), "Source"), listener(dir.filePath("listener"), "Listener");
+        QVERIFY(host.listenWithUdp());
+        DelayedLink link(host.channel.port());
+        link.blockUdp = true;
+        const auto id = source.channel.ownId();
+        QVERIFY(host.channel.decide(id, true));
+        QVERIFY(host.channel.decide(listener.channel.ownId(), true));
+        QVERIFY(listener.joinAndWait(host.channel));
+        QVERIFY(source.session.setMuted(false));
+        QVERIFY(source.channel.join(host.channel.ownId(), "127.0.0.1", link.port()));
+        QVERIFY(waitForVoiceJoin(source.channel, host.channel.ownId()));
+        QTRY_VERIFY(!participant(listener.channel, id).isEmpty());
+        QSignalSpy heard(&listener.channel, &LocalChannel::audioReceived);
+        const auto warm = voicePacket(), late = voicePacket(880), fresh = voicePacket(660);
+        QVERIFY(source.channel.sendAudio(warm));
+        QTRY_COMPARE(heard.size(), 1);
+        QCOMPARE(heard.takeFirst().at(1).toByteArray(), warm);
+        link.holdUpstream = true;
+        const auto before = link.upstreamBytes;
+        QVERIFY(source.channel.sendAudio(late));
+        QTRY_VERIFY(link.upstreamBytes >= before + late.size());
+        QVERIFY(host.channel.kick(id));
+        QTRY_VERIFY(participant(listener.channel, id).isEmpty());
+        link.holdUpstream = false;
+        QTRY_VERIFY(!source.channel.joined());
+        QVERIFY(source.channel.join(host.channel.ownId(), "127.0.0.1", link.port()));
+        QVERIFY(waitForVoiceJoin(source.channel, host.channel.ownId()));
+        QTRY_VERIFY(!participant(listener.channel, id).isEmpty());
+        QVERIFY(source.channel.sendAudio(fresh));
+        QTRY_COMPARE(heard.size(), 1);
+        QCOMPARE(heard.takeFirst().at(1).toByteArray(), fresh);
+    }
+
     void reopenedRoomIdentifiesUdpPortConflictAndKeepsVoiceConnected() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest");
@@ -10239,7 +10305,8 @@ private slots:
             record("watch");
         };
         watch(socket, "host");
-        for (auto* peer : client.channel.findChildren<QSslSocket*>(QString{}, Qt::FindDirectChildrenOnly)) watch(peer, "client");
+        for (auto* peer : client.channel.findChildren<RoomSocket*>(QString{}, Qt::FindDirectChildrenOnly))
+            connect(peer, &RoomSocket::errorOccurred, peer, [&trace](auto error) { trace.append(QString("client error=%1").arg(error)); });
         // Several frames and TLS records precede the final decision and EOF.
         // Unknown additive extensions must not conceal the supported result.
         const auto extension = wireFrame({{"type", "futureExtension"}, {"data", QString(8192, 'x')}});

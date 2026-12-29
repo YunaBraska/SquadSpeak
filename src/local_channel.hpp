@@ -15,7 +15,7 @@
 #include <QJsonArray>
 #include <QPointer>
 #include <QSet>
-#include <QSslServer>
+#include "room_socket.hpp"
 #include <QTimer>
 #include "channel_game.hpp"
 #include <QThreadPool>
@@ -395,8 +395,8 @@ private:
     static QJsonArray readChannelDirectory(const QJsonObject& message);
     bool receiveDirectory(const QString& device, const QJsonObject& message, const QString& address,
                           quint16 port, bool direct, bool scanned);
-    void acceptSocket(QSslSocket* socket);
-    void dispatchMessage(QSslSocket* socket, const QJsonObject& message);
+    void acceptSocket(RoomSocket* socket);
+    void dispatchMessage(RoomSocket* socket, const QJsonObject& message);
     struct Client;
     struct ExternalVoice final {
         void* handle = nullptr;
@@ -478,16 +478,15 @@ private:
         QString name;
         QString address;
         quint16 port = 0;
-        QPointer<QSslSocket> socket;
+        QPointer<RoomSocket> socket;
         QJsonObject lastPresence;
         qint64 orderedAudioUntil = 0;
         struct EarlyAudio { QString source; QByteArray packet; qint64 expires; int missing; };
         QList<EarlyAudio> earlyAudio;
         QByteArray buffer, rosterBuffer, planBuffer;
-        qsizetype planExpected = 0;
         QString rosterId;
         qint64 rosterExpected = 0;
-        QPointer<QSslSocket> screenSocket;
+        QPointer<RoomSocket> screenSocket;
         QByteArray screenBuffer, screenPacket;
         QJsonObject screenFormat;
         qint64 screenSerial = 0, screenLastSerial = 0;
@@ -564,10 +563,10 @@ private:
     bool setClientStatus(Client& client, QString text, bool result = true);
     void closeClients();
     Client* privateTransport(const QString& device) const;
-    void rememberPrivatePeer(QSslSocket* socket, bool joining = false);
+    void rememberPrivatePeer(RoomSocket* socket, bool joining = false);
     void maintainPrivate();
     static bool validPrivateState(const QJsonObject& security);
-    void hostPrivate(QSslSocket* socket, const QJsonObject& payload);
+    void hostPrivate(RoomSocket* socket, const QJsonObject& payload);
     bool clientPrivate(Client& transport, const QJsonObject& message);
     QJsonObject privateContact(const QString& viewer, const QString& other);
     void publishPrivate(const QString& conversation, const QJsonObject& payload = {});
@@ -588,6 +587,7 @@ private:
     std::unique_ptr<VoiceNetwork> voiceNetwork_;
     std::shared_ptr<squad::VoicePort> voicePort_=std::make_shared<squad::VoicePort>();
     VoiceNetwork& voiceNetwork();
+    QThread& networkThread();
     void refreshMicrophone();
     void refreshListeners();
     void refreshRelay();
@@ -670,7 +670,7 @@ private:
         bool audioAllowed = false, audio = false, datagram = false;
         std::shared_ptr<squad::MediaTransport> media;
     };
-    QHash<QSslSocket*, Viewer> viewers_;
+    QHash<RoomSocket*, Viewer> viewers_;
     bool screenSharing_ = false, screenAudio_ = false;
     qint64 screenAudioActiveAt_ = -1;
     qint64 screenSequence_ = 0;
@@ -678,13 +678,13 @@ private:
     int slowScreenEncodes_ = 0;
     qint64 mediaBusyUntil_ = 0;
     bool mediaOverloaded() const;
-    void acceptViewer(QSslSocket* socket, int minimumTier, bool audioAllowed, bool audio, bool udp);
+    void acceptViewer(RoomSocket* socket, int minimumTier, bool audioAllowed, bool audio, bool udp);
     bool receivesScreenAudio(const Peer& peer) const;
-    void readViewer(QSslSocket* socket);
-    void finishScreen(QSslSocket* socket, qint64 serial, int decode, bool lost = false);
+    void readViewer(RoomSocket* socket);
+    void finishScreen(RoomSocket* socket, qint64 serial, int decode, bool lost = false);
     void receiveScreenDatagram(Client& client, const QByteArray& bytes);
-    void viewerMessage(QSslSocket* socket, const QJsonObject& message);
-    void pumpScreen(QSslSocket* socket);
+    void viewerMessage(RoomSocket* socket, const QJsonObject& message);
+    void pumpScreen(RoomSocket* socket);
     void closeViewers(const QString& id = {});
     void connectScreen(Client& client);
     void closeScreen(Client& client);
@@ -730,7 +730,7 @@ private:
     const QJsonArray& officePlan();
     bool storeRooms(const QJsonArray& rooms, int first, int second = -1);
     void rebuildPlan(bool removed=false);
-    bool sendPlan(QSslSocket* socket, QJsonObject envelope, bool accessChange = false);
+    bool sendPlan(RoomSocket* socket, QJsonObject envelope, bool accessChange = false);
     void refreshOfficeAccess();
     void refreshBoard();
     QJsonArray officePlan_;
@@ -752,14 +752,14 @@ private:
     void refreshOfficeMedia();
     void syncOfficeClock();
     static QJsonArray officeLimits();
-    void openOffice(QSslSocket* socket);
+    void openOffice(RoomSocket* socket);
     quint16 nextOfficeHandle_ = 0;
     QTimer snapshotTimer_;
-    bool deferMotion(const QSslSocket* socket);
+    bool deferMotion(const RoomSocket* socket);
     void flushMotion();
-    void sendOfficePositions(QSslSocket* refresh = nullptr);
+    void sendOfficePositions(RoomSocket* refresh = nullptr);
     void publishOffice(const QJsonObject& data, const QSet<int>& audience = {});
-    bool editOffice(QSslSocket* socket, const QJsonObject& action);
+    bool editOffice(RoomSocket* socket, const QJsonObject& action);
     bool receiveOffice(Client& client, const QJsonObject& data);
     bool receivePlanPart(Client& c, const QByteArray& body);
     bool saveExtension(const QString& key, const QJsonValue& value);
@@ -774,7 +774,7 @@ private:
     void publishManagement();
     bool managementQueued_ = false;
     QString headlessOwner_;
-    void finishPeer(QSslSocket* socket);
+    void finishPeer(RoomSocket* socket);
     void applyDecision(const QString& peerId, bool allow);
     bool disconnectMember(const QString& peerId, const QString& reason);
     bool persistControl(const QJsonObject& control);
@@ -788,49 +788,49 @@ private:
     void blockControl(QString reason, bool revoked = false);
     void controlMessage(const QJsonObject& message);
     void sendControlState();
-    void sendRemoteView(QSslSocket* socket = nullptr, bool gameOnly = false, bool officeOnly = false);
+    void sendRemoteView(RoomSocket* socket = nullptr, bool gameOnly = false, bool officeOnly = false);
     qint64 remoteOfficeEpoch_ = 0;
     bool officeUpdateQueued_ = false;
-    void sendSnapshot(QSslSocket* socket, const QByteArray& bytes);
-    void sendSnapshotChunk(QSslSocket* socket);
-    void acknowledgeSnapshot(QSslSocket* socket, const QJsonObject& message);
-    void sendRoster(QSslSocket* socket, QJsonObject roster, QByteArray bytes = {});
+    void sendSnapshot(RoomSocket* socket, const QByteArray& bytes);
+    void sendSnapshotChunk(RoomSocket* socket);
+    void acknowledgeSnapshot(RoomSocket* socket, const QJsonObject& message);
+    void sendRoster(RoomSocket* socket, QJsonObject roster, QByteArray bytes = {});
     bool applyRemoteView(const QByteArray& bytes);
     bool receiveImage(const QJsonObject& payload);
     bool sendImageRequest(const QString& hash, qint64 offset);
-    void sendRemoteImage(QSslSocket* socket);
-    bool acceptControlState(QSslSocket* socket, const QJsonObject& message);
-    bool handleRemoteAction(QSslSocket* socket, const QJsonObject& message);
-    void acceptConnections();
-    void acceptPeer(QSslSocket* socket);
+    void sendRemoteImage(RoomSocket* socket);
+    bool acceptControlState(RoomSocket* socket, const QJsonObject& message);
+    bool handleRemoteAction(RoomSocket* socket, const QJsonObject& message);
+    void acceptConnection(RoomSocket* socket);
+    void acceptPeer(RoomSocket* socket);
     QPair<qint64, int> countRequest(const QString& key, qint64 now);
-    void admitPeer(QSslSocket* socket);
-    void requirePassword(QSslSocket* socket, qint64 retryMs = 0, bool busy = false);
-    void checkPassword(QSslSocket* socket, const QJsonObject& message);
+    void admitPeer(RoomSocket* socket);
+    void requirePassword(RoomSocket* socket, qint64 retryMs = 0, bool busy = false);
+    void checkPassword(RoomSocket* socket, const QJsonObject& message);
     bool hashPassword(QByteArray password, QByteArray salt, std::function<void(QByteArray, QString)> completion);
     QByteArray passwordContext(const QString& host) const;
     bool savePassword(Client& client, const QString& password, bool remember);
-    void readPeer(QSslSocket* socket);
-    void hostMessage(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed = {});
-    void sampleAudioLink(QSslSocket* socket, int condition);
-    void startMedia(QSslSocket* socket);
+    void readPeer(RoomSocket* socket);
+    void hostMessage(RoomSocket* socket, const QJsonObject& message, const QByteArray& sealed = {});
+    void sampleAudioLink(RoomSocket* socket, int condition);
+    void startMedia(RoomSocket* socket);
     void startMedia(Client& client);
-    void hostAudio(QSslSocket* socket, const QByteArray& packet, int missing = 0, bool reliable = false);
-    void relayAudio(QSslSocket* socket, const QByteArray& packet, bool screenAudio = false, int missing = 0, bool reliable = false);
+    void hostAudio(RoomSocket* socket, const QByteArray& packet, int missing = 0, bool reliable = false);
+    void relayAudio(RoomSocket* socket, const QByteArray& packet, bool screenAudio = false, int missing = 0, bool reliable = false);
     void clientMessage(Client& client, const QJsonObject& message, const QByteArray& sealed = {});
     void connectClient(Client& client);
     void closeClient(Client& client);
     void sendPresence();
     void broadcastRoster();
-    bool hostChat(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed = {});
+    bool hostChat(RoomSocket* socket, const QJsonObject& message, const QByteArray& sealed = {});
     bool clientChat(Client& client, const QJsonObject& message, const QByteArray& sealed = {});
     bool requestHistory(Client& client, const QString& direction, qint64 target = 0);
     void trimHistory(Client& client, bool older);
     void rotateChatKey();
-    void sendChatKey(QSslSocket* socket);
-    static bool writeSealed(QSslSocket* socket, const QJsonObject& payload, const QString& epoch,
+    void sendChatKey(RoomSocket* socket);
+    static bool writeSealed(RoomSocket* socket, const QJsonObject& payload, const QString& epoch,
                             const QByteArray& key, const QByteArray& context, bool binary, bool motionZip=false);
-    bool writeChat(QSslSocket* socket, const QJsonObject& payload, const QString& conversation = {});
+    bool writeChat(RoomSocket* socket, const QJsonObject& payload, const QString& conversation = {});
     void retryChat(Client& client);
     void publishChat(const QJsonObject& record);
     void publishMembership(const QString& kind, const QString& member, const QString& name);
@@ -838,28 +838,27 @@ private:
     [[nodiscard]] QVariantMap hostBot() const;
     bool visibleImage(const QString& hash) const;
     void downloadImage();
-    bool hostImage(QSslSocket* socket, const QJsonObject& payload, qint64 now, ChatHistory* store = nullptr, const QString& conversation = {});
+    bool hostImage(RoomSocket* socket, const QJsonObject& payload, qint64 now, ChatHistory* store = nullptr, const QString& conversation = {});
     static constexpr qsizetype maximumSnapshot = 2 * 1024 * 1024;
     static constexpr int maximumWindowMessages = 160;
     static constexpr qsizetype maximumWindowBytes = 512 * 1024;
     static constexpr qsizetype snapshotChunkSize = 16384;
-    static constexpr qsizetype maximumFrame = 65536;
+    static constexpr qsizetype maximumFrame = RoomSocket::maximumFrame;
     // Reserve room for the host and a full frame alongside maximum-size profiles.
     static constexpr qsizetype maximumRosterPeers = (maximumSnapshot - maximumFrame) / 2048 - 1;
     static bool parseCapabilities(const QJsonObject& message, QSet<QString>* negotiated = nullptr);
     static bool validMessageType(const QString& type);
     static bool validEndpointHost(const QString& value);
-    static void connectEndpoint(QSslSocket* socket, const QString& host, quint16 port, QAbstractSocket::NetworkLayerProtocol protocol);
-    static bool addressConnectionFailure(QAbstractSocket::SocketError error, const QSslSocket* socket);
+    static void connectEndpoint(RoomSocket* socket, const QString& host, quint16 port, QAbstractSocket::NetworkLayerProtocol protocol);
+    static bool addressConnectionFailure(QAbstractSocket::SocketError error, const RoomSocket* socket);
     static QJsonObject withCapabilities(QJsonObject message);
     static QString canonicalEndpointHost(const QString& value);
     static QString endpointKey(const QString& host, quint16 port);
     static bool validPresenceDetails(const QJsonObject& message);
     static bool displayName(const QJsonValue& value);
-    static bool acceptableCertificateErrors(const QList<QSslError>& errors);
-    static bool writeMessage(QSslSocket* socket, const QJsonObject& message);
-    static bool writeEncodedMessage(QSslSocket* socket, const QByteArray& encoded);
-    static bool readMessages(QSslSocket* socket, QByteArray& buffer,
+    static bool writeMessage(RoomSocket* socket, const QJsonObject& message);
+    static bool writeEncodedMessage(RoomSocket* socket, const QByteArray& encoded);
+    static bool readMessages(RoomSocket* socket, QByteArray& buffer,
                              const std::function<void(const QJsonObject&)>& receive,
                              const std::function<void(const QByteArray&)>& binary = {});
     static bool unknownMessageType(const QString& type);
@@ -875,7 +874,7 @@ private:
     int messageLifetimeDays_ = 1;
     std::optional<TlsIdentity> identity_;
     std::function<qint64()> clock_;
-    QSslServer server_;
+    RoomListener server_;
     // Owns discovery sockets, interface membership and bounded scan work.
     // Admission and channel-directory validation remain with the channel.
     class Discovery final : public QObject {
@@ -894,23 +893,23 @@ private:
         struct Probe final { Target target; QByteArray buffer; };
         QList<Target> targets() const;
         void pump();
-        void finishProbe(QSslSocket* socket);
+        void finishProbe(RoomSocket* socket);
         void receive();
         LocalChannel& owner_;
         QUdpSocket socket_;
         QList<QNetworkInterface> interfaces_;
         QTimer heartbeat_;
         QList<Target> queue_;
-        QHash<QSslSocket*, Probe> probes_;
+        QHash<RoomSocket*, Probe> probes_;
     } discovery_{*this};
-    bool hostGameAction(QSslSocket* socket, const QJsonObject& command);
+    bool hostGameAction(RoomSocket* socket, const QJsonObject& command);
     bool applyGame(Client& client, const QJsonObject& state, const QString& removed = {}, bool invitation = false);
     static std::optional<QJsonObject> gameDelta(const QJsonObject& before, const QJsonObject& after);
     static QJsonObject mergeGameDelta(const QJsonObject& before, const QJsonObject& delta);
     static bool validGameState(const QJsonObject& state);
-    void sendGames(QSslSocket* socket);
+    void sendGames(RoomSocket* socket);
     bool occupiedGame(const QString& identity) const;
-    void publishGame(const QString& id, QSslSocket* actor = nullptr, const QString& receipt = {}, QSslSocket* only = nullptr);
+    void publishGame(const QString& id, RoomSocket* actor = nullptr, const QString& receipt = {}, RoomSocket* only = nullptr);
     void endGames(const QString& identity, const QString& reason);
     void refreshComputerTimer();
     void playComputers();
@@ -935,7 +934,7 @@ private:
     QElapsedTimer controlClock_;
     qint64 controlReply_ = 0;
     qint64 controlAckRevision_ = -1;
-    QHash<QSslSocket*, Peer> peers_;
+    QHash<RoomSocket*, Peer> peers_;
     QJsonObject pendingDepartureReasons_;
     // Only a presentation hint for offline entries during this host session.
     struct LastVisit { QString name; bool kicked = false; };
@@ -968,8 +967,8 @@ private:
     QSet<QString> triedAutoJoin_;
     bool automaticAttempt_ = false;
     QHash<QString, QPair<qint64, int>> requestWindows_;
-    QPointer<QSslSocket> direct_;
-    QPointer<QSslSocket> controller_;
+    QPointer<RoomSocket> direct_;
+    QPointer<RoomSocket> controller_;
     QByteArray controlBuffer_;
     QByteArray directBuffer_;
     QString joinedHostId_;
@@ -984,7 +983,7 @@ private:
     QByteArray remoteSnapshotBuffer_;
     QString remoteSnapshotId_;
     qint64 remoteSnapshotExpected_ = -1;
-    QPointer<QSslSocket> remoteChatSocket_;
+    QPointer<RoomSocket> remoteChatSocket_;
     QString remotePendingChat_;
     QString remotePendingHost_;
     bool controlPending_ = false;

@@ -224,24 +224,24 @@ bool LocalChannel::addExternal(const QString& providerId, const QString& endpoin
 }
 
 void LocalChannel::probeExternal(const QString& address, quint16 mumblePort, quint16 teamSpeakPort) {
-    auto* socket = new QSslSocket(this);
-    direct_ = socket;
-    socket->setReadBufferSize(65542);
     // Discovery sends no identity, password or application data. The selected
     // adapter performs authentication and verifies the saved server key.
-    socket->setPeerVerifyMode(QSslSocket::VerifyNone);
+    auto config = QSslConfiguration::defaultConfiguration();
+    config.setPeerVerifyMode(QSslSocket::VerifyNone);
+    auto* socket = new RoomSocket(this, networkThread(), config, {}, {}, RoomSocket::Mode::Probe);
+    direct_ = socket;
     const auto complete = [this, socket, address, mumblePort, teamSpeakPort](bool mumble) {
         if (direct_ != socket) return;
         finishDirect();
         if (mumble) addMumble(externalEndpoint(address, mumblePort));
         else addTeamSpeak(externalEndpoint(address, teamSpeakPort));
     };
-    connect(socket, &QSslSocket::readyRead, this, [socket, complete] {
+    connect(socket, &RoomSocket::readyRead, this, [socket, complete] {
         if (socket->bytesAvailable() < 6) return;
         complete(mumbleGreeting(socket->peek(6)));
     });
-    connect(socket, &QSslSocket::errorOccurred, this, [complete] { complete(false); });
-    connect(socket, &QSslSocket::disconnected, this, [complete] { complete(false); });
+    connect(socket, &RoomSocket::errorOccurred, this, [complete] { complete(false); });
+    connect(socket, &RoomSocket::disconnected, this, [complete] { complete(false); });
     QTimer::singleShot(1500, socket, [complete] { complete(false); });
     connectEndpoint(socket, address, mumblePort, QAbstractSocket::AnyIPProtocol);
     emit stateChanged();

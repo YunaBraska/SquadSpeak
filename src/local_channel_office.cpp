@@ -1,4 +1,5 @@
 #include "local_channel.hpp"
+#include <vector>
 #include "channel_wire.hpp"
 #include "chat_content.hpp"
 #include <QJsonDocument>
@@ -10,7 +11,6 @@
 #include <QTimeZone>
 #include <QRandomGenerator>
 #include <QPoint>
-#include <QSslSocket>
 #include <QUuid>
 #include <limits>
 #include <optional>
@@ -1773,7 +1773,7 @@ bool LocalChannel::reactInOffice(const QString& host, int emoji) {
 
 // Each connection already belongs to one channel. A slow client gets the
 // latest positions once, without replaying intermediate frames.
-void LocalChannel::sendOfficePositions(QSslSocket* refresh) {
+void LocalChannel::sendOfficePositions(RoomSocket* refresh) {
     // Finish iterating before a write can synchronously close a peer.
     QList<QJsonArray> batches;
     for(auto& peer:peers_) {
@@ -1851,7 +1851,7 @@ void LocalChannel::refreshOfficeAccess() {
 static constexpr qsizetype partHeader = 1 + 2 * sizeof(quint32);
 static constexpr qsizetype maxPlanParts = 3;
 
-bool LocalChannel::sendPlan(QSslSocket* socket,QJsonObject envelope,bool accessChange) {
+bool LocalChannel::sendPlan(RoomSocket* socket,QJsonObject envelope,bool accessChange) {
     auto it=peers_.find(socket);
     if(it==peers_.end() || !it->joined || !it->officeHandle || it->controller ||
        it->office.isEmpty() || !it->capabilities.contains("office"))return false;
@@ -1963,28 +1963,32 @@ bool LocalChannel::sendPlan(QSslSocket* socket,QJsonObject envelope,bool accessC
         if(writeMessage(socket,{{"type","office"},{"denied",true}}))publishOffice(visitor);
         return false;
     }
+    std::vector<QByteArray> parts;
     for(qsizetype offset=0;offset<bytes.size();offset+=capacity) {
         QByteArray part(partHeader,char(ChannelWire::PlanPart));
         qToBigEndian<quint32>(bytes.size(),part.data()+1);
         qToBigEndian<quint32>(offset,part.data()+5);
         part.append(bytes.constData()+offset,std::min(capacity,bytes.size()-offset));
-        if(!writeEncodedMessage(socket,part))return false;
+        parts.push_back(std::move(part));
     }
-    return true;
+    return socket->send(parts);
 }
 
 bool LocalChannel::receivePlanPart(Client& c,const QByteArray& body) {
-    if(!c.accepted || !c.capabilities.contains("office") || !c.capabilities.contains("office-plan-parts") ||
+    if(!c.socket || !c.accepted || !c.capabilities.contains("office") || !c.capabilities.contains("office-plan-parts") ||
        body.size()<=partHeader || quint8(body.front())!=ChannelWire::PlanPart) return false;
     const qsizetype total=qFromBigEndian<quint32>(body.constData()+1);
     const qsizetype offset=qFromBigEndian<quint32>(body.constData()+5);
     constexpr auto capacity=maximumFrame-partHeader;
-    if(total<=maximumFrame || total>maxPlanParts*capacity || (c.planExpected && total!=c.planExpected) ||
+    const auto expected = c.socket->expectedTransfer();
+    if(total<=maximumFrame || total>maxPlanParts*capacity || (expected && total!=expected) ||
        offset!=c.planBuffer.size() || body.size()-partHeader!=std::min(capacity,total-offset))return false;
-    c.planExpected=total;
     c.planBuffer.append(body.constData()+partHeader,body.size()-partHeader);
-    if(c.planBuffer.size()<total)return true;
-    c.planExpected=0;
+    if(c.planBuffer.size()<total) {
+        c.socket->expectTransfer(total);
+        return true;
+    }
+    c.socket->expectTransfer(0);
     const auto plan=QJsonDocument::fromJson(std::exchange(c.planBuffer,{})).object();
     if(plan["type"]!="office" || !plan["rooms"].isArray() || plan.contains("action") || plan.contains("moves"))return false;
     clientMessage(c,plan);
@@ -2018,7 +2022,7 @@ void LocalChannel::rebuildPlan(bool removed) {
     }
 }
 
-void LocalChannel::openOffice(QSslSocket* socket) {
+void LocalChannel::openOffice(RoomSocket* socket) {
     auto& p=peers_[socket];
     // Only the authenticated local owner may receive the plan in chat-only
     // mode. Keep this seat private until they explicitly join voice.
@@ -2138,7 +2142,7 @@ void LocalChannel::refreshBoard() {
     }
 }
 
-bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
+bool LocalChannel::editOffice(RoomSocket* socket,const QJsonObject& a) {
     auto& p=peers_[socket];
     if(!p.joined || !p.officeHandle || p.controller || p.office.isEmpty() || a.size()>10) return false;
     const auto now=controlClock_.elapsed();
