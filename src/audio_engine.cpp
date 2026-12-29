@@ -4,6 +4,8 @@
 #endif
 #include <QCoreApplication>
 #include <QPointer>
+#include <QFile>
+#include <QtEndian>
 #include <cmath>
 #include <cstring>
 #include <numbers>
@@ -30,14 +32,14 @@ AudioEngine::AudioEngine() {
     playbackTimer_.setTimerType(Qt::PreciseTimer);
     connect(&playbackTimer_, &QTimer::timeout, this, [this] {
 #ifdef QT_TESTLIB_LIB
-        if (inputDevice && state_.joined && clock_.elapsed() >= nextTestFrame_) {
+        if (inputDevice && (state_.joined || phase_ != Phase::Idle) && clock_.elapsed() >= nextTestFrame_) {
             nextTestFrame_ = clock_.elapsed() + 20;
             if (state_.transmit) {
                 std::array<float,1920> pcm{};
                 inputDevice(pcm);
                 process(pcm);
             }
-            if (!state_.deafened) outputDevice(render(48000));
+            if (!state_.deafened || phase_ != Phase::Idle) outputDevice(render(48000));
         }
 #endif
         sendCapture();
@@ -95,9 +97,9 @@ void AudioEngine::configure(const State& next) try {
         echo_.reset();
         if (sink_) sink_->setVolume(next.volume);
     }
-    if (next.notification != state_.notification && eventSound_) {
+    if (next.notification != state_.notification && !cuePcm_.isEmpty()) {
         if (!notice_.kind.isEmpty()) notice_.volume = next.notification;
-        eventSound_->setVolume(next.notification);
+        cueGain_ = next.notification;
     }
     if (next.profile != state_.profile && processor_) processor_->configure(next.profile);
     if (echo) echo_.setSuppression(next.profile.echoEnabled ? next.echo : std::optional(0.));
@@ -120,7 +122,9 @@ void AudioEngine::configure(const State& next) try {
 #endif
     if (record && !source_ && (!inputFailed_ || input || route)) beginCapture();
     else if (echo && source_) monitorOutput();
-    if (loop && !voiceSink_ && (!outputFailed_ || output || route)) beginPlayback();
+    // A route reset discards every queued voice frame. Independent cues and
+    // announcements must then resume on a fresh sink, even while deafened.
+    if ((loop || phase_ != Phase::Idle) && !voiceSink_ && (!outputFailed_ || output || route)) beginPlayback();
 } catch (const std::exception& error) {
     // Never let an exception escape the event dispatcher or keep recording
     // with an earlier session's transmit permission.
@@ -418,37 +422,48 @@ void AudioEngine::stopTest() {
 }
 
 void AudioEngine::notify(quint64 token, const Notice& notice, const QString& voice) {
-    if (!eventSound_) {
-        eventSound_ = std::make_unique<QSoundEffect>();
-#ifdef QT_TESTLIB_LIB
-        eventSound_->setMuted(true);
-#endif
-    }
     noticeToken_ = token;
     notice_ = notice;
     urgent_ = false;
     voice_ = voice;
     phase_ = Phase::Tone;
     started_ = clock_.elapsed();
-    eventSound_->setAudioDevice(state_.output);
-    eventSound_->setVolume(notice.speechVolume < notice.volume && talking() ? notice.speechVolume : notice.volume);
-    eventSound_->setSource(QUrl("qrc:/qt/qml/SquadSpeak/ui/sounds/" + notice.sound + ".wav"));
-    eventSound_->play();
+    // All bundled cues are canonical PCM16 WAVs. Feed them through the
+    // voice sink so a second multimedia event dispatcher is never needed.
+    QFile file(":/qt/qml/SquadSpeak/ui/sounds/" + notice.sound + ".wav");
+    cuePcm_ = file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
+    const auto* wav = cuePcm_.constData();
+    cueChannels_ = cuePcm_.size() > 44 ? qFromLittleEndian<quint16>(wav + 22) : 0;
+    if ((cueChannels_ != 1 && cueChannels_ != 2) ||
+        std::memcmp(wav, "RIFF", 4) || std::memcmp(wav + 8, "WAVEfmt ", 8) ||
+        qFromLittleEndian<quint16>(wav + 20) != 1 || qFromLittleEndian<quint32>(wav + 24) != 24000 ||
+        qFromLittleEndian<quint16>(wav + 34) != 16 || std::memcmp(wav + 36, "data", 4) ||
+        qFromLittleEndian<quint32>(wav + 40) != cuePcm_.size() - 44 || (cuePcm_.size() - 44) % (2 * cueChannels_)) {
+        cuePcm_.clear();
+        setStatus(QCoreApplication::translate("AudioModel","The test tone could not be played."), false);
+    }
+    cueGain_ = notice.speechVolume < notice.volume && talking() ? notice.speechVolume : notice.volume;
+    cueFrame_ = 0;
+#ifdef QT_TESTLIB_LIB
+    if (!outputDevice) cueGain_ = 0;
+#endif
+    if (!cuePcm_.isEmpty()) beginPlayback();
+    if (phase_ == Phase::Idle) return;
     if (!playbackTimer_.isActive()) playbackTimer_.start();
 }
 
 void AudioEngine::stopCue() {
-    if (eventSound_ && phase_ == Phase::Tone && notice_.kind.startsWith("office-")) eventSound_->stop();
+    if (phase_ == Phase::Tone && notice_.kind.startsWith("office-")) cuePcm_.clear();
 }
 
 void AudioEngine::cancel(bool speechOnly) {
     if (!speechOnly) {
-        if (eventSound_) eventSound_->stop();
+        cuePcm_.clear();
         phase_ = Phase::Idle;
     }
     speech_.stop();
     notice_.text.clear();
-    if (state_.deafened || !state_.joined) closePlayback();
+    if (phase_ != Phase::Tone && (state_.deafened || !state_.joined)) closePlayback();
 }
 
 void AudioEngine::advanceNotifications() {
@@ -456,19 +471,19 @@ void AudioEngine::advanceNotifications() {
     if (phase_ == Phase::Tone) {
         if (notice_.kind.startsWith("office-") &&
             (state_.deafened || testingOutput_ || (!transitCue(notice_.kind) && talking()))) stopCue();
-        if (notice_.speechVolume < notice_.volume && eventSound_->isPlaying()) {
-            const auto level = eventSound_->volume();
+        if (notice_.speechVolume < notice_.volume && !cuePcm_.isEmpty()) {
+            const auto level = cueGain_;
             if (state_.deafened || testingOutput_ || urgent_) {
-                if (level <= notice_.volume*.18) eventSound_->stop();
-                else eventSound_->setVolume(level-notice_.volume*.18);
+                if (level <= notice_.volume*.18) cuePcm_.clear();
+                else cueGain_ = level-notice_.volume*.18;
             } else if (level > notice_.speechVolume + 1e-6 && talking()) {
-                eventSound_->setVolume(std::max(notice_.speechVolume, level - notice_.volume * .14));
+                cueGain_ = std::max(notice_.speechVolume, level - notice_.volume * .14);
             }
         }
-        if (eventSound_->status() == QSoundEffect::Error || clock_.elapsed() - started_ > 5000) {
-            eventSound_->stop();
+        if (clock_.elapsed() - started_ > 5000) {
+            cuePcm_.clear();
             setStatus(QCoreApplication::translate("AudioModel","The test tone could not be played."), false);
-        } else if (eventSound_->isPlaying() || eventSound_->status() == QSoundEffect::Loading) return;
+        } else if (!cuePcm_.isEmpty()) return;
         if (!notice_.text.isEmpty() && !voice_.isEmpty() && !testingOutput_) {
             beginPlayback();
             if (phase_ == Phase::Idle) return;
@@ -494,6 +509,9 @@ void AudioEngine::advanceNotifications() {
 }
 
 void AudioEngine::beginPlayback() {
+#ifdef QT_TESTLIB_LIB
+    if (outputDevice) return;
+#endif
     if (voiceSink_ || state_.output.isNull() || ((!state_.joined || state_.deafened) && phase_ == Phase::Idle)) return;
     playbackFormat_ = preferredFormat(state_.output);
     if (!playbackFormat_.isValid()) {
@@ -544,6 +562,22 @@ void AudioEngine::closePlayback() {
 std::vector<float> AudioEngine::render(int sampleRate) {
     auto samples = mixer_.render(sampleRate, clock_.elapsed(), filter_);
     if (state_.deafened || !state_.joined) std::fill(samples.begin(), samples.end(), 0);
+    if (!cuePcm_.isEmpty()) {
+        const auto frames = (cuePcm_.size() - 44) / (2 * cueChannels_);
+        const auto* pcm = cuePcm_.constData() + 44;
+        const double step = 24000. / sampleRate;
+        for (size_t i = 0; i + 1 < samples.size() && cueFrame_ < frames; i += 2, cueFrame_ += step) {
+            const auto first = qsizetype(cueFrame_);
+            const auto next = std::min(first + 1, frames - 1);
+            for (int c = 0; c < 2; ++c) {
+                const auto* base = pcm + (cueChannels_ == 2 ? c * 2 : 0);
+                const auto a = qFromLittleEndian<qint16>(base + 2 * first * cueChannels_);
+                const auto b = qFromLittleEndian<qint16>(base + 2 * next * cueChannels_);
+                samples[i+c] += float((a + (b - a) * (cueFrame_ - first)) * (cueGain_ / 32768.));
+            }
+        }
+        if (cueFrame_ >= frames) cuePcm_.clear();
+    }
     speech_.mix(samples, state_.notification, 2);
     if (testingOutput_) std::fill(samples.begin(), samples.end(), 0);
     return samples;
@@ -551,7 +585,7 @@ std::vector<float> AudioEngine::render(int sampleRate) {
 
 void AudioEngine::playVoice() {
     if (!voiceSink_ || !playback_) return;
-    if ((!state_.joined || state_.deafened) && !speech_.active()) {
+    if ((!state_.joined || state_.deafened) && !speech_.active() && cuePcm_.isEmpty()) {
         // Drain the last announcement block, then release native output. Do not
         // keep feeding silence while the conversation is muted.
         if (voiceSink_->state() == QtAudio::IdleState) { closePlayback(); }

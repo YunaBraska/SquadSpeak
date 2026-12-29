@@ -65,6 +65,9 @@ Item {
         function cleanup() {
             fixtures.cancelNotifications()
         }
+        function test_notificationsAndGameAudioUseTheVoiceOutputWithoutWindowEvents() {
+            verify(fixtures.cuesThroughSharedAudioOutput())
+        }
         function test_localRadioKeepsPlayingDuringBlockedUi() {
             if (!radio.enabled) skip("Radio disabled in this build")
             verify(fixtures.localRadioDuringBlockedUi())
@@ -81,7 +84,7 @@ Item {
         }
         function test_quietRunRejectsPlaybackBeforeOpeningADevice() {
             if (deviceAudioTests) return
-            // The test build mutes QSoundEffect. Even a muted stream must be rejected.
+            // The test build mutes physical cue output. Even a muted stream must be rejected.
             verify(!fixtures.previewOutput(.01,false,false).accepted)
             verify(!fixtures.playEvent("message",false))
             verify(!audio.testOutput())

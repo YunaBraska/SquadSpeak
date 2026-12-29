@@ -11,7 +11,6 @@
 #include <QAudioSource>
 #include <QBuffer>
 #include <QElapsedTimer>
-#include <QSoundEffect>
 #include <QTimer>
 #include <QVariantMap>
 #include <atomic>
@@ -115,7 +114,10 @@ private:
     std::atomic_int queued_{0};
     std::mutex packetLock_;
     QList<Packet> outgoing_;
-    std::unique_ptr<QSoundEffect> eventSound_;
+    QByteArray cuePcm_;
+    int cueChannels_ = 1;
+    double cueFrame_ = 0;
+    double cueGain_ = 0;
     SpeechOutput speech_;
     bool urgent_ = false;
     quint64 noticeToken_ = 0;

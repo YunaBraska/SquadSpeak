@@ -109,7 +109,12 @@ public:
     [[nodiscard]] bool inputAvailable() const { return !input_.isNull(); }
     [[nodiscard]] bool outputAvailable() const { return !output_.isNull(); }
     [[nodiscard]] bool inputReady() const;
-    [[nodiscard]] bool outputReady() const { return outputAvailable() && !outputFailed_; }
+    [[nodiscard]] bool outputReady() const {
+#ifdef QT_TESTLIB_LIB
+        if (testDevice_) return true;
+#endif
+        return outputAvailable() && !outputFailed_;
+    }
     [[nodiscard]] QVariantMap filtersEnabled() const;
     Q_INVOKABLE bool setFilterEnabled(const QString& filter, bool enabled);
     [[nodiscard]] double gainDb() const { return profile_.gainDb; }

@@ -557,7 +557,10 @@ A code cannot approve devices, pair them or trigger other protocol probes.
 ## Audio scheduling
 
 One audio thread owns microphone capture, echo cancellation, noise reduction,
-Opus coding, mixing and device playback. It also clocks notification sounds.
+Opus coding, mixing and device playback. Bundled notification and game cues
+are 24 kHz mono or stereo PCM16 WAVs. The same worker reads the embedded
+data and mixes it into the voice output at the device rate. Cue gain stays
+independent of voice gain. There is no separate sound-effect event loop.
 The UI applies settings and device selection as queued snapshots. At most one
 meter update awaits UI delivery. Continuous activity is sampled at 20 Hz.
 The audio thread stops and joins before the model releases language resources.

@@ -457,6 +457,23 @@ public slots:
     bool setAudioVoiceState(bool joined, bool transmit) {
         return audio_->setVoiceState(joined, transmit, true);
     }
+    bool cuesThroughSharedAudioOutput() {
+        QTemporaryDir dir;
+        QSemaphore heard;
+        AudioModel model(dir.filePath("cues.ini"));
+        model.useTestDevice([](std::span<float>){},[&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(),pcm.end(),[](float v){return std::abs(v)>.001;})) heard.release();
+        },{});
+        // No physical device and no UI dispatch. Room and stereo game effects
+        // must use the same output as voice, even between conversations.
+        if (!model.previewOutput(.55,false) || !heard.tryAcquire(2,700)) return false;
+        if (!QTest::qWaitFor([&]{return !model.notificationsActive();},2200)) return false;
+        if (!model.setVoiceState(true,false)) return false;
+        heard.tryAcquire(heard.available());
+        if (!model.playEvent("game-tower",{},"game-tower-left") || !heard.tryAcquire(2,700)) return false;
+        model.cancelNotifications();
+        return true;
+    }
     bool localRadioDuringBlockedUi(bool remote = false) {
         QTemporaryDir dir;
         QSemaphore audible;

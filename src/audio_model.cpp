@@ -518,7 +518,10 @@ bool AudioModel::previewOutput(double volume, bool sessionAudio) {
 }
 
 bool AudioModel::playSound(const QString& sound, double volume, const QString& kind, const QString& text) {
-    if (!deviceAudioEnabled || !outputReady() || volume == 0) return false;
+#ifdef QT_TESTLIB_LIB
+    if (!deviceAudioEnabled && !testDevice_) return false;
+#endif
+    if (!outputReady() || volume == 0) return false;
     // Keep chat and its speech in order. Only short-lived game and room
     // effects can yield early. Slider previews replace pending previews.
     if (kind.isEmpty()) for (auto it = notifications_.begin(); it != notifications_.end();) {
