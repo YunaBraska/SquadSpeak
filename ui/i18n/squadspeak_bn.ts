@@ -1118,6 +1118,10 @@
             <translation>নিজের ঘর সরান?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>এটি এই ঘরের ইতিহাস, ছবি ও অনুমতি মুছে দেবে।</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>এটি এই ঘরের ইতিহাস, ছবি, অনুমতি এবং রেডিও সেটিংস মুছে দেয়।</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>সম্পূর্ণ JSON লাইন শেষ হওয়ার আগে ইনপুট শেষ হয়েছে.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>চ্যানেল আইডি (ঐচ্ছিক)। না দিলে প্রধান চ্যানেল ব্যবহার করা হয়।</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

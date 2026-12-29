@@ -96,7 +96,9 @@ void addHeadlessOptions(QCommandLineParser& parser) {
     parser.addOption({QStringList{"f", "config"}, QCoreApplication::translate("Headless", "UTF-8 key=value properties or JSON host preset. Default: application.properties, then config/application.properties beside the app."), "path"});
     parser.addOption({"host-name", QCoreApplication::translate("Headless", "Host display name."), "name"});
     parser.addOption({"channel-name", QCoreApplication::translate("Headless", "Channel display name."), "name"});
-    parser.addOption({"bot-name", QCoreApplication::translate("Headless", "System and radio bot display name."), "name"});
+    parser.addOption({"bot-name", SQUADSPEAK_RADIO_ENABLED
+        ? QCoreApplication::translate("Headless", "System and radio bot display name.")
+        : QCoreApplication::translate("Channels", "System bot name"), "name"});
     parser.addOption({"port", QCoreApplication::translate("Headless", "TCP service port (1-65535)."), "number"});
     parser.addOption({"private-message-ttl", QCoreApplication::translate("Channels", "Messages") + QStringLiteral(" (24h, 7d, 30d; Supporter: 90d, 180d, 360d)"), "duration"});
     parser.addOption({"message-ttl", QCoreApplication::translate("Channels", "New message lifetime") + QStringLiteral(" (24h, 7d, 30d; Supporter: 90d, 180d, 360d)"), "duration"});
@@ -545,8 +547,11 @@ void HeadlessController::process(const QJsonObject& request) {
     const auto command = request.value("command").toString();
     if (command == "help") {
         write(response(command, true, QJsonObject{
-            {"commands", QStringLiteral("status, channels, configure, password, requests, approve, reject, kick, ban, unban, history, chat, meeting, radio, license, quit")},
-            {"channelId", QCoreApplication::translate("Headless", "Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.")},
+            {"commands", QStringLiteral("status, channels, configure, password, requests, approve, reject, kick, ban, unban, history, chat, meeting, ")
+                + (radio_.enabled() ? "radio, " : "") + "license, quit"},
+            {"channelId", radio_.enabled()
+                ? QCoreApplication::translate("Headless", "Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.")
+                : QCoreApplication::translate("Headless", "Channel ID (optional). Defaults to the primary channel.")},
             {"examples", QJsonArray{
                 QJsonObject{{"command", "channels"}, {"action", "list"}},
                 QJsonObject{{"command", "channels"}, {"action", "add"}, {"name", "Second room"}},
@@ -556,10 +561,12 @@ void HeadlessController::process(const QJsonObject& request) {
                 QJsonObject{{"command", "password"}, {"value", "new-channel-password"}},
                 QJsonObject{{"command", "history"}, {"direction", "older"}, {"cursor", 41}},
                 QJsonObject{{"command", "chat"}, {"text", "Hello"}},
+#if SQUADSPEAK_RADIO_ENABLED
                 QJsonObject{{"command", "radio"}, {"action", "list"}},
+                QJsonObject{{"command", "radio"}, {"action", "search"}, {"query", "jazz"}, {"limit", 20}},
+#endif
                 QJsonObject{{"command", "license"}, {"action", "status"}},
-                QJsonObject{{"command", "license"}, {"action", "sign-in"}},
-                QJsonObject{{"command", "radio"}, {"action", "search"}, {"query", "jazz"}, {"limit", 20}}}}
+                QJsonObject{{"command", "license"}, {"action", "sign-in"}}}}
         }));
         return;
     }
@@ -602,7 +609,10 @@ void HeadlessController::process(const QJsonObject& request) {
         }
         if (action == "remove") {
             if (!request.value("confirmed").isBool() || !request.value("confirmed").toBool()) {
-                write(response(command, false, {}, QCoreApplication::translate("Headless", "Removing an own channel deletes its history, images, permissions and radio settings. Set confirmed=true to proceed."))); return;
+                write(response(command, false, {}, radio_.enabled()
+                    ? QCoreApplication::translate("Headless", "Removing an own channel deletes its history, images, permissions and radio settings. Set confirmed=true to proceed.")
+                    : QCoreApplication::translate("Channels", "This deletes this room's history, images and permissions.") + QStringLiteral(" (confirmed=true)")));
+                return;
             }
             const auto id = request.value("id").toString();
             if (id == channel_.channelId() || !channel_.ownChannel(id)) {
@@ -619,7 +629,7 @@ void HeadlessController::process(const QJsonObject& request) {
         write(response(command, false, {}, QCoreApplication::translate("Headless", "channelId must identify an own channel."))); return;
     }
     auto& channel = *selected;
-    auto* player = selected == &channel_ ? &radio_ : radio_.forChannel(channel.channelId());
+    auto* player = !radio_.enabled() ? nullptr : selected == &channel_ ? &radio_ : radio_.forChannel(channel.channelId());
     if (command == "status") {
         write(response(command, true, QJsonObject{{"ready", channel.ready()}, {"hosting", channel.hosting()},
             {"port", int(channel.port())}, {"ownId", channel.ownId()}, {"channelId", channel.channelId()}, {"channel", channel.channelName()},

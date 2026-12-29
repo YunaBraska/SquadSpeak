@@ -1118,6 +1118,10 @@
             <translation>Eliminar el propi sala?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>S'eliminaran l'historial, les imatges i els permisos d'aquesta sala.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>S'elimina l'historial, les imatges, els permisos i la configuració de la ràdio d'aquesta sala.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>L'entrada ha acabat abans de completar una línia JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID del canal (opcional). Per defecte s'utilitza el canal principal.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

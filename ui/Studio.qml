@@ -262,6 +262,7 @@ Rectangle {
         if(role==="pet")return animals.canLure
         if(role==="connection")return !network.remoteMode || (spec[2]===106 && spec.length===8)
         if(role==="picture")return canEdit
+        if(role==="radio")return radio.enabled
         return true
     }
     // Keep a hint legible in a phone overview without covering the adjacent tile.

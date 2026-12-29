@@ -1114,6 +1114,10 @@
             <translation>Remove your own room?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Dis go delete dis room history, pictures and permissions.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>This go delete di room history, images, permissions and radio settings.</translation>
         </message>
@@ -3108,6 +3112,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Input end before one complete JSON line.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Channel ID (if you want). If you no put am, e go use di main channel.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

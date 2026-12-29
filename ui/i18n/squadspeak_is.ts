@@ -1118,6 +1118,10 @@
             <translation>Fjarlægja eigin herbergi?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Þetta eyðir ferli, myndum og heimildum þessa herbergis.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Þetta eyðir sögu þessarar herbergiar, myndum, heimildum og útvarpsstillingum.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Inntaki lauk áður en heil JSON lína barst.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Auðkenni rásar (valfrjálst). Aðalrásin er notuð sjálfgefið.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

@@ -1118,6 +1118,10 @@
             <translation>An bhfuil fonn ort an seomra féin a bhaint?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Scriosfar stair, íomhánna agus ceadanna an tseomra seo.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Scriosann sé seo stair, íomhánna, ceadanna agus socruithe raidió an chainéil seo.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Tháinig deireadh leis an ionchur roimh líne iomlán JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Aitheantas an chainéil (roghnach). Úsáidtear an príomhchainéal de réir réamhshocraithe.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

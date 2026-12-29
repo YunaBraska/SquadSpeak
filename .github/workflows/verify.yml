@@ -29,7 +29,7 @@ on:
         required: false
       MACOS_NOTARY_ISSUER_ID:
         required: false
-      SQUADSPEAK_UPDATE_PRIVATE_KEY:
+      MACOS_UPDATE_PRIVATE_KEY:
         required: false
     outputs:
       commit_sha:
@@ -111,8 +111,8 @@ jobs:
         uses: YunaBraska/YunaBraska/.github/actions/apple-signing/check-updates@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
         env:
           MACOS_DISTRIBUTION_READY: ${{ secrets.MACOS_SIGNING_CERTIFICATE != '' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD != '' && secrets.MACOS_NOTARY_KEY != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
-          UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
-          UPDATE_PRIVATE_KEY: ${{ secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY }}
+          UPDATE_PUBLIC_KEY: ${{ vars.MACOS_UPDATE_PUBLIC_KEY }}
+          UPDATE_PRIVATE_KEY: ${{ secrets.MACOS_UPDATE_PRIVATE_KEY }}
       - name: "🧰 Read Qt version"
         id: sdk
         run: jq -er '"qt_version=" + .qt_version' cmake/source_archives.json >> "$GITHUB_OUTPUT"
@@ -281,14 +281,14 @@ jobs:
         !build/macos-ci/artifacts/squadspeak-macos-*.zip
         !build/macos-ci/artifacts/appcast-macos-*.xml
       sign_updates: ${{ needs.prepare.outputs.sign_macos == 'true' }}
-      update_public_key: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}
+      update_public_key: ${{ vars.MACOS_UPDATE_PUBLIC_KEY }}
     secrets:
       MACOS_SIGNING_CERTIFICATE: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_SIGNING_CERTIFICATE || '' }}
       MACOS_SIGNING_CERTIFICATE_PASSWORD: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD || '' }}
       MACOS_NOTARY_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_KEY || '' }}
       MACOS_NOTARY_KEY_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_KEY_ID || '' }}
       MACOS_NOTARY_ISSUER_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_ISSUER_ID || '' }}
-      UPDATE_PRIVATE_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY || '' }}
+      UPDATE_PRIVATE_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
 
   windows:
     name: "🪟 ${{ inputs.windows_store_version && 'Store' || 'Desktop' }}"

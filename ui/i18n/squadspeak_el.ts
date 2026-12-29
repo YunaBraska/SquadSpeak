@@ -1118,6 +1118,10 @@
             <translation>Να καταργηθεί το δικό του δωμάτιο;</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Θα διαγραφούν το ιστορικό, οι εικόνες και τα δικαιώματα αυτού του δωματίου.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Διαγράφει το ιστορικό, τις εικόνες, τις άδειες και τις ρυθμίσεις ραδιοφώνου αυτού του δωματίου.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Η είσοδος τερματίστηκε πριν ολοκληρωθεί μια γραμμή JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Αναγνωριστικό καναλιού (προαιρετικό). Από προεπιλογή χρησιμοποιείται το κύριο κανάλι.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

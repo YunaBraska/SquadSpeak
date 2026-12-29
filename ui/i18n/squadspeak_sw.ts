@@ -1118,6 +1118,10 @@
             <translation>Ondoa chumba hiki?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Hatua hii itafuta historia, picha na ruhusa za chumba hiki.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Hii itafuta historia, picha, ruhusa na mipangilio ya redio za chumba hiki.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Ingizo liliisha kabla ya mstari kamili wa JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kitambulisho cha kituo (si lazima). Kwa chaguomsingi, kituo kikuu hutumiwa.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

@@ -1118,6 +1118,10 @@
             <translation>Ƙidacce wannan ɗakir?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Wannan zai share tarihin wannan ɗakin, hotunansa da izinin shiga.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Wannan zai kawanya tarihin, hotuna, izinin shiga, da saitin rediyo na wannan ɗakir.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Shigarwar ta ƙare kafin cikakken layin JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Lambar tashar (ba dole ba). Idan ba a saka ta ba, za a yi amfani da babbar tashar.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

@@ -1118,6 +1118,10 @@
             <translation>Remover o seu sala?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Isto elimina o histórico, as imagens e as permissões desta sala.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Isto elimina o histórico, as imagens, as permissões e as definições de rádio desta sala.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>A entrada terminou antes de uma linha JSON completa.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID do canal (opcional). Por predefinição, é usado o canal principal.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

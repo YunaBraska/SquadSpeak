@@ -1118,6 +1118,10 @@
             <translation>Vai noņemt savu telpu?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Tiks dzēsta šīs telpas vēsture, attēli un atļaujas.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>tiek dzēsta šī telpas vēsture, attēli, atļaujas un radio iestatījumi.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Ievade beidzās pirms pilnas JSON rindas.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanāla ID (neobligāts). Pēc noklusējuma tiek izmantots galvenais kanāls.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

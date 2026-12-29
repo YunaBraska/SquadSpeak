@@ -1118,6 +1118,10 @@
             <translation>Stizzar in agen stanza?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Quai stizza l'istorgia, ils maletgs e las autorisaziuns da questa stanza.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Stizza l'andament, ils maletgs, las autorisaziuns e las preferenzas d'emetturs da radio da questa stanza.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>L'entrada è terminada avant ina lingia JSON cumpletta.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID dal chanal (opziunal). Sco standard vegn utilisà il chanal principal.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

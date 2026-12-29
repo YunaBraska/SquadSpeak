@@ -2549,8 +2549,10 @@ void LocalChannel::startMedia(Client& client) {
         });
         if (member == c->members.cend()) return;
         const bool voice = c->voice && c->id == joinedHostId_;
-        const bool screen = get<QVariantMap>(*member).value(QStringLiteral("music")).toBool() && receivesScreenAudio(*c);
-        if (voice || screen) emit audioReceived(source, packet, missing);
+        // The system participant also carries shared screen audio, independently of radio.
+        const bool system = get<QVariantMap>(*member).value(QStringLiteral("music")).toBool();
+        if ((voice && (!system || SQUADSPEAK_RADIO_ENABLED)) || (system && receivesScreenAudio(*c)))
+            emit audioReceived(source, packet, missing);
     });
 }
 
@@ -2818,6 +2820,7 @@ const QStringList roomPermissions{"build","radio","games","moderate","configure"
 }
 
 bool LocalChannel::permitsManagement(const QVariantMap& rights,const QString& action,bool remote) {
+    if (!SQUADSPEAK_RADIO_ENABLED && (action=="radio" || action=="station" || action=="grant:radio" || action=="deny:radio")) return false;
     if (action=="admin" || action=="demote" || action=="delete" || action=="dyndns")
         return !remote && rights.value("owner").toBool();
     if (rights.value("admin").toBool()) return true;
@@ -2830,6 +2833,7 @@ bool LocalChannel::permitsManagement(const QVariantMap& rights,const QString& ac
 }
 
 bool LocalChannel::roomPermission(const QString& actor,const QString& permission) const {
+    if (!SQUADSPEAK_RADIO_ENABLED && permission=="radio") return false;
     if (managesRooms(actor)) return true;
     if (!approved_.contains(actor) || security_.value("blocked").toObject().contains(actor)) return false;
     return security_.value("roomRights").toObject().value(actor).toObject().value(permission).toBool(permission=="games");
@@ -2846,7 +2850,7 @@ QVariantMap LocalChannel::managementFor(const QString& actor) const {
         return rights;
     }
     for (const auto& permission:roomPermissions) {
-        const bool allowed=admin || roomPermission(actor,permission);
+        const bool allowed=roomPermission(actor,permission);
         if (allowed!=(permission=="games")) rights.insert(permission,allowed);
     }
     if (rights.value("configure").toBool() || rights.value("moderate").toBool())
@@ -4100,7 +4104,8 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QB
         const auto packet = QByteArray::fromBase64Encoding(message.value("data").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
         const bool known = std::any_of(c.members.begin(), c.members.end(), [&](const auto& entry) {
             const auto member = entry.toMap();
-            return member.value("id").toString() == id && (!screenAudio || member.value("music").toBool());
+            const bool system = member.value("music").toBool();
+            return member.value("id").toString() == id && (screenAudio ? system : !system || SQUADSPEAK_RADIO_ENABLED);
         });
         if (known && packet && !packet.decoded.isEmpty() && packet.decoded.size() <= 8192) {
             if (c.adaptiveAudio) {
@@ -4161,6 +4166,7 @@ QString LocalChannel::musicId() const {
 }
 
 bool LocalChannel::setMusicState(const QString& name, const QString& state, bool active) {
+    if (!SQUADSPEAK_RADIO_ENABLED) return false;
     if (active && (!displayName(name) || (state != "playing" && state != "connecting"
         && state != "reconnecting" && state != "unavailable"))) return false;
     if (musicName_ == name && musicState_ == state && musicActive_ == active) return true;
@@ -4175,6 +4181,7 @@ bool LocalChannel::setMusicState(const QString& name, const QString& state, bool
 }
 
 bool LocalChannel::sendMusic(const QByteArray& packet) {
+    if (!SQUADSPEAK_RADIO_ENABLED) return false;
     if (screenSharing_ && screenAudio_ && screenAudioActiveAt_ >= 0 &&
         controlClock_.elapsed() - screenAudioActiveAt_ < screenAudioHoldMs) return false;
     if (!hosting() || !musicActive_ || musicState_ != "playing" || packet.isEmpty() || packet.size() > 4000

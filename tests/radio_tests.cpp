@@ -26,6 +26,35 @@
 class RadioTests final : public QObject {
     Q_OBJECT
 private slots:
+#if defined(__APPLE__) && SQUADSPEAK_STORE_BUILD
+    void appleStoreCannotRestoreBrowseOrRelayStations() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("radio.json");
+        const QByteArray saved = R"({"version":1,"stations":[{"id":"1511fcdb-cd50-4538-811f-7eaf2ffd3523","name":"Local","url":"https://example.test/stream"}],"selected":"1511fcdb-cd50-4538-811f-7eaf2ffd3523","playing":true})";
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(saved), saved.size());
+        file.close();
+        RadioPlayer radio(path);
+        QVERIFY(!radio.active());
+        QVERIFY(!QFile::exists(":/radio/radio_catalog.json"));
+        QVERIFY(radio.searchStations("").value("items").toList().isEmpty());
+        QVERIFY(!radio.saveStation("", "Local", "https://example.test/stream"));
+        QVERIFY(!radio.checking());
+        QVERIFY(!radio.play("1511fcdb-cd50-4538-811f-7eaf2ffd3523"));
+        VoiceSession session(dir.filePath("session.json"));
+        LocalChannel host(session, dir.filePath("channel.json"), TlsIdentity::create());
+        QVERIFY(host.listen(QHostAddress::LocalHost));
+        QVERIFY(host.startHost());
+        QVERIFY(radio.bind(host));
+        QVERIFY(!radio.forChannel(host.channelId()));
+        QVERIFY(!host.roomManagement(host.channelId()).value("radio").toBool());
+        QVERIFY(!host.manageRoom(host.channelId(), "station", "example"));
+        QVERIFY(!host.manageRoom(host.channelId(), "radio", "1"));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), saved);
+    }
+#else
     void fragmentedHttpHeaderProducesAudio() {
         RadioStation station;
         QTcpSocket client;
@@ -1054,6 +1083,7 @@ private slots:
         QVERIFY(render(secondMusic.mid(0, music.size()), unchangedSecond, unchangedClock, musicId) > 0);
 
     }
+#endif
 };
 QTEST_GUILESS_MAIN(RadioTests)
 #include "radio_tests.moc"

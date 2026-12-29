@@ -590,7 +590,7 @@ public slots:
     bool saveWindow(QObject* window, const QString& path) {
         auto* view = qobject_cast<QQuickWindow*>(window);
         if (!view) return false;
-        const auto image = view->grabWindow();
+        const auto image = view->grabWindow().convertToFormat(QImage::Format_RGB32);
         QImageWriter writer(path);
         if (writer.write(image)) return true;
         qWarning() << "Screenshot failed" << path << writer.errorString()
@@ -628,10 +628,20 @@ public slots:
         return {window->size(), window->grabWindow()};
     }
     QColor renderedColor(QObject* object, qreal x, qreal y) {
+        return renderedColors(object, {QPointF(x, y)}).value(0);
+    }
+    // Sample one complete frame. QtTest's grabImage(item) can crop the
+    // physical bitmap to the item's logical size on high-DPI displays.
+    QList<QColor> renderedColors(QObject* object, const QList<QPointF>& positions) {
         auto* item = qobject_cast<QQuickItem*>(object);
         if (!item || !item->window()) return {};
-        const auto position = item->mapToScene(QPointF(x, y));
-        return windowPixels(item->window()).pixel(position.x(), position.y());
+        const auto frame = windowPixels(item->window());
+        QList<QColor> colors;
+        for (const auto& position : positions) {
+            const auto mapped = item->mapToScene(position);
+            colors.append(frame.pixel(mapped.x(), mapped.y()));
+        }
+        return colors;
     }
     bool portraitHasDetail(QObject* object, bool grayscale = false) {
         return portraitsHaveDetail({object}, grayscale);

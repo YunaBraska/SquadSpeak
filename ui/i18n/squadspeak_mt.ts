@@ -1118,6 +1118,10 @@
             <translation>Neħħi l-kamra proprju?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Dan iħassar l-istorja, l-immaġnijiet u l-permessi ta’ din il-kamra.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Dan iħassar l-istorja, l-immaġnijiet, il-permessi u s-settings tar-radju ta' dan il-kamra.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Id-dħul intemm qabel linja JSON sħiħa.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID tal-kanal (mhux obbligatorju). Jekk ma jingħatax, jintuża l-kanal ewlieni.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

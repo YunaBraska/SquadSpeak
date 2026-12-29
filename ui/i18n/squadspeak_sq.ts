@@ -1118,6 +1118,10 @@
             <translation>Të hiqet dhomëi i vet?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Kjo fshin historikun, imazhet dhe lejet e kësaj dhome.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Kjo fshin historikun, imazhet, lejet dhe cilësimet e radios së këtij dhomëi.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Hyrja përfundoi para një rreshti të plotë JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID-ja e kanalit (opsionale). Si parazgjedhje përdoret kanali kryesor.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

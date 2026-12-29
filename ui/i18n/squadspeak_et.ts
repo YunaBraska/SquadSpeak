@@ -1118,6 +1118,10 @@
             <translation>Kustutada oma ruum?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>See kustutab selle ruumi ajaloo, pildid ja õigused.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>See kustutab selle ruumi ajaloo, piltide, lubade ja raadioseadete.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Sisend lõppes enne täielikku JSON-rida.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanali ID (valikuline). Vaikimisi kasutatakse põhikanalit.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

@@ -1118,6 +1118,10 @@
             <translation>Ukloniti vlastiti soba?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Ovo briše historiju, slike i dozvole ove sobe.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Ovo briše historiju ovog sobe, slike, dozvole i postavke radija.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Ulaz je završen prije potpunog JSON reda.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID kanala (opcionalno). Podrazumijevano se koristi glavni kanal.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

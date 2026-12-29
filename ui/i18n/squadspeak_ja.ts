@@ -1118,6 +1118,10 @@
             <translation>自分の部屋を削除しますか?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>このルームの履歴、画像、権限が削除されます。</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>この部屋の履歴、画像、許可、ラジオ設定が削除されます.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>JSON の行が完成する前に入力が終了しました.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>チャンネル ID（任意）。省略するとメインチャンネルが使用されます。</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

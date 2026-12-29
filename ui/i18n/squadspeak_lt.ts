@@ -1118,6 +1118,10 @@
             <translation>Pašalinti savo kambarį?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Bus ištrinta šio kambario istorija, vaizdai ir leidimai.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>ištrinama šio kambario istorija, vaizdai, leidimai ir radijo nustatymai.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Įvestis baigėsi prieš užbaigtą JSON eilutę.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanalo ID (nebūtinas). Pagal numatytąsias nuostatas naudojamas pagrindinis kanalas.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

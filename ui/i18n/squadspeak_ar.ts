@@ -1110,6 +1110,10 @@
             <translation>إزالة غرفتك؟</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>سيؤدي هذا إلى حذف سجل هذه الغرفة وصورها وأذوناتها.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>سيؤدي هذا إلى حذف سجل هذه الغرفة وصورها وأذوناتها وإعدادات الراديو.</translation>
         </message>
@@ -1672,6 +1676,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>انتهى الإدخال قبل اكتمال سطر JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>معرّف القناة (اختياري). تُستخدم القناة الرئيسية افتراضيًا.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

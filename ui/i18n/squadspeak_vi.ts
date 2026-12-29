@@ -1118,6 +1118,10 @@
             <translation>Xóa phòng riêng?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Thao tác này sẽ xóa lịch sử, hình ảnh và quyền của phòng này.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Thao tác này xóa lịch sử, hình ảnh, quyền truy cập và cài đặt radio của phòng này.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Đầu vào kết thúc trước khi hoàn tất dòng JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID kênh (không bắt buộc). Nếu bỏ trống, kênh chính sẽ được sử dụng.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

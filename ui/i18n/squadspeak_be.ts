@@ -1118,6 +1118,10 @@
             <translation>Выдаліць уласны пакой?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Гэта выдаліць гісторыю, выявы і дазволы гэтага пакоя.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Гэта выдаляе гісторыю, выявы, дазволы і налады радыё гэтага пакоя.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Увод скончыўся да атрымання поўнага радка JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Ідэнтыфікатар канала (неабавязковы). Па змаўчанні выкарыстоўваецца асноўны канал.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>
