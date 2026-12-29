@@ -290,11 +290,13 @@ ArcadeBoard {
             readonly property int bankSize: Math.ceil(root.game.capacity/2)
             readonly property bool sides: width>height*1.12
             // A narrow seat has room for a portrait above the name, never beside it.
-            readonly property bool compact: sides ? (bankSize>3 || height/bankSize<78) : height<360 && seatW>=86
-            readonly property real size: Math.min(!sides && height<360 ? 24 : 52, width*.125, height*.14)
-            readonly property bool wrapNames: sides ? compact && height>=bankSize*43 && seatW>=94 :
-                                                     !compact && seatW<112
-            readonly property real seatH: compact ? Math.min(wrapNames?43:36, height/bankSize) : size+(wrapNames?44:30)
+            readonly property bool stacked: sides && seatW<94 && height>=bankSize*54
+            readonly property bool compact: sides ? !stacked && (bankSize>3 || height/bankSize<78) : height<360 && seatW>=86
+            readonly property real size: Math.min(!sides && height<360 ? 24 : 52, width*.125, height*.14,
+                                                  stacked ? height/bankSize-30 : 52)
+            readonly property bool crowded: !sides && !compact && seatW<112
+            readonly property bool wrapNames: sides && compact && height>=bankSize*43 && seatW>=94
+            readonly property real seatH: compact ? Math.min(wrapNames?43:36, height/bankSize) : size+30
             readonly property real seatW: sides ? Math.min(116,Math.max(66,width*.19)) : Math.min(134,width/bankSize)
             readonly property real freeW: Math.max(1,width-(sides ? 2*seatW : 0)-6)
             readonly property real freeH: Math.max(1,height-(sides ? 0 : 2*seatH)-6)
@@ -345,6 +347,16 @@ ArcadeBoard {
                 ink: "#ffd166"
                 onPreviewChanged: if(preview) launch()
             }
+            readonly property real bankOffset: Math.min((height-seatH)/2,felt.height*.47+seatH*.4)
+            Repeater {
+                model: table.crowded && !root.offering ? 2 : 0
+                Rectangle {
+                    required property int index
+                    y: (table.height-table.seatH)/2+(index ? 1 : -1)*table.bankOffset+table.size-3
+                    width: table.width; height: table.seatH-table.size+3
+                    color: "#e51a102a"
+                }
+            }
             Repeater {
                 id: guests
                 model: (root.game.players||[]).length
@@ -369,16 +381,17 @@ ArcadeBoard {
                         position*Math.min(table.width/count,width+12))
                     y: (table.height-height)/2+(table.sides ?
                         position*Math.min(table.height/count,Math.max(height,felt.height/count)) :
-                        (near ? 1 : -1)*Math.min((table.height-height)/2,felt.height*.47+height*.4))
+                        (near ? 1 : -1)*table.bankOffset)
                     readonly property bool pinned: index===root.d.victim && effectLayer.pinned
                     z: pinned ? 6 : merchant ? 3 : 2
                     opacity: !life && !(root.busy && root.d.victim===index) ? .35 :
                         root.canTrade && !merchant && index!==root.seat ? .55 : 1
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: table.compact ? 1 : table.size-1
+                        visible: !table.crowded || guest.activeTurn || guest.merchant || (root.busy && root.d.victim===guest.index)
+                        y: table.compact ? 1 : table.crowded ? table.size-3 : table.size-1
                         width: table.compact || table.wrapNames ? parent.width-2 : Math.min(parent.width,Math.max(58,playerName.implicitWidth+12))
-                        height: table.compact ? parent.height-2 : parent.height-table.size+1; radius: 8
+                        height: table.compact ? parent.height-2 : parent.height-y; radius: 8
                         color: root.busy && root.d.victim===guest.index && root.effect.startsWith("card") ? "#6d347c" :
                             guest.activeTurn ? "#46233a" : "#eb1a102a"
                         border.color: guest.activeTurn || guest.merchant ? "#ffe39b" : table.compact ? Info.playerColor(guest.index) : "#7c505f"
@@ -418,6 +431,7 @@ ArcadeBoard {
                     }
                     Text {
                         id: playerName
+                        objectName: "lootName_"+guest.index
                         x: table.compact ? 29 : 3
                         readonly property real detailHeight: table.compact && pending.active ? pending.height : stats.height
                         y: table.compact ? (parent.height-height-detailHeight)/2 : table.size
@@ -431,8 +445,8 @@ ArcadeBoard {
                         color: guest.activeTurn ? "#ffdf85" : "white"; textFormat: Text.PlainText
                         readonly property string fullName: root.game.players?.[guest.index]?.name||""
                         font.bold: true; font.pixelSize: 11
-                        text: table.compact && !table.wrapNames && root.game.players?.[guest.index]?.computer ?
-                              fullName.replace(/^#(\S)\S+ /,"#$1. ") : fullName
+                        text: table.crowded || table.stacked || (table.compact && !table.wrapNames) ?
+                              Info.fieldName(root.game.players?.[guest.index],root.pane.players) : fullName
                         Accessible.name: fullName
                     }
                     Row {

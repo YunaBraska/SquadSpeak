@@ -10374,6 +10374,10 @@ TestCase {
             verify(s.left>=-1 && s.top>=-1 && s.right<=table.width+1 && s.bottom<=table.height+1,"Seat fits on table")
             verify(seats.slice(i+1).every(b=>separateTargets(s,b)),"Player controls do not overlap")
             const score=visualChild(table,"lootScore_"+i)
+            if(table.sides && table.seatW<94 && table.height>=table.bankSize*54) {
+                const name=visualChild(table,"lootName_"+i)
+                verify(name.width>=s.width-7,"Use the full seat width for names on short phones")
+            }
             const stats=rect(score.parent)
             const avatar=rect(visualChild(table,"arcadeAvatar_"+i))
             verify(separateTargets(stats,avatar) && stats.left>=s.left+2 && stats.right<=s.right-2 && stats.bottom<=s.bottom+1,
@@ -10538,6 +10542,15 @@ TestCase {
         mouseClick(held)
         tryVerify(()=>!!pane.game.data.compass && !pane.game.data.busy)
         const direction=pane.game.data.compass
+        const table=visualChild(pane.contentItem,"lootTable")
+        if(!table.sides && table.seatW<112) {
+            for(const [i,person] of pane.players.entries()) {
+                const name=visualChild(table,"lootName_"+i)
+                verify(name && name.visible && name.lineCount===1,"One readable line per seat at phone width")
+                compare(name.Accessible.name,person.name)
+                if(person.computer)compare(name.text,Info.fieldName(person,pane.players))
+            }
+        }
         const arrow=visualChild(pane.contentItem,"lootCompass")
         verify(!!arrow && arrow.visible)
         compare(arrow.text,direction===2 ? "↔" : direction===1 ? "↑" : "↓")
@@ -14891,6 +14904,10 @@ TestCase {
             verify(tags.filter(t=>t.visible).length<=8,"Keep room for steering and pickups at phone scale")
             verify(!Qt.colorEqual(tags[0].color,tags[1].color),"Distinguish my name without reading it")
         }
+        const pointer=child("trailNameLink")
+        verify(pointer && pointer.visible,"A displaced name must point to the local runner")
+        const tip=pointer.mapToItem(tags[0],pointer.width,pointer.height/2)
+        verify(tip.x>=-1 && tip.x<=tags[0].width+1 && tip.y>=-1 && tip.y<=tags[0].height+1)
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/trail-16.png"))
     }
 

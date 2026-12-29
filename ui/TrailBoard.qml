@@ -335,6 +335,8 @@ ArcadeBoard {
                     if(used.some(hit))continue
                     let cost=neck.some(p=>Math.abs(p.x-tag.x)<tag.rx+3 && Math.abs(p.y-tag.y)<tag.ry+3)?1:0
                     if(Math.abs(slot.y)>1)cost+=2
+                    // Prefer a plate directly above or below my head, even across a thin tail.
+                    if(i===root.seat && Math.abs(x-a.x)>r)cost+=2
                     for(const p of nearby) {
                         if(hit(p)) {
                             const covered=Math.abs(p.x-tag.x)<tag.rx && Math.abs(p.y-tag.y)<tag.ry
@@ -746,7 +748,22 @@ ArcadeBoard {
                     border.color: Info.color(head.side)
                     color: "transparent"; radius: width/2
                 }
+                Loader {
+                    active: head.index===root.seat && plate.visible
+                    z: -2
+                    sourceComponent: Rectangle {
+                        objectName: "trailNameLink"
+                        readonly property real dx: Math.max(plate.x+5,Math.min(plate.x+plate.width-5,head.width/2))-head.width/2
+                        readonly property real dy: Math.max(plate.y+4,Math.min(plate.y+plate.height-4,head.height/2))-head.height/2
+                        x: head.width/2; y: head.height/2-height/2
+                        width: Math.hypot(dx,dy); height: 4
+                        transformOrigin: Item.Left
+                        rotation: Math.atan2(dy,dx)*180/Math.PI
+                        color: "#fff582"; border.color: "#30213d"
+                    }
+                }
                 Rectangle {
+                    id: plate
                     readonly property real centerX:root.tall?field.height-head.y-head.height/2:head.x+head.width/2
                     readonly property var slot:field.labelSide[head.index]
                     readonly property real dx:(slot?.x||0)*(head.width/2+width/2+6)
