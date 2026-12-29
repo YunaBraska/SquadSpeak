@@ -14,6 +14,7 @@
 #include <deque>
 
 class RadioPlayer;
+class LocalChannel;
 
 class AudioModel final : public QObject {
     Q_OBJECT
@@ -81,6 +82,7 @@ public:
     void useTestDevice(std::function<void(std::span<float>)> input,
         std::function<void(std::span<const float>)> output, std::function<void(const QByteArray&)> encoded);
 #endif
+    void bindTransport(LocalChannel& channel);
     explicit AudioModel(const QString& settingsFile, QObject* parent = nullptr);
 #if defined(QT_TESTLIB_LIB)
     // Muting a stream still wakes Core Audio. Only device tests should open it.
@@ -221,6 +223,7 @@ signals:
     void notificationsFinished();
 
 private:
+    std::shared_ptr<squad::VoicePort> port_;
     bool playSound(const QString& sound, double volume, const QString& kind = {}, const QString& text = {});
     void advanceNotifications();
     void refreshDevices();

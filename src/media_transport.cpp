@@ -387,7 +387,8 @@ MediaTransport::MediaTransport(bool offerer, quint16 localPort, QHostAddress add
     Q_UNUSED(runtime);
     timer_.setInterval(100);
     connect(&timer_, &QTimer::timeout, this, &MediaTransport::tick);
-    timer_.start();
+    // An active timer cannot migrate safely when the peer is dropped
+    // during the hand-off. Start it only on the final transport thread.
     QTimer::singleShot(0, this, &MediaTransport::start);
 }
 
@@ -403,6 +404,7 @@ MediaTransport::~MediaTransport() {
 }
 
 void MediaTransport::stopUdp() {
+    connected_.store(false);
     auto& s = *state_;
     ++s.generation;
     s.failed = true; s.acknowledged = -10000;
@@ -416,6 +418,7 @@ void MediaTransport::stopUdp() {
 void MediaTransport::start() {
     auto& s = *state_;
     if (s.connection || s.failed) return;
+    timer_.start();
     s.attempted = s.clock.durationElapsed();
     try {
         rtc::Configuration config;
@@ -469,7 +472,6 @@ void MediaTransport::start() {
             State::post(weak, generation, size, [packet = std::move(packet), arrived](State& s) { s.owner->packet(packet, arrived); });
         });
         if (s.offerer) s.connection->setLocalDescription(rtc::Description::Type::Offer);
-        timer_.start();
     } catch (const std::exception& error) {
         qCWarning(mediaTransportLog) << "UDP initialization failed; retaining TLS:" << error.what(); stopUdp();
     }
@@ -483,6 +485,7 @@ void MediaTransport::restartUdp() {
 }
 
 bool MediaTransport::udpActive() const {
+    if (QThread::currentThread()!=thread()) return connected_.load();
     const auto& s = *state_;
     const auto now = s.clock.elapsed();
     return !s.failed && s.channel && s.channel->isOpen() &&
@@ -490,6 +493,15 @@ bool MediaTransport::udpActive() const {
 }
 
 bool MediaTransport::receive(const QJsonObject& message) {
+    if (QThread::currentThread()!=thread()) {
+        // Queue control and TLS fallback in wire order. Invalid signaling must
+        // close the same admitted connection, even if a new one took its place.
+        if (posted_.fetch_add(1)>=256) { --posted_; return false; }
+        return QMetaObject::invokeMethod(this,[this,message] {
+            --posted_;
+            if (!receive(message)) emit invalidMessage();
+        },Qt::QueuedConnection);
+    }
     const auto keepAlive = state_;
     auto& s = *state_;
     const auto kind = message.value("kind").toString();
@@ -568,6 +580,13 @@ bool MediaTransport::receive(const QJsonObject& message) {
 
 bool MediaTransport::send(const QString& source, const QByteArray& opus, int missing, Delivery delivery) {
     if (state_->medium != Medium::Audio || !sourceId(source) || !validOpus(opus) || missing < 0 || missing > 6) return false;
+    if (QThread::currentThread()!=thread()) {
+        if (posted_.fetch_add(1)>=256) { --posted_; return false; }
+        return QMetaObject::invokeMethod(this,[this,source,opus,missing,delivery,at=state_->clock.elapsed()] {
+            --posted_;
+            if (state_->clock.elapsed()-at<=120) send(source,opus,missing,delivery);
+        },Qt::QueuedConnection);
+    }
     const auto keepAlive = state_;
     auto& s = *keepAlive;
     auto found = std::find_if(s.outgoing.begin(), s.outgoing.end(), [&](const auto& entry) { return entry.source == source; });
@@ -618,6 +637,10 @@ bool MediaTransport::sendDatagram(const QByteArray& bytes) {
 }
 
 void MediaTransport::retainSources(const QStringList& sources) {
+    if (QThread::currentThread()!=thread()) {
+        QMetaObject::invokeMethod(this,[this,sources]{retainSources(sources);},Qt::QueuedConnection);
+        return;
+    }
     auto& s = *state_;
     if (s.medium == Medium::Audio && s.channel)
         for (auto it = s.outgoing.cbegin(); it != s.outgoing.cend(); ++it)
@@ -703,6 +726,7 @@ void MediaTransport::tick() {
     auto& s = *keepAlive;
     const auto now = s.clock.elapsed();
     const bool active = udpActive();
+    connected_.store(active);
     if (active) s.retryDelay = 5000;
     // Recover an initially stalled handshake promptly, without hammering a
     // persistently unreachable endpoint. A confirmed path resets the backoff.
@@ -736,8 +760,15 @@ void MediaTransport::tick() {
     if (timer_.interval() != interval) timer_.start(interval);
     for (const auto& frame : ready) {
         const auto stream = s.incoming.constFind(frame.ssrc);
-        if (stream != s.incoming.cend() && stream->source == frame.source)
-            emit audio(frame.source, frame.bytes, frame.missing, frame.reliable);
+        if (stream != s.incoming.cend() && stream->source == frame.source) {
+            std::shared_ptr<Route> route;
+            {
+                const std::lock_guard lock(routeLock_);
+                route=route_;
+            }
+            if (!route || !(*route)(frame.source,frame.bytes,frame.missing,frame.reliable))
+                emit audio(frame.source, frame.bytes, frame.missing, frame.reliable);
+        }
         if (!s.owner) return;
     }
     if (s.failed || !s.channel || !s.channel->isOpen()) {

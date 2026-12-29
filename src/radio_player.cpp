@@ -126,6 +126,7 @@ QAudioFormat streamFormat() {
 class RadioPlayer::Stream final : public QThread {
 public:
     explicit Stream(RadioPlayer& owner) : radio(owner) {
+        if (owner.channel_) port=owner.channel_->voicePort();
         setObjectName("Radio");
         setServiceLevel(QThread::QualityOfService::High);
         commands->moveToThread(this);
@@ -137,6 +138,10 @@ public:
         wait();
     }
 
+    void bind(LocalChannel& channel) {
+        const std::lock_guard guard(mutex);
+        port=channel.voicePort();
+    }
     void tune(QUrl url) {
         const auto token = ++generation;
         QMetaObject::invokeMethod(commands, [this, token, url = std::move(url)] {
@@ -221,7 +226,15 @@ private:
             latestGeneration = token;
         }
         if (count < pending.size()) ++count;
-        pending[count - 1] = std::move(packet);
+        bool forwarded=false;
+        if (port) {
+            const std::lock_guard guard(port->lock);
+            if (port->station) {
+                port->station(packet);
+                forwarded=true;
+            }
+        }
+        pending[count - 1] = {std::move(packet),forwarded};
         stamp.restart();
     }
     bool event(QEvent* e) override {
@@ -241,7 +254,7 @@ private:
             emit radio.changed();
         }
         for (auto i = start; i < size && token == generation.load(); ++i)
-            emit radio.audioPacket(packets[i]);
+            emit radio.audioPacket(packets[i].first,packets[i].second);
         return true;
     }
     RadioPlayer& radio;
@@ -253,7 +266,8 @@ private:
     // Match the mixer's 120 ms freshness reserve without delaying normal delivery.
     static constexpr int packetMs = 20;
     static constexpr int freshnessMs = 120;
-    std::array<QByteArray, freshnessMs / packetMs> pending;
+    std::shared_ptr<squad::VoicePort> port;
+    std::array<std::pair<QByteArray,bool>, freshnessMs / packetMs> pending;
     size_t count = 0;
     quint64 latestGeneration = 0;
     QElapsedTimer first, stamp;
@@ -369,6 +383,7 @@ bool RadioPlayer::bind(LocalChannel& channel) {
     if (channel_ && channel_ != &channel) return false;
     if (channel_ == &channel) { syncBoundAvailability(); syncBoundState(); return true; }
     channel_ = &channel;
+    if (stream_) stream_->bind(channel);
     if (!coordinator_) coordinator_ = this;
     connect(&channel, &LocalChannel::stateChanged, this, [this] { syncBoundAvailability(); });
     connect(&channel, &LocalChannel::roomRadioRequested, this, [this](int direction, const QString& stationId) {

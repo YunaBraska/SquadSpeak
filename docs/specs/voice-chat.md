@@ -429,6 +429,17 @@ voice/chat. Reliable audio is bounded to 128 KiB per connection so a simultaneou
 first frame from 64 stereo sources fits while RTP source bindings are exchanged.
 Reordering, replay rejection, source-slot reuse and Opus concealment
 must be bounded. No external discovery or relay service is required.
+In an active voice room, the media thread drains incoming RTP, handles
+reordering, fans out microphone and radio frames and prepares each requested
+bitrate once. The capture device and mixer use a separate audio thread.
+An updated roster supplies the authorised sources and team boundaries.
+Room changes invalidate queued capture. TeamSpeak and Mumble drain their
+provider queues on the same media thread, pausing across roster changes
+until the room accepts the new membership. Data reaching the engine still
+passes the playback, participant and mute checks. TLS signalling, reliable
+fallback and rooms with pre-UDP peers still use the control event loop.
+While sharing a screen the control loop arbitrates between music and screen audio.
+
 UDP audio encryption and socket writes MUST run outside the Qt owner thread through
 one shared sender. Ready connections take turns, preserving packet order within
 each connection so one backlog cannot monopolize transmission. Its second worker

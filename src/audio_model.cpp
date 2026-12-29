@@ -1,4 +1,5 @@
 #include "audio_model.hpp"
+#include "local_channel.hpp"
 #include "radio_player.hpp"
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -125,7 +126,29 @@ AudioModel::AudioModel(const QString& settingsFile, QObject* parent) try
     throw std::runtime_error(tr(error.what()).toUtf8().constData());
 }
 
+void AudioModel::bindTransport(LocalChannel& channel) {
+    Q_ASSERT(!port_);
+    port_ = channel.voicePort();
+    {
+        const std::lock_guard lock(port_->lock);
+        port_->transmission=transmission_;
+        port_->playback = [engine=engine_](const QString& id,const QByteArray& packet,int missing,int quantum,bool last) {
+            engine->enqueue(id,packet,missing,quantum,last);
+        };
+    }
+    QMetaObject::invokeMethod(engine_,[engine=engine_,port=port_]{engine->port=port;},Qt::QueuedConnection);
+    // Handshakes, older peers and non-voice sources can still arrive through
+    // the channel. The transport delivers a packet on exactly one path.
+    connect(&channel,&LocalChannel::audioReceived,this,&AudioModel::receiveAudio);
+    connect(this,&AudioModel::audioPacket,&channel,&LocalChannel::sendAudio);
+}
+
 AudioModel::~AudioModel() {
+    if (port_) {
+        const std::lock_guard lock(port_->lock);
+        ++port_->transmission;
+        port_->playback = {};
+    }
     disconnect(radioMonitor_);
     engine_->disconnect(this);
     audioThread_.quit();
@@ -163,6 +186,10 @@ void AudioModel::syncEngine(bool newRoute) {
         ++route_;
         ++transmission_;
         activity_ = {};
+    }
+    if (port_) {
+        const std::lock_guard lock(port_->lock);
+        port_->transmission=transmission_;
     }
     auto activation = activation_;
     activation.enabled = !pushToTalk_;

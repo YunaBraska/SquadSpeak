@@ -309,6 +309,15 @@ void AudioEngine::sendCapture(QList<QByteArray> packets) {
 #ifdef QT_TESTLIB_LIB
         if (encoded) encoded(packet);
 #endif
+        if (port) {
+            const std::lock_guard lock(port->lock);
+            // The input device can still be draining a previous room.
+            if (port->transmission!=state_.transmission) continue;
+            if (port->capture) {
+                port->capture(packet);
+                continue;
+            }
+        }
         bool wake;
         {
             // At most six 20 ms frames, even if the transport is stalled.

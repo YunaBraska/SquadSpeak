@@ -315,10 +315,11 @@ public:
     // Payload entrypoints remain bounded and permission-checked; the host
     // attaches the authenticated sender rather than accepting a claimed one.
     // An empty packet ends an active TeamSpeak talk burst, including after mute.
+    [[nodiscard]] std::shared_ptr<squad::VoicePort> voicePort() const { return voicePort_; }
     bool sendAudio(const QByteArray& packet);
     [[nodiscard]] int audioPacketLimit() const;
     bool setMusicState(const QString& name, const QString& state, bool active);
-    bool sendMusic(const QByteArray& packet);
+    bool sendMusic(const QByteArray& packet, bool forwarded = false);
     [[nodiscard]] QString musicId() const;
     [[nodiscard]] bool listeningAtHome() const;
     [[nodiscard]] bool screenSharing() const { return screenSharing_; }
@@ -410,23 +411,30 @@ private:
             int lastTicks = 1;
             bool ended = false;
         };
+        // Provider packets are drained on the room media thread. Control
+        // changes publish just the active, audible provider IDs.
+        std::mutex mediaLock;
+        QHash<QString,QString> audible;
         QHash<QString, Audio> audioSequences;
+        bool waitingForRoster = false;
         QByteArray buffer = QByteArray(512 * 1024, Qt::Uninitialized);
         bool connected = false;
         bool movePending = false;
-        bool sendingAudio = false;
+        std::atomic_bool sendingAudio{false};
         qint64 sequence = 0;
         ~ExternalVoice();
     };
     std::shared_ptr<ExternalVoice> external_;
     QString pendingExternalJoin_;
-    QTimer externalTimer_;
+    QTimer* externalTimer_ = nullptr;
     bool addExternal(const QString& provider, const QString& endpoint, const QString& password,
                      const QString& room = {}, const QString& nickname = {});
     void probeExternal(const QString& address, quint16 mumblePort, quint16 teamSpeakPort);
     bool joinExternal(const QString& id, const QString& password = {}, bool remember = false, bool departureConfirmed = false,
                       const QString& room = {}, const QString& nickname = {});
-    void pollExternal();
+    void startExternalAudio();
+    void refreshExternalAudio();
+    void pollExternal(const std::shared_ptr<ExternalVoice>& connection);
     void externalEvent(const QJsonObject& event);
     bool externalCommand(const QJsonObject& command);
     void disconnectExternal();
@@ -576,6 +584,14 @@ private:
     bool sendChatCommand(const QJsonObject& payload);
     bool submitPassword(Client& client, const QString& password, bool remember);
     struct Relay;
+    struct VoiceNetwork;
+    std::unique_ptr<VoiceNetwork> voiceNetwork_;
+    std::shared_ptr<squad::VoicePort> voicePort_=std::make_shared<squad::VoicePort>();
+    VoiceNetwork& voiceNetwork();
+    void refreshMicrophone();
+    void refreshListeners();
+    void refreshRelay();
+    QString voiceGroup(const QString& id) const;
     struct Peer final {
         QJsonObject office;
         QJsonArray officeLimits;

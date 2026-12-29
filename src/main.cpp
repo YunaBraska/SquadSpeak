@@ -311,9 +311,8 @@ int main(int argc, char** argv) {
         QObject::connect(&channel, &LocalChannel::stateChanged, &audio, updateMonitor);
         QObject::connect(&channel, &LocalChannel::screenChanged, &audio, updateMonitor);
         updateMonitor();
-        QObject::connect(&channel, &LocalChannel::audioReceived, &audio, &AudioModel::receiveAudio);
+        audio.bindTransport(channel);
         QObject::connect(&channel, &LocalChannel::contactsObserved, &audio, &AudioModel::observeContacts);
-        QObject::connect(&audio, &AudioModel::audioPacket, &channel, &LocalChannel::sendAudio);
         QObject::connect(&audio, &AudioModel::activityChanged, &channel, [&] {
             if (!audio.voiceSending()) channel.sendAudio({});
         });

@@ -457,7 +457,7 @@ public slots:
     bool setAudioVoiceState(bool joined, bool transmit) {
         return audio_->setVoiceState(joined, transmit, true);
     }
-    bool localRadioDuringBlockedUi() {
+    bool localRadioDuringBlockedUi(bool remote = false) {
         QTemporaryDir dir;
         QSemaphore audible;
         AudioModel model(dir.filePath("local-radio.ini"));
@@ -469,16 +469,26 @@ public slots:
         }, {});
         const QVariantList sources{QVariantMap{{"id","radio"},{"available",true},{"music",true}}};
         if (!model.setParticipants(sources) || !model.setVoiceState(true,false)) return false;
-        model.monitorRadio(radio,"radio");
+        Guest host(dir.filePath("host")), listener(dir.filePath("visitor"));
+        if (remote) {
+            if (!listenTestChannel(host.channel) || !radio.bind(host.channel) ||
+                !host.channel.decide(listener.channel.ownId(),true) ||
+                !listener.channel.join(host.channel.ownId(),"127.0.0.1",host.channel.port()) ||
+                !::waitForVoiceJoin(listener.channel,host.channel.ownId())) return false;
+            model.bindTransport(listener.channel);
+            connect(&listener.channel,&LocalChannel::participantsChanged,&model,[&]{
+                model.setParticipants(listener.channel.audioSources(),listener.channel.joinedHostId());
+            });
+        } else model.monitorRadio(radio,"radio");
         int duplicates=0;
         connect(&radio,&RadioPlayer::audioPacket,&model,[&](const QByteArray& p) {
-            if (model.receiveAudio("radio",p)) ++duplicates;
+            if (!remote && model.receiveAudio("radio",p)) ++duplicates;
         });
         QSignalSpy saved(&radio,&RadioPlayer::stationSaved);
         if (!radio.setAvailable(true) || !radio.saveStation({},"Loopback",station.url()) ||
             !saved.wait(17000) || radio.stations().isEmpty() ||
             !radio.play(radio.stations().first().toMap().value("id").toString())) return false;
-        if (!QTest::qWaitFor([&] { return audible.available()>=3; },10000)) return false;
+        if (!QTest::qWaitFor([&] { return audible.available()>=(remote ? 65 : 3); },10000)) return false;
         // The loopback server normally runs on this thread. Feed the HTTP
         // decoder another second of non-silent PCM before stopping UI events.
         QByteArray pcm(96000,0);
@@ -489,11 +499,58 @@ public slots:
         }
         audible.tryAcquire(audible.available());
         const bool continuous = audible.tryAcquire(16, 850);
+        if (remote) {
+            radio.stop();
+            if (!continuous) qWarning()<<"Radio frames during UI stall"<<audible.available();
+            return continuous;
+        }
         if (duplicates) return false;
         model.monitorRadio(radio,{});
         const bool resumed=QTest::qWaitFor([&] { return duplicates>0; },3000);
         radio.stop();
         return continuous && resumed;
+    }
+    bool conversationDuringBlockedUi() {
+        QTemporaryDir dir;
+        QSemaphore heard;
+        AudioModel input(dir.filePath("input.ini")), output(dir.filePath("output.ini"));
+        Guest host(dir.filePath("host")), source(dir.filePath("source")), listener(dir.filePath("listener"));
+        if (!listenTestChannel(host.channel)) return false;
+        for (auto* guest : {&source, &listener}) {
+            if (!host.channel.decide(guest->channel.ownId(),true) ||
+                !guest->channel.join(host.channel.ownId(),"127.0.0.1",host.channel.port()) ||
+                !::waitForVoiceJoin(guest->channel,host.channel.ownId())) return false;
+        }
+        source.session.setMuted(false);
+        if (!QTest::qWaitFor([&] {
+            for (const auto& member : listener.channel.participants())
+                if (member.toMap().value("id")==source.channel.ownId())
+                    return !member.toMap().value("muted").toBool();
+            return false;
+        },5000)) return false;
+        input.useTestDevice([](std::span<float> pcm) {
+            for (size_t i=0; i<pcm.size(); ++i) pcm[i]=(i%96 < 48) ? .15f : -.15f;
+        }, [](std::span<const float>) {}, {});
+        output.useTestDevice([](std::span<float>) {}, [&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(),pcm.end(),[](float v){return std::abs(v)>.002;})) heard.release();
+        }, {});
+        input.bindTransport(source.channel);
+        output.bindTransport(listener.channel);
+        if (!output.setParticipants(listener.channel.audioSources(),listener.channel.joinedHostId()) ||
+            !output.setVoiceState(true,false) || !input.setVoiceState(true,true,true)) return false;
+        // Allow both local ICE links to warm up. All three windows share the
+        // blocked dispatcher. No timer or buffered tail can fake a conversation.
+        if (!QTest::qWaitFor([&]{return heard.available()>=65;},7000)) {
+            qWarning()<<"Voice warmup failed"<<heard.available(); return false;
+        }
+        heard.tryAcquire(heard.available());
+        if (!heard.tryAcquire(30,1400)) {
+            qWarning()<<"Decoded frames during UI stall"<<heard.available(); return false;
+        }
+        source.session.setMuted(true);
+        QTest::qWait(350);
+        heard.tryAcquire(heard.available());
+        return !heard.tryAcquire(3,250);
     }
     bool duplexDuringBlockedUi() {
         // Only the external devices are substituted. Exercise the real 48 kHz

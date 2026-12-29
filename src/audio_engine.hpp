@@ -16,6 +16,7 @@
 #include <QVariantMap>
 #include <atomic>
 #include <mutex>
+#include "media_transport.hpp"
 
 // Sole owner of the hardware, DSP state and playback clock. Only the two
 // bounded packet handoffs and meter acknowledgement cross thread boundaries.
@@ -61,6 +62,7 @@ public:
     bool enqueue(QString peer, QByteArray packet, int missing, int quantum, bool last);
     QList<Packet> takePackets();
     qint64 now() const { return clock_.elapsed(); }
+    std::shared_ptr<squad::VoicePort> port;
     void acknowledge() { publishing_.store(false); }
 #ifdef QT_TESTLIB_LIB
     std::function<void(std::span<float>)> inputDevice;

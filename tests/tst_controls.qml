@@ -69,6 +69,13 @@ Item {
             if (!radio.enabled) skip("Radio disabled in this build")
             verify(fixtures.localRadioDuringBlockedUi())
         }
+        function test_remoteRadioKeepsPlayingDuringBlockedUi() {
+            if (!radio.enabled) skip("Radio disabled in this build")
+            verify(fixtures.localRadioDuringBlockedUi(true))
+        }
+        function test_networkVoiceContinuesDuringBlockedUi() {
+            verify(fixtures.conversationDuringBlockedUi())
+        }
         function test_audioContinuesDuringBlockedUiAndAfterRejoin() {
             verify(fixtures.duplexDuringBlockedUi())
         }
