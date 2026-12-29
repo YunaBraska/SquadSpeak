@@ -4179,6 +4179,8 @@ TestCase {
         verify(fixtures.startHost())
         verify(channel.initialize())
         tryVerify(()=>view.atHome && channel.chatReady)
+        // Reopening chat replaces the studio while the first frame is queued.
+        Qt.callLater(() => { view.chatExpanded=false; view.chatExpanded=true })
         useGardenItem(36)
         const picker=findChild(view,"arcadePicker")
         tryCompare(picker,"opened",true)
@@ -5035,13 +5037,14 @@ TestCase {
     function useGardenItem(kind,window=view) {
         window.requestActivate()
         tryCompare(window,"active",true)
-        const studio=visualChild(window.contentItem,"studio")
-        tryVerify(()=>!!studio?.visible)
         if(window.panelOpen) {
             clickAfterLayout(findChild(window,"panelChat"))
             tryVerify(()=>!window.panelOpen)
         }
         verify(waitForFrame(window.contentItem))
+        const chat=findChild(window,"chatPanel")
+        tryVerify(()=>!!chat.studioView?.visible && chat.studioView.width>0 && chat.studioView.height>0)
+        const studio=chat.studioView
         if(!studio.overview)mouseWheel(studio,studio.width/2,studio.height/2,0,-2400)
         const scene=visualChild(studio,"studioScene")
         tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.01)
@@ -18422,8 +18425,12 @@ TestCase {
         verify(item)
         const canvas = findChild(item, "avatarCanvas")
         const fallback=findChild(item,"portraitFallback")
+        function verifyPaintedPortrait() {
+            verify(waitForFrame(item))
+            tryVerify(() => !fallback.visible && fixtures.portraitHasDetail(item))
+        }
         verify(fallback?.visible && fallback.symbol==="person","A pending portrait must not start with an empty circle")
-        tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
+        verifyPaintedPortrait()
         for (const state of [
             {circular: false, online: true, systemMessage: false, animated: true},
             {circular: false, online: false, systemMessage: false, animated: true},
@@ -18438,7 +18445,7 @@ TestCase {
         compare(canvas.loadedAtlas.toString(), "")
         item.visible = true
         verify(fallback.visible)
-        tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
+        verifyPaintedPortrait()
         item.music=true
         verify(fallback.visible && fallback.symbol==="music")
         item.officeHead=true
