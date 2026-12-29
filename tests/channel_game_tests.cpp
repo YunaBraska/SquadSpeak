@@ -2380,6 +2380,266 @@ private slots:
         }
     }
 
+    void blackoutLobbyRolesDefaultAndAllowConcurrentChoices() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        const auto initial=m.view()["players"].toArray();
+        QVERIFY(!initial[0].toObject()["role"].toString().isEmpty());
+        QVERIFY(!initial[1].toObject()["role"].toString().isEmpty());
+        const int round=m.view()["round"].toInt();
+        QVERIFY(m.act(0,"role",{{"role","scout"}},round).accepted);
+        QVERIFY(m.act(1,"role",{{"role","guard"}},round).accepted);
+        QVERIFY(!m.act(0,"role",{{"role","hacker"}},round).accepted);
+        const auto chosen=m.view()["players"].toArray();
+        QCOMPARE(chosen[0].toObject()["role"],"scout");
+        QCOMPARE(chosen[1].toObject()["role"],"guard");
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.game.end("disconnected",guest));
+        QCOMPARE(m.view()["players"].toArray()[1].toObject()["role"],"guard");
+        QVERIFY(m.game.resume(guest));
+        QCOMPARE(m.view()["players"].toArray()[1].toObject()["role"],"guard");
+    }
+
+    void blackoutSpecialistsChooseIndependentlyAndScoutForTheSquad() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(!m.act(0,"role",{{"role","invalid"}}).accepted);
+        QVERIFY(!m.act(0,"role",{{"role",""}}).accepted);
+        QVERIFY(m.act(0,"role",{{"role","scout"}}).accepted);
+        QVERIFY(m.act(1,"role",{{"role","scout"}}).accepted);
+        QCOMPARE(m.view()["players"].toArray()[0].toObject()["role"],"scout");
+        QCOMPARE(m.view()["players"].toArray()[1].toObject()["role"],"scout");
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.view()["data"].toObject()["ability"].toArray()[2].toBool());
+        QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted);
+        QVERIFY(!m.act(0,"play",{{"op","ability"}}).accepted);
+        QVERIFY(!m.view()["data"].toObject()["ability"].toArray()[2].toBool());
+        const auto host=m.view()["data"].toObject(), ally=m.view(guest)["data"].toObject();
+        QVERIFY(host["ability"].toArray()[0].toInt()>0);
+        QVERIFY(ally["reveal"].toInt()>0);
+        QVERIFY(ChannelGame::validView(m.view()));
+        QVERIFY(ChannelGame::validView(m.view(guest)));
+    }
+
+    void blackoutSpecialistsUseEquipmentAndGuardTheSquad() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"role",{{"role","supplier"}}).accepted);
+        QVERIFY(m.act(1,"role",{{"role","guard"}}).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(!m.view()["data"].toObject()["ability"].toArray()[2].toBool());
+        QVERIFY(!m.act(0,"play",{{"op","ability"}}).accepted);
+        const auto initial=m.view()["data"].toObject()["pilots"].toArray()[0].toArray();
+        QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",initial[2]}}).accepted);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[5],7);
+        QVERIFY(m.view()["data"].toObject()["ability"].toArray()[2].toBool());
+        QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[5],8);
+        QVERIFY(!m.act(0,"play",{{"op","ability"}}).accepted);
+        QVERIFY(m.act(1,"play",{{"op","ability"}},m.view(guest)["round"].toInt()).accepted);
+        const auto shield=m.view()["data"].toObject()["shields"].toArray()[0].toArray();
+        const auto guard=m.view()["data"].toObject()["pilots"].toArray()[1].toArray();
+        QCOMPARE(shield[0],guard[0]); QCOMPARE(shield[1],guard[1]);
+        QVERIFY(shield[2].toInt()>0);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(m.view()["data"].toObject()["shields"].toArray()[0].toArray()[2].toInt()<shield[2].toInt());
+        QVERIFY(ChannelGame::validView(m.view()));
+    }
+
+    void blackoutGuardsKeepBothFieldsWhenRolesRepeat() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"role",{{"role","guard"}}).accepted);
+        QVERIFY(m.act(1,"role",{{"role","guard"}}).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted);
+        QVERIFY(m.act(1,"play",{{"op","ability"}},m.view(guest)["round"].toInt()).accepted);
+        const auto shields=m.view()["data"].toObject()["shields"].toArray();
+        QCOMPARE(shields.size(),2);
+        QVERIFY(ChannelGame::validView(m.view()));
+    }
+
+    void blackoutHackAndEmpAffectNearbySecurity() {
+        for (const QString role : {"hacker", "saboteur"}) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(m.act(0,"role",{{"role",role}}).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            bool used=false;
+            for (int tick=0;tick<200 && m.game.active() && !used;++tick) {
+                const auto data=m.view()["data"].toObject();
+                used=m.act(0,"play",{{"op","ability"}}).accepted;
+                QCOMPARE(used,data["ability"].toArray()[2].toBool());
+                if (used) break;
+                QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}}).accepted);
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            }
+            QVERIFY2(used,qPrintable(role));
+            const auto effects=m.view()["data"].toObject()["effects"].toArray();
+            bool observed=false;
+            for (const auto& effect:effects) observed |= effect.toArray()[role=="hacker" ? 1 : 0].toInt()>0;
+            QVERIFY(observed);
+            QVERIFY(!m.act(0,"play",{{"op","ability"}}).accepted);
+        }
+    }
+
+    void blackoutHackedSentryIsFriendlyAndItsCargoIsImmediatelyAvailable() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"role",{{"role","hacker"}}).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        bool hacked=false;
+        for (int tick=0;tick<200 && m.game.active() && !hacked;++tick) {
+            const auto d=m.view()["data"].toObject();
+            hacked=m.act(0,"play",{{"op","ability"}}).accepted;
+            if (hacked) break;
+            QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",d["heading"].toDouble()/100}}).accepted);
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QVERIFY(hacked);
+        auto data=m.view()["data"].toObject();
+        const auto effects=data["effects"].toArray();
+        int target=-1;
+        for (int i=0;i<effects.size();++i) if(effects[i].toArray()[1].toInt()>0) target=i;
+        QVERIFY(target>=0);
+        const auto station=data["stations"].toArray()[target].toArray(), pilot=data["pilots"].toArray()[0].toArray();
+        const double angle=std::atan2(station[1].toDouble()-pilot[1].toDouble(),station[0].toDouble()-pilot[0].toDouble());
+        QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",angle}}).accepted);
+        QCOMPARE(m.view()["data"].toObject()["stations"].toArray()[target].toArray()[2],station[2]);
+        for (int tick=0;tick<60 && m.game.active() && m.view()["data"].toObject()["cargo"].toInt()==0;++tick) {
+            const auto d=m.view()["data"].toObject();
+            const auto p=d["pilots"].toArray()[0].toArray();
+            const auto aim=std::atan2(station[1].toDouble()-p[1].toDouble(),station[0].toDouble()-p[0].toDouble());
+            QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",aim}}).accepted);
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QCOMPARE(m.view()["data"].toObject()["cargo"],1);
+        QCOMPARE(m.view()["data"].toObject()["stations"].toArray()[target].toArray()[2],-1);
+    }
+
+    void blackoutBotsFillMissingSpecialtiesBeforeRepeating() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",6},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"role",{{"role","hacker"}}).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        QSet<QString> roles;
+        for (const auto& entry:m.view()["players"].toArray()) roles.insert(entry.toObject()["role"].toString());
+        QCOMPARE(roles.size(),6);
+    }
+
+    void blackoutTakingOverASentryEndsTheEmpShutdown() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"role",{{"role","saboteur"}}).accepted);
+        QVERIFY(m.act(1,"role",{{"role","hacker"}}).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        bool takeover=false;
+        for (int tick=0;tick<150 && !takeover;++tick) {
+            const auto one=m.view(), two=m.view(guest);
+            if (one["data"].toObject()["ability"].toArray()[2].toBool() &&
+                two["data"].toObject()["ability"].toArray()[2].toBool()) {
+                QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted);
+                QVERIFY(m.act(1,"play",{{"op","ability"}},two["round"].toInt()).accepted);
+                for (auto v:m.view()["data"].toObject()["effects"].toArray()) {
+                    auto effect=v.toArray();
+                    if (effect[1].toInt()) {
+                        QCOMPARE(effect[0].toInt(),0);
+                        takeover=true;
+                    }
+                }
+                break;
+            }
+            for (int seat:{0,1}) {
+                const auto view=seat ? two : one;
+                const auto heading=view["data"].toObject()["heading"].toDouble()/100;
+                QVERIFY(m.act(seat,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",heading}},view["round"].toInt()).accepted);
+            }
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QVERIFY(takeover);
+    }
+
+    void blackoutBotsChooseRolesAndUseTheirAbilities() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",6},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto players=m.view()["players"].toArray();
+        QCOMPARE(players[2].toObject()["role"],"scout");
+        QCOMPARE(players[3].toObject()["role"],"guard");
+        bool scouted=false, guarded=false;
+        for (int tick=0;tick<1200 && m.game.active() && !(scouted && guarded);++tick) {
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            const auto data=m.view()["data"].toObject();
+            scouted |= data["reveal"].toInt()>0;
+            guarded |= !data["shields"].toArray().isEmpty();
+        }
+        QVERIFY(scouted);
+        QVERIFY(guarded);
+    }
+
+    void blackoutMedicRevivesAtRange() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(1,"role",{{"role","medic"}}).accepted);
+        QVERIFY(m.act(0,"role",{{"role","supplier"}}).accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        bool down=false;
+        for (int tick=0;tick<300 && m.game.active();++tick) {
+            const auto view=m.view(), data=view["data"].toObject();
+            const auto p=data["pilots"].toArray()[0].toArray(), goal=data["objective"].toArray();
+            if (!p[3].toInt()) {down=true;break;}
+            if (std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())>.9)
+                QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}},view["round"].toInt()).accepted);
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QVERIFY(down);
+        bool revived=false;
+        for (int tick=0;tick<200 && m.game.active() && !revived;++tick) {
+            const auto view=m.view(guest), data=view["data"].toObject();
+            const auto pilots=data["pilots"].toArray();
+            const auto medic=pilots[1].toArray(), casualty=pilots[0].toArray();
+            const double distance=std::hypot(medic[0].toDouble()-casualty[0].toDouble(),medic[1].toDouble()-casualty[1].toDouble());
+            revived=m.act(1,"play",{{"op","ability"}},view["round"].toInt()).accepted;
+            if (revived) { QVERIFY(distance>1.5); break; }
+            QVERIFY(m.act(1,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}},view["round"].toInt()).accepted);
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QVERIFY(revived);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[3],2);
+        bool repaired=false;
+        for (int tick=0;tick<60 && m.game.active() && !repaired;++tick) {
+            const auto view=m.view(guest), data=view["data"].toObject();
+            repaired=m.act(1,"play",{{"op","repair"}},view["round"].toInt()).accepted;
+            if (repaired) break;
+            const auto p=data["pilots"].toArray()[1].toArray(), target=data["pilots"].toArray()[0].toArray();
+            const auto angle=std::atan2(target[1].toDouble()-p[1].toDouble(),target[0].toDouble()-p[0].toDouble());
+            QVERIFY(m.act(1,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",angle}},view["round"].toInt()).accepted);
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QVERIFY(repaired);
+        QVERIFY(m.view()["data"].toObject()["pilots"].toArray()[1].toArray()[7].toInt()>0);
+        QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[1].toArray()[7],0);
+    }
+
     void blackoutAcceptsSimultaneousOrdersAndScalesToTheFullSquad() {
         int previous = 0;
         for (int n = 2; n <= 16; ++n) {
@@ -2702,7 +2962,8 @@ private slots:
                 }
                 QVERIFY(m.game.advanceComputer(m.now++).accepted);
             }
-            QVERIFY(walkingHome);
+            QVERIFY2(walkingHome,qPrintable(QString("seed %1, squad %2, cargo %3")
+                .arg(seed).arg(n).arg(m.view()["data"].toObject()["cargo"].toInt())));
             const auto d = m.view()["data"].toObject();
             QVERIFY2(m.view()["winner"] == owner,
                      qPrintable(QString("seed %1, squad %2, cargo %3, returned %4")

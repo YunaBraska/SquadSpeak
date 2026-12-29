@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Spesialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotør</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Forsyner</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Gjenoppliv på avstand</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Overta et kanontårn</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skann gjennom vegger</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Beskytt laget med skjold</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Slå av kanontårn i nærheten</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Fyll på energi og reparasjoner</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Bygninger</translation>
         </message>

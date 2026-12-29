@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Chuyên gia</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Tin tặc</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Đặc công</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Tiếp tế</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Hồi sinh từ xa</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Chiếm quyền điều khiển tháp súng</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Quét xuyên tường</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Tạo lá chắn cho đội</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Vô hiệu hóa tháp súng gần đó</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Hồi năng lượng và sửa chữa</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Công trình</translation>
         </message>

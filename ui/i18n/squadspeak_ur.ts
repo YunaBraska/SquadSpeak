@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>ماہر</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>ہیکر</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>تخریب کار</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>رسد فراہم کنندہ</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>دور سے بحال کریں</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>نگران توپ کا کنٹرول سنبھالیں</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>دیواروں کے پار اسکین کریں</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>ٹیم کو ڈھال دیں</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>قریبی توپیں بند کریں</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>توانائی اور مرمت بحال کریں</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>عمارتیں</translation>
         </message>

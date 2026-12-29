@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Специалист</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Хакер</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Диверсант</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Снабдител</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Съживяване от разстояние</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Превземане на оръдие</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Сканиране през стени</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Щит за отряда</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Изключване на близките оръдия</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Възстановяване на енергия и ремонт</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Сгради</translation>
         </message>

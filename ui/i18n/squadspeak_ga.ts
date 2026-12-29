@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Saineolaí</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Haiceálaí</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabaitéara</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Soláthraí</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Athbheoigh ó chian</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Glac seilbh ar thúr gunna</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scan trí bhallaí</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Cosain an fhoireann le sciath</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Díchumasaigh túir in aice láimhe</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Athlíon fuinneamh agus deisiúcháin</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Foirgnimh</translation>
         </message>

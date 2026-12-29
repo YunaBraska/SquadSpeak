@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Ειδικός</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Χάκερ</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Σαμποτέρ</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Εφοδιαστής</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Αναβίωση από απόσταση</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Έλεγχος πυργίσκου</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Σάρωση μέσα από τοίχους</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Ασπίδα για την ομάδα</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Απενεργοποίηση κοντινών πυργίσκων</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Αναπλήρωση ενέργειας και επισκευών</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Κτίρια</translation>
         </message>

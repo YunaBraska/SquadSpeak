@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Especialista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotejador</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Proveïdor</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Reanima a distància</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Pren el control d’una torreta</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Escaneja a través de parets</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Protegeix l’equip amb un escut</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Desactiva torretes properes</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Recupera energia i reparacions</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Edificis</translation>
         </message>

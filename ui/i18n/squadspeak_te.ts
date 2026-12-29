@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>నిపుణుడు</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>హ్యాకర్</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>విధ్వంసకుడు</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>సరఫరాదారు</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>దూరం నుంచి పునరుద్ధరించండి</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>కాపలా తుపాకీని స్వాధీనం చేసుకోండి</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>గోడల అవతల స్కాన్ చేయండి</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>జట్టుకు కవచం ఇవ్వండి</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>సమీప తుపాకులను ఆపండి</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>శక్తిని, మరమ్మతులను పునరుద్ధరించండి</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>భవనాలు</translation>
         </message>

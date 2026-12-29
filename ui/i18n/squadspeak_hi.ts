@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>विशेषज्ञ</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>हैकर</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>तोड़फोड़ विशेषज्ञ</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>आपूर्तिकर्ता</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>दूर से साथी को उठाएँ</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>बुर्ज पर नियंत्रण करें</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>दीवारों के पार स्कैन करें</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>दल को ढाल दें</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>पास के बुर्ज बंद करें</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>ऊर्जा और मरम्मत बहाल करें</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>इमारतें</translation>
         </message>

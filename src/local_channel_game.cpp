@@ -325,7 +325,10 @@ QVariantMap LocalChannel::arcadeRules() const {
                 entry.insert("terrainStride",Arcade::Storm::terrainStride);
                 entry.insert("terrainAttack",Arcade::Storm::terrainAttack);
             }
-            if (game == "neon") entry.insert("shotRange", Arcade::Neon::shotRange);
+            if (game == "neon") {
+                entry.insert("shotRange", Arcade::Neon::shotRange);
+                entry.insert("roles", Arcade::specialistRoles());
+            }
             if (game == "funken") entry.insert("width", Arcade::Funken::width);
             if (game == "islands") entry.insert("routeLimit", Arcade::Islands::routeLimit);
             if (game == "frontier") entry.insert("costs", Frontier::rules().toVariantMap());
@@ -366,7 +369,7 @@ bool LocalChannel::canJoinGame() const {
 
 bool LocalChannel::gameAction(const QString& action, const QVariantMap& selection, const QString& host, const QString& identity) {
     if (!pendingDoor_.isEmpty()) return false;
-    const auto validActions = {QStringLiteral("launch"),  QStringLiteral("resize"),   QStringLiteral("team"),
+    const auto validActions = {QStringLiteral("launch"),  QStringLiteral("resize"),   QStringLiteral("team"), QStringLiteral("role"),
                                QStringLiteral("play"),    QStringLiteral("start"),    QStringLiteral("join"),
                                QStringLiteral("dismiss"), QStringLiteral("computer"), QStringLiteral("choose"),
                                QStringLiteral("leave"),   QStringLiteral("setup"),    QStringLiteral("move")};

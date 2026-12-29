@@ -93,13 +93,25 @@ function discharge(c,rescue) {
 
 // All poses use the same 100-unit silhouette and the same contact plane.
 // Keep the team shell at range, reserve joints and material insets for close views.
-function pilot(c,rescue,turn,stride,reload,damage,ink,size,key) {
+// Shared pose, silhouette-specific kit. Skip small accessories beyond the
+// existing detail cutoff rather than generating six full character atlases.
+const kits = {
+    medic:    {symbol:"revive", color:"#82ffd3"},
+    hacker:   {symbol:"hack", color:"#55ddff"},
+    scout:    {symbol:"sonar", color:"#df9cff"},
+    guard:    {symbol:"defense", color:"#89baff"},
+    saboteur: {symbol:"impact", color:"#ff8962"},
+    supplier: {symbol:"supply", color:"#ffda77"}
+}
+
+function pilot(c,rescue,turn,stride,reload,damage,ink,size,key,role) {
     const face=(colour,path)=>Art.polygon(c,colour,path)
     const front=Math.cos(turn)<0, yaw=Math.sin(turn), profile=Math.abs(yaw)
     const dark=rescue?"#09171d":"#090e29", steel=rescue?"#62797b":"#455176"
     const armour=rescue?"#cfccb5":ink, edge=rescue?"#fff0c8":"#edffff"
     const shot=reload>=4, kick=reload===5?1:reload===4 ? .57:reload===3 ? .16:0
     const detail=size>=66
+    const kit=rescue && kits[role]
     c.fillStyle="#91040a18";c.beginPath();c.ellipse(-31,37,62,11);c.fill()
     // Ground light on the boots, below the darkest part of the cast shadow.
     if(detail) {
@@ -151,8 +163,17 @@ function pilot(c,rescue,turn,stride,reload,damage,ink,size,key) {
             c.fillStyle=ink;c.fillRect(-2,9,7,2)
             face(key,[4,-9,10,-4,9,7,7,-1])
             if(rescue) {
-                c.fillStyle="#f48239";c.fillRect(-3,-4,10,3)
-                c.fillStyle="#142730";c.fillRect(0,-6,3,7)
+                if(role==="guard") {
+                    face(dark,[-7,-9,4,-13,15,-9,13,7,5,11,-4,5])
+                    face(steel,[-5,-8,4,-10,12,-7,11,6,6,8,-2,4])
+                    face(kit.color,[-4,-6,10,-6,9,-2,-4,-3])
+                } else if(role==="medic") {
+                    c.fillStyle=dark;c.fillRect(-4,-8,12,12)
+                    c.fillStyle=kit.color;c.fillRect(-3,-4,10,4);c.fillRect(0,-7,4,10)
+                } else {
+                    c.fillStyle=kit ? kit.color : "#f48239";c.fillRect(-3,-4,10,3)
+                    c.fillStyle="#142730";c.fillRect(0,-6,3,7)
+                }
             } else {
                 face(dark,[2,-8,10,-20,12,-9,7,-4])
                 face(ink,[5,-9,10,-17,9,-9,7,-6])
@@ -185,6 +206,13 @@ function pilot(c,rescue,turn,stride,reload,damage,ink,size,key) {
             }
         }
     }
+    if(detail && role==="supplier") {
+        for(const x of [-21,9]) {
+            c.fillStyle=dark;c.fillRect(x,1,13,15)
+            c.fillStyle="#986d38";c.fillRect(x+1,2,11,12)
+            c.fillStyle=kit.color;c.fillRect(x+1,3,11,3);c.fillRect(x+5,4,3,5)
+        }
+    }
     c.scale(1/(1-profile*.24),1)
     // The visor recedes around the cheek in profile. The pack faces the viewer
     // when running away, so the pilot never appears to aim backwards.
@@ -197,7 +225,7 @@ function pilot(c,rescue,turn,stride,reload,damage,ink,size,key) {
     if(detail) {
         face(key,[-19,-2,-13,-13,-5,-16,9,-15,-5,-14,-12,-12,-17,-2,-14,9])
         if(rescue) {
-            face("#de6d28",[-16,-7,-13,-10,11,-11,16,-7,7,-8,-7,-8])
+            face(kit ? kit.color : "#de6d28",[-16,-7,-13,-10,11,-11,16,-7,7,-8,-7,-8])
             c.fillStyle=dark;c.fillRect(-7,-16,14,7)
             c.fillStyle="#fdfdcc";c.fillRect(-5,-15,10,3)
             Art.glow(c,0,-14,14,6,"#ffcf83",.36)
@@ -238,6 +266,21 @@ function pilot(c,rescue,turn,stride,reload,damage,ink,size,key) {
         face(steel,[-14,-4,0,1,15,-4,11,6,0,9,-13,5])
         c.fillStyle=dark;c.fillRect(-9,0,18,6)
         c.fillStyle=ink;c.fillRect(-6,1,12,2)
+    }
+    if(detail && kit) {
+        if(role==="scout") {
+            // Angled optical rangefinder mounted above the visor.
+            face(dark,[-15,-16,11,-16,16,-11,11,-6,-12,-6,-16,-10])
+            c.fillStyle=kit.color;c.fillRect(-11,-13,6,4);c.fillRect(-2,-13,10,4)
+        } else if(role==="hacker" || role==="saboteur") {
+            const radio=role==="hacker"
+            for(const x of [-19,15]) {
+                const tip=radio ? (x<0 ? -22:-17) : -8
+                c.fillStyle=dark;c.fillRect(x,tip,5,tip*-1+6)
+                c.fillStyle=kit.color;c.fillRect(x+1,tip+1,3,radio ? 5:11)
+                if(!radio) { c.fillStyle=dark;c.fillRect(x-2,2,9,7);c.fillStyle=kit.color;c.fillRect(x,4,5,2) }
+            }
+        }
     }
     c.restore()
     if(front || profile>.54) {

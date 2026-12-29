@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>التخصص</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>مخترق</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>مخرب</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>مسؤول الإمداد</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>إنعاش عن بعد</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>السيطرة على برج حراسة</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>المسح عبر الجدران</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>حماية الفريق بدرع</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>تعطيل الأبراج القريبة</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>تجديد الطاقة والإصلاح</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>المباني</translation>
         </message>

@@ -44,8 +44,8 @@ public:
 
 private:
     struct Player final {
-        QString id, name, choice = {};
-        int core = -1, trap = -1, serial = 1, moves = 0, defeated = 0;
+        QString id, name, choice = {}, role = {};
+        int core = -1, trap = -1, serial = 1, moves = 0, defeated = 0, roleRound = 0;
     };
     struct Piece final {
         int owner = -1;

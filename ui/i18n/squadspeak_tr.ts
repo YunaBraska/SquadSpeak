@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Uzman</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotajcı</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>İkmalci</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Uzaktan canlandır</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Bir tareti ele geçir</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Duvarların arkasını tara</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Ekibi kalkanla koru</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Yakındaki taretleri devre dışı bırak</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Enerjiyi ve onarımı yenile</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Binalar</translation>
         </message>

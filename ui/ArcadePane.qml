@@ -104,6 +104,28 @@ Item {
             pane.act("start",config)
         } else replayRequested=!replayRequested
     }
+    function specialistName(role) {
+        switch (role) {
+        case "medic": return qsTranslate("EchoBoard","Medic")
+        case "hacker": return qsTr("Hacker")
+        case "scout": return qsTranslate("EchoBoard","Scout")
+        case "guard": return qsTranslate("EchoBoard","Guard")
+        case "saboteur": return qsTr("Saboteur")
+        case "supplier": return qsTr("Supplier")
+        default: return ""
+        }
+    }
+    function specialistDescription(role) {
+        switch (role) {
+        case "medic": return qsTr("Revive at range")
+        case "hacker": return qsTr("Take over a sentry")
+        case "scout": return qsTr("Scan through walls")
+        case "guard": return qsTr("Shield the squad")
+        case "saboteur": return qsTr("Disable nearby sentries")
+        case "supplier": return qsTr("Restore energy and repairs")
+        default: return ""
+        }
+    }
     function configure(values) { pane.act("resize",values) }
     function teamName(side) { return Info.teamName(game.id, side) }
     function resize(step) { configure({capacity:sizes[sizeIndex+step]}) }
@@ -361,6 +383,26 @@ Item {
                                 onClicked: if (!primary) root.configure({teams:count})
                             }
                         }
+                    }
+                    RowLayout {
+                        visible: root.game.game==="evac" && root.seat>=0
+                        Layout.fillWidth: true
+                        Label { text: qsTr("Specialist"); color: root.palette.windowText }
+                        ChoiceBox {
+                            objectName: "blackoutSpecialist"
+                            Layout.fillWidth: true
+                            readonly property var roles: visible ? root.pane.network.arcadeRules.neon.roles : []
+                            model: roles.map(role=>root.specialistName(role))
+                            currentIndex: Math.max(0,roles.indexOf(root.players[root.seat]?.role || ""))
+                            Accessible.name: qsTr("Specialist")
+                            Accessible.description: root.specialistDescription(roles[currentIndex])
+                            onActivated: index => root.pane.act("role",{role:roles[index]})
+                        }
+                    }
+                    Label {
+                        visible:root.game.game==="evac" && root.seat>=0
+                        Layout.fillWidth:true; wrapMode:Text.Wrap; color:root.palette.placeholderText
+                        text:root.specialistDescription(root.players[root.seat]?.role || "")
                     }
                     RowLayout {
                         visible: root.party
@@ -640,6 +682,7 @@ Item {
                                                 Layout.row:0; Layout.column:1; Layout.rowSpan:place.narrow ? 2 : 1
                                                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0
                                                 seat: place.seatId; mine: place.mine; name: place.text; occupied: !!place.player
+                                                subtitle: root.specialistName(place.player?.role)
                                                 match: root.game.id
                                                 team: root.grouped && (place.player || lobbyScroll.contentHeight>lobbyScroll.height) ? place.side : -1
                                                 nameSize: Math.min(18,Math.max(13,Math.round(place.width/14)))

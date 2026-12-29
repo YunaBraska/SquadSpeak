@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialistas</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Programišius</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Diversantas</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Tiekėjas</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Atgaivinti per atstumą</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Perimti bokštelį</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skenuoti per sienas</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Uždengti būrį skydu</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Išjungti netoliese esančius bokštelius</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Atkurti energiją ir taisymą</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Pastatai</translation>
         </message>

@@ -157,6 +157,17 @@ function mark(c,id,x,y,size,ink) {
         line(15,9,20,12,23,7)
         break
     case "control": ring(12,12,9); line(12,6,12,12,16,14); break
+    case "revive":
+        ring(12,12,8); line(8,12,16,12); line(12,8,12,16)
+        line(12,1,12,4); line(12,20,12,23); line(1,12,4,12); line(20,12,23,12)
+        break
+    case "hack":
+        line(8,6,2,12,8,18); line(16,6,22,12,16,18); line(14,4,10,20)
+        break
+    case "supply":
+        line(3,8,21,8,21,21,3,21,3,8,7,3,17,3,21,8)
+        line(12,11,12,18); line(8.5,14.5,15.5,14.5)
+        break
     case "rescue":
         line(12,21,2,11,2,7,5,4,9,4,12,7,15,4,19,4,22,7,22,11,12,21); line(9,12,15,12); line(12,9,12,15)
         break

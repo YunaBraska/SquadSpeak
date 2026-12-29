@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>专家</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>黑客</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>爆破手</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>补给员</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>远程救起队友</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>接管一座炮塔</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>穿墙扫描</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>为小队提供护盾</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>瘫痪附近的炮塔</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>补充能量和维修次数</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>建筑</translation>
         </message>

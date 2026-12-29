@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>スペシャリスト</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>ハッカー</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>工作員</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>補給兵</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>離れた仲間を蘇生</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>砲台を乗っ取る</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>壁越しに索敵</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>シールドで部隊を守る</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>周囲の砲台を停止</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>エネルギーと修理を補充</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>建物</translation>
         </message>

@@ -518,6 +518,27 @@ A downed scout takes priority for nearby partners, the nearest rescuer
 and the nearest available bot. Follow the distress signal and press R or
 tap the repair control. Both games use the same repair action.
 
+In the Blackout lobby each member can change their own specialist. Seats
+start with a role, and duplicates are allowed. Bots fill underrepresented
+roles first. The role follows the player
+through launch and reconnect. Use F or the highlighted ability beside the
+repair control. The host checks the same targets for the button, human
+actions and bot actions. Only successful uses start a 15-second cooldown.
+
+| Specialist | Ability |
+| --- | --- |
+| Medic | Revive a visible downed partner up to six cells away. |
+| Hacker | Turn the closest visible sentry within eight cells into an ally for ten seconds, clearing any EMP. Recover its core while it is under control. |
+| Scout | Reveal active sentries through walls for the whole squad for ten seconds. |
+| Guard | Place a stationary shield for ten seconds. Sentry shots cannot damage partners within three cells. |
+| Saboteur | Interrupt and disable hostile sentries within six cells for eight seconds. |
+| Supplier | Refill energy and restore the repair action for visible partners and yourself within four cells. |
+
+Only Blackout requires `arcade.evac.2`. Lobby selections and ability uses
+travel as game actions. The host sends the viewer's readiness and remaining
+cooldown, team scan, shield locations and sentry effects in game updates.
+The original repair action remains available to every specialist.
+
 Hold Shift, tap the footprints or move the stick no further than halfway to
 avoid detection from three to eight cells away. Inside three cells a sentry
 can still see a quiet scout. Firing exposes the shooter for 2.5 seconds.

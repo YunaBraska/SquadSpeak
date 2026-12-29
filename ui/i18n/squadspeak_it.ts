@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotatore</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Rifornitore</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Rianima a distanza</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Prendi il controllo di una torretta</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scansiona attraverso i muri</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Proteggi la squadra con uno scudo</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Disattiva le torrette vicine</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Ricarica energia e riparazioni</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Edifici</translation>
         </message>

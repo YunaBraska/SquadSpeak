@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Ƙwararre</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Mai kutse</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Mai ɓarna</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Mai kaya</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Farfado da aboki daga nesa</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Karɓi ikon bindigar gadi</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Duba ta cikin bango</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Kare ƙungiya da garkuwa</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Kashe bindigogin gadi na kusa</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Sabunta kuzari da gyara</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Gine-gine</translation>
         </message>

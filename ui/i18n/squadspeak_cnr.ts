@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specijalista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Haker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Saboter</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Snabdjevač</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Oživi izdaleka</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Preuzmi top</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skeniraj kroz zidove</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Zaštiti ekipu štitom</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Onesposobi obližnje topove</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Obnovi energiju i popravke</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Građevine</translation>
         </message>

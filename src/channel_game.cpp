@@ -133,6 +133,10 @@ bool ChannelGame::start(const QString& owner, const QString& name, qint64 now, q
     created_ = created;
     creator_ = owner;
     players_ = {{owner, name}};
+    if (arcade_ && arcade_->game=="evac") {
+        players_[0].role=Arcade::specialistRoles().first();
+        players_[0].roleRound=round_;
+    }
     if (!arcade_) {
         board_.resize(42);
         for (int i = 0; i < campWidth * 2; ++i) board_[campCell(width_, 0, i)] = {0, "neutral", false};
@@ -148,7 +152,9 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
         if (phase_ == "waiting" && action != "leave") {
             // Joining claims a free seat in this lobby, never a particular seat
             // from the invitation. Edits and launch must match the current layout.
-            if (round != round_ && !(action == "join" && round > 0 && round < round_)) return {};
+            const bool staleRole = arcade_->game=="evac" && action=="role" && player!=players_.end() &&
+                round>0 && round<round_ && round>=player->roleRound;
+            if (round != round_ && !(action == "join" && round > 0 && round < round_) && !staleRole) return {};
             return lobby(sender, name, action, selection);
         }
         if (action == "join" || action == "computer" || player == players_.end()) return {};
@@ -476,6 +482,7 @@ QJsonObject ChannelGame::view(const QString& viewer) const {
             } else if (arcade_->substitutes.contains(int(i)))
                 entry.insert("name", "#" + player.name.left(63).trimmed());
             entry.insert("team", arcade_->sides[i]);
+            if (arcade_->game == "evac") entry.insert("role", player.role);
             entry.insert("score",
                          fog && arcade_->sides[i] != viewerTeam ? 0 : arcade_->game == "elements"
                              ? int(std::count_if(board_.begin(), board_.end(), [&](auto& p) { return p.owner == i; }))
@@ -575,6 +582,8 @@ bool ChannelGame::validView(const QJsonObject& state) {
             const auto id = p.value("id").toString();
             if (phase=="finished" && state["game"]=="elements" &&
                 (!integer(p["moves"],0,2147483647) || !integer(p["defeated"],0,2147483647))) return false;
+            if (state["game"]=="evac" && (!p["role"].isString() ||
+                !Arcade::specialistRoles().contains(p["role"].toString()))) return false;
             if (ids.contains(id) || !p.value("computer").isBool() || !playerName(p.value("name")) ||
                 p.value("team") != sides.at(i) || !integer(p.value("score"), 0, 2147483647) ||
                 (p.value("computer").toBool() ? (phase == "waiting" || id != "bot-" + QString::number(i))
@@ -815,7 +824,19 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
             contains(sender))
             return {};
         players_.append(Player{sender, name});
+        if (a.game=="evac") {
+            players_.last().role=Arcade::specialistRoles()[(players_.size()-1)%Arcade::specialistRoles().size()];
+            players_.last().roleRound=round_;
+        }
         return {true, true};
+    }
+    if (a.game == "evac" && action == "role" && fields(input,{"role"})) {
+        const auto& roles=Arcade::specialistRoles();
+        const auto player=std::find_if(players_.begin(),players_.end(),[&](const Player& p){return p.id==sender;});
+        if (player==players_.end() || !input["role"].isString() || !roles.contains(input["role"].toString())) return {};
+        player->role=input["role"].toString();
+        player->roleRound=++round_;
+        return {true,true};
     }
     if (creator_ != sender) return {};
     if (action == "resize" && input.size() == 1) {
@@ -895,6 +916,25 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
         while (std::any_of(seats.cbegin(), seats.cend(), [&](const Player& p) { return p.name == label; }));
         usedNouns.insert(label.section(' ', -1).toCaseFolded());
         seats[i]=Player{id, label};
+    }
+    if (a.game=="evac") {
+        const auto& roles=Arcade::specialistRoles();
+        // Preserve human choices, even duplicates. Complete the squad before
+        // assigning a second bot to a role. Stable order breaks ties.
+        QVector<int> counts(roles.size());
+        for (const auto& seat:seats) {
+            const auto index=roles.indexOf(seat.role);
+            if (index>=0) ++counts[index];
+        }
+        a.roles.clear();
+        for (int i=0;i<a.capacity;++i) {
+            if (computers[i]) {
+                const auto least=std::min_element(counts.begin(),counts.end());
+                seats[i].role=roles[least-counts.begin()];
+                ++*least;
+            }
+            a.roles.append(seats[i].role);
+        }
     }
     players_=std::move(seats);
     a.launch(computers, random_.generate());

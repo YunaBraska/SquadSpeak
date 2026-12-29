@@ -13,6 +13,14 @@ ArcadeBoard {
     readonly property bool rescue: extraction && objective[2]>=0
     readonly property bool homebound: extraction && d.cargo===d.goal && !rescue
     readonly property var stations: d.stations || []
+    readonly property string specialist: game.players?.[seat]?.role || ""
+    readonly property var ability: d.ability || []
+    readonly property var kit: Pulse.kits[specialist]
+    // Timer values change every tick. Only redraw when an effect actually
+    // starts or stops, or a new barrier appears at a different location.
+    readonly property string effectKey: (d.effects || []).map(e=>e[1] ? "H" : e[0] ? "E" : "-").join("")
+    readonly property bool scanning: !!d.reveal
+    readonly property bool protectedHere: extraction && alive && !!d.shields?.some(s=>Math.hypot(s[0]-me[0],s[1]-me[1])<3)
     readonly property var objective: d.objective || []
     readonly property real shotRange: pane.network.arcadeRules.neon.shotRange
     readonly property bool effectRunning: confirmHit.running || hurt.running || flash.running
@@ -164,6 +172,7 @@ ArcadeBoard {
         if(event.isAutoRepeat)return
         if(event.key===Qt.Key_Escape) { focus=false; event.accepted=true; return }
         if(event.key===Qt.Key_E && !alive){spectate();event.accepted=true}
+        else if(event.key===Qt.Key_F && special.enabled){special.click();event.accepted=true}
         else if(event.key===Qt.Key_R && repair.enabled){repair.click();event.accepted=true}
         else event.accepted=key(event.key,true)
     }
@@ -428,7 +437,8 @@ ArcadeBoard {
             readonly property var blips:root.extraction ? root.pilots.map(p=>[p[0],p[1],0,!p[3]]) : root.d.radar||[]
             readonly property var pickups:radar.checked || root.eye[5]<=2 || root.eye[3]<3 ? root.d.gems||[] : []
             readonly property string contactsKey:[root.viewer,root.eye[3],root.eye[5],blips.join(";"),
-                                                  pickups.join(";"),root.objective.join(","),root.stations.map(s=>s[2]).join(",")].join("/")
+                                                  pickups.join(";"),root.objective.join(","),root.stations.map(s=>s[2]).join(","),
+                                                  root.effectKey,(root.d.shields||[]).map(s=>s[0]+","+s[1]).join(";")].join("/")
             onContactsKeyChanged:if(motion.exposed)requestPaint()
             onPaint: {
                 const c=getContext("2d"), r=radar.radius, markGoal=root.objective
@@ -473,9 +483,13 @@ ArcadeBoard {
                     } else Scenery.polygon(c,"#071124",[1,-4,-3,1,0,1,-1,4,3,-1,0,-1])
                     c.restore()
                 }
-                for(const st of root.stations) {
+                for(const shield of root.d.shields||[]) if(locate(shield,false)) {
+                    c.strokeStyle="#89dfff";c.lineWidth=2;c.beginPath();c.arc(0,0,3*radar.unit,0,2*Math.PI);c.stroke();c.restore()
+                }
+                for(let i=0;i<root.stations.length;++i) {
+                    const st=root.stations[i], effect=root.d.effects?.[i]||[]
                     if(st[2]<0 || !locate(st,false))continue
-                    Info.mark(c,"core",0,0,11,st[2]?"#ff8466":"#66ffcd")
+                    Info.mark(c,effect[1]>0?"hack":effect[0]>0?"impact":"core",0,0,11,effect[1]>0?"#a7f5ff":effect[0]>0?"#d898ff":st[2]?"#ff8466":"#66ffcd")
                     c.restore()
                 }
                 if(markGoal.length) {
@@ -1147,7 +1161,7 @@ ArcadeBoard {
         readonly property string contactsKey: [
             root.pilots.map((v,i)=>i===root.viewer || v[0]<0 || !v[4] ? "" :
                 [v[0],v[1],v[2],v[3],!!v[5],v[6]===1 ? 2 : v[6],v[9],root.wards.includes(i)].join(",")).join(";"),
-            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";")
+            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";"),root.scanning,root.effectKey
         ].join("/")
         onContactsKeyChanged:if(motion.exposed)requestPaint()
         onPaint: {
@@ -1161,7 +1175,7 @@ ArcadeBoard {
                 const dx=v[0]-p[0],dy=v[1]-p[1],z=dx*cos+dy*sin
                 if(z<.15)return
                 const x=width/2+(dy*cos-dx*sin)*focal/z
-                if(x<0||x>=width||z>depth[Math.floor(x/step)])return
+                if(x<0||x>=width||(z>depth[Math.floor(x/step)] && !(i<0 && v[2]===4 && root.d.reveal>0)))return
                 if(i<0) {
                     // Anchor the ring to the same ground plane as the floor grid.
                     // Only the icon is size-limited. Never clamp the world point.
@@ -1171,7 +1185,7 @@ ArcadeBoard {
                     // approaches the shadow can be well below the screen.
                     const top=v[2]===4 ? .5*focal/z+root.height*.26 : 2*size
                     if(horizon+offset+size*.22>=0 && horizon+offset-top<=height)
-                        sprites.push({x,z,idx:i,v,size,offset})
+                        sprites.push({x,z,idx:i,v,size,offset,hidden:z>depth[Math.floor(x/step)]})
                     return
                 }
                 // Project the same floor point for a pilot and a pickup. Only clamp
@@ -1189,7 +1203,7 @@ ArcadeBoard {
             root.pilots.forEach((v,i)=>{if(i!==root.viewer&&v[4]&&v[0]>=0)project(v,i)})
             const markGoal=root.objective
             for(const gem of root.d.gems||[])project(gem,-1)
-            for(const st of root.stations)if(st[2]>=0)project([st[0],st[1],4,st[2],st[3]],-1)
+            root.stations.forEach((st,i)=>{if(st[2]>=0)project([st[0],st[1],4,st[2],st[3],root.effectKey[i]],-1)})
             if(markGoal[0]>=0 && (!root.extraction || root.homebound))project([markGoal[0],markGoal[1],3],-1)
             sprites.sort((a,b)=>b.z-a.z)
             // Reserve nameplates from near to far. Portraits are QML items above
@@ -1212,6 +1226,11 @@ ArcadeBoard {
             for(const t of sprites){
                 const s=t.size
                 c.save()
+                if (t.hidden && t.v[2]===4 && t.v[3]>0) {
+                    c.globalAlpha=.85
+                    Info.mark(c,"sonar",t.x,horizon+t.offset-20,22,"#d898ff")
+                    c.restore(); continue
+                }
                 // Reuse the wall pass. Centre visibility alone lets shoulders and drone
                 // lights bleed through cover. Clip only when a nearby face intersects.
                 const range=t.idx>=0 ? s*.55 : t.v[2]===4 ? Math.max(16,Math.min(focal*.47/t.z,root.height*.3)) : s*1.6
@@ -1232,7 +1251,10 @@ ArcadeBoard {
                         c.fillStyle="#9607101b";c.beginPath();c.ellipse(-unit*.76,-unit*.09,unit*1.52,unit*.31);c.fill()
                         c.translate(0,-.5*focal/t.z)
                         c.scale(unit/24,unit/24)
-                        Blackout.sentry(c,armour,charge,unit)
+                        const mode=t.v[5]
+                        Blackout.sentry(c,armour,charge,unit,mode)
+                        if(armour && (mode==="H" || mode==="E"))
+                            Info.mark(c,mode==="H"?"hack":"impact",0,-21,16,mode==="H"?"#a7f5ff":"#d898ff")
                         if(!armour)Info.mark(c,"core",0,0,26,ink)
                         c.restore()
                         continue
@@ -1296,7 +1318,7 @@ ArcadeBoard {
                     const damage=(t.v[9]||0)/5
                     const bearing=Math.atan2(y-p[1],x-p[0])
                     const rim=root.extraction ? (y>root.decks.n/2 ? "#ffc483":"#9dffe5") : root.tint[2]
-                    Pulse.pilot(c,root.extraction,t.v[2]-bearing,stride,t.v[6],damage,lit,s,rim)
+                    Pulse.pilot(c,root.extraction,t.v[2]-bearing,stride,t.v[6],damage,lit,s,rim,root.game.players[t.idx]?.role)
                     if(damage && !root.wards.includes(t.idx))Pulse.fracture(c,damage,s)
                     c.restore()
                     // Draw the two warning arcs last. A shoulder plate or
@@ -1837,6 +1859,25 @@ ArcadeBoard {
             }
         }
     }
+    Row {
+        anchors.horizontalCenter:parent.horizontalCenter
+        anchors.bottom:parent.bottom; anchors.bottomMargin:88
+        spacing:5; z:3
+        Repeater {
+            model:root.extraction ? ["defense","sonar"] : []
+            SceneCanvas {
+                required property string modelData
+                visible:modelData==="defense" ? root.protectedHere : root.scanning
+                width:30; height:30
+                onVisibleChanged:if(visible)requestPaint()
+                onPaint:{
+                    const c=getContext("2d"); c.reset()
+                    c.fillStyle="#ce071124";c.beginPath();c.arc(15,15,15,0,Math.PI*2);c.fill()
+                    Info.mark(c,modelData,15,15,22,modelData==="defense"?"#89dfff":"#d898ff")
+                }
+            }
+        }
+    }
     component PadButton: Button {
         id:pad
         // Pointer actions must not steal focus and cancel walking on Linux.
@@ -1846,6 +1887,7 @@ ArcadeBoard {
         implicitWidth:50;implicitHeight:implicitWidth
         property string symbol: ""
         property real remaining: 0
+        property int seconds: 0
         readonly property color accent: enabled ? ink : "#adbbcf"
         background: ArcadeKey {
             control:pad; surface:"#101933"; ink:pad.accent; radius:height/2
@@ -1879,9 +1921,10 @@ ArcadeBoard {
                     c.beginPath(); c.arc(0,0,r-9,-Math.PI/2,Math.PI*(1.5-2*progress))
                     c.strokeStyle=pad.ink; c.stroke()
                 }
-                if(icon==="rescue" && progress>0) {
-                    c.font="bold 16px sans-serif"; c.textAlign="center"; c.fillStyle="white"
-                    c.fillText(Math.ceil(progress*8).toString(),0,6)
+                if(pad.seconds>0) {
+                    Info.mark(c,icon,0,-6,16,pad.ink)
+                    c.font="bold 12px sans-serif"; c.textAlign="center"; c.fillStyle="white"
+                    c.fillText(pad.seconds.toString(),0,11)
                 } else if(icon==="fire" && !cells) {
                     c.strokeStyle="#ff8b89"
                     c.beginPath(); c.arc(0,0,r*.5,0,Math.PI*2); c.stroke()
@@ -1904,8 +1947,37 @@ ArcadeBoard {
                 ink:"#92ffd0"; symbol:"rescue"
                 enabled:root.alive && root.d.repair!==undefined
                 remaining:(root.me[7]||0)/80
+                seconds:Math.ceil((root.me[7]||0)/10)
                 Accessible.name:qsTranslate("EchoBoard","Repairs")+(enabled ? " · "+(root.game.players?.[root.d.repair]?.name||"") : "")
                 onClicked:{root.play({op:"repair"});root.forceActiveFocus()}
+            }
+        }
+        Item {
+            visible:root.extraction && root.alive && !!root.specialist
+            width:52; height:width; anchors.bottom:parent.bottom
+            MouseArea { anchors.fill:parent; enabled:!special.enabled }
+            PadButton {
+                id:special; objectName:"blackoutAbility"
+                anchors.fill:parent
+                enabled:parent.visible && root.ability[2]===true
+                ink:root.kit?.color || "#e9bdff"; symbol:root.kit?.symbol || ""
+                remaining:(root.ability[0]||0)/(root.ability[1]||150)
+                seconds:Math.ceil((root.ability[0]||0)/10)
+                Accessible.name:root.arcade.specialistName(root.specialist)
+                Accessible.description:root.arcade.specialistDescription(root.specialist)
+                onClicked:{awaitingUse=true;if(!root.play({op:"ability"}))awaitingUse=false;root.forceActiveFocus()}
+                property bool awaitingUse:false
+                onSecondsChanged: if(seconds && awaitingUse) {
+                    awaitingUse=false
+                    root.cue("piece-core")
+                }
+                Label {
+                    anchors.top:parent.top; anchors.right:parent.right
+                    visible:!parent.seconds && Qt.platform.os!=="android" && Qt.platform.os!=="ios"
+                    text:"F"; color:parent.accent
+                    font.pixelSize:12; font.bold:true
+                    style:Text.Outline; styleColor:"#071124"
+                }
             }
         }
         PadButton {

@@ -852,6 +852,40 @@ int Arcade::Neon::repairTarget(const Arcade& a, int s) const {
     return pilots[who].hp < 3 ? who : -1;
 }
 
+QVector<int> Arcade::Neon::abilityTargets(const Arcade& a, int seat) const {
+    QVector<int> targets;
+    const auto& me=pilots[seat];
+    if (a.game!="evac" || a.finished || !me.lives || !me.hp || me.ability) return targets;
+    const auto role=a.roles.value(seat);
+    if (role=="medic") {
+        for (int i=0;i<pilots.size();++i)
+            if (i!=seat && !pilots[i].hp && length(pilots[i].p-me.p)<=6 && clear(me.p,pilots[i].p)) {
+                targets.append(i); break;
+            }
+    } else if (role=="hacker") {
+        int chosen=-1; double distance=8;
+        for (int i=0;i<stations.size();++i) {
+            const auto& st=stations[i];
+            const double d=length(st.p-me.p);
+            if (st.armour<=0 || st.hacked || d>=distance || !clear(me.p,st.p)) continue;
+            chosen=i; distance=d;
+        }
+        if (chosen>=0) targets.append(chosen);
+    } else if (role=="scout" || role=="guard") targets.append(-1);
+    else if (role=="saboteur") {
+        for (int i=0;i<stations.size();++i) {
+            const auto& st=stations[i];
+            if (st.armour>0 && !st.hacked && !st.disabled && length(st.p-me.p)<6) targets.append(i);
+        }
+    } else if (role=="supplier") {
+        for (int i=0;i<pilots.size();++i) {
+            const auto& ally=pilots[i];
+            if (ally.hp && (ally.energy<8 || ally.heal) && length(ally.p-me.p)<4 && clear(me.p,ally.p)) targets.append(i);
+        }
+    }
+    return targets;
+}
+
 bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     auto& me = pilots[s];
     if (!me.lives || !me.hp || a.finished) return false;
@@ -863,6 +897,27 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         me.angle = angle;
         me.move = QPointF(x, y);
         me.moveUntil = a.clock + 4;
+        return true;
+    }
+    if (op == "ability" && in.size()==1) {
+        const auto targets=abilityTargets(a,s);
+        if (targets.isEmpty()) return false;
+        const auto role=a.roles.value(s);
+        if (role=="medic") {
+            auto& ally=pilots[targets.first()];
+            ally.hp=2; ally.invul=neonProtectionTicks; ++me.saves; a.scores[s]+=3;
+        } else if (role=="hacker") {
+            auto& st=stations[targets.first()];
+            st.disabled=0; st.hacked=100; st.charge=0; st.target=-1;
+        } else if (role=="scout") reveal=100;
+        else if (role=="guard") barriers.append({me.p,100});
+        else if (role=="saboteur") for (const int target:targets) {
+            auto& st=stations[target];
+            st.disabled=80; st.charge=0; st.target=-1;
+        } else if (role=="supplier") for (const int target:targets) {
+            pilots[target].energy=8; pilots[target].heal=0;
+        }
+        me.ability=150;
         return true;
     }
     if (op == "repair") {
@@ -898,7 +953,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         for (auto& station : stations) {
             const auto diff = station.p - me.p;
             const double range = length(diff);
-            if (station.armour <= 0 || range >= distance ||
+            if (station.armour <= 0 || station.hacked || range >= distance ||
                 (range > .45 && std::abs(delta(direction(diff)-angle)) > std::max(.045, std::atan2(.44, range))) ||
                 !clear(me.p, station.p)) continue;
             target = &station;
@@ -992,7 +1047,7 @@ bool Arcade::Neon::tick(Arcade& a) {
     for (auto& p : pilots) {
         if (p.flash) --p.flash;
         if (!p.lives) continue;
-        for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost, &p.exposed})
+        for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost, &p.exposed, &p.ability})
             if (*counter) --*counter;
     }
     QSet<int> alive;
@@ -1197,7 +1252,12 @@ bool Arcade::Neon::tick(Arcade& a) {
                 g.wait = 70;
             }
     }
-    if (!stations.isEmpty()) return secureCargo(a);
+    if (!stations.isEmpty()) {
+        if (reveal) --reveal;
+        for (auto& barrier:barriers) --barrier.time;
+        barriers.removeIf([](const Barrier& barrier){ return barrier.time<=0; });
+        return secureCargo(a);
+    }
     if (a.mode != "classic") {
         const auto relocate = [&] {
             // Keep the seeded draw unless it would leave the marker in place.
@@ -1329,6 +1389,15 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             }
             targets.append(QJsonArray{st.p.x(), st.p.y(), st.armour, st.charge});
         }
+        data.insert("ability", QJsonArray{pilots[s].ability,150,!abilityTargets(a,s).isEmpty()});
+        data.insert("reveal", reveal);
+        QJsonArray shields;
+        for (const auto& barrier:barriers)
+            shields.append(QJsonArray{precise(barrier.p.x()),precise(barrier.p.y()),barrier.time});
+        data.insert("shields",shields);
+        QJsonArray effects;
+        for (const auto& st : stations) effects.append(QJsonArray{st.disabled,st.hacked});
+        data.insert("effects",effects);
         data.remove("radar"); // All pilots are friendly and already carry their positions.
         data.insert("stations", targets);
         data.insert("goal", int(stations.size()));
@@ -1533,6 +1602,23 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
     const QPointF target = destinationPoint(goal);
     const auto profile = a.profile(seat);
     p.move = {};
+    if (!p.ability) {
+        const auto role=a.roles.value(seat);
+        bool useful=role=="medic" || role=="hacker" || role=="saboteur";
+        if (role=="supplier") for (const auto& ally:pilots)
+            useful |= ally.hp && (ally.energy<=4 || (ally.heal && ally.hp<3)) && length(ally.p-p.p)<4 && clear(p.p,ally.p);
+        if (role=="guard") {
+            const bool protectedArea=std::any_of(barriers.cbegin(),barriers.cend(),[&](const Barrier& b) { return length(b.p-p.p)<3; });
+            if (!protectedArea) for (const auto& st:stations) {
+                if (st.armour>0 && !st.hacked && !st.disabled && length(st.p-p.p)<10 && clear(st.p,p.p)) {
+                    useful=true; break;
+                }
+            }
+        }
+        if (role=="scout" && !reveal) for (const auto& st:stations)
+            if (st.armour>0 && !st.hacked && length(st.p-p.p)<9) { useful=true; break; }
+        if (useful) act(a,seat,{{"op","ability"}});
+    }
     if (!p.heal && repairTarget(a, seat) >= 0) {
         const bool assisting = goal > stations.size();
         act(a, seat, {{"op","repair"}});
@@ -1542,7 +1628,7 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
     p.angle = routeHeading(p.p, goal);
     // Cover a partner even if the threat belongs to a different route.
     for (const auto& st : stations) {
-        if (st.armour <= 0 || length(st.p-p.p) > 10 || !clear(p.p,st.p)) continue;
+        if (st.armour <= 0 || st.hacked || length(st.p-p.p) > 10 || !clear(p.p,st.p)) continue;
         p.angle = direction(st.p-p.p);
         if (!p.reload && p.energy && a.clock%(5+profile.patience) == 0)
             act(a, seat, {{"op","pulse"},{"angle",p.angle}});
@@ -1555,6 +1641,20 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
 bool Arcade::Neon::secureCargo(Arcade& a) {
     for (auto& st : stations) {
         if (st.armour < 0) continue;
+        if (!st.armour) { st.disabled=0; st.hacked=0; }
+        if (st.disabled) { --st.disabled; continue; }
+        if (st.hacked) {
+            --st.hacked;
+            for (int i=0;i<pilots.size();++i) if (pilots[i].hp && length(st.p-pilots[i].p)<.95 && clear(st.p,pilots[i].p)) {
+                st.armour=-1; st.hacked=0; ++cargo; ++pilots[i].cells; a.scores[i]+=5; break;
+            }
+            if (st.armour<0) continue;
+            if (a.clock%10==0) for (auto& other:stations) {
+                if (&other==&st || other.armour<=0 || other.hacked || length(st.p-other.p)>10 || !clear(st.p,other.p)) continue;
+                --other.armour; other.charge=0; other.target=-1; break;
+            }
+            continue;
+        }
         int target = -1;
         double range = st.armour ? 8. : .95;
         for (int i = 0; i < pilots.size(); ++i) {
@@ -1575,6 +1675,9 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             a.scores[target] += 5;
         } else if (++st.charge >= 20) {
             st.charge = 0;
+            if (std::any_of(barriers.cbegin(),barriers.cend(),[&](const Barrier& barrier) {
+                return length(p.p-barrier.p)<3;
+            })) continue;
             --p.hp;
             p.flash = 5;
             p.incoming = (qRound(direction(st.p-p.p)*4/std::numbers::pi)+8)%8;

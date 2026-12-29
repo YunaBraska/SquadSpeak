@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Saboteur</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Supplier</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Revive teammate from far</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Control one guard gun</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scan through wall</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Use shield protect team</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Stop guard guns wey dey near</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Refill energy and repairs</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Buildings</translation>
         </message>

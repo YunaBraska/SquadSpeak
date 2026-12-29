@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Sérfræðingur</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hakkari</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Skemmdarvargur</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Birgðavörður</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Endurlífga úr fjarlægð</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Taka yfir byssuturn</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skanna gegnum veggi</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Verja hópinn með skildi</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Gera nálæga turna óvirka</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Endurnýja orku og viðgerðir</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Byggingar</translation>
         </message>

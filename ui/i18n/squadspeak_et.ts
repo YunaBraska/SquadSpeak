@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Spetsialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Häkker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotöör</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Varustaja</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Elusta eemalt</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Võta kahuritorn üle</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skanni läbi seinte</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Kaitse rühma kilbiga</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Lülita lähedased kahuritornid välja</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Taasta energia ja remont</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Hooned</translation>
         </message>

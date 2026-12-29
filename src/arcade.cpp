@@ -12,7 +12,7 @@ const QList<Arcade::Title>& Arcade::titles() {
         {"neon","Neon",1,{120,180,240},{"core","escort","control","rescue"}},
         {"elements","Elements"}, {"relic","Relic"},
         {"word","Party",1,{60,90,120},{"hints"}}, {"draw","Party",1,{30,45,60},{"relay","flip"}},
-        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",1,{120,180,240}}
+        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",2,{120,180,240}}
     };
     return all;
 }
@@ -35,6 +35,11 @@ QJsonArray Arcade::durations(const QString& game) {
 QStringList Arcade::modes(const QString& game) {
     for(const auto& title : titles()) if(title.id==game) return QStringList{"classic"} + title.variants;
     return {};
+}
+
+const QStringList& Arcade::specialistRoles() {
+    static const QStringList roles{"medic","hacker","scout","guard","saboteur","supplier"};
+    return roles;
 }
 
 int Arcade::high() const {
@@ -422,6 +427,20 @@ bool Arcade::valid(const QJsonObject& state) {
                 !integer(data["heading"], -315, 315) || data.contains("radar") ||
                 (data.contains("atExit") && !data["atExit"].isBool()) ||
                 (data.contains("alarm") && !integer(data["alarm"], 0, goal-1))) return false;
+            const auto ability=data["ability"].toArray();
+            if (ability.size()!=3 || !integer(ability[0],0,150) || ability[1]!=150 || !ability[2].isBool() ||
+                (ability[0].toInt()>0 && ability[2].toBool()) ||
+                !integer(data["reveal"],0,100) || !rows("shields",0,n,3) || !rows("effects",goal,goal,2)) return false;
+            for (const auto& value:data["shields"].toArray()) {
+                const auto shield=value.toArray();
+                for (int axis : {0,1})
+                    if (!shield[axis].isDouble() || shield[axis].toDouble()<0 || shield[axis].toDouble()>=m.size()) return false;
+                if (!integer(shield[2],1,100)) return false;
+            }
+            for (const auto& value:data["effects"].toArray()) {
+                const auto effect=value.toArray();
+                if (!integer(effect[0],0,80) || !integer(effect[1],0,100) || (effect[0].toInt() && effect[1].toInt())) return false;
+            }
             const auto o = data["objective"].toArray();
             if (!integer(o[2],-1,n-1) || o[3] != 0) return false;
             for (int i : {0, 1})

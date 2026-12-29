@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Speċjalista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Ħekker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotatur</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Fornitur</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Qajjem lil sieħbek mill-bogħod</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Ħu l-kontroll ta’ torri</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skennja minn ġol-ħitan</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Ipproteġi t-tim bi tarka</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Itfi t-torrijiet fil-qrib</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Ġedded l-enerġija u t-tiswijiet</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Bini</translation>
         </message>

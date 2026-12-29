@@ -20,6 +20,7 @@
 struct Arcade final {
     QString game, language, rematchOf, mode = "classic";
     static QStringList modes(const QString& game);
+    static const QStringList& specialistRoles();
     static int groups(int n) { return n <= 3 ? n : std::max(2, (n + 3) / 4); }
     int capacity = 0, teams = 0, humans = 0, duration = 0;
     // A disconnected seat retains its authenticated identity only in host memory.
@@ -34,6 +35,7 @@ struct Arcade final {
     int clock = 0, winner = -1;
     bool finished = false;
     QVector<int> scores, sides;
+    QStringList roles;
     quint32 botSeed = 0;
     BotProfile profile(int seat) const { return BotProfile::forSeat(botSeed, seat); }
     QRandomGenerator random;
@@ -232,7 +234,7 @@ struct Arcade final {
             QPointF p, move;
             double angle = 0;
             int hp = 3, lives = 2, energy = 8, reload = 0, hits = 0, shots = 0, cells = 0, saves = 0, boost = 0,
-                invul = 0, heal = 0, flash = 0, incoming = 0, moveUntil = 0, aimTarget = -1, reaction = 0, exposed = 0;
+                invul = 0, heal = 0, flash = 0, incoming = 0, moveUntil = 0, aimTarget = -1, reaction = 0, exposed = 0, ability = 0;
         };
         struct Gem {
             QPointF p;
@@ -243,13 +245,15 @@ struct Arcade final {
         QVector<Gem> gems;
         struct Station {
             QPointF p;
-            int armour = 3, charge = 0, target = -1;
+            int armour = 3, charge = 0, target = -1, disabled = 0, hacked = 0;
         };
         // Flow fields belong to the host. A station stops attracting players
         // when they recover its cargo. The last field leads to the airlock.
         QVector<Station> stations;
         QVector<QVector<int>> routes;
-        int cargo = 0;
+        struct Barrier { QPointF p; int time; };
+        QVector<Barrier> barriers;
+        int cargo = 0, reveal = 0;
         void deploySquad(Arcade&);
         QVector<int> routeTo(QPointF target) const;
         int destination(const Arcade& a, int seat) const;
@@ -271,6 +275,7 @@ struct Arcade final {
         bool clear(QPointF, QPointF) const;
         double spawnAngle(QPointF) const;
         int repairTarget(const Arcade&, int) const;
+        QVector<int> abilityTargets(const Arcade&, int) const;
         bool act(Arcade&, int, const QJsonObject&);
         bool tick(Arcade&);
         QJsonObject view(const Arcade&, int) const;

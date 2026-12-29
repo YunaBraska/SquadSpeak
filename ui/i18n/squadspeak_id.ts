@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Spesialis</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Peretas</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Penyabot</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Pemasok</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Hidupkan rekan dari jauh</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Ambil alih menara senjata</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Pindai menembus dinding</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Lindungi tim dengan perisai</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Nonaktifkan menara terdekat</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Pulihkan energi dan perbaikan</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Bangunan</translation>
         </message>

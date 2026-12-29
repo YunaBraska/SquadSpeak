@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>სპეციალისტი</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>ჰაკერი</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>დივერსანტი</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>მომმარაგებელი</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>გააცოცხლე შორიდან</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>დაიკავე ქვემეხი</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>დაასკანირე კედლებს მიღმა</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>დაიცავი გუნდი ფარით</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>გამორთე ახლომდებარე ქვემეხები</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>აღადგინე ენერგია და შეკეთება</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>შენობები</translation>
         </message>

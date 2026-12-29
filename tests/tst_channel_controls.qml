@@ -12890,6 +12890,58 @@ TestCase {
         return Object.assign(trip,{panes})
     }
 
+    function test_blackoutSpecialistsShareReconAndCoverWithoutSpendingASecondShot() {
+        const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
+        const ally=name=>visualChild(guest.contentItem,name)
+        function choose(window,control,role) {
+            verify(!!control && control.visible && control.enabled)
+            window.requestActivate()
+            tryCompare(window,"active",true)
+            clickAfterLayout(control)
+            tryCompare(control.popup,"visible",true)
+            const list=control.popup.contentItem
+            const index=control.roles.indexOf(role)
+            verify(index>=0)
+            list.positionViewAtIndex(index,ListView.Contain)
+            tryVerify(()=>!!list.itemAtIndex(index))
+            clickAfterLayout(list.itemAtIndex(index))
+            tryCompare(control.popup,"visible",false)
+        }
+        const selector=hostControl("blackoutSpecialist")
+        compare(selector.count,6)
+        for (const role of ["supplier","hacker","medic","saboteur","guard"]) {
+            choose(view,selector,role)
+            tryVerify(()=>guest.players[0]?.role===role)
+            tryCompare(selector,"currentIndex",selector.roles.indexOf(role))
+        }
+        choose(controllerView,ally("blackoutSpecialist"),"scout")
+        tryVerify(()=>host.players[1]?.role==="scout")
+        shot(view,"specialists")
+        view.requestActivate()
+        tryCompare(view,"active",true)
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("blackoutAbility")?.visible && ally("blackoutAbility")?.visible)
+        const guard=hostControl("blackoutAbility"), scout=ally("blackoutAbility")
+        verify(guard.enabled && scout.enabled)
+        compare(guard.symbol,"defense")
+        compare(scout.symbol,"sonar")
+        const joystick=hostControl("neonMovePad")
+        verify(joystick && joystick.mapToItem(hostControl("neonRepair"),joystick.width,0).x<=0)
+        guard.forceActiveFocus()
+        keyClick(Qt.Key_F)
+        tryVerify(()=>guest.game.data.shields?.length===1 && !guard.enabled)
+        verify(scout.enabled)
+        const before=host.game.data.pilots[host.localSeat][5]
+        mouseClick(guard.parent)
+        clickAfterLayout(scout)
+        tryVerify(()=>host.game.data.reveal>0 && !scout.enabled)
+        compare(host.game.data.pilots[host.localSeat][5],before)
+        verify(guard.remaining>0 && guard.remaining<=1)
+        shot(view,"specialist-shield")
+        shot(controllerView,"specialist-scan")
+        leaveGame()
+    }
+
     function test_blackoutSquadCanActTogetherInFirstPerson() {
         const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
         const ally=name=>visualChild(guest.contentItem,name)
@@ -12906,12 +12958,13 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             shot(view,"blackout-"+label)
             const rect=c=>c.mapToItem(view.contentItem,Qt.rect(0,0,c.width,c.height))
-            const areas=["neonRadar","neonReticle","neonVitals","blackoutMission","blackoutSneak","neonMovePad","neonRepair","neonFire"]
+            const areas=["neonRadar","neonReticle","neonVitals","blackoutMission","blackoutSneak","neonMovePad","neonRepair","blackoutAbility","neonFire"]
             const boxes=areas.map(name=>rect(hostControl(name)))
             for(let i=0;i<areas.length;++i)
                 for(let j=0;j<i;++j)verify(separateTargets(boxes[i],boxes[j]),label+" "+areas[i]+" covers "+areas[j])
         }
         verifyLayout("start")
+        verify(!hostControl("blackoutAbility").enabled,"Medics need a fallen partner to revive")
         const stealth=hostControl("blackoutSneak")
         verify(!!stealth && stealth.visible && !stealth.checked)
         clickAfterLayout(stealth)

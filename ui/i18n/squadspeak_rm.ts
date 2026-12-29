@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Spezialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotader</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Furnitur</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Reanimar a distanza</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Surpigliar ina tur da defensiun</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scannar tras paraids</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Proteger l’equipa cun in scut</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Deactivar las turs vischinas</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Restabilir energia e reparaturas</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Edifizis</translation>
         </message>

@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Mtaalamu</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Mdukuzi</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Mhujumu</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Msambazaji</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Fufua kwa mbali</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Dhibiti mzinga wa ulinzi</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Changanua kupitia kuta</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Linda timu kwa ngao</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Zima mizinga iliyo karibu</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Rejesha nishati na ukarabati</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Majengo</translation>
         </message>

@@ -3611,6 +3611,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Szabotőr</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Ellátó</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Újraélesztés távolról</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Lövegtorony átvétele</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Felderítés falakon át</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Pajzs a csapatnak</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Közeli tornyok kiiktatása</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Energia és javítás feltöltése</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Épületek</translation>
         </message>

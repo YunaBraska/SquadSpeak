@@ -16,10 +16,11 @@ Item {
     property bool occupied: true
     property string mission: ""
     property int nameSize: 14
-    readonly property string squad: team>=0 ? Info.teamName(match,team) : ""
+    property string subtitle: ""
+    readonly property string squad: subtitle || (team>=0 ? Info.teamName(match,team) : "")
     readonly property color ink: Info.color(team)
     readonly property int captionSize: Theme.fontSize(Math.min(17,Math.max(12,Math.round(nameSize*.78))))
-    readonly property int line: team>=0 ? Math.min(height*.4,captionSize+2) : 0
+    readonly property int line: squad ? Math.min(height*.4,captionSize+2) : 0
     readonly property real block: Math.min(height,nameLabel.implicitHeight+line)
     Label {
         id: nameLabel
@@ -41,7 +42,7 @@ Item {
     }
     Label {
         objectName: (identity.result ? "arcadeRankTeam_" : "arcadeSeatTeam_")+identity.seat
-        visible: identity.team>=0
+        visible: !!identity.squad
         y: nameLabel.y+nameLabel.height
         width: parent.width; height: identity.line
         text: identity.squad
@@ -50,7 +51,7 @@ Item {
         fontSizeMode: Text.Fit; minimumPixelSize: 10
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight; textFormat: Text.PlainText
-        color: palette.window.hslLightness>.5 ? palette.windowText : identity.ink
+        color: identity.team<0 || palette.window.hslLightness>.5 ? palette.windowText : identity.ink
         Accessible.ignored: true
     }
 }

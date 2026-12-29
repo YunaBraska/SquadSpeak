@@ -334,9 +334,9 @@ function press(c) {
 
 // The same chassis carries the live sentry and the exposed pickup.
 // The fins open on the host's twenty charge ticks and fold on interruption.
-function sentry(c,armour,charge,unit) {
+function sentry(c,armour,charge,unit,mode) {
     const heat=charge/20, live=armour>0, detailed=unit>=39
-    const light=live ? heat>.65?"#ffbb57":"#ff7354" : "#6affde"
+    const light=mode==="H"?"#89eeff":mode==="E"?"#d898ff":live ? heat>.65?"#ffbb57":"#ff7354" : "#6affde"
     const face=(ink,points)=>Art.polygon(c,ink,points)
     const iron="#091319"
     Art.glow(c,0,0,24,22,light,live ? .33+heat*.45:.64)
