@@ -6368,28 +6368,31 @@ TestCase {
         }
         for(let i=0;i<4;++i) {
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-            const through=[], actor=child("studioActor_"+channel.ownId)
-            const moved=i%2?actor.xChanged:actor.yChanged
-            function track() {
-                if(studio.at!==first+i || studio.doorWalk)return
-                if(!actor.walking && !through.length)return
-                const p=i%2?actor.x:actor.y
-                if(!through.length || Math.abs(through[through.length-1]-p)>=1)through.push(p)
+            const actor=child("studioActor_"+channel.ownId)
+            const position=()=>i%2?actor.x:actor.y
+            let start, middle
+            function sampleCrossing() {
+                if(studio.at!==first+i || studio.doorWalk || !actor.walking)return
+                const clock=actor.path.clock
+                // A slow renderer can skip the entire step. Sample its midpoint,
+                // then let the live scene clock finish the walk.
+                start=position()
+                clock.frameTime=(Date.now()+clock.movingUntil)/2
+                middle=position()
+                clock.frameTime=Date.now()
             }
-            // A busy renderer can combine several position changes into one paint.
-            actor.walkingChanged.connect(track)
-            moved.connect(track)
+            actor.walkingChanged.connect(sampleCrossing)
             try {
                 mouseClick(child("studioDoor_"+(first+i)))
                 studio=activeOffice(first+i)
                 tryVerify(()=>!actor.walking && !studio.doorWalk)
                 verify(waitForFrame(view.contentItem))
             } finally {
-                moved.disconnect(track)
-                actor.walkingChanged.disconnect(track)
+                actor.walkingChanged.disconnect(sampleCrossing)
             }
-            const span=Math.abs(through[0]-through[through.length-1])
-            verify(through.length>=3 && span>(i%2?34:90),"Must walk through the complete threshold "+i+" across "+through.length+" positions, distance "+span)
+            const end=position()
+            verify(Math.abs(end-start)>(i%2?34:90) && middle>=Math.min(start,end)+1 && middle<=Math.max(start,end)-1,
+                   "Must walk through the complete threshold "+i+": "+[start,middle,end])
             verify(!child("studioTeleport")?.visible)
             studio=activeOffice(first+i)
             if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
