@@ -79,7 +79,7 @@ description: Build a room with friends or coworkers, talk, draw and play 16 game
         <li><div><strong>Sleeping Treasure</strong><span>Cards, clues and risky chests</span></div><small>2–10</small></li>
         <li><div><strong>Spark Grove</strong><span>Tile placement and trade routes</span></div><small>1–8</small></li>
         <li><div><strong>Echoes</strong><span>Cooperative puzzle expedition</span></div><small>1–4</small></li>
-        <li><div><strong>Blackout</strong><span>Scout hazards, recover supplies and extract together</span></div><small>2–4</small></li>
+        <li><div><strong>Blackout</strong><span>Disable sentries, recover cores and get the whole squad home</span></div><small>2–16</small></li>
       </ul>
     </section>
     <section class="game-category">

@@ -356,14 +356,6 @@ bool validWalls(const QJsonObject& room,bool interior=false) {
     }
     return true;
 }
-void trimWalls(QJsonObject& room) {
-    auto walls=room["walls"].toString();
-    const int w=room["w"].toInt(), h=room["h"].toInt();
-    for(int i=int(walls.size())-4;i>=0;i-=4) {
-        if(walls.mid(i,1).toInt(nullptr,36)>=w || walls.mid(i+1,1).toInt(nullptr,36)>=h)walls.remove(i,4);
-    }
-    if(walls.isEmpty())room.remove("walls");else room.insert("walls",walls);
-}
 bool changeWall(QJsonArray& rooms,int at,const QJsonArray& wall,const QJsonValue& expected,int maxMaterial,bool canEditFrame) {
     auto room=rooms[at].toObject();
     const bool interior=wall.size()==5 && wall.at(4)==true;
@@ -2581,6 +2573,9 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
                     if (!between(a["w"],8,36) || !between(a["h"],6,28)) return false;
                     const int w=a["w"].toInt(),h=a["h"].toInt(),old=room["w"].toInt();
                     const auto cells=room.value("tiles").toString();
+                    // A smaller room must not silently discard painted tiles.
+                    for (int n=0;n<cells.size();++n)
+                        if ((n%old>=w || n/old>=h) && cells[n]!='.' && cells[n]!='7') return false;
                     // Paint changes the finish, not the shape. Extend a complete
                     // floor right up to a relocated door. Cutouts stay explicit.
                     QString resized(w*h,cells.contains('.') ? QChar('.') : QChar('7'));
@@ -2588,7 +2583,6 @@ bool LocalChannel::editOffice(QSslSocket* socket,const QJsonObject& a) {
                     room.insert("tiles",resized);
                 }
                 for(const auto* key:{"w","h","theme"}) room.insert(key,a[key]);
-                trimWalls(room);
                 if(!knownStyle(room,p.officeLimits)) return false;
                 for(const auto& other:std::as_const(peers_))
                     if(other.office["room"]==at && !position(room,other.office["x"],other.office["y"])) return false;

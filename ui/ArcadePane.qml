@@ -181,8 +181,8 @@ Item {
             return [points,column("✓ "+qsTr("Areas"),i=>points.read(i)-(pending[i]||0),1,"arcade-territory"),
                     column(qsTranslate("FunkenBoard","At game end"),i=>pending[i]||0,0,"⌛")]
         }
-        case "evac": return [points,column(qsTranslate("EchoBoard","Supplies"),i=>d.salvaged[i]),
-                           column(qsTr("Saves"),i=>d.rescues[i],1,"arcade-rescue")]
+        case "evac": return [points,column(qsTranslate("EchoBoard","Supplies"),i=>d.pilots[i][12]),
+                           column(qsTr("Hits"),i=>d.pilots[i][10]),column(qsTr("Saves"),i=>d.pilots[i][13],1,"arcade-rescue")]
         case "echo": return [points,column(qsTranslate("EchoBoard","Clues"),i=>d.results[i][0]),
                             column(qsTranslate("EchoBoard","Rescue"),i=>d.results[i][1],1,"SOS"),
                             column(qsTranslate("EchoBoard","Relays"),i=>d.results[i][2]),

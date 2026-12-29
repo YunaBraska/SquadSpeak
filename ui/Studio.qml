@@ -1265,6 +1265,7 @@ Rectangle {
                 x:modelData.x*60;y:1;width:modelData.count*60;height:68;clip:true
                 Vista {
                     anchors.fill:parent
+                    inFrame:glazing.place!==root.at || root.nearViewport(panorama.x,0,width,80)
                     seed:glazing.place*17+149
                     outdoors:true
                 }
@@ -1330,7 +1331,10 @@ Rectangle {
             Loader {
                 anchors.fill:parent;anchors.margins:4
                 active:!panesView.panoramic
-                sourceComponent:Vista {seed:panesView.place*17+windowFrame.modelData.x*63}
+                sourceComponent:Vista {
+                    seed:panesView.place*17+windowFrame.modelData.x*63
+                    inFrame:panesView.place!==root.at || root.nearViewport(windowFrame.x,0,width,80)
+                }
             }
             Loader {
                 anchors.fill:parent
@@ -1416,6 +1420,7 @@ Rectangle {
         required property int seed
         property bool picture:false
         property bool outdoors:false
+        property bool inFrame:true
         readonly property var sun:picture ? Scenery.solar(360+720*(.14+(seed%71)*.01),360,1080) : root.solar
         readonly property int quarter:picture?seed%4:root.season
         readonly property int condition:picture?0:root.weather
@@ -1456,9 +1461,11 @@ Rectangle {
         }
         SceneWeather {
             anchors.fill: parent
-            visible: root.active && view.condition>=2
+            objectName:"studioPrecipitation"
+            visible: root.active && view.inFrame && view.condition>=2
             opacity:root.rainOpacity
-            count: view.outdoors ? 38 : 12
+            // A strip of glass should not cost as many particles as the whole sky.
+            count: view===landscape ? 38 : Math.min(24,Math.max(3,Math.ceil(width/20)))
             covered:visible && view===landscape && root.solidFloor
                 ? Qt.rect(scene.x+18*scene.scale,scene.y+80*scene.scale,
                           Math.max(0,(scene.width-36)*scene.scale),Math.max(0,(scene.height-104)*scene.scale))
@@ -1467,7 +1474,8 @@ Rectangle {
             rain: view.condition===2 || view.condition===4
             snow: view.condition===3
             tint: "#d8e9faff"
-            time:visible?root.ambientTick:-1
+            time:visible && root.ambientTick>=0 ?
+                     (snow && view!==landscape ? Math.floor(root.ambientTick/250)*250 : root.ambientTick) : -1
         }
     }
     // Both layers use the same local light and weather as the windows.
@@ -3312,7 +3320,7 @@ Rectangle {
                             onClicked:root.tool="links"
                         }
                         StudioButton {objectName:"studioAddRoom";visible:root.canAddRoom && !root.doorPlan;text:"＋";Accessible.name:qsTranslate("Channels","Add");picked:root.create;onClicked:root.configure(true)}
-                        StudioButton {visible:root.canEdit && !root.doorPlan;text:root.canRestyle?"✎":"🔒";enabled:root.canRestyle;picked:!root.create;onClicked:root.configure(false)}
+                        StudioButton {objectName:"studioEditRoom";visible:root.canEdit && !root.doorPlan;text:root.canRestyle?"✎":"🔒";enabled:root.canRestyle;picked:!root.create;onClicked:root.configure(false)}
                         StudioButton {
                             objectName:"studioLinks";visible:root.linksAllowed && !root.doorPlan
                             text:"↗  "+qsTranslate("Channels","Room")
@@ -3340,11 +3348,11 @@ Rectangle {
                         }
                     }
                     RowLayout {
-                        visible:root.canEdit && !root.create && !root.room.tiles;Layout.fillWidth:true
+                        visible:root.canEdit && !root.create;Layout.fillWidth:true
                         Text {text:"↔  "+across.value;color:Theme.text;font.bold:true}
-                        Slider {id:across;from:8;to:36;stepSize:1;snapMode:Slider.SnapAlways;Layout.fillWidth:true;Layout.minimumWidth:25}
+                        Slider {id:across;objectName:"studioRoomWidth";from:8;to:36;stepSize:1;snapMode:Slider.SnapAlways;Layout.fillWidth:true;Layout.minimumWidth:25}
                         Text {text:"↕  "+deep.value;color:Theme.text;font.bold:true}
-                        Slider {id:deep;from:6;to:28;stepSize:1;snapMode:Slider.SnapAlways;Layout.fillWidth:true;Layout.minimumWidth:25}
+                        Slider {id:deep;objectName:"studioRoomHeight";from:6;to:28;stepSize:1;snapMode:Slider.SnapAlways;Layout.fillWidth:true;Layout.minimumWidth:25}
                     }
                     Flow {
                         Layout.fillWidth:true;spacing:3

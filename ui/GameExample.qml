@@ -315,12 +315,16 @@ ColumnLayout {
                     arrow(184,60,224,paper)
                     break
                 case "evac":
-                    box(0,0,340,120,"#0c2032")
-                    for(let i=0;i<5;++i)for(let j=0;j<3;++j)box(53+i*48,6+j*37,42,33,"#243e54")
-                    line([74,22,122,22,122,59,170,59,218,59,218,96,266,96],mint,3)
-                    for(const x of [74,266])Info.mark(c,"core",x,x===74?22:96,27,"#ffd77b")
-                    box(152,46,36,26,ink)
-                    Info.mark(c,"control",170,59,25,mint)
+                    box(0,0,340,120,"#102833")
+                    for(let i=0;i<5;++i) {
+                        line([i*26,0,136+i*14,60,i*26,120],"#2e5056",1)
+                        line([340-i*26,0,204-i*14,60,340-i*26,120],"#2e5056",1)
+                    }
+                    Info.mark(c,"control",56,60,40,coral)
+                    arrow(90,60,130,paper)
+                    Info.mark(c,"core",170,60,42,mint)
+                    arrow(210,60,250,paper)
+                    line([266,62,286,42,306,62,306,80,266,80,266,62],mint,4)
                     break
                 case "echo":
                     box(0,0,340,120,"#14313b")

@@ -423,7 +423,7 @@ bool LocalChannel::gameAction(const QString& action, const QVariantMap& selectio
         for (const auto& entry : std::as_const(c->games)) {
             const auto view = entry.toObject();
             if (view["id"] != command["id"] || !view["arcade"].toBool() || view["phase"] != "playing" ||
-                view["game"] == "neon" || view["game"] == "trail" || view["game"] == "elements") continue;
+                view["game"] == "neon" || view["game"] == "evac" || view["game"] == "trail" || view["game"] == "elements") continue;
             if (view["round"] != command["round"]) return false;
             // Until the host replies a repeated tap addresses the same visible
             // lane. Reserve slots for outstanding orders on this harbour only.

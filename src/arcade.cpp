@@ -12,7 +12,7 @@ const QList<Arcade::Title>& Arcade::titles() {
         {"neon","Neon",1,{120,180,240},{"core","escort","control","rescue"}},
         {"elements","Elements"}, {"relic","Relic"},
         {"word","Party",1,{60,90,120},{"hints"}}, {"draw","Party",1,{30,45,60},{"relay","flip"}},
-        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Evac"}
+        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",1,{120,180,240}}
     };
     return all;
 }
@@ -55,7 +55,7 @@ int Arcade::teamCount(const QString& game, int n, int previous, bool solo) {
 bool Arcade::supported(const QString& game, int capacity, int teams, const QString& mode) {
     if (capacity < 1 || capacity > 16 || teams < 1 || teams > capacity) return false;
     if (game == "forest") return capacity <= 12 && teams <= 4;
-    if (game == "evac") return capacity>=2 && capacity<=4 && teams==1;
+    if (game == "evac") return capacity >= 2 && teams == 1;
     if (game == "echo") return capacity <= 4 && teams == 1;
     if (game == "funken") return capacity <= 8 && teams == capacity;
     if (game == "storm" || game == "frontier" || game == "convoy") return capacity <= 12 && teams == 2 && capacity % 2 == 0;
@@ -98,7 +98,6 @@ void Arcade::launch(const QVector<bool>& computers, quint32 seed) {
     if (game == "forest") board.emplace<ForestDefense>().start(seed, capacity, teams, computers);
     if (game == "frontier") board.emplace<Frontier>().setup(*this);
     if (game == "storm") board.emplace<Storm>().setup(*this);
-    if (game == "evac") board.emplace<Evac>().setup(*this);
     if (game == "echo") board.emplace<EchoExpedition>().setup(*this);
     if (game == "convoy") board.emplace<Convoy>().setup(*this);
     if (game == "funken") board.emplace<Funken>().deal(*this);
@@ -106,7 +105,7 @@ void Arcade::launch(const QVector<bool>& computers, quint32 seed) {
     if (game == "islands") board.emplace<Islands>().setup(*this);
     if (game == "loot") board.emplace<Loot>().deal(*this);
     if (game == "trail") board.emplace<Trail>().setup(*this);
-    if (game == "neon") board.emplace<Neon>().setup(*this);
+    if (game == "neon" || game == "evac") board.emplace<Neon>().setup(*this);
     if (game == "relic") board.emplace<Relic>().setup(*this);
     if (game == "draw" || game == "word") board.emplace<Party>().deal(*this);
 }
@@ -145,7 +144,6 @@ bool Arcade::pending() const {
     if (auto* funken = std::get_if<Funken>(&board)) return bot(funken->turn);
     if (auto* forest = std::get_if<ForestDefense>(&board)) return forest->pending();
     if (auto* storm = std::get_if<Storm>(&board)) return storm->serial > 0;
-    if (auto* evac = std::get_if<Evac>(&board)) return bot(evac->turn);
     if (auto* echo = std::get_if<EchoExpedition>(&board)) return echo->pending(*this);
     if (auto* c = std::get_if<Cloud>(&board)) return c->fighting;
     if (auto* i = std::get_if<Islands>(&board)) return i->sailing;
@@ -200,7 +198,6 @@ bool Arcade::valid(const QJsonObject& state) {
     const auto data = state.value("data").toObject();
     if (state.value("phase") == "waiting") return data.isEmpty();
     if (state.value("phase") == "cancelled" && data.isEmpty()) return true;
-    if (game == "evac") return Evac::valid(state);
     if (game == "convoy") return Convoy::valid(data,n);
     if (game == "funken") return Funken::valid(state);
     if (game == "frontier") return Frontier::valid(data,n,state["phase"]=="finished" && state["reason"]=="");
@@ -410,7 +407,7 @@ bool Arcade::valid(const QJsonObject& state) {
         }
         return true;
     }
-    if (game == "neon") {
+    if (game == "neon" || game == "evac") {
         const auto m = data.value("map").toArray();
         if (state.contains("mode") && state["mode"] != "classic") {
             const auto o = data["objective"].toArray();
@@ -418,13 +415,29 @@ bool Arcade::valid(const QJsonObject& state) {
             for (int i : {0, 1})
                 if (!o[i].isDouble() || o[i].toDouble() < -1 || o[i].toDouble() >= m.size()) return false;
         }
+        if (game == "evac") {
+            const int goal = 3 + n/2;
+            if (data["goal"] != goal || !integer(data["cargo"], 0, goal) || !integer(data["returned"], 0, n) ||
+                !rows("stations", goal, goal, 4) || !list("objective", 4, 4) ||
+                !integer(data["heading"], -315, 315) || data.contains("radar")) return false;
+            const auto o = data["objective"].toArray();
+            if (!integer(o[2],-1,n-1) || o[3] != 0) return false;
+            for (int i : {0, 1})
+                if (o[i].toDouble(-1) < 1 || o[i].toDouble() >= m.size()-1) return false;
+            for (const auto& value : data["stations"].toArray()) {
+                const auto station = value.toArray();
+                if (!integer(station[2], -1, 5) || !integer(station[3], 0, 20)) return false;
+                for (int i : {0, 1})
+                    if (station[i].toDouble(-1) < 1 || station[i].toDouble() >= m.size()-1) return false;
+            }
+        }
         if ((data.contains("maxLives") && !integer(data.value("maxLives"), 2, 6)) ||
-            (data.contains("goal") && !integer(data.value("goal"), 8, 64)) ||
+            (game != "evac" && data.contains("goal") && !integer(data.value("goal"), 8, 64)) ||
             (data.contains("repair") && !integer(data["repair"], 0, n-1)) ||
             (data.contains("wards") && (!list("wards", 1, n) || !ints(data["wards"].toArray(), 0, n-1))) ||
             (data.contains("incoming") && !integer(data.value("incoming"), 0, 7)) ||
             m.size() < 17 || m.size() > 49 || !rows("pilots", n, n, 14) || !rows("gems", 0, 48, 3) ||
-            !list("radar", n, n) || !integer(data.value("theme"), 0, 3))
+            (game != "evac" && !list("radar", n, n)) || !integer(data.value("theme"), 0, 3))
             return false;
         for (auto row : m)
             if (row.toString().size() != m.size()) return false;

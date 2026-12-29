@@ -20,7 +20,7 @@ public:
     [[nodiscard]] bool waiting() const { return phase_ == "waiting"; }
     [[nodiscard]] bool playing() const { return active() && !waiting(); }
     [[nodiscard]] bool streaming() const {
-        return arcade_ && phase_ == "playing" && (arcade_->game == "trail" || arcade_->game == "neon");
+        return arcade_ && phase_ == "playing" && (arcade_->game == "trail" || arcade_->game == "neon" || arcade_->game == "evac");
     }
     [[nodiscard]] int interval() const;
     Result act(const QString& id, int round, const QString& sender, const QString& name,

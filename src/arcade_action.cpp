@@ -666,6 +666,10 @@ void Arcade::Neon::setup(Arcade& a) {
         pair(x,wing-2,'.');
         pair(x,wing+2,'.');
     }
+    if (a.game == "evac") {
+        deploySquad(a);
+        return;
+    }
     // Keep the central pickup accessible, but break the direct firing
     // line between the two duel pads. The two flanks stay connected.
     const bool missionDuel = a.capacity == 2 && a.mode != "classic";
@@ -831,7 +835,7 @@ bool Arcade::Neon::clear(QPointF from, QPointF to) const {
 
 int Arcade::Neon::repairTarget(const Arcade& a, int s) const {
     const auto& me = pilots[s];
-    if (a.finished || !me.lives || me.heal) return -1;
+    if (a.finished || !me.lives || !me.hp || me.heal) return -1;
     int who = s;
     for (int j = 0; j < pilots.size(); ++j) {
         const auto& ally = pilots[j];
@@ -843,7 +847,7 @@ int Arcade::Neon::repairTarget(const Arcade& a, int s) const {
 
 bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     auto& me = pilots[s];
-    if (!me.lives || a.finished) return false;
+    if (!me.lives || !me.hp || a.finished) return false;
     const auto op = in.value("op").toString();
     if (op == "walk") {
         const double angle = in.value("angle").toDouble(10), x = in.value("x").toDouble(5),
@@ -857,7 +861,13 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     if (op == "repair") {
         const int who = repairTarget(a, s);
         if (who < 0) return false;
-        ++pilots[who].hp;
+        auto& patient = pilots[who];
+        if (!patient.hp) {
+            patient.invul = neonProtectionTicks;
+            patient.hp = 1;
+            a.scores[s] += 3;
+        }
+        ++patient.hp;
         me.heal = 80;
         if (who != s) ++me.saves;
         return true;
@@ -874,6 +884,25 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     int victim = -1;
     const auto beam = unit(angle);
     double distance = shotRange;
+    if (!stations.isEmpty()) {
+        Station* target = nullptr;
+        for (auto& station : stations) {
+            const auto diff = station.p - me.p;
+            const double range = length(diff);
+            if (station.armour <= 0 || range >= distance ||
+                (range > .45 && std::abs(delta(direction(diff)-angle)) > std::max(.045, std::atan2(.44, range))) ||
+                !clear(me.p, station.p)) continue;
+            target = &station;
+            distance = range;
+        }
+        if (target) {
+            --target->armour;
+            target->charge = 0;
+            ++me.hits;
+            ++a.scores[s];
+        }
+        return true;
+    }
     for (int j = 0; j < a.capacity; ++j) {
         auto& v = pilots[j];
         const auto diff = v.p - me.p;
@@ -960,8 +989,10 @@ bool Arcade::Neon::tick(Arcade& a) {
     QVector<int> points(a.teams);
     for (int i = 0; i < a.capacity; ++i) {
         auto& p = pilots[i];
-        if (!p.lives) continue;
-        if (a.bot(i)) {
+        if (!p.lives || !p.hp) continue;
+        if (!stations.isEmpty() && !p.reload && p.energy < 8 && a.clock%10 == 0) ++p.energy;
+        if (a.bot(i) && !stations.isEmpty()) supportSquad(a, i);
+        else if (a.bot(i)) {
             const auto bot = a.profile(i);
             // A ready squadmate can help even at full health. Let the usual
             // repair order resolve range, walls, cooldown and the weakest ally.
@@ -1156,6 +1187,7 @@ bool Arcade::Neon::tick(Arcade& a) {
                 g.wait = 70;
             }
     }
+    if (!stations.isEmpty()) return secureCargo(a);
     if (a.mode != "classic") {
         const auto relocate = [&] {
             // Keep the seeded draw unless it would leave the marker in place.
@@ -1276,7 +1308,24 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             {"theme", theme},
             {"seconds", a.duration - a.clock / 10},
             {"radar", known}};
-    if (const int lives = neonLives(a); lives > 2) data.insert("maxLives", lives);
+    if (!stations.isEmpty()) {
+        QJsonArray targets;
+        for (const auto& st : stations) targets.append(QJsonArray{st.p.x(), st.p.y(), st.armour, st.charge});
+        data.remove("radar"); // All pilots are friendly and already carry their positions.
+        data.insert("stations", targets);
+        data.insert("goal", int(stations.size()));
+        data.insert("cargo", cargo);
+        data.insert("returned", progress);
+        const int goal = destination(s);
+        const auto target = destinationPoint(goal);
+        const int rescue = goal > stations.size() ? goal-int(stations.size())-1 : -1;
+        data.insert("objective", QJsonArray{target.x(),target.y(),rescue,0});
+        const auto p = pilots[s].p;
+        const int n = map.size();
+        const int next = routes[goal][int(p.y())*n + int(p.x())];
+        const QPointF waypoint(next%n+.5, next/n+.5);
+        data.insert("heading", qRound(100*direction((clear(p,target) ? target : waypoint)-p)));
+    } else if (const int lives = neonLives(a); lives > 2) data.insert("maxLives", lives);
     if (const int who = repairTarget(a, s); who >= 0) data.insert("repair", who);
     if (!wards.isEmpty()) data.insert("wards", wards);
     if (pilots[s].flash) data.insert("incoming",pilots[s].incoming);
@@ -1288,161 +1337,164 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
     return data;
 }
 
-// Blackout. The squad travels together. Each turn one member leads,
-// scouts ahead or covers a teammate. Unseen hazards stay on the host.
-namespace {
-int gridDistance(int a, int b) {
-    return std::abs(a/5-b/5)+std::abs(a%5-b%5);
-}
+// Blackout uses the same collision grid, steering, aim and repair actions as
+// Neon Tag. Only the mission and the hostile security system live on the host.
+// One reverse flood per objective, also used to reach a fallen crewmate.
+// No per-frame path searches and no route grids in network snapshots.
+QVector<int> Arcade::Neon::routeTo(QPointF target) const {
+    const int n = map.size(), start = int(target.y())*n + int(target.x());
+    QVector<int> next(n*n, -1), queue{start};
+    next[start] = start;
+    for (int i = 0; i < queue.size(); ++i) {
+        const int here = queue[i];
+        for (int j : {here-1,here+1,here-n,here+n}) {
+            if (next[j] >= 0 || map.at(j/n).at(j%n) != '.') continue;
+            next[j] = here;
+            queue.append(j);
+        }
+    }
+    return next;
 }
 
-void Arcade::Evac::setup(Arcade& a) {
-    hp.fill(5,a.capacity);
-    salvaged.fill(0,a.capacity);
-    rescues.fill(0,a.capacity);
-    risk.fill(-1,cells);
-    risk[pad]=0;
-    for(int i=0;i<cells;++i)threats.append(a.roll(5)/2);
-    // One relay per quadrant, never directly adjacent to the landing pad.
-    for(int corner:{0,4,20,24}) {
-        const int node=corner+((corner%5==0)?1:-1)*a.roll(2)+((corner<5)?5:-5)*a.roll(2);
-        nodes.append(node);
-        threats[node]=2+a.roll(2);
+void Arcade::Neon::deploySquad(Arcade& a) {
+    const int n = map.size(), mid = n/2;
+    for (int y = mid-2; y <= mid+2; ++y)
+        for (int x = mid-2; x <= mid+2; ++x) map[y][x] = '.';
+    for (int i = 0; i < a.capacity; ++i) {
+        Pilot p;
+        p.lives = 1;
+        p.p = objective + QPointF((i/2%2 ? -1 : 1)*(.5+i/8), (i%2 ? 1 : -1)*(.5+i/4%2));
+        pilots.append(p);
     }
+    radar.fill(QVector<Sighting>(a.capacity), 1);
+    const auto home = routeTo(objective);
+    QVector<int> choices;
+    for (int i = 0; i < home.size(); ++i)
+        if (home[i] >= 0 && length(QPointF(i%n+.5,i/n+.5)-objective) >= n*.30) choices.append(i);
+    Arcade::shuffle(choices, a.random);
+    // Spread cores across the accessible wings. The seed resolves equal distances.
+    const int count = 3 + a.capacity/2;
+    QVector<double> separation(choices.size(), n*n*2.);
+    for (int i = 0; i <= count; ++i) {
+        const int k = int(std::max_element(separation.cbegin(), separation.cend())-separation.cbegin());
+        const int cell = choices[k];
+        const QPointF location(cell%n+.5,cell/n+.5);
+        routes.append(routeTo(location));
+        if (i == count) {
+            objective = location;
+            break;
+        }
+        stations.append({location, 3+a.capacity/8});
+        for (int j = 0; j < choices.size(); ++j) {
+            const int dx = cell%n-choices[j]%n, dy = cell/n-choices[j]/n;
+            separation[j] = std::min(separation[j], double(dx*dx+dy*dy));
+        }
+    }
+    routes.resize(routes.size()+a.capacity);
+    for (int i = 0; i < pilots.size(); ++i)
+        pilots[i].angle = direction(stations[destination(i)].p - pilots[i].p);
 }
 
-bool Arcade::Evac::act(Arcade& a,int seat,const QJsonObject& in) {
-    if(seat!=turn || a.finished)return false;
-    const auto op=in["op"].toString();
-    const int next=in["at"].toInt(-1);
-    if(in.size()!=(op=="step"?2:1))return false;
-    int loss=0,cost=1;
-    if(op=="step") {
-        if(next<0 || next>=cells || gridDistance(at,next)!=1)return false;
-        // A scanned room is less dangerous on entry. Cleared rooms stay safe.
-        loss=std::max(0,(risk[next]<0?threats[next]:risk[next])-shield);
-        hp[seat]=std::max(0,hp[seat]-loss);
-        shield=0;
-        risk[next]=0;
-        if(at==pad)outbound=true;
-        at=next;
-        if(nodes.removeOne(at)) {
-            if(nodes.size()<=2)outbound=false;
-            ++salvaged[seat];
-            a.scores[seat]+=5;
-        }
-    } else if(op=="scan") {
-        if(!scans)return false;
-        bool found=false;
-        for(int i=0;i<cells;++i)if(risk[i]<0 && gridDistance(i,at)<=2) {
-            risk[i]=std::max(0,threats[i]-1);
-            found=true;
-        }
-        if(!found)return false;
-        --scans;
-        ++a.scores[seat];
-    } else if(op=="cover") {
-        if(shield)return false;
-        shield=2;
-    } else if(op=="rescue") {
-        const int down=hp.indexOf(0);
-        if(down<0)return false;
-        hp[down]=4;
-        ++rescues[seat];
-        a.scores[seat]+=3;
-        cost=2;
-    } else if(op=="extract") {
-        if(at!=pad || nodes.size()>2 || hp.contains(0) || a.bot(seat))return false;
-        a.finished=true;
-        a.winner=a.nextHuman(-1);
-        for(auto& points:a.scores)points+=4-int(nodes.size());
-        return true;
-    } else return false;
-    last=seat;
-    damage=loss;
-    air=std::max(0,air-cost);
-    if(!air || std::none_of(hp.cbegin(),hp.cend(),[](int h){return h>0;})) {
-        a.finished=true;
-        return true;
+QPointF Arcade::Neon::destinationPoint(int goal) const {
+    if (goal == stations.size()) return objective;
+    if (goal < stations.size()) return stations[goal].p;
+    return pilots[goal-stations.size()-1].p;
+}
+
+int Arcade::Neon::destination(int seat) const {
+    const int count = stations.size();
+    // Highlight nearby casualties before sending a pair on to the next core.
+    if (!pilots[seat].hp) return count+1+seat;
+    for (int j = 0; j < pilots.size(); ++j) {
+        if (pilots[j].hp || length(pilots[seat].p-pilots[j].p) >= 6) continue;
+        return count+1+j;
     }
-    do {turn=(turn+1)%a.capacity;} while(!hp[turn]);
-    // Never let an automatic seat spend recovered cargo or lead the squad
-    // out of the landing zone before a person decides to push or leave.
-    if(at==pad && nodes.size()<=2 && !hp.contains(0))turn=a.nextHuman(seat);
+    for (int j = 0; j < count; ++j) {
+        const int k = (seat/2+j)%count;
+        if (stations[k].armour >= 0) return k;
+    }
+    return count;
+}
+
+void Arcade::Neon::supportSquad(Arcade& a, int seat) {
+    auto& p = pilots[seat];
+    int goal = destination(seat);
+    for (int j = 0; j < pilots.size(); ++j) {
+        if (pilots[j].hp) continue;
+        bool closest = true;
+        for (int k = 0; k < pilots.size(); ++k)
+            if (k != seat && a.bot(k) && pilots[k].hp &&
+                length(pilots[k].p-pilots[j].p) < length(p.p-pilots[j].p)) { closest = false; break; }
+        if (closest) { goal = int(stations.size())+1+j; break; }
+    }
+    const bool home = goal == stations.size();
+    const QPointF target = destinationPoint(goal);
+    const auto profile = a.profile(seat);
+    p.move = {};
+    if (!p.heal && repairTarget(a, seat) >= 0) {
+        const bool assisting = goal > stations.size();
+        act(a, seat, {{"op","repair"}});
+        if (assisting) return;
+    }
+    if (home && length(target-p.p) < 2.4 && clear(p.p,target)) return;
+    const auto n = map.size();
+    const int next = routes[goal][int(p.p.y())*n + int(p.p.x())];
+    const QPointF waypoint(next%n+.5, next/n+.5);
+    p.angle = direction((clear(p.p,target) ? target : waypoint)-p.p);
+    // Cover a partner even if the threat belongs to a different route.
+    for (const auto& st : stations) {
+        if (st.armour <= 0 || length(st.p-p.p) > 10 || !clear(p.p,st.p)) continue;
+        p.angle = direction(st.p-p.p);
+        if (!p.reload && p.energy && a.clock%(5+profile.patience) == 0)
+            act(a, seat, {{"op","pulse"},{"angle",p.angle}});
+        return;
+    }
+    if (goal > stations.size() && length(target-p.p) < 1) return;
+    p.move.setY(profile.style == BotProfile::Cautious ? .84 : 1.);
+}
+
+bool Arcade::Neon::secureCargo(Arcade& a) {
+    for (auto& st : stations) {
+        if (st.armour < 0) continue;
+        int target = -1;
+        double range = st.armour ? 8. : .95;
+        for (int i = 0; i < pilots.size(); ++i) {
+            const auto& p = pilots[i];
+            const double distance = length(st.p-p.p);
+            if (!p.hp || distance >= range || (p.invul && st.armour) || !clear(st.p,p.p)) continue;
+            target = i;
+            range = distance;
+        }
+        if (target < 0) { st.charge = 0; continue; }
+        auto& p = pilots[target];
+        if (!st.armour) {
+            st.armour = -1;
+            ++cargo;
+            ++p.cells;
+            a.scores[target] += 5;
+        } else if (++st.charge >= 20) {
+            st.charge = 0;
+            --p.hp;
+            p.flash = 5;
+            p.incoming = (qRound(direction(st.p-p.p)*4/std::numbers::pi)+8)%8;
+            p.invul = 10;
+            if (!p.hp) {
+                p.move = {};
+                routes[stations.size()+1+target] = routeTo(p.p);
+            }
+        }
+    }
+    progress = 0;
+    bool alive = false;
+    for (const auto& p : pilots) {
+        if (!p.hp) continue;
+        alive = true;
+        if (length(p.p-objective) < 3 && clear(p.p,objective)) ++progress;
+    }
+    const bool escaped = cargo == stations.size() && progress == pilots.size();
+    if (escaped || !alive || a.clock >= a.duration*10) {
+        a.finished = true;
+        a.winner = escaped ? 0 : -1;
+    }
     return true;
-}
-
-bool Arcade::Evac::tick(Arcade& a) {
-    if(!a.bot(turn))return false;
-    if(hp.contains(0))return act(a,turn,{{"op","rescue"}});
-    if(at==pad && nodes.size()<=2) {
-        turn=a.nextHuman(turn);
-        return true;
-    }
-    int aim=pad;
-    if(outbound && !nodes.isEmpty()) {
-        aim=nodes.first();
-        for(int node:nodes)if(gridDistance(at,node)<gridDistance(at,aim))aim=node;
-    }
-    const auto profile=a.profile(turn);
-    int next=-1, best=99;
-    for(int i=0;i<cells;++i) {
-        if(gridDistance(at,i)!=1 || gridDistance(i,aim)>=gridDistance(at,aim))continue;
-        const int danger=risk[i]<0?1:risk[i];
-        if(danger<best){next=i;best=danger;}
-    }
-    if(next<0)return false;
-    const bool cautious=profile.style==BotProfile::Cautious;
-    const int reserve=gridDistance(at,aim)+gridDistance(aim,pad)+(nodes.size()>2?3:0);
-    if(air>reserve+1 && !shield) {
-        if(risk[next]<0 && scans && (cautious || nodes.contains(next)))return act(a,turn,{{"op","scan"}});
-        if(best>=2 || (hp[turn]<=2 && best))return act(a,turn,{{"op","cover"}});
-    }
-    return act(a,turn,{{"op","step"},{"at",next}});
-}
-
-QJsonObject Arcade::Evac::view(const Arcade&,int) const {
-    const auto values=[](const QVector<int>& row) {
-        QJsonArray result;
-        for(int i:row)result.append(i);
-        return result;
-    };
-    return {{"at",at},{"turn",turn},{"air",air},{"scans",scans},{"shield",shield},
-            {"last",last},{"damage",damage},{"cargo",4-int(nodes.size())},{"risk",values(risk)},
-            {"nodes",values(nodes)},{"hp",values(hp)},{"salvaged",values(salvaged)},{"rescues",values(rescues)}};
-}
-
-bool Arcade::Evac::valid(const QJsonObject& state) {
-    const auto d=state["data"].toObject();
-    const int n=state["capacity"].toInt(), at=d["at"].toInt(-1), turn=d["turn"].toInt(-1);
-    const int air=d["air"].toInt(-1), cargo=d["cargo"].toInt(-1);
-    auto range=[](const QJsonValue& value,int lo,int hi){
-        const int i=value.toInt(lo-1);
-        return lo<=i && i<=hi;
-    };
-    if(at<0 || at>=cells || turn<0 || turn>=n || air<0 || air>airSupply ||
-       cargo<0 || cargo>4 || !range(d["last"],-1,n-1) || !range(d["scans"],0,3) ||
-       (d["shield"]!=0 && d["shield"]!=2) || !range(d["damage"],0,3))return false;
-    auto row=[&](const char* key,int count,int lo,int hi) {
-        const auto array=d[key].toArray();
-        return d[key].isArray() && array.size()==count &&
-            std::all_of(array.cbegin(),array.cend(),[&](const auto& v){return range(v,lo,hi);});
-    };
-    if(!row("hp",n,0,5) || !row("rescues",n,0,airSupply) || !row("salvaged",n,0,4) ||
-       !row("nodes",4-cargo,0,cells-1) || !row("risk",cells,-1,2))return false;
-    const auto risk=d["risk"].toArray(), hp=d["hp"].toArray();
-    if(risk[pad]!=0 || risk[at]!=0)return false;
-    QSet<int> seen;
-    for(auto node:d["nodes"].toArray()) {
-        const int i=node.toInt();
-        if(seen.contains(i) || gridDistance(i,pad)<2 || risk[i]==0)return false;
-        seen.insert(i);
-    }
-    int recovered=0;
-    for(const auto v:d["salvaged"].toArray())recovered+=v.toInt();
-    if(recovered!=cargo)return false;
-    const bool alive=std::any_of(hp.cbegin(),hp.cend(),[](auto v){return v.toInt()>0;});
-    if(state["phase"]!="finished")return air && hp[turn]!=0 && state["winner"]=="";
-    if(!air || !alive)return state["winner"]=="";
-    return at==pad && cargo>=2 && !hp.contains(0) && state["winner"]==state["owner"];
 }

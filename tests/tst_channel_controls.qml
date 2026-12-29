@@ -12861,39 +12861,39 @@ TestCase {
         return Object.assign(trip,{panes})
     }
 
-    function test_blackoutSquadSharesScansAndPassesControl() {
+    function test_blackoutSquadCanActTogetherInFirstPerson() {
         const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
         const ally=name=>visualChild(guest.contentItem,name)
         clickAfterLayout(hostControl("arcadeLaunch"))
-        tryVerify(()=>hostControl("evacScan")?.enabled && ally("evacScan")?.visible)
-        verify(!ally("evacScan").enabled)
-        compare(host.game.data.risk[11],-1)
+        tryVerify(()=>hostControl("neonFire")?.visible && ally("neonFire")?.visible)
+        verify(hostControl("blackoutMission").visible)
+        tryVerify(()=>host.game.data.seconds<host.game.duration,2500)
+        verify(waitForFrame(view.contentItem))
         shot(view,"blackout-start")
-        clickAfterLayout(hostControl("evacScan"))
-        tryVerify(()=>ally("evacStep_11")?.enabled && guest.game.data.risk[11]>=0)
-        verify(!hostControl("evacStep_11").enabled)
-        verify(!ally("evacScan").enabled)
-        shot(controllerView,"blackout-scan")
-        clickAfterLayout(ally("evacStep_11"))
-        tryVerify(()=>host.game.data.at===11 && hostControl("evacCover").enabled)
-        clickAfterLayout(hostControl("evacCover"))
-        tryVerify(()=>guest.game.data.shield===2)
-        clickAfterLayout(ally("evacStep_10"))
-        tryVerify(()=>host.game.data.shield===0 && host.game.data.damage===0)
+        clickAfterLayout(hostControl("neonFire"))
+        clickAfterLayout(ally("neonFire"))
+        tryVerify(()=>host.game.data.pilots.every(p=>p[11]>0) && guest.game.data.pilots.every(p=>p[11]>0))
+        const [x,y]=host.game.data.pilots[0]
+        const pad=hostControl("neonMovePad")
+        mousePress(pad,pad.width/2,4)
+        tryVerify(()=>host.game.data.pilots[0][0]!==x || host.game.data.pilots[0][1]!==y)
+        mouseRelease(pad,pad.width/2,4)
+        shot(controllerView,"blackout-team")
         if(!view.touchControls) {
             resizeGameWindow(1150,770)
-            tryVerify(()=>hostControl("evacStep_11").width>60)
+            tryVerify(()=>hostControl("neonField").width>500)
+            verify(waitForFrame(view.contentItem))
             shot(view,"blackout-wide")
         }
         leaveGame()
     }
     function test_returningGuestCanSteerAgain_data() {
-        return [{tag:"neon"},{tag:"trail"}]
+        return [{tag:"neon"},{tag:"evac"},{tag:"trail"}]
     }
     function test_returningGuestCanSteerAgain(row) {
         const {guest,id,hostControl,shot,leaveGame}=joinDuelFromGarden(row.tag)
         const child=name=>visualChild(guest.contentItem,name)
-        const pad=()=>child(row.tag==="neon"?"neonMovePad":"trailArena")
+        const pad=()=>child(row.tag!=="trail"?"neonMovePad":"trailArena")
         clickAfterLayout(hostControl("arcadeLaunch"))
         tryVerify(()=>guest.game.phase==="playing" && pad()?.visible)
         const seat=guest.localSeat
@@ -14756,7 +14756,7 @@ TestCase {
             if(row.game==="frontier") {
                 const land=visualChild(pane.contentItem,"frontierLand")
                 tryCompare(land,"ready",true,5000)
-            } else if(row.game==="neon") {
+            } else if(rule.board==="Neon") {
                 const field=visualChild(pane.contentItem,"neonField")
                 tryVerify(()=>!!field.projection)
             }
@@ -17017,7 +17017,7 @@ TestCase {
         } finally { view.afterAnimating.disconnect(observeHandoff) }
         compare(emptyFrames,0,"The lobby must remain visible until the playing field takes over")
         // The first-person reticle must never follow a decorative tilt.
-        const parallax=row.game!=="neon"
+        const parallax=channel.arcadeRules[row.game].board!=="Neon"
         tryCompare(deviceTilt,"active",parallax)
         const light=visualChild(pane.contentItem,"sceneLight")
         const tabs=findChild(view,"panelChat")
@@ -17038,7 +17038,7 @@ TestCase {
         systemAppearance.reducedMotion=true
         tryCompare(Theme,"reducedMotion",true)
         const scene=visualChild(pane.contentItem,"arcadeLandscape")
-        compare(!!scene,row.game!=="neon",row.game+" must use its expected scene renderer")
+        compare(!!scene,parallax,row.game+" must use its expected scene renderer")
         if(scene) {
             verify(scene.activeScene,"The game clock must keep running under reduced UI motion")
             compare(scene.created,pane.game.created)
@@ -18292,7 +18292,7 @@ TestCase {
             [{tag:"echo-radio",game:"echo",mode:"radio",narrow:true},
              {tag:"draw-flip",game:"draw",mode:"flip",narrow:true},
              {tag:"draw-relay",game:"draw",mode:"relay",narrow:true},
-             ...["word","draw","forest","neon"].map(game=>({tag:game+"-landscape",game,narrow:true,width:568,height:320})),
+             ...["word","draw","forest","neon","evac"].map(game=>({tag:game+"-landscape",game,narrow:true,width:568,height:320})),
              {tag:"word-hints",game:"word",mode:"hints",narrow:true},
              {tag:"neon-short",game:"neon",narrow:true,width:393,height:611},
              {tag:"neon-control",game:"neon",mode:"control",narrow:true},
@@ -18384,7 +18384,8 @@ TestCase {
         }
         press(option)
         tryVerify(()=>pane.visible && pane.game.phase === "waiting")
-        const presets=({trail:[90,150,240],neon:[120,180,240],word:[60,90,120],draw:[30,45,60]})[data.game]
+        const firstPerson=channel.arcadeRules[data.game].board==="Neon"
+        const presets=firstPerson ? [120,180,240] : ({trail:[90,150,240],word:[60,90,120],draw:[30,45,60]})[data.game]
         const selected=presets?.[data.narrow ? 2 : 0]
         if (presets) {
             compare(pane.game.duration,presets[1])
@@ -18475,7 +18476,7 @@ TestCase {
                 }
             }
             if (presets) {
-                const index=["word","draw"].includes(data.game) || help.variant==="baton" ? 1 : data.game==="neon" ? 3 : 2
+                const index=["word","draw"].includes(data.game) || help.variant==="baton" ? 1 : firstPerson ? 3 : 2
                 const stamp=visualChild(picture.parent,"gameRuleMark_"+index)
                 compare(stamp.text,Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0"))
             }
@@ -18898,7 +18899,7 @@ TestCase {
                        "Snake names must not cover other names")
             resizeGameWindow(w,h)
         }
-        if (data.game!=="neon") {
+        if (!firstPerson) {
             const landscape = visualChild(pane.contentItem, "arcadeLandscape")
             verify(landscape && landscape.visible && landscape.width > 0 && landscape.height > 0, data.game+" scenery")
             if (!data.narrow && !Theme.reducedMotion && Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
@@ -19929,6 +19930,11 @@ TestCase {
                 wait(550)
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-ships-"+data.tag+".png"))
             }
+        }
+        if (data.game==="evac") {
+            tryVerify(()=>visualChild(pane.contentItem,"neonField")?.projection)
+            verify(visualChild(pane.contentItem,"blackoutMission").visible)
+            verify(visualChild(pane.contentItem,"neonFire").enabled)
         }
         if (data.game==="neon") {
             const radar=visualChild(pane.contentItem,"neonRadar")
@@ -27294,6 +27300,25 @@ TestCase {
         }
     }
 
+    function test_studioDefaultLobbyCanResizeButCannotBeDeleted() {
+        view.width=1280;view.height=810
+        openFreshOffice(0)
+        const get=name=>visualChild(view.contentItem,name)
+        const studio=get("studio")
+        const w=studio.room.w,h=studio.room.h
+        openRoomBuilder()
+        clickAfterLayout(get("studioEditRoom"))
+        verify(!get("studioDemolish")?.visible)
+        for(const name of ["studioRoomWidth","studioRoomHeight"]) {
+            const slider=get(name)
+            verify(slider.visible && slider.enabled)
+            slider.forceActiveFocus()
+            keyClick(Qt.Key_Right)
+        }
+        clickAfterLayout(get("studioSave"))
+        tryVerify(()=>studio.room.w===w+1 && studio.room.h===h+1)
+        compare(studio.rooms.length,1)
+    }
     function test_studioDoorCreatesANativeChannelWithOwnChat() {
         verify(session.setLanguage("de"))
         view.width=1280;view.height=810

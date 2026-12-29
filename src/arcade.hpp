@@ -241,6 +241,21 @@ struct Arcade final {
         QVector<Pilot> pilots;
         QVector<QPointF> spawns;
         QVector<Gem> gems;
+        struct Station {
+            QPointF p;
+            int armour = 3, charge = 0;
+        };
+        // Flow fields belong to the host. A station stops attracting players
+        // when they recover its cargo. The last field leads to the airlock.
+        QVector<Station> stations;
+        QVector<QVector<int>> routes;
+        int cargo = 0;
+        void deploySquad(Arcade&);
+        QVector<int> routeTo(QPointF target) const;
+        int destination(int seat) const;
+        QPointF destinationPoint(int goal) const;
+        void supportSquad(Arcade&, int seat);
+        bool secureCargo(Arcade&);
         struct Sighting {
             QPointF position;
             int tick = -1;
@@ -298,16 +313,5 @@ struct Arcade final {
         bool tick(Arcade&);
         QJsonObject view(const Arcade&, int) const;
     };
-    struct Evac {
-        static constexpr int pad=12, cells=25, airSupply=23;
-        int at=pad, turn=0, air=airSupply, scans=3, shield=0, last=-1, damage=0;
-        bool outbound=true;
-        QVector<int> threats, risk, nodes, hp, salvaged, rescues;
-        void setup(Arcade&);
-        bool act(Arcade&, int seat, const QJsonObject&);
-        bool tick(Arcade&);
-        QJsonObject view(const Arcade&, int) const;
-        static bool valid(const QJsonObject& state);
-    };
-    std::variant<std::monostate, Evac, Cloud, Islands, ForestDefense, Loot, Trail, Neon, Party, Relic, Storm, EchoExpedition, Frontier, Funken, Convoy> board;
+    std::variant<std::monostate, Cloud, Islands, ForestDefense, Loot, Trail, Neon, Party, Relic, Storm, EchoExpedition, Frontier, Funken, Convoy> board;
 };

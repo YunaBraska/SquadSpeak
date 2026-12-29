@@ -6,6 +6,10 @@ import "ArcadeScenery.js" as Scenery
 
 ArcadeBoard {
     id: root
+    readonly property bool extraction: game.game==="evac"
+    readonly property bool rescue: extraction && objective[2]>=0
+    readonly property bool homebound: extraction && d.cargo===d.goal && !rescue
+    readonly property var stations: d.stations || []
     readonly property var objective: d.objective || []
     readonly property real shotRange: pane.network.arcadeRules.neon.shotRange
     readonly property bool effectRunning: confirmHit.running || hurt.running || flash.running
@@ -62,10 +66,10 @@ ArcadeBoard {
     }
     readonly property var pilots: d.pilots||[]
     readonly property var me: pilots[seat]||[]
-    readonly property bool alive: me[4]>0
+    readonly property bool alive: me[4]>0 && (!extraction || me[3]>0)
     readonly property int viewer: alive || watch<0?seat:watch
     readonly property var eye: pilots[viewer]||[]
-    readonly property var tint: [["#092342","#053742","#39f4d0"],["#37234d","#251133","#fa71eb"],["#266390","#173b60","#ffbc78"],["#311f29","#100e21","#ff8067"]][d.theme]||[]
+    readonly property var tint: extraction ? ["#102a32","#101823","#fbc56c"] : [["#092342","#053742","#39f4d0"],["#37234d","#251133","#fa71eb"],["#266390","#173b60","#ffbc78"],["#311f29","#100e21","#ff8067"]][d.theme]||[]
     // The radar and the first-person view share one layout per match. Earlier
     // maps have no gallery walls and stay flat.
     readonly property string arena: (d.map||[]).join("/")
@@ -200,6 +204,7 @@ ArcadeBoard {
         previousSaves=p[13]
         if(p[10]>previousHits && previousLives)confirmHit.restart()
         if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
+        if(extraction && !p[3] && previousShield)releaseControls(false)
         if(previousLives && p[4]<previousLives) {
             cue("game-trap",false,hasBearing ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
             // The host already stopped movement. Cancel the gesture, not a tap
@@ -208,7 +213,7 @@ ArcadeBoard {
         }
         else if(previousShield>p[3])cue("game-mist",false,hasBearing ? Math.sin(hitDirection) : 0)
         else if(p[10]>previousHits)cue("game-bolt")
-        else if(previousLives && (p[5]>previousCharge || p[3]>previousShield || helped))cue("piece-core")
+        else if(previousLives && ((!extraction && p[5]>previousCharge) || p[3]>previousShield || helped))cue("piece-core")
         previousShield=p[3]
         previousHits=p[10];previousLives=p[4];previousCharge=p[5]
     }
@@ -226,6 +231,30 @@ ArcadeBoard {
         onPaint:{
             const c=getContext("2d");c.reset();c.translate(width/2,height/2)
             root.squadChevron(c,6)
+        }
+    }
+    Rectangle {
+        objectName:"blackoutMission"
+        visible:root.extraction; z:2
+        anchors.horizontalCenter:parent.horizontalCenter
+        y:Math.min(root.height*.32,Math.max(vitals.height+16,radar.height+12))
+        width:hint.implicitWidth+20;height:30;radius:15
+        color:"#e1101b23";border.color:hint.color
+        Accessible.role:Accessible.StaticText
+        Accessible.name:hint.text
+        Text {
+            id:hint;anchors.centerIn:parent;font.pixelSize:15;font.bold:true
+            color:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":"#ffe1a1"
+            text: !root.extraction ? "" : !root.alive ? "✚  SOS" : root.homebound && root.d.returned>0 &&
+                Math.hypot(root.me[0]-root.objective[0],root.me[1]-root.objective[1])<3 ?
+                "⌂  ✓  "+root.d.returned+"/"+root.pilots.length :
+                (root.rescue?"✚":root.homebound?"⌂":"◆")+"  "+Math.ceil(Math.hypot(root.me[0]-root.objective[0],root.me[1]-root.objective[1]))+"     "
+        }
+        Text {
+            visible:root.alive && !hint.text.includes("✓")
+            anchors.right:parent.right;anchors.rightMargin:8;anchors.verticalCenter:parent.verticalCenter
+            text:"↑";font.pixelSize:19;color:hint.color;font.bold:true
+            rotation:((root.d.heading||0)/100-root.angle)*180/Math.PI
         }
     }
     readonly property real objectiveHeight: objective.length ? 25 : 0
@@ -266,6 +295,8 @@ ArcadeBoard {
             readonly property int hold: Info.neonHoldTicks(root.game.mode)
             text: {
                 if(!visible)return ""
+                if(root.extraction) return root.homebound ? "⌂  "+root.d.returned+"/"+root.pilots.length
+                    : root.d.cargo+"/"+root.d.goal
                 const [, ,owner,ticks]=root.objective
                 if(root.game.mode==="rescue")
                     return root.pilots.some((p,i)=>root.ally(i) && p[4]===0) ? "+2" : "+1"
@@ -337,10 +368,10 @@ ArcadeBoard {
             id: contacts
             width: parent.width; height: width
             rotation: radar.bearing
-            readonly property var blips:root.d.radar||[]
+            readonly property var blips:root.extraction ? root.pilots.map(p=>[p[0],p[1],0,!p[3]]) : root.d.radar||[]
             readonly property var pickups:radar.checked || root.eye[5]<=2 || root.eye[3]<3 ? root.d.gems||[] : []
             readonly property string contactsKey:[root.viewer,root.eye[3],root.eye[5],blips.join(";"),
-                                                  pickups.join(";"),root.objective.join(",")].join("/")
+                                                  pickups.join(";"),root.objective.join(","),root.stations.map(s=>s[2]).join(",")].join("/")
             onContactsKeyChanged:if(motion.exposed)requestPaint()
             onPaint: {
                 const c=getContext("2d"), r=radar.radius, markGoal=root.objective
@@ -385,6 +416,11 @@ ArcadeBoard {
                     } else Scenery.polygon(c,"#071124",[1,-4,-3,1,0,1,-1,4,3,-1,0,-1])
                     c.restore()
                 }
+                for(const st of root.stations) {
+                    if(st[2]<0 || !locate(st,false))continue
+                    Info.mark(c,"core",0,0,11,st[2]?"#ff8466":"#66ffcd")
+                    c.restore()
+                }
                 if(markGoal.length) {
                     if(markGoal[0]>=0 && locate(markGoal,true)) {
                         c.lineWidth=2;c.strokeStyle=radar.goalColor;c.beginPath()
@@ -427,7 +463,7 @@ ArcadeBoard {
                 const c=getContext("2d")
                 c.reset()
                 c.fillStyle="#de061126";c.fillRect(0,0,width,height)
-                Info.mark(c,root.game.mode,12,12,16,team)
+                Info.mark(c,root.extraction?"core":root.game.mode,12,12,16,team)
                 c.fillStyle=team
                 if(progress>0)c.fillRect(0,22,width*progress/mission.hold,3)
             }
@@ -604,7 +640,7 @@ ArcadeBoard {
                 const h=root.elevation(y)
                 seam(lo,y,h,hi,y,h)
             }
-            c.strokeStyle="#526197ba";c.lineWidth=1;c.stroke()
+            c.strokeStyle=root.extraction?"#45384f4d":"#526197ba";c.lineWidth=1;c.stroke()
             // Flush guidance studs catch light along the world seams. They
             // remain on the same deck while the view turns or climbs a ramp.
             c.beginPath()
@@ -614,7 +650,7 @@ ArcadeBoard {
                     seam(x-.065,y,z,x+.065,y,z)
                 }
             }
-            c.strokeStyle="#9478e7ff";c.lineWidth=1.6;c.stroke()
+            c.strokeStyle=root.extraction?"#a9ffce7e":"#9478e7ff";c.lineWidth=1.6;c.stroke()
             for(const gate of deck.gates) {
                 const {left,right,top,sign}=gate
                 if(!inFrustum(left,right,top,top+sign*2))continue
@@ -650,7 +686,7 @@ ArcadeBoard {
                 }
                 const bulkhead=material==="4", glazed=material==="3"
                 const roof=bulkhead ? eye-ceiling-lift : glazed ? -.76 : -.5
-                band(roof,.5,shaded?"#111d36":"#293461")
+                band(roof,.5,root.extraction ? (shaded?"#12272c":"#374b50") : (shaded?"#111d36":"#293461"))
                 band(roof,roof+.023,accent)
                 band(.441,.462,accent)
                 if(far)return
@@ -680,7 +716,25 @@ ArcadeBoard {
                 // Use the physical material as a landmark. Group identical
                 // lights into a single path, even on a face that fills the view.
                 stripe(0,.075,roof,.46,"#10132a")
-                if(bulkhead) {
+                if(root.extraction) {
+                    band(roof+.05,-.36,"#0c191f")
+                    stripe(.07,.93,-.33,.36,"#8211242c")
+                    stripe(.1,.9,-.31,.33,shaded?"#1a3033":"#3f5150")
+                    stripe(.15,.85,-.24,.15,"#0b1c22")
+                    c.beginPath()
+                    stripe(.12,.38,roof+.1,roof+.13)
+                    stripe(.62,.88,roof+.1,roof+.13)
+                    // Industrial shutters, vent grilles and paired warning lamps.
+                    if(glazed) {
+                        stripe(.16,.84,-.23,-.16)
+                        stripe(.46,.51,-.23,.15)
+                    } else if(bulkhead) {
+                        for(let i=0;i<5;i++)stripe(.16+i*.14,.23+i*.14,.21,.31)
+                        stripe(.45,.55,-.11,.02)
+                    } else {
+                        for(let i=0;i<4;i++)stripe(.21,.79,i*.074-.18,i*.074-.16)
+                    }
+                } else if(bulkhead) {
                     band(-.68,-.44,"#090e25")
                     stripe(.11,.9,-.35,.19,"#5011244c")
                     stripe(.19,.82,-.26,.17,"#b50c1335")
@@ -745,7 +799,7 @@ ArcadeBoard {
                     sx0=x;h0=h;u0=u;face=next;shaded=side
                     material=wall
                     lift=elevation-root.elevation(iy+.5)
-                    accent=iy<=wing?"#62ece8":iy>=n-wing-1?"#ffbb6c":
+                    accent=root.extraction ? (iy<=wing?"#a8e8d2":iy>=n-wing-1?"#ff8561":"#ffcb71") : iy<=wing?"#62ece8":iy>=n-wing-1?"#ffbb6c":
                            ix<=wing?"#94aaff":ix>=n-wing-1?"#f985cf":root.tint[2]
                 }
                 prevX=x;h1=h;u1=u
@@ -838,7 +892,7 @@ ArcadeBoard {
         readonly property string contactsKey: [
             root.pilots.map((v,i)=>i===root.viewer || v[0]<0 || !v[4] ? "" :
                 [v[0],v[1],v[2],v[3],!!v[5],v[6]>=4?2:v[6]?1:0,!!v[9],root.wards.includes(i)].join(",")).join(";"),
-            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(",")
+            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";")
         ].join("/")
         onContactsKeyChanged:if(motion.exposed)requestPaint()
         onPaint: {
@@ -873,7 +927,8 @@ ArcadeBoard {
             root.pilots.forEach((v,i)=>{if(i!==root.viewer&&v[4]&&v[0]>=0)project(v,i)})
             const markGoal=root.objective
             for(const gem of root.d.gems||[])project(gem,-1)
-            if(markGoal[0]>=0)project([markGoal[0],markGoal[1],3],-1)
+            for(const st of root.stations)if(st[2]>=0)project([st[0],st[1],4,st[2],st[3]],-1)
+            if(markGoal[0]>=0 && (!root.extraction || root.homebound))project([markGoal[0],markGoal[1],3],-1)
             sprites.sort((a,b)=>b.z-a.z)
             // Reserve nameplates from near to far. Portraits are QML items above
             // the canvas, so the painter's order alone cannot hide a distant one.
@@ -897,6 +952,35 @@ ArcadeBoard {
                 const s=t.size
                 c.save();c.translate(t.x,horizon+t.offset);c.textAlign="center"
                 if(t.idx<0){
+                    if(t.v[2]===4) {
+                        // Suspended sentry, charge arc and a recoverable core share one footprint.
+                        const armour=t.v[3], charge=t.v[4], ink=armour?"#ff795f":"#5affd6"
+                        const unit=Math.max(14,Math.min(focal*.42/t.z,root.height*.26))
+                        c.fillStyle="#9607101b";c.beginPath();c.ellipse(-unit*.76,-unit*.09,unit*1.52,unit*.31);c.fill()
+                        c.translate(0,-.5*focal/t.z)
+                        c.scale(unit/24,unit/24)
+                        const glow=c.createRadialGradient(0,0,1,0,0,26)
+                        glow.addColorStop(0,ink);glow.addColorStop(1,"transparent")
+                        c.globalAlpha=armour ? .28+charge*.02:.55;c.fillStyle=glow;c.fillRect(-26,-26,52,52);c.globalAlpha=1
+                        if(armour) {
+                            for(const side of [-1,1]) {
+                                c.save();c.scale(side,1)
+                                Scenery.polygon(c,"#172831",[2,-5,18,-10,14,4,6,9,2,6])
+                                Scenery.polygon(c,"#72909a",[4,-5,18,-10,13,-4,4,0])
+                                c.fillStyle=ink;c.fillRect(10,-2,4,2);c.restore()
+                            }
+                            Scenery.polygon(c,"#0a161c",[-9,-4,0,-12,9,-4,7,6,0,11,-7,6])
+                            c.strokeStyle=ink;c.lineWidth=2;c.stroke()
+                            c.fillStyle=ink;c.beginPath();c.arc(0,0,3+charge*.12,0,Math.PI*2);c.fill()
+                            c.fillStyle="#ffedd0";c.fillRect(-2,-1,4,2)
+                            for(let j=0;j<armour;++j)c.fillRect(j*5-armour*2.5,-15,4,2)
+                            if(charge) {
+                                c.beginPath();c.arc(0,0,20,-Math.PI/2,Math.PI*(charge/10-.5));c.stroke()
+                            }
+                        } else Info.mark(c,"core",0,0,26,ink)
+                        c.restore()
+                        continue
+                    }
                     // Put pickups on the floor, outside the silhouette of a distant pilot.
                     const kind=t.v[2], ink=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][kind]
                     const h=s, w=h*.78
@@ -913,7 +997,7 @@ ArcadeBoard {
                     c.fillStyle="#a0060c22"; c.beginPath(); c.ellipse(-w*.86,h*.31,1.72*w,h*.41); c.fill()
                     c.lineWidth=1.5; c.strokeStyle=ink; c.stroke()
                     c.fillStyle=ink; c.globalAlpha=.22; c.beginPath(); c.ellipse(-w*.6,h*.32,w*1.2,h*.26); c.fill(); c.globalAlpha=1
-                    if(kind===3) Info.mark(c,root.game.mode,0,0,h,ink)
+                    if(kind===3) Info.mark(c,root.extraction?"control":root.game.mode,0,0,h,ink)
                     else {
                         c.scale(w/24,h/30)
                         Scenery.polygon(c,ink,[-12,-8,0,-15,12,-8,12,8,0,15,-12,8])
@@ -926,6 +1010,13 @@ ArcadeBoard {
                     }
                 }else {
                     const color=Info.color(root.game.sides[t.idx])
+                    if(root.extraction && !t.v[3]) {
+                        c.translate(0,s*.27)
+                        c.fillStyle="#e2192431";c.beginPath();c.ellipse(-s*.36,-s*.13,s*.72,s*.26);c.fill()
+                        c.fillStyle="#ff927b";c.fillRect(-s*.13,-s*.044,s*.26,s*.088);c.fillRect(-s*.044,-s*.13,s*.088,s*.26)
+                        c.restore()
+                        continue
+                    }
                     // A loaded opponent looking straight at the viewer. Use only visible poses.
                     if(t.distant)c.globalAlpha=.42
                     else if (!root.ally(t.idx) && t.v[5] && !t.v[6]
@@ -1303,7 +1394,7 @@ ArcadeBoard {
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
                 LifeMeter {
                     objectName: "neonHearts"
-                    y: 8; size: 14; remaining: Math.max(0,root.eye[4]||0)
+                    visible: !root.extraction; y: 8; size: 14; remaining: Math.max(0,root.eye[4]||0)
                 }
                 Text {
                     objectName:"neonLifeLoss"
@@ -1365,7 +1456,7 @@ ArcadeBoard {
             model: root.game.capacity||0
             ArcadeAvatar {
                 required property int index
-                visible: root.ally(index) && index!==root.viewer
+                visible: root.ally(index) && index!==root.viewer && (!root.extraction || root.pilots.length<=4 || root.d.repair===index)
                 pane: root.pane; seat: index; width: Math.min(29,root.width*.09); height: width
                 opacity: root.pilots[index]?.[4] ? 1 : .45
                 HudGuard {}
@@ -1535,7 +1626,7 @@ ArcadeBoard {
         PadButton {
             id:spectator
             objectName:"neonSpectate"
-            visible:!root.alive
+            visible:!root.alive && !root.extraction
             ink:"#acf6ff"
             text:root.game.players?.[root.viewer]?.name||""
             enabled:visible && root.pilots.some((p,i)=>p[4]>0 && i!==root.viewer && root.ally(i))

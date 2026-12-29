@@ -2584,6 +2584,52 @@ private slots:
         QVERIFY(host.channel.sendChat("Still here"));
     }
 
+    void officeLobbyResizePreservesPaintAndWalls() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host");
+        QVERIFY(host.listenWithUdp());
+        const auto id=host.channel.ownId();
+        QVERIFY(host.join(host.channel));
+        const auto room=[&] { return host.channel.office()["rooms"].toList().value(0).toMap(); };
+        QTRY_COMPARE(room()["w"].toInt(),15);
+        const auto resize=[&](int w) { return host.channel.officeAction(id,{{"op","resize"},{"room",0},
+            {"name",room()["name"]},{"w",w},{"h",room()["h"]},{"theme",room()["theme"]},{"style",room()["style"]}}); };
+        QVERIFY(resize(16));
+        QTRY_COMPARE(room()["w"].toInt(),16);
+        QVERIFY(host.channel.officeAction(id,{{"op","wall"},{"room",0},{"wall",QVariantList{15,5,1,1}}}));
+        QTRY_VERIFY(room()["walls"].toString().contains("f511"));
+        QSignalSpy rejected(&host.channel,&LocalChannel::officeRejected);
+        QVERIFY(resize(15));
+        QTRY_COMPARE(rejected.count(),1);
+        QCOMPARE(room()["w"].toInt(),16);
+        QVERIFY(room()["walls"].toString().contains("f511"));
+        QVERIFY(host.channel.officeAction(id,{{"op","wall"},{"room",0},{"wall",QVariantList{15,5,1,-1}}}));
+        QTRY_VERIFY(!room()["walls"].toString().contains("f511"));
+        QVERIFY(host.channel.officeAction(id,{{"op","tile"},{"room",0},{"tile",QVariantList{15,5,6}}}));
+        QTRY_COMPARE(room()["tiles"].toString().at(5*16+15),QChar('6'));
+        rejected.clear();
+        QVERIFY(resize(15));
+        QTRY_COMPARE(rejected.count(),1);
+        QCOMPARE(room()["tiles"].toString().at(5*16+15),QChar('6'));
+        QVERIFY(host.channel.officeAction(id,{{"op","tile"},{"room",0},{"tile",QVariantList{15,5,7}}}));
+        QTRY_COMPARE(room()["tiles"].toString().at(5*16+15),QChar('7'));
+        QVERIFY(resize(15));
+        QTRY_COMPARE(room()["w"].toInt(),15);
+        // Clear the original garden's two partitions and coloured edge tiles.
+        for (const int y : {3,6}) {
+            QVERIFY(host.channel.officeAction(id,{{"op","wall"},{"room",0},{"wall",QVariantList{14,y,2,-1,true}}}));
+            const auto key=QString("e%12").arg(y);
+            QTRY_VERIFY(!room()["partitions"].toString().contains(key));
+        }
+        for (const int y : {0,1,2,3,7,8,9,10}) {
+            QVERIFY(host.channel.officeAction(id,{{"op","tile"},{"room",0},{"tile",QVariantList{14,y,-1}}}));
+            QTRY_COMPARE(room()["tiles"].toString().at(y*15+14),QChar('.'));
+        }
+        QVERIFY(resize(14));
+        QTRY_COMPARE(room()["w"].toInt(),14);
+        QVERIFY(!host.channel.removeOwnedChannel(id));
+    }
+
     void officeLobbyBelongsToTheHostAndSurvivesRestart() {
         QTemporaryDir dir;
         const auto key=TlsIdentity::create();
