@@ -662,8 +662,11 @@ portrait indicates one hour without speech. It says nothing about typing.
 Reduce motion and animated portraits each have System, On and Off settings.
 Reduced motion keeps walking continuous. Speech uses the portrait's own frames.
 Use a wardrobe to open the shared chat and host panel. Edit your name and avatar, then choose clothing, primary and secondary colours, skin tone and accessories. The preview updates in the room. Closing the wardrobe restores the previous panel. Guests can edit their own profile without building rights.
-The starter lobby has an arcade, a dressing area, a whiteboard and coffee
-corner, and a garden with a radio. Each indoor area has two entrances.
+The starter lobby has four indoor areas around a garden path. The arcade,
+sleeping and dressing area, whiteboard corner and coffee lounge each have
+two entrances. The radio sits on a record cabinet. The bedside lamp,
+books and tea tray are tabletop items. Both the nightstand and the record
+cabinet accept the same accessories as other tables.
 The dividers, doors, floors and furniture are editable. A saved layout
 takes precedence over the starter layout.
 Builders can add a wardrobe from **Interactive furniture**.

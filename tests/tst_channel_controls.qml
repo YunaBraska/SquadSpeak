@@ -6177,6 +6177,20 @@ TestCase {
             return colored>12
         },2500,"The arcade cabinet preview must be painted in the palette")
     }
+    function test_starterLobbyFurnishesTheBedAndKeepsElectronicsIndoors() {
+        const studio=openFreshOffice(), room=studio.room
+        const item=id=>room.items.find(v=>v[2]===id)
+        const indoor=v=>!["7","2","."].includes(room.tiles[v[0]+v[1]*room.w])
+        const onTop=(v,base)=>v[5]===2 && room.items.some(b=>!b[5] && b[0]===v[0] && b[1]===v[1] && b[2]===base)
+        const bed=item(89)
+        verify(!room.items.some(v=>v[2]===103 && indoor(v)),"Garden lanterns belong outside")
+        verify(onTop(item(135),134),"The bedside lamp stands on a nightstand")
+        compare(item(135)[1],bed[1])
+        compare(Math.abs(item(135)[0]-bed[0]),1)
+        verify(onTop(item(46),136),"The radio stands on a record cabinet")
+        for (const id of [9,46,97])verify(indoor(item(id)),"Indoor coffee and music area")
+        verify(room.items.some(v=>v[2]===103 && !indoor(v)))
+    }
     function test_gardenMakesItsActionsReachableFromOneBuilder_data() {
         return builderScreens([{tag:"phone",w:390,h:760},{tag:"desktop",w:1120,h:800}])
     }
@@ -8652,6 +8666,36 @@ TestCase {
         return {studio,child,press,shot,pick,has}
     }
 
+    function test_bedsideAndMusicFurnitureAcceptReplaceableAccessories() {
+        const {studio,press,pick,has,shot}=openStudioBuilder()
+        const restore=preserveTiles(studio,[[6,4,0],[6,4,2]])
+        try {
+            pick(6,4)
+            press("studioCategory_tables")
+            press("studioPick_134")
+            tryVerify(()=>has(6,4,134,0))
+            press("studioLayer_2")
+            press("studioCategory_light")
+            press("studioPick_135")
+            tryVerify(()=>has(6,4,135,2))
+            shot("reading-light")
+            press("studioCategory_home")
+            for(const id of [137,138]) {
+                press("studioPick_"+id)
+                tryVerify(()=>has(6,4,id,2) && has(6,4,134,0))
+            }
+            press("studioLayer_0")
+            press("studioCategory_media")
+            press("studioPick_136")
+            tryVerify(()=>has(6,4,136,0) && has(6,4,138,2))
+            press("studioLayer_2")
+            press("studioCategory_media")
+            press("studioPick_46")
+            tryVerify(()=>has(6,4,46,2) && !has(6,4,138,2))
+            shot("music-cabinet")
+        } finally {restore()}
+    }
+
     function test_studioWalkKeepsWindowSkyCachedUntilTheClockChanges() {
         let studio=openFreshOffice()
         const room=studio.rooms.length
@@ -9360,6 +9404,7 @@ TestCase {
         } finally {restore()}
     }
     function test_buildFloorPlaceFurnitureAndCreateRoomAtDoor() {
+        failOnWarning(/CanvasGradient: parameter color is not a valid color string/)
         if(view.touchControls)orientChat(false)
         let {studio,child,press,shot,pick,has}=openStudioBuilder()
         const floor=child("studioFloor")

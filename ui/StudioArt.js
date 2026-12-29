@@ -341,8 +341,8 @@ const icons=["🪵","🛋️","🪴","💡","🌴","🪑","📚","📺","🖥️
              "⏰","🗄️","🛞","📝","🪴","📷","🧋","🎮","🥇","🪭","🪆","🔭","🐠","🖌️","💿","🧩",
              "💻","🖥","▥","▭","▦","▰","⬭","◇","▤","▨","☀","🍵","S","XL",
              "🍳","🧊","🚰","▧","🚽","🛁","🚿","🪞","🚰","🚪","▤","🛌","🪷","🌷","🌿","🪨","▤","▥","⛱","☕","🎧","🥣","🧺","🎾","🪑","🏮","🌲","☎",
-             "🌀","🎋","🏮","🏮","⛩","🍵","🌸","🪑","🎛","🔊","🥤","💺","🖥","💡","⛺","🪘","🎊","🛋","🍽","🌟","🥞","🎆","🎐","🔥","🎀","◠","▥","▤"]
-const luminous=new Set([3,74,103,108,109,119,122,125,127,128,129])
+             "🌀","🎋","🏮","🏮","⛩","🍵","🌸","🪑","🎛","🔊","🥤","💺","🖥","💡","⛺","🪘","🎊","🛋","🍽","🌟","🥞","🎆","🎐","🔥","🎀","◠","▥","▤","🗄️","💡","📀","📚","🫖"]
+const luminous=new Set([3,74,103,108,109,119,122,125,127,128,129,135])
 const pets=["∅","🐈","🐕","🐇","🐢","🦊","🐥","🐧","🐼","🦜","🐸","🦔"]
 const hats=["∅","🎓","🎩","👑","🧢","👒","🎀","🪖","🎃","👻","🎄","🎅","🦌","🌸","🌻","🎧","🤠","☃️","🕶️","🦇","🐱","🐻","🪐","🍄",
             "🐸","🦊","🐼","🦉","🐙","🐰","🦄","🌈","🌙","🎂","👓","🥽"]
@@ -1127,6 +1127,68 @@ function decor(c,id,col,night) {
     const poly=points=>Landscape.polygon(c,col,points)
     const glow=(x,y,r)=>Landscape.glow(c,x,y,r,r,"#ffd985",.24+.52*night)
     switch(id) {
+    case 134: case 136: { // The tops share the desk mounting plane at -28.
+        const records=id===136, half=records?32:17
+        for(const d of [-1,1]) {
+            line(c,d*(half-6),-6,d*(half-4),4,4,wood)
+            line(c,d*(half-4),1,d*(half-4),4,3,gold)
+        }
+        box(c,-half,-28,half*2,26,3,"#4c3232")
+        if(records) {
+            box(c,-half+3,-24,31,19,1,ink)
+            for(let i=0;i<6;i++) {
+                const x=-27+i*4
+                line(c,x,-6,x+(i>3?4:0),-22,3,[col,cream,"#46ae9a",gold,"#de7763",cream][i])
+            }
+            bevel(c,5,-24,24,19,2,col)
+            oval(c,17,-15,8,8,ink);oval(c,17,-15,5,5,"#65505a");oval(c,17,-15,2,2,gold)
+        } else {
+            for(const y of [-24,-14]) {
+                bevel(c,-15,y,30,10,2,col)
+                box(c,-4,y+3,8,3,1,gold)
+            }
+        }
+        Landscape.polygon(c,tint(col,.29),[-half+3,-37,half-3,-37,half+2,-27,-half-2,-27])
+        bevel(c,-half-2,-28,half*2+4,4,1,col)
+        break
+    }
+    case 135: { // Pleated linen reading light, with a warm pool on the bedside table.
+        if(night>0) {
+            Landscape.glow(c,0,-29,70,64,"#ffab47",.78*night)
+            Landscape.glow(c,0,0,42,13,"#ffbf6a",.8*night)
+        }
+        oval(c,0,-2,14,5,wood);oval(c,0,-4,12,4,gold)
+        bevel(c,-3,-28,6,25,2,"#b97932")
+        oval(c,0,-11,8,8,col);oval(c,-3,-13,2,3,"#b0ffffff")
+        const shade=c.createLinearGradient(-22,0,22,0)
+        shade.addColorStop(0,tint(col,-.24));shade.addColorStop(.42,tint(col,.5))
+        shade.addColorStop(1,col)
+        Landscape.polygon(c,shade,[-13,-49,13,-49,22,-23,-22,-23])
+        for(let i=-2;i<=2;++i)line(c,i*5,-48,i*8,-23,1.3,"#5579523a")
+        oval(c,0,-49,13,3,cream);oval(c,0,-23,22,4,"#9f602f")
+        oval(c,0,-24,21,3,"#ffe4a3")
+        if(night>0)Landscape.glow(c,0,-28,30,22,"#fff4bf",Number(night))
+        break
+    }
+    case 137:
+        for(let i=0;i<3;++i) {
+            const x=-24+i*3,y=-8-i*8
+            bevel(c,x,y,43,9,2,[col,wood,"#448788"][i])
+            box(c,x+6,y+2,37,5,1,cream)
+            line(c,x+14,y+3,x+14,y+10,3,i===2?"#ed735a":gold)
+        }
+        break
+    case 138:
+        oval(c,0,0,32,8,wood);oval(c,0,-3,31,7,gold)
+        oval(c,0,-14,14,13,col);oval(c,0,-26,10,3,col)
+        oval(c,0,-30,3,3,gold)
+        Landscape.polygon(c,col,[-10,-10,-22,-23,-16,-23,-9,-18])
+        oval(c,13,-16,7,8,col);oval(c,14,-16,4,5,wood)
+        for(const x of [-21,22]) {
+            bevel(c,x-7,-11,14,11,4,"#f8e9dc")
+            oval(c,x,-11,7,3,cream);oval(c,x,-11,5,2,"#9b4a25")
+        }
+        break
     case 106: // Transport pad
         oval(c,0,-1,30,13,ink);oval(c,0,-5,29,12,col);oval(c,0,-6,25,10,ice)
         oval(c,0,-6,22,8,"#193963");oval(c,0,-6,16,6,col);oval(c,0,-6,13,4,ice)
@@ -1265,6 +1327,8 @@ function decor(c,id,col,night) {
 // The floor-plane footprint and height of common objects are useful for
 // both contact and projected shadows. The hit areas still belong to Studio.
 function shadowProfile(kind) {
+    if(kind===136)return [63,17,28]
+    if(kind===134)return [34,14,26]
     if([3,4,6,36,79,84,87,104,105,107,110].includes(kind))return [34,15,46]
     if([0,1,7,8,9,10,72,77,83,89,90,102,118,124].includes(kind))return [76,19,30]
     if([103,108,109,119,122,127,129].includes(kind))return [23,11,39]

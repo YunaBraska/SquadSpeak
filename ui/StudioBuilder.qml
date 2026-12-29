@@ -287,13 +287,13 @@ Rectangle {
         if(!visible || !furnishing || dismantle || surface===3)return []
         const groups=[
             {key:"actions",glyph:"play",name:qsTr("Interactive furniture"),items:actions},
-            {key:"tables",glyph:"table",name:qsTr("Tables"),items:[0,72,8,81,88,111,118,124]},
+            {key:"tables",glyph:"table",name:qsTr("Tables"),items:[0,72,8,134,136,81,88,111,118,124]},
             {key:"seats",glyph:"furnish",name:qsTr("Seating"),items:[1,5,10,89,50,102,113,117,123]},
             {key:"windows",glyph:"window",name:qsTr("Windows"),items:[14,67,68,131,132,133]},
             {key:"garden",glyph:"plant",name:qsTranslate("EchoBoard","Garden"),items:[2,4,40,41,42,43,45,52,90,91,92,93,96,104,107,110,112,120]},
-            {key:"media",glyph:"screen",name:qsTr("Media"),items:[7,36,46,51,55,64,65,66,76,77,105,106,114,115,118]},
-            {key:"light",glyph:"bulb",name:qsTr("Lighting"),items:[3,15,20,74,103,108,109,119,125]},
-            {key:"home",glyph:"home",name:qsTr("Household"),items:[6,9,49,75,78,79,80,81,82,83,84,85,86,87,88,97,99,100,101,116,126]},
+            {key:"media",glyph:"screen",name:qsTr("Media"),items:[7,36,46,136,51,55,64,65,66,76,77,105,106,114,115,118]},
+            {key:"light",glyph:"bulb",name:qsTr("Lighting"),items:[3,135,15,20,74,103,108,109,119,125]},
+            {key:"home",glyph:"home",name:qsTr("Household"),items:[6,9,134,135,136,137,138,49,75,78,79,80,81,82,83,84,85,86,87,88,97,99,100,101,116,126]},
             {key:"party",glyph:"star",name:qsTr("Decorations"),items:[16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,121,122,125,127,128,129,130]}
         ]
         return groups.filter(g=>studio.catalog.layers[surface].some(k=>g.items.includes(k)))
