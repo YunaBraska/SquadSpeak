@@ -221,7 +221,7 @@ QNetworkInterface multicastInterface() {
     }
     return {};
 }
-// Delay actual encrypted host-to-client bytes, preserving TLS stream order.
+// Delay encrypted bytes without changing their order on either side of the TLS link.
 class DelayedLink final : public QObject {
     struct Link final { QPointer<QTcpSocket> downstream, upstream; bool delayed = false; };
     QTcpServer server_;
@@ -241,7 +241,8 @@ class DelayedLink final : public QObject {
 public:
     qint64 receivedBytes = 0;
     int delay = 0, udpDelay = -1, audioDatagrams = 0, videoDatagrams = 0, audioDropEvery = 0;
-    bool blockUdp = false, holdReliable = false;
+    bool blockUdp = false, holdReliable = false, holdUpstream = false;
+    int microphoneDatagrams = 0;
     bool dropLargeDatagrams = false;
     bool videoOnly = false;
     explicit DelayedLink(quint16 port, int connectDelay = 0) : server_(this) {
@@ -253,9 +254,10 @@ public:
             link->downstream->setSocketOption(QAbstractSocket::LowDelayOption, 1);
             link->delayed = !videoOnly || primary_;
             if (videoOnly && !primary_) primary_ = link->downstream;
-            connect(link->downstream, &QTcpSocket::readyRead, this, [link] {
-                if (link->upstream && link->upstream->state() == QAbstractSocket::ConnectedState)
-                    forward(link->upstream, link->downstream->readAll());
+            connect(link->downstream, &QTcpSocket::readyRead, this, [this, link] {
+                if (!link->upstream || link->upstream->state() != QAbstractSocket::ConnectedState) return;
+                if (holdUpstream) pending_.emplace_back(clock_.elapsed(), link->upstream, link->downstream->readAll());
+                else forward(link->upstream, link->downstream->readAll());
             });
             connect(link->upstream, &QTcpSocket::connected, this, [link] {
                 link->upstream->setSocketOption(QAbstractSocket::LowDelayOption, 1);
@@ -291,7 +293,7 @@ public:
             for (auto it = pending_.begin(); it != pending_.end();) {
                 auto& [at, target, bytes] = *it;
                 if (!target || target->state() != QAbstractSocket::ConnectedState) it = pending_.erase(it);
-                else if (!holdReliable && at <= clock_.elapsed() && !held.contains(target)) { forward(target, bytes); it = pending_.erase(it); }
+                else if (!holdReliable && !holdUpstream && at <= clock_.elapsed() && !held.contains(target)) { forward(target, bytes); it = pending_.erase(it); }
                 else { held.insert(target); ++it; }
             }
         });
@@ -328,7 +330,9 @@ public:
                         }
                     });
                 }
-                udpRoutes_.value(clientPort)->writeDatagram(request.data(), QHostAddress::LocalHost, port);
+                const auto bytes = request.data();
+                if (bytes.size()>12 && (quint8(bytes[0])>>6)==2 && (quint8(bytes[1])&127)==111) ++microphoneDatagrams;
+                udpRoutes_.value(clientPort)->writeDatagram(bytes, QHostAddress::LocalHost, port);
             }
         });
         timer_.start();
@@ -9498,6 +9502,72 @@ private slots:
         QCOMPARE(heard.front().at(1).toByteArray(), packet);
     }
 
+    void unmuteKeepsTheFirstWordInOrder_data() {
+        QTest::addColumn<bool>("delaySender");
+        QTest::addColumn<bool>("expired");
+        QTest::newRow("speaker-presence") << true << false;
+        QTest::newRow("listener-roster") << false << false;
+        QTest::newRow("discard-after-stall") << false << true;
+    }
+    void unmuteKeepsTheFirstWordInOrder() {
+        QFETCH(bool, delaySender);
+        QFETCH(bool, expired);
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), source(dir.filePath("source"), "Source"), listener(dir.filePath("listener"), "Listener");
+        QVERIFY(host.listenWithUdp());
+        DelayedLink link(host.channel.port());
+        link.udpDelay = 0;
+        const auto id = source.channel.ownId();
+        QVERIFY(host.channel.decide(id, true));
+        QVERIFY(host.channel.decide(listener.channel.ownId(), true));
+        auto& delayed = delaySender ? source : listener;
+        auto& direct = delaySender ? listener : source;
+        QVERIFY(direct.joinAndWait(host.channel));
+        QVERIFY(delayed.channel.join(host.channel.ownId(), "127.0.0.1", link.port()));
+        QVERIFY(source.session.setMuted(false));
+        const auto ready = [&] {
+            const auto person = participant(listener.channel, id);
+            return !person.isEmpty() && !person.value("muted").toBool();
+        };
+        QTRY_VERIFY(ready());
+        const auto warmup = voicePacket();
+        QTimer speaker;
+        speaker.setInterval(20);
+        connect(&speaker, &QTimer::timeout, &source.channel, [&] { QVERIFY(source.channel.sendAudio(warmup)); });
+        const auto& datagrams = delaySender ? link.microphoneDatagrams : link.audioDatagrams;
+        speaker.start();
+        QTRY_VERIFY(datagrams > 5);
+        speaker.stop();
+        QVERIFY(source.session.setMuted(true));
+        QTRY_VERIFY(participant(listener.channel, id).value("muted").toBool());
+        QList<QByteArray> heard, sent;
+        connect(&listener.channel, &LocalChannel::audioReceived, &listener.channel,
+                [&](const QString& who, const QByteArray& packet) {
+            if (who != id || packet == warmup) return;
+            QVERIFY(ready());
+            heard.append(packet);
+        });
+        link.holdUpstream = delaySender;
+        link.holdReliable = !delaySender;
+        QVERIFY(source.session.setMuted(false));
+        for (int i = 0; i < 10; ++i) {
+            sent.append(voicePacket(600 + 30*i));
+            QVERIFY(source.channel.sendAudio(sent.last()));
+            QTestEventLoop().enterLoopMSecs(20);
+        }
+        if (expired) QTestEventLoop().enterLoopMSecs(450);
+        QVERIFY(heard.isEmpty());
+        link.holdUpstream = link.holdReliable = false;
+        QTRY_VERIFY(ready());
+        if (expired) sent.clear();
+        QTRY_COMPARE(heard.size(), sent.size());
+        QCOMPARE(heard, sent);
+        const auto before = datagrams;
+        speaker.start();
+        QTRY_VERIFY(datagrams > before + 3);
+        speaker.stop();
+        QCOMPARE(heard, sent);
+    }
     void voiceUsesUdpWhileReliableTrafficIsDelayedThenFallsBackAndRecovers() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), source(dir.filePath("source"), "Source"), listener(dir.filePath("listener"), "Listener");
@@ -13417,31 +13487,36 @@ private slots:
             QCOMPARE(peers[size_t(i)].socket->state(), QAbstractSocket::ConnectedState);
         for (auto& peer : peers) if (peer.socket) peer.socket->disconnectFromHost();
     }
-    void rotatedIdentitiesCannotFloodHostRequests() {
+    void sharedAddressAdmitsDistinctGuestsAndBoundsNotifications() {
         QTemporaryDir dir;
         qint64 now = 1000000;
         Device host(dir.filePath("host"), "Host", TlsIdentity::create(), [&] { return now; });
         QVERIFY(host.channel.listen(QHostAddress::LocalHost));
-        QSignalSpy events(&host.channel, &LocalChannel::channelEvent);
+        int requests = 0;
+        connect(&host.channel, &LocalChannel::channelEvent, &host.channel, [&](const QString& kind) {
+            if (kind == "request") ++requests;
+        });
         std::vector<std::unique_ptr<Device>> clients;
-        for (int i = 0; i < 3; ++i) {
-            auto client = std::make_unique<Device>(dir.filePath(QString::number(i)), "Gast");
+        for (int i = 0; i < 16; ++i) {
+            auto client = std::make_unique<Device>(dir.filePath(QString::number(i)), "Guest");
             QVERIFY(client->join(host.channel));
             clients.push_back(std::move(client));
             QTRY_COMPARE(host.channel.requests().size(), i + 1);
-            QCOMPARE(events.size(), i + 1);
-            QCOMPARE(events.last().first().toString(), QString("request"));
+            QCOMPARE(requests, std::min(i + 1, 3));
+            QVERIFY(!clients.back()->channel.joined());
         }
-        QSignalSpy requests(&host.channel, &LocalChannel::requestsChanged);
-        Device fourth(dir.filePath("fourth"), "Noch ein Gast");
-        QVERIFY(fourth.join(host.channel));
-        QTRY_VERIFY(fourth.channel.status().contains("rejected"));
-        QCOMPARE(host.channel.requests().size(), 3);
-        QCOMPARE(requests.size(), 0);
-        QCOMPARE(events.size(), 3);
-        QVERIFY(host.channel.decide(fourth.channel.ownId(), true));
-        QVERIFY(fourth.joinAndWait(host.channel));
-        QCOMPARE(events.size(), 3);
+        Device extra(dir.filePath("extra"), "Guest");
+        QVERIFY(extra.join(host.channel));
+        QTRY_VERIFY(extra.channel.status().contains("rejected"));
+        QCOMPARE(host.channel.requests().size(), 16);
+        QCOMPARE(requests, 3);
+        QVERIFY(host.channel.decide(clients.back()->channel.ownId(), true));
+        QTRY_VERIFY(clients.back()->channel.joined());
+        QVERIFY(!clients.front()->channel.joined());
+        now += 30000;
+        QVERIFY(extra.join(host.channel));
+        QTRY_COMPARE(host.channel.requests().size(), 16);
+        QCOMPARE(requests, 4);
     }
     void invalidStorageAndAtomicWriteFailure() {
         QTemporaryDir dir;

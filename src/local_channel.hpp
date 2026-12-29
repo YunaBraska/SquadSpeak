@@ -471,6 +471,9 @@ private:
         quint16 port = 0;
         QPointer<QSslSocket> socket;
         QJsonObject lastPresence;
+        qint64 orderedAudioUntil = 0;
+        struct EarlyAudio { QString source; QByteArray packet; qint64 expires; int missing; };
+        QList<EarlyAudio> earlyAudio;
         QByteArray buffer, rosterBuffer, planBuffer;
         qsizetype planExpected = 0;
         QString rosterId;
@@ -784,6 +787,7 @@ private:
     bool handleRemoteAction(QSslSocket* socket, const QJsonObject& message);
     void acceptConnections();
     void acceptPeer(QSslSocket* socket);
+    QPair<qint64, int> countRequest(const QString& key, qint64 now);
     void admitPeer(QSslSocket* socket);
     void requirePassword(QSslSocket* socket, qint64 retryMs = 0, bool busy = false);
     void checkPassword(QSslSocket* socket, const QJsonObject& message);
@@ -795,8 +799,8 @@ private:
     void sampleAudioLink(QSslSocket* socket, int condition);
     void startMedia(QSslSocket* socket);
     void startMedia(Client& client);
-    void hostAudio(QSslSocket* socket, const QByteArray& packet, int missing = 0);
-    void relayAudio(QSslSocket* socket, const QByteArray& packet, bool screenAudio = false, int missing = 0);
+    void hostAudio(QSslSocket* socket, const QByteArray& packet, int missing = 0, bool reliable = false);
+    void relayAudio(QSslSocket* socket, const QByteArray& packet, bool screenAudio = false, int missing = 0, bool reliable = false);
     void clientMessage(Client& client, const QJsonObject& message, const QByteArray& sealed = {});
     void connectClient(Client& client);
     void closeClient(Client& client);

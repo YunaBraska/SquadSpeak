@@ -13,18 +13,19 @@ class MediaTransport final : public QObject {
     Q_OBJECT
 public:
     enum class Medium { Audio, Data };
+    enum class Delivery { Normal, Ordered, RelayBurst };
     MediaTransport(bool offerer, quint16 localPort, QHostAddress remoteAddress,
                    quint16 remotePort, Medium medium = Medium::Audio, QObject* parent = nullptr);
     ~MediaTransport() override;
     bool receive(const QJsonObject& message);
-    bool send(const QString& source, const QByteArray& opus, int missing = 0);
+    bool send(const QString& source, const QByteArray& opus, int missing = 0, Delivery delivery = Delivery::Normal);
     bool sendDatagram(const QByteArray& bytes);
     void retainSources(const QStringList& sources);
     [[nodiscard]] bool udpActive() const;
     [[nodiscard]] static bool overloaded();
 signals:
     void signaling(const QJsonObject& message);
-    void audio(const QString& source, const QByteArray& opus, int missing);
+    void audio(const QString& source, const QByteArray& opus, int missing, bool reliable);
     void quality(int condition);
     void writable();
     void datagramReceived(const QByteArray& bytes);

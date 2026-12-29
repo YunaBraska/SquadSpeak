@@ -600,6 +600,12 @@ squadspeak --headless --owner-id "$DEVICE_ID" --port 48763
 
 The server verifies the client certificate on each connection. New devices need approval even when connecting directly, presenting a valid meeting link or entering the correct password. The process operator can approve requests from the local console with or without a remote owner.
 
+Per address and 30-second window, the host accepts up to 16 new room requests.
+All pending guests appear in the approval list. Only the first three attempts
+can trigger a notification. Previously approved devices bypass this window.
+Remote-control pairing has a separate limit of three attempts per address.
+Device backoff, blocks, and the 32 pending connection limit still apply.
+
 Open the shield beside a member. The server checks the acting device and the destination room on each command. A local owner can administer a room even without joining it. Local commands and authenticated network requests use the same permission checks.
 
 | Scope | Controls |
@@ -714,6 +720,17 @@ immediately restores the active deadline. The first frame uses bounded TLS
 if the last acknowledgement is stale. The handover keeps the same sequence
 space. This optimisation applies to audio only. It adds no negotiation or
 new wire fields.
+
+After unmute the speaker sends the first frames on the existing ordered
+connection until the roster confirms the change or one second elapses.
+The host checks microphone and team permissions before relaying. The relay
+keeps one sequence on the listener's negotiated path. A reliable burst can
+queue up to 16 UDP packets per source instead of six. The 120 ms send deadline
+and global limit stay unchanged.
+If host-approved voice beats the roster update, the listener holds at most 32
+packets across speakers for up to 320 ms. Playback requires the speaker to
+still be present, available and unmuted in the active voice room. Stale
+frames expire. Leaving or deafening clears the pending audio.
 
 Each receiver has independent loss/RTT feedback and Opus quality. Source bindings
 are acknowledged before sending datagrams; at most 65 reusable SSRC slots prevent
