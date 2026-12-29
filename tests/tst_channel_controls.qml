@@ -6427,12 +6427,13 @@ TestCase {
     function useGardenItem(kind,window=view) {
         window.requestActivate()
         tryCompare(window,"active",true)
-        const studio=visualChild(window.contentItem,"studio")
-        tryVerify(()=>!!studio?.visible)
         if(window.panelOpen) {
             clickAfterLayout(findChild(window,"panelChat"))
             tryVerify(()=>!window.panelOpen)
         }
+        const chat=findChild(window,"chatPanel")
+        tryVerify(()=>!!chat.studioView?.visible)
+        const studio=chat.studioView
         verify(waitForFrame(window.contentItem))
         if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
         const scene=visualChild(studio,"studioScene")
@@ -13064,6 +13065,65 @@ TestCase {
         }
         leaveGame()
     }
+    function test_blackoutReadingTheMissionDoesNotSpendAmmo() {
+        const pane=launchWithBots("evac",16,1,390,760)
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>child("blackoutMission")?.visible && child("neonFire")?.enabled)
+        const shots=()=>pane.game.data.pilots[pane.localSeat][11]
+        const start=shots()
+        const before=pane.game.data.seconds
+        tapControl(child("blackoutMission"))
+        mouseClick(child("blackoutMission"))
+        tryVerify(()=>pane.game.data.seconds<before,2500,"Wait for the host to process the touch")
+        compare(shots(),start,"Reading a mission must not fire into the station")
+        tapControl(child("neonFire"))
+        tryVerify(()=>shots()===start+1)
+    }
+
+    function test_blackoutSquadFitsAroundTheMissionAndSight_data() {
+        return [{tag:"portrait",w:320,h:568},{tag:"landscape",w:740,h:360},{tag:"wide",w:1120,h:760},
+                {tag:"short",w:568,h:320},{tag:"rtl",w:320,h:568,rtl:true}]
+    }
+    function test_blackoutSquadFitsAroundTheMissionAndSight(row) {
+        if(row.rtl)verify(session.setLanguage("ar"))
+        const host=launchWithBots("evac",16,1,row.w,row.h)
+        tryVerify(()=>host.game.data.pilots?.length===16)
+        // Replay the last scout's view with all other seats waiting for help.
+        const game=JSON.parse(JSON.stringify(host.game))
+        verify(host.act("leave"))
+        for(let i=1;i<game.capacity;++i) game.data.pilots[i][3]=0
+        game.data.objective[2]=1
+        game.data.repair=1
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>!!child("neonField")?.projection)
+        const field=child("neonField")
+        tryCompare(child("board_evac").item,"opacity",1)
+        const rect=item=>item.mapToItem(field,Qt.rect(0,0,item.width,item.height))
+        for(const zoom of [false,true]) {
+            if(zoom)clickAfterLayout(child("neonRadar"))
+            verify(waitForFrame(view.contentItem))
+            const label="squad-"+row.tag+(zoom?"-large":"")
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/"+label+".png"))
+            const occupied=["neonRadar","neonVitals","blackoutMission","neonReticle","neonMovePad",
+                            "blackoutSneak","neonRepair","blackoutAbility","neonFire"].map(child)
+                            .filter(item=>item?.visible).map(rect)
+            verify(separateTargets(rect(child("blackoutMission")),rect(child("neonVitals"))),
+                   label+" mission must not hide health")
+            for(let i=1;i<game.capacity;++i) {
+                const face=child("neonSquadSeat_"+i)?.item
+                verify(face?.visible,"Missing squad seat "+i)
+                const box=rect(face)
+                verify(box.width>=18,label+" unreadable portrait "+box)
+                verify(box.left>=0 && box.right<=field.width+1 && box.top>=0 && box.bottom<=field.height+1,
+                       label+" outside field at seat "+i+" "+box)
+                for(const other of occupied)
+                    verify(separateTargets(box,other),label+" seat "+i+" "+box+" overlaps "+other)
+                occupied.push(box)
+            }
+        }
+    }
+
     function test_blackoutObjectiveChangesBothTheSightAndRadar() {
         resizeGameWindow(390,760)
         const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")
@@ -13331,10 +13391,13 @@ TestCase {
     }
 
     function verifyElementsTeamsOutsideMap(pane,map) {
-        const portraits=pane.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
-        tryVerify(()=>portraits.every(a=>a?.visible && visualChild(a,"portraitFallback")?.visible===false),
-                  3000,"All seats need their own portrait")
-        tryVerify(()=>portraits.every((avatar,i)=>{
+        // The lobby and the two edges of the playing field use the same seat IDs.
+        // Look up the current board after zooming or changing orientation.
+        const portraits=()=>pane.players.map((_,i)=>visualChild(map.parent,"arcadeAvatar_"+i))
+        tryVerify(()=>pane.players.length===pane.game.capacity && portraits().every(a=>
+                  a?.visible && visualChild(a,"portraitFallback")?.visible===false),
+                  3000,"All seats need their own portrait on the "+view.width+" × "+view.height+" board")
+        tryVerify(()=>portraits().every((avatar,i)=>{
             const box=avatar.mapToItem(map,Qt.rect(0,0,avatar.width,avatar.height))
             const mine=pane.players[i].team===pane.me.team
             return map.parent.width>map.parent.height ? (mine ? box.right<=0 : box.left>=map.width)
@@ -18451,6 +18514,37 @@ TestCase {
         compare(me()[11],0,"Tapping the spent repair must never fire a pulse")
     }
 
+    function test_neonOpeningTheGuideEndsTheHeldAction() {
+        resizeGameWindow(960,640)
+        const host=startNeonDuel("control")
+        const child=id=>visualChild(host.contentItem,id)
+        const me=()=>host.game.data.pilots[0]
+        const guide=findChild(host,"gameInformation")
+        view.requestActivate()
+        tryCompare(view,"active",true)
+        child("board_neon").item.forceActiveFocus()
+        const spawn=me()[0]
+        keyPress(Qt.Key_W)
+        keyPress(Qt.Key_Space)
+        try {
+            tryVerify(()=>me()[0]!==spawn && me()[11]>0)
+            clickAfterLayout(child("gameInfo"))
+            tryCompare(guide,"opened",true)
+            const position=me()[0], shots=me()[11], remaining=host.game.data.seconds
+            tryVerify(()=>host.game.data.seconds<=remaining-2,3000)
+            compare(me()[0],position,"Stop walking behind the guide")
+            compare(me()[11],shots,"Stop firing behind the guide")
+        } finally {
+            keyRelease(Qt.Key_Space)
+            keyRelease(Qt.Key_W)
+            guide.close()
+        }
+        tryCompare(guide,"visible",false)
+        const previous=me()[11]
+        tapControl(child("neonFire"))
+        tryVerify(()=>me()[11]===previous+1)
+    }
+
     function test_neonMovementSurvivesAButtonPress() {
         resizeGameWindow(1120,760)
         const host=startNeonDuel("control")
@@ -18726,12 +18820,12 @@ TestCase {
         compare(cell(1).kind,"fire")
         if(lobby) {
             for(const [attack,defence] of [["fire","ice"],["ice","water"]]) {
-                verify(fixtures.pressAccessible(visualChild(picture,"examplePiece_"+attack)))
+                verify(fixtures.pressAccessible(visualChild(picture.parent,"examplePiece_"+attack)))
                 compare(cell(4).kind,attack)
                 compare(cell(1).kind,defence)
                 verify(marked("elementsAttack_1"))
             }
-            verify(fixtures.pressAccessible(visualChild(picture,"examplePiece_ice")))
+            verify(fixtures.pressAccessible(visualChild(picture.parent,"examplePiece_ice")))
             compare(cell(4).kind,"water")
             verify(!marked("elementsAttack_1"))
         }
@@ -18880,6 +18974,56 @@ TestCase {
         verify(item("arcadeLaunch").visible)
     }
 
+    function test_shortGameHelpShowsTheFirstActionBesideTheExample_data() {
+        return Object.keys(channel.arcadeRules).map(tag=>({tag}))
+    }
+    function test_shortGameHelpShowsTheFirstActionBesideTheExample(row) {
+        resizeGameWindow(568,320)
+        openHostedChat()
+        const game=row.tag, rules=channel.arcadeRules[game]
+        verify(channel.gameAction("start",{id:"",round:0,game,capacity:rules.capacity,teams:rules.teams}))
+        const pane=findChild(view,"gamePane")
+        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+        clickAfterLayout(visualChild(pane.contentItem,"gameInfo"))
+        const guide=findChild(pane,"gameInformation")
+        tryCompare(guide,"opened",true)
+        const scroll=findChild(guide,"gameHelpScroll").contentItem
+        const example=findChild(guide,"gameExample_"+game)
+        const first=visualChild(guide.contentItem,"gameRule_0")
+        verify(waitForFrame(view.contentItem))
+        verify(example?.visible && first?.visible)
+        const bounds=item=>item.mapToItem(scroll,Qt.rect(0,0,item.width,item.height))
+        const action=bounds(first), drawing=bounds(example)
+        verify(action.bottom<=scroll.height+1 && action.top>=0,"First action below the fold "+action)
+        verify(action.left>=0 && action.right<=scroll.width+1 && scroll.contentWidth<=scroll.width+1)
+        if(view.width>=560 && view.height<=350) {
+            verify(action.top<drawing.bottom && separateTargets(action,drawing),"Use the free space beside the example")
+            if(game==="loot" || game==="elements") {
+                const detail=findChild(guide,"exampleDetail")
+                const control=visualChild(guide.contentItem,game==="loot"?"exampleCard_1":"examplePiece_trap")
+                const initial=detail.text
+                tapControl(control)
+                tryVerify(()=>detail.text!==initial)
+                verify(bounds(detail).top>=0 && bounds(detail).bottom<=scroll.height+1,
+                       "Show the selection feedback without scrolling")
+                const last=visualChild(guide.contentItem,game==="loot"?"exampleCard_11":"examplePiece_ice")
+                verify(bounds(last).bottom<=scroll.height+1,"Last option clipped "+bounds(last))
+                const before=detail.text
+                tapControl(last)
+                tryVerify(()=>detail.text!==before)
+                verify(waitForFrame(view.contentItem))
+                verify(bounds(detail).top>=0 && bounds(detail).bottom<=scroll.height+1)
+            }
+        }
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/short-guide-"+game+".png"))
+        }
+        clickAfterLayout(findChild(guide,"gameHelpClose"))
+        tryCompare(guide,"visible",false)
+        compare(pane.game.phase,"waiting")
+    }
+
     function test_arcadeLobbyAndPlay_data() {
         const games=Object.keys(channel.arcadeRules)
         return games.map(id=>({tag:id,game:id,narrow:false})).concat(games.map(id=>({tag:id+"-narrow",game:id,narrow:true})),
@@ -18978,11 +19122,13 @@ TestCase {
         }
         press(option)
         tryVerify(()=>pane.visible && pane.game.phase === "waiting")
-        const firstPerson=channel.arcadeRules[data.game].board==="Neon"
-        const presets=firstPerson ? [120,180,240] : ({trail:[90,150,240],word:[60,90,120],draw:[30,45,60]})[data.game]
+        const rules=channel.arcadeRules[data.game]
+        const firstPerson=rules.board==="Neon"
+        const presets=pane.game.durations
+        compare(presets?.length||0,rules.seconds ? 3 : 0)
         const selected=presets?.[data.narrow ? 2 : 0]
         if (presets) {
-            compare(pane.game.duration,presets[1])
+            compare(pane.game.duration,rules.seconds)
             verify(waitForPolish(view))
             const slots=visualChild(pane.contentItem,"arcadeSlots")
             const avatar=visualChild(slots,"arcadeAvatar_0")
@@ -18991,6 +19137,8 @@ TestCase {
             for (const seconds of presets) {
                 const choice=visualChild(pane.contentItem,"arcadeDuration_"+seconds)
                 verify(choice && choice.visible && choice.enabled)
+                verify(choice.Accessible.checkable,choice.objectName+" must expose its selection")
+                compare(choice.Accessible.checked,seconds===presets[1])
                 compare(choice.primary,seconds===presets[1])
                 const pos=choice.mapToItem(view.contentItem,0,0)
                 verify(pos.x>=0 && pos.x+choice.width<=view.width && choice.width>=50 && choice.height>=35)
@@ -19000,7 +19148,9 @@ TestCase {
             }
             const control=visualChild(pane.contentItem,"arcadeDuration_"+selected)
             mouseClick(control)
-            tryVerify(()=>pane.game.duration===selected && control.primary)
+            tryVerify(()=>pane.game.duration===selected && control.primary && control.Accessible.checked)
+            mouseClick(control)
+            compare(control.Accessible.checked,true,"Tapping the current duration keeps it selected")
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/time-"+data.tag+".png"))
@@ -19073,7 +19223,7 @@ TestCase {
                 const clock=Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0")
                 verify(showsText(picture.parent,clock),"Show the selected time in the rules")
                 if(data.game==="evac")
-                    verify(showsText(picture.parent,qsTranslate("EchoBoard","Supplies")+"   →   ⌂ "+help.capacity+"/"+help.capacity),
+                    verify(showsText(picture.parent,qsTranslate("EchoBoard","Evacuate survivors")+"  ⌂ "+help.capacity+"/"+help.capacity),
                            "The entire squad must reach the exit together")
                 if(firstPerson && Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
                     const action=data.game==="evac" ? qsTranslate("EchoBoard","Rescue") : qsTranslate("GameHelp","Collect energy and heal allies")
@@ -19141,7 +19291,7 @@ TestCase {
             if(data.game==="loot" || data.game==="elements") {
                 const description=findChild(help,"exampleDetail")
                 const hint=description.text
-                const sample=visualChild(picture,data.game==="loot"?"exampleCard_1":"examplePiece_trap")
+                const sample=visualChild(picture.parent,data.game==="loot"?"exampleCard_1":"examplePiece_trap")
                 press(sample)
                 verify(description.text && description.text!==hint)
                 if(data.game==="elements") {
@@ -19185,7 +19335,9 @@ TestCase {
             const squads=visualChild(pane.contentItem,"neonSquads")
             verify(solo?.visible && squads?.visible,"Show both team formats before the host chooses")
             for (const button of [solo,squads]) {
-                verify(button.width>=44 && button.height>=44 && button.Accessible.checkable)
+                verify(button.width>=44 && button.height>=44,button.objectName+" "+button.width+" × "+button.height)
+                verify(button.Accessible.checkable,button.objectName+" must expose its selection")
+                compare(button.checked,button.primary,"Native and visible selection must match")
                 verify(button.Accessible.name.length>0)
             }
             compare(squads.Accessible.checked,pane.game.teams<pane.game.capacity)
@@ -19215,6 +19367,8 @@ TestCase {
                 verify(choice.visible && !choice.iconOnly && choice.text.length>0,
                        "Show the rule before the host changes it: "+id)
                 verify(choice.width>=44 && choice.height>=44)
+                verify(choice.Accessible.checkable,choice.objectName+" must expose its selection")
+                compare(choice.Accessible.checked,choice.primary)
                 verify(choice.contentItem.height+1>=choice.contentItem.implicitHeight,
                        "Keep wrapped rule names inside their buttons: "+id)
             }
@@ -19323,8 +19477,10 @@ TestCase {
             }
             verify(place?.visible && place.height>=44 && place.width>=44,"Finger-sized seat "+n)
             const label=visualChild(place,"arcadeSeatTeam_"+n)
-            compare(label.visible,grouped && (!!pane.game.players[n] || seats.contentHeight>seats.height))
-            if(label.visible)compare(label.text,Info.teamName(pane.game.id,pane.game.sides[n]))
+            const role=data.game==="evac" ? visualChild(pane.contentItem,"blackoutSpecialist") : null
+            if(data.game==="evac")verify(role?.visible && role.currentText.length>0)
+            compare(label.visible,!!role || (grouped && (!!pane.game.players[n] || seats.contentHeight>seats.height)))
+            if(label.visible)compare(label.text,role ? role.currentText : Info.teamName(pane.game.id,pane.game.sides[n]))
             const p=place.mapToItem(seats,0,0)
             verify(p.x>=-1 && p.x+place.width<=seats.width+1,"No team column should disappear off the side of the lobby")
             verify(p.y+place.height<=seats.contentHeight+1,"Each seat can be reached by scrolling vertically")
@@ -19548,7 +19704,10 @@ TestCase {
             verify(waitForPolish(view))
             verify(waitForFrame(view.contentItem))
             if(data.game==="echo")waitForExplorerPortraits(pane)
-            else wait(580) // Let atlas loading, board canvas and entry transitions settle for visual checks.
+            else if(data.game==="elements" && data.narrow) {
+                verifyElementsTeamsOutsideMap(pane,visualChild(pane.contentItem,"arcadeViewport_elements"))
+                verify(waitForFrame(view.contentItem))
+            } else wait(580) // Let atlas loading, board canvas and entry transitions settle for visual checks.
             verify(fixtures.saveWindow(view, imageDirectory + "/arcade-" + data.tag + ".png"))
         }
         if (["cloud","islands","forest","elements","relic","storm","frontier","convoy"].includes(data.game) && data.narrow && !data.groups) {

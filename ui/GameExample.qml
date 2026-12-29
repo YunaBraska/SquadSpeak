@@ -21,6 +21,7 @@ ColumnLayout {
     spacing: 8
     readonly property bool pieces: gameId==="elements"
     readonly property bool cards: gameId==="loot"
+    property real cardArea:Infinity
     readonly property bool units: gameId==="cloud" || gameId==="storm"
     readonly property var names: cards ? Info.lootLabels() : []
     readonly property var hints: cards ? Info.lootHints() : []
@@ -521,7 +522,8 @@ ColumnLayout {
         }
         Item {
             Layout.alignment:Qt.AlignHCenter
-            Layout.preferredWidth:78; Layout.preferredHeight:78
+            Layout.preferredWidth:example.pieces && example.width<270 ? 54 : 78
+            Layout.preferredHeight:Layout.preferredWidth
             ElementsIcon {
                 objectName:"gameHelpElements"
                 anchors.fill:parent
@@ -570,19 +572,20 @@ ColumnLayout {
             }
         }
     }
-    GridLayout {
-        Layout.fillWidth:true
-        visible:example.pieces
-        columns:3; columnSpacing:6; rowSpacing:6
+    readonly property Component piecePicker: GridLayout {
+        id: picker
+        columns:width>=480 ? 6 : 3
+        columnSpacing:6; rowSpacing:6
         Repeater {
-            model:example.pieces ? ["neutral","trap","core","water","fire","ice"] : []
+            model:["neutral","trap","core","water","fire","ice"]
             Button {
                 id: piece
                 required property int index
                 required property string modelData
                 objectName:"examplePiece_"+modelData
                 Layout.fillWidth:true; Layout.minimumWidth:0; Layout.preferredWidth:90
-                Layout.preferredHeight:Math.max(76,pieceLabel.implicitHeight+57); padding:4
+                readonly property int artSize: picker.columns===6 ? 34 : 46
+                Layout.preferredHeight:artSize+pieceLabel.implicitHeight+10; padding:4
                 Accessible.name:example.elements.label(modelData)
                 onClicked: {
                     example.selected=example.selected===index ? -1 : index
@@ -600,7 +603,7 @@ ColumnLayout {
                     Image {
                         source:example.elements.art(piece.modelData); sourceSize:Qt.size(128,128)
                         fillMode:Image.PreserveAspectFit
-                        Layout.preferredWidth:46; Layout.preferredHeight:46; Layout.alignment:Qt.AlignHCenter
+                        Layout.preferredWidth:piece.artSize; Layout.preferredHeight:piece.artSize; Layout.alignment:Qt.AlignHCenter
                     }
                     Label {
                         id:pieceLabel
@@ -615,8 +618,12 @@ ColumnLayout {
         }
     }
     GridLayout {
+        id: deck
         visible: example.cards
         Layout.fillWidth:true; Layout.topMargin:example.cards?5:0
+        readonly property int rowsNeeded:Math.max(1,Math.ceil(example.names.length/columns))
+        readonly property real cardHeight:Math.max(54,Math.floor(
+            (example.cardArea-Layout.topMargin-(rowsNeeded-1)*rowSpacing)/rowsNeeded))
         columns: 4
         rowSpacing: 7; columnSpacing: 4
         Repeater {
@@ -628,33 +635,27 @@ ColumnLayout {
                 code:index; text:modelData; hint:example.hints[index]
                 marked:example.selected===index
                 Layout.fillWidth:true; Layout.minimumWidth:0
-                Layout.preferredWidth:78; Layout.preferredHeight:Math.min(106,example.width*.303)
+                Layout.preferredWidth:78; Layout.preferredHeight:Math.min(106,deck.cardHeight,example.width*.303)
                 onClicked:example.selected=index
             }
         }
     }
-    Label {
-        objectName:"exampleDetail"
-        visible:example.cards || example.pieces
-        Layout.fillWidth:true; Layout.minimumWidth:0
-        horizontalAlignment:Text.AlignHCenter
-        font.pixelSize:Theme.fontSize(14); wrapMode:Text.Wrap; color:Theme.text
-        text: {
-            if(example.cards)
-                return example.names[example.selected]+" · "+example.hints[example.selected]
-            switch(example.selected) {
-            case 0: return qsTranslate("GamePane","Choose its element in its first fight. Ties let you choose again.")
-            case 1: return qsTranslate("GamePane","Stays put. Defeats every attacker.")
-            case 2: return qsTranslate("GamePane","Stays put. Protect it to stay in the game.")
-            case 3: return qsTranslate("GamePane","Water extinguishes Fire")
-            case 4: return qsTranslate("GamePane","Fire melts Ice")
-            case 5: return qsTranslate("GamePane","Ice freezes Water")
-            default:
-                if (example.capacity<=2)
-                    return qsTranslate("GamePane","Choose Trap, then Core. Move one square. Capture the other Core to win.")
-                return qsTranslate("GamePane","Place trap")+" → "+qsTranslate("GamePane","Place core")
-                       +"\n"+qsTranslate("Channels","Move")+" 1  ↑ ↓ ← →"
-            }
+    readonly property string detail: {
+        if (!cards && !pieces) return ""
+        if(example.cards)
+            return example.names[example.selected]+" · "+example.hints[example.selected]
+        switch(example.selected) {
+        case 0: return qsTranslate("GamePane","Choose its element in its first fight. Ties let you choose again.")
+        case 1: return qsTranslate("GamePane","Stays put. Defeats every attacker.")
+        case 2: return qsTranslate("GamePane","Stays put. Protect it to stay in the game.")
+        case 3: return qsTranslate("GamePane","Water extinguishes Fire")
+        case 4: return qsTranslate("GamePane","Fire melts Ice")
+        case 5: return qsTranslate("GamePane","Ice freezes Water")
+        default:
+            if (example.capacity<=2)
+                return qsTranslate("GamePane","Choose Trap, then Core. Move one square. Capture the other Core to win.")
+            return qsTranslate("GamePane","Place trap")+" → "+qsTranslate("GamePane","Place core")
+                   +"\n"+qsTranslate("Channels","Move")+" 1  ↑ ↓ ← →"
         }
     }
 }

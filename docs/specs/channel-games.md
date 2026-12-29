@@ -1396,6 +1396,18 @@ and `test_studioArtWalksAcrossGardenAndFurnishedInteriorWithoutRepaintingFloor`.
 These tests cover entry, layout and lifecycle. Select a distinct interaction
 per game before assessing the full session.
 
+For each registered game, open help at 568 × 320 and verify that the example
+and first action are visible together. Select the last piece in Elements and
+the last card in Sleeping Treasure. Keep the selection and its explanation
+in view. Run `test_shortGameHelpShowsTheFirstActionBesideTheExample` and
+`test_arcadeLobbyAndPlay`. Check the selected time, mode and team format
+against the host state with platform accessibility enabled.
+
+For Blackout, check the last standing player with 15 rescue portraits at
+both radar sizes. The mission, aim and thumb controls must remain clear.
+Tapping the mission must leave ammunition unchanged. In Neon Tag, open
+help while moving and firing. Both actions must stop until fresh input.
+
 ### Elements and shared room access
 
 Exercise participant-created invitations, voice-only disclosure, parallel games, full lobbies and

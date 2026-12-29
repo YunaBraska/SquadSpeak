@@ -18,7 +18,8 @@ PanelDialog {
 
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(438, parent.width - 24)
+    readonly property bool sideBySide: parent.width >= 560 && parent.height < 520
+    width: Math.min(sideBySide ? 780 : 438, parent.width - 24)
     height: Math.min(implicitHeight, parent.height - 24)
     padding: 14
     modal: true
@@ -43,7 +44,8 @@ PanelDialog {
         }
     }
     function rules() {
-        const repairKey = Qt.platform.os==="ios" || Qt.platform.os==="android" ? "" : " · R"
+        const keyboard = Qt.platform.os!=="ios" && Qt.platform.os!=="android"
+        const repairKey = keyboard ? " · R" : ""
         const opposition = () => qsTranslate("GameExample","Enemy")+"   "+capacity/2+" → 0"
         switch (gameId) {
         case "elements": return capacity>2 ? [["⚑",opposition()]] : []
@@ -139,16 +141,16 @@ PanelDialog {
                 [Info.clock(duration), qsTr("Guess early for more points")], goal]
         }
         case "evac": return [
-            ["👣 ⇧", qsTranslate("ForestBoard","Speed")+" ×½  ·  "+qsTranslate("ForestBoard","Range")+" 8 → 3"],
             ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2 s"],
+            ["✚  SOS", qsTranslate("EchoBoard","Rescue")+repairKey],
+            [keyboard ? "F  15 s" : "✦  15 s",qsTranslate("ArcadePane","Specialist")],
+            [keyboard ? "👣 ⇧" : "👣", qsTranslate("ForestBoard","Speed")+" ×½  ·  "+qsTranslate("ForestBoard","Range")+" 8 → 3"],
             ["◆ → SOS", qsTranslate("EchoBoard","Rescue")+"  ·  "+qsTranslate("ArcadeInfo","Escort")],
             ["◷  20 s",qsTranslate("ArcadeInfo","Control point")],
             ["① → ② → ③",qsTranslate("ArcadeInfo","Hold the core")],
             ["▣ → ⇩",qsTranslate("ArcadeInfo","Escort")],
             ["▥  8/8",qsTranslate("EchoBoard","Supplies")+" · 7 s"],
             ["✦ +10",qsTranslate("ArcadePane","Points")],
-            ["F  15 s",qsTranslate("ArcadePane","Specialist")],
-            ["✚  SOS", qsTranslate("EchoBoard","Rescue")+repairKey],
             [Info.clock(duration), qsTranslate("EchoBoard","Evacuate survivors")+"  ⌂ "+capacity+"/"+capacity]]
         case "echo": return [
             ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],
@@ -170,97 +172,133 @@ PanelDialog {
             id: content
             width: scroll.availableWidth
             active: help.visible
-            sourceComponent: ColumnLayout {
-                spacing: 9
+            sourceComponent: GridLayout {
+                columns: help.sideBySide ? 2 : 1
+                rowSpacing: help.sideBySide ? 6 : 9
+                columnSpacing: 14
                 GameExample {
-                    Layout.fillWidth: true
+                    id: example
+                    Layout.row: 0; Layout.column: 0
+                    cardArea: help.sideBySide ? help.parent.height-24-help.header.height-help.spacing
+                                                -help.topPadding-help.bottomPadding : Infinity
+                    Layout.fillWidth: !help.sideBySide
+                    Layout.preferredWidth: help.sideBySide ? Math.floor(content.width*.46) : -1
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignTop
                     gameId: help.gameId
                     capacity: help.capacity
                     variant: help.variant
                     elements: help.elements
                     onPieceHeard: kind => help.pieceHeard(kind)
                 }
-                Label {
-                    objectName: "gameRuleVariant"
-                    readonly property string modeName: Info.variantName(help.variant,help.gameId,help.capacity)
-                    visible: !!help.variant && !help.variantInTitle && !!modeName
-                    Layout.fillWidth: true; color:Theme.text; font.bold:true; font.pixelSize:Theme.fontSize(18)
-                    horizontalAlignment:Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    readonly property string example: ({
-                        hints:help.capacity<4 ? "" : help.capacity===4 ? "A → ✓     × → ⇄" : "A + A → ×     B → ✓     × → ⇄",
-                        relay:"✎ → ? → ✎ → ?", flip:"✎ 1 ⇄ ✎ 2"
-                    })[help.variant] || ""
-                    text: example ? modeName+"\n"+example : modeName
+                Loader {
+                    active: example.pieces
+                    visible: active
+                    Layout.row: 1; Layout.column: 0
+                    Layout.columnSpan: help.sideBySide ? 2 : 1
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    sourceComponent: example.piecePicker
                 }
-                Repeater {
-                    id: instructions
-                    readonly property var steps: help.rules()
-                    // Put the objective first. A short guide fits in one glance.
-                    readonly property bool detailed: steps.length>5
-                    model: detailed && !more.checked ? 4 : steps.length
-                    RowLayout {
-                        id: rule
-                        required property int index
-                        readonly property bool goal: index===0
-                        readonly property int number: goal ? instructions.steps.length-1 : index-1
-                        readonly property var modelData: instructions.steps[number] || []
-                        Layout.fillWidth: true
-                        spacing: 12
-                        Rectangle {
-                            implicitWidth: Math.max(59,mark.implicitWidth+10)
-                            implicitHeight: Math.max(32,mark.implicitHeight+8)
-                            radius: Theme.controlRadius
-                            color: rule.goal ? Theme.accent : "transparent"
-                            Text {
-                                id: mark
-                                anchors.horizontalCenterOffset: shield.visible ? 10 : 0
-                                objectName: "gameRuleMark_"+rule.number
-                                anchors.centerIn: parent
-                                text: rule.modelData[0]==="chest" ? "" : rule.modelData[0]
-                                font.bold: true
-                                color: rule.goal ? Theme.accentText : help.gameId==="convoy" && rule.number===3 ? (Theme.dark ? "#ffc879" : "#a25800") : Theme.accent
-                                font.pixelSize: Theme.fontSize(14)
+                ColumnLayout {
+                    Layout.row: help.sideBySide ? 0 : example.pieces ? 2 : 1
+                    Layout.column: help.sideBySide ? 1 : 0
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignTop
+                    spacing: help.sideBySide ? 3 : 9
+                    Label {
+                        objectName: "exampleDetail"
+                        visible: !!text
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        horizontalAlignment: help.sideBySide ? Text.AlignLeft : Text.AlignHCenter
+                        font.pixelSize: Theme.fontSize(14); wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        color: help.sideBySide ? Theme.accent : Theme.text
+                        text: example.detail
+                    }
+                    Label {
+                        objectName: "gameRuleVariant"
+                        readonly property string modeName: Info.variantName(help.variant,help.gameId,help.capacity)
+                        visible: !!help.variant && !help.variantInTitle && !!modeName
+                        Layout.fillWidth: true; color:Theme.text; font.bold:true; font.pixelSize:Theme.fontSize(18)
+                        horizontalAlignment:Text.AlignHCenter
+                        wrapMode: Text.Wrap
+                        readonly property string variantDiagram: ({
+                            hints:help.capacity<4 ? "" : help.capacity===4 ? "A → ✓     × → ⇄" : "A + A → ×     B → ✓     × → ⇄",
+                            relay:"✎ → ? → ✎ → ?", flip:"✎ 1 ⇄ ✎ 2"
+                        })[help.variant] || ""
+                        text: variantDiagram ? modeName+"\n"+variantDiagram : modeName
+                    }
+                    Repeater {
+                        id: instructions
+                        readonly property var steps: help.rules()
+                        // Put the objective first. A short guide fits in one glance.
+                        readonly property bool detailed: steps.length>5
+                        model: detailed && !more.checked ? 4 : steps.length
+                        RowLayout {
+                            id: rule
+                            required property int index
+                            readonly property bool goal: index===0
+                            readonly property int number: goal ? instructions.steps.length-1 : index-1
+                            readonly property var modelData: instructions.steps[number] || []
+                            Layout.fillWidth: true
+                            spacing: 12
+                            Rectangle {
+                                implicitWidth: Math.max(help.sideBySide ? 44 : 59,mark.implicitWidth+10)
+                                implicitHeight: Math.max(help.sideBySide ? 26 : 32,mark.implicitHeight+8)
+                                radius: Theme.controlRadius
+                                color: rule.goal ? Theme.accent : "transparent"
+                                Text {
+                                    id: mark
+                                    anchors.horizontalCenterOffset: shield.visible ? 10 : 0
+                                    objectName: "gameRuleMark_"+rule.number
+                                    anchors.centerIn: parent
+                                    text: rule.modelData[0]==="chest" ? "" : rule.modelData[0]
+                                    font.bold: true
+                                    color: rule.goal ? Theme.accentText : help.gameId==="convoy" && rule.number===3 ? (Theme.dark ? "#ffc879" : "#a25800") : Theme.accent
+                                    font.pixelSize: Theme.fontSize(14)
+                                }
+                                Glyph {
+                                    id: shield
+                                    visible: help.gameId==="neon" && rule.number===2
+                                    symbol: "shield"; color: Theme.accent
+                                    anchors.left: parent.left; anchors.leftMargin: 5
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                ArcadeToken {
+                                    anchors.centerIn: parent; width: 30; height: width
+                                    visible: rule.modelData[0]==="chest"; kind:"chest"
+                                }
                             }
+                            Label {
+                                objectName: "gameRule_"+rule.number
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                text: rule.modelData[1]
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap; color: Theme.text
+                                font.pixelSize: Theme.fontSize(14); font.bold: rule.goal
+                            }
+                        }
+                    }
+                    ActionButton {
+                        id: more
+                        objectName: "gameMoreRules"
+                        visible: instructions.detailed
+                        Layout.fillWidth:true; Layout.minimumHeight: Theme.touchTarget
+                        text:qsTranslate("FrontierBoard","More")
+                        flat:true; checkable:true
+                        contentItem: Row {
+                            spacing: 6
+                            leftPadding:Math.max(0,(width-label.implicitWidth-arrow.width-spacing)/2)
                             Glyph {
-                                id: shield
-                                visible: help.gameId==="neon" && rule.number===2
-                                symbol: "shield"; color: Theme.accent
-                                anchors.left: parent.left; anchors.leftMargin: 5
-                                anchors.verticalCenter: parent.verticalCenter
+                                id:arrow; anchors.verticalCenter:parent.verticalCenter
+                                symbol:"down"; color:Theme.accent; rotation:more.checked?180:0
                             }
-                            ArcadeToken {
-                                anchors.centerIn: parent; width: 30; height: width
-                                visible: rule.modelData[0]==="chest"; kind:"chest"
-                            }
+                            Label { id:label; anchors.verticalCenter:parent.verticalCenter; text:more.text; color:Theme.accent }
                         }
-                        Label {
-                            objectName: "gameRule_"+rule.number
-                            Layout.fillWidth: true; Layout.minimumWidth: 0
-                            text: rule.modelData[1]
-                            textFormat: Text.PlainText
-                            wrapMode: Text.Wrap; color: Theme.text
-                            font.pixelSize: Theme.fontSize(14); font.bold: rule.goal
-                        }
+                        onCheckedChanged: if(!checked) scroll.contentItem.contentY=0
                     }
-                }
-                ActionButton {
-                    id: more
-                    objectName: "gameMoreRules"
-                    visible: instructions.detailed
-                    Layout.fillWidth:true; Layout.minimumHeight: Theme.touchTarget
-                    text:qsTranslate("FrontierBoard","More")
-                    flat:true; checkable:true
-                    contentItem: Row {
-                        spacing: 6
-                        leftPadding:Math.max(0,(width-label.implicitWidth-arrow.width-spacing)/2)
-                        Glyph {
-                            id:arrow; anchors.verticalCenter:parent.verticalCenter
-                            symbol:"down"; color:Theme.accent; rotation:more.checked?180:0
-                        }
-                        Label { id:label; anchors.verticalCenter:parent.verticalCenter; text:more.text; color:Theme.accent }
-                    }
-                    onCheckedChanged: if(!checked) scroll.contentItem.contentY=0
                 }
             }
         }

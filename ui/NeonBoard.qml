@@ -271,8 +271,7 @@ ArcadeBoard {
         previousShield=p[3]
         previousHits=p[10];previousLives=p[4];previousCharge=p[5]
     }
-    // Follow the same pilot as the camera, including spectating. Keep north up
-    // in both views so turning only rotates the arrow, never the maze texture.
+    // Both map views follow the camera pilot, including while spectating.
     readonly property real radarSize: Math.min(142, width*.34, height*(width>height ? .41 : .30))
     readonly property color squadInk: Info.color(game.sides?.[seat])
     function squadChevron(c,r) {
@@ -296,8 +295,12 @@ ArcadeBoard {
     Rectangle {
         id:routeHint; objectName:"blackoutMission"
         visible:root.extraction; z:2
-        anchors.horizontalCenter:parent.horizontalCenter
-        readonly property bool inHeader:root.width*.5-width*.5>Math.max(vitals.width,radar.width)+14
+        // Fit between the actual map and vitals, including in a mirrored HUD.
+        readonly property bool inHeader:root.width-radar.width-vitals.width>=width+28
+        anchors.left:parent.left
+        anchors.leftMargin:inHeader ? Math.min(root.width-vitals.width-width-14,
+            Math.max(radar.width+14,(root.width-width)/2)) : (root.width-width)/2
+        HudGuard {}
         readonly property bool arrived:root.homebound && !!root.d.atExit
         readonly property bool armed:root.extraction && !root.rescue && root.stage===0 &&
             root.stations.some(s=>s[0]===root.objective[0] && s[1]===root.objective[1] && s[2]>0)
@@ -335,7 +338,7 @@ ArcadeBoard {
                 id:hint;anchors.verticalCenter:parent.verticalCenter;font.pixelSize:15;font.bold:true
                 color:routeHint.ink;textFormat:Text.PlainText
                 width:Math.min(implicitWidth,Math.max(53,Math.min(153,root.width*.41)))
-                elide:Text.ElideLeft
+                elide:routeHint.partner ? Text.ElideMiddle : Text.ElideLeft
                 text: !root.extraction ? "" : !root.alive ? "SOS" : root.homebound ?
                     "⌂  "+root.d.returned+"/"+root.pilots.length+(routeHint.arrived ? "  ✓" : " · "+root.distanceToGoal) :
                     root.defend ? (root.distanceToGoal>3 ? root.distanceToGoal+" · " : "")+
@@ -1887,27 +1890,54 @@ ArcadeBoard {
             }
         }
     }
-    Row {
-        readonly property real below: radar.y+radar.height+4
-        readonly property bool alongside: below+height+6>movePad.y
-        anchors.left: alongside ? radar.right : radar.left
-        anchors.leftMargin: alongside ? 6 : 0
-        y:alongside ? radar.y : below
-        spacing: 3
+    Grid {
+        id:squad
+        spacing:3
+        // Pack the visible portraits into the clearer strip below or beside
+        // the map. Leave the firing line and both thumb controls clear.
+        readonly property var layout: {
+            const count=Math.max(1,visibleChildren.length)
+            const bottom=Math.min(movePad.y,sneak.visible?sneak.y:movePad.y)-6
+            const top=routeHint.visible ? routeHint.y+routeHint.height+6 : radar.y
+            const margin=radar.anchors.margins
+            let best={x:margin,y:top,columns:1,size:0}
+            for(const [x,y] of [[margin,Math.max(top,radar.y+radar.height+6)],
+                                [margin+radar.width+6,top]]) {
+                const space=reticle.x-14-x
+                for(let cols=count;cols>0;--cols) {
+                    const rows=Math.ceil(count/cols)
+                    const size=Math.floor(Math.min(29,(space+spacing)/cols-spacing,(bottom-y+spacing)/rows-spacing))
+                    if(size>best.size)best={x,y,columns:cols,size}
+                    if(size===29)return best
+                }
+            }
+            return best
+        }
+        anchors.left:parent.left; anchors.leftMargin:layout.x
+        y:layout.y; columns:layout.columns
         Repeater {
-            model: root.game.capacity||0
-            ArcadeAvatar {
+            model:root.game.capacity||0
+            Loader {
+                id:member
                 required property int index
-                visible: root.ally(index) && index!==root.viewer && (!root.extraction || root.d.repair===index || !root.pilots[index]?.[3])
-                pane: root.pane; seat: index; width: Math.min(29,root.width*.09); height: width
-                opacity: root.pilots[index]?.[4] ? 1 : .45
-                HudGuard {}
-                SquadMark { objectName:"neonSquadMark_"+parent.index }
-                Rectangle {
-                    visible:root.d.repair===index
-                    anchors.right:parent.right; anchors.bottom:parent.bottom
-                    width:14; height:14; radius:7; color:"#92ffd0"
-                    Glyph { anchors.fill:parent; anchors.margins:1; symbol:"plus"; color:"#072333" }
+                objectName:"neonSquadSeat_"+index
+                active:root.ally(index) && index!==root.viewer &&
+                    (!root.extraction || root.d.repair===index || !root.pilots[index]?.[3])
+                visible:active
+                width:squad.layout.size; height:width
+                sourceComponent: ArcadeAvatar {
+                    pane:root.pane; seat:member.index
+                    opacity:root.pilots[seat]?.[4] ? 1 : .45
+                    HudGuard {}
+                    SquadMark { objectName:"neonSquadMark_"+member.index; visible:!root.extraction }
+                    Rectangle {
+                        readonly property bool inReach:root.d.repair===member.index
+                        visible:inReach || (root.rescue && root.objective[2]===member.index)
+                        anchors.right:parent.right; anchors.bottom:parent.bottom
+                        width:Math.min(14,parent.width*.5); height:width; radius:width/2
+                        color:inReach ? "#92ffd0" : routeHint.ink
+                        Glyph { anchors.fill:parent; anchors.margins:1; symbol:parent.inReach?"plus":"arcade-rescue"; color:"#072333" }
+                    }
                 }
             }
         }

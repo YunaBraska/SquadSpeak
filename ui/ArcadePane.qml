@@ -259,11 +259,15 @@ Item {
         Layout.minimumHeight: Theme.touchTarget
     }
     component LobbyChoice: LobbyButton {
+        id: choice
         Layout.fillWidth: true; Layout.preferredWidth: 1
         flat: !primary
+        checkable: true
+        autoExclusive: true
+        checked: primary
         Accessible.role: Accessible.RadioButton
-        Accessible.checkable: true
-        Accessible.checked: primary
+        Accessible.checkable: choice.checkable
+        Accessible.checked: choice.checked
     }
     component PlayButton: LobbyButton {
         primary: true
@@ -445,7 +449,7 @@ Item {
                         }
                         Repeater {
                             model: root.owner ? (root.game.durations?.length || 0) : 0
-                            LobbyButton {
+                            LobbyChoice {
                                 required property int index
                                 readonly property int seconds: root.game.durations?.[index] || 0
                                 objectName: "arcadeDuration_"+seconds
@@ -453,13 +457,9 @@ Item {
                                 Layout.preferredWidth: times.stacked ? 1 : times.buttonWidth
                                 Layout.minimumWidth: times.buttonWidth
                                 padding: 4
-                                flat: !primary
                                 text: Info.clock(seconds)
                                 primary: root.game.duration===seconds
                                 Accessible.name: timeLabel.text+" "+text
-                                Accessible.role: Accessible.RadioButton
-                                Accessible.checkable: true
-                                Accessible.checked: primary
                                 onClicked: if (!primary) root.configure({duration:seconds})
                             }
                         }
