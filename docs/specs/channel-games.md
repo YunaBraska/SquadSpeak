@@ -585,6 +585,29 @@ targeted scout receives the optional `alarm`
 station index in their view. If several sentries aim at one scout, the
 indicator shows the one closest to firing.
 
+A scout who closes to 1.45 cells in sight, quietly and without recent
+gunfire, can disarm a sentry before it fires. All normal pickup, sequence
+and sabotage rules still apply. The last walk sample sets the stance.
+A stationary scout can signal the same intent with `quiet: true` on a
+zero-length walk. Bots cover a quiet approach outside the detection radius
+until they need to interrupt a lock or rescue a teammate.
+
+Each tick with gunfire adds 12 to squad noise, including missed shots.
+Incoming fire takes precedence and adds 18 instead. The optional `noise`
+meter caps at 100 and falls by two per tick after 2.5 seconds of silence.
+Crossing 32, 64 or 96 calls in hunters if there is a blind approach at
+least five cells from every standing scout. Each new high-water mark
+unlocks a wave of one drone for 2–7 players, two for 8–15 or three for 16.
+Defeated drones count against this sector budget.
+Surviving hunters follow the last audible incident using one shared route
+field. They still need a clear shot and use the same warning as sentries.
+EMP interrupts pursuit. Hacking turns a drone against other machines for
+ten seconds, then shuts it down. Hunters never count as mission cores.
+
+The host omits `drones` when none are active. Each row contains x, y,
+armour, charge visible only to the target, EMP ticks and hack ticks.
+All routes and wave budgets stay on the host.
+
 In Neon Tag, the pink prism marks the central lane. The planet is north,
 the firebird south, the blossom trees west and the blue spires east.
 Both games project their landmarks from the host map. The scenery needs no

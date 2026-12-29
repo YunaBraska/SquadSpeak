@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>تسلل لتعطيل الحارس. إطلاق النار يجذب المسيّرات.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>تدوير</translation>
         </message>

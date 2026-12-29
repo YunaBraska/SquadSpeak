@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Avischina en silenzi per discharmar. Sajets attiran dronas.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Volver</translation>
         </message>

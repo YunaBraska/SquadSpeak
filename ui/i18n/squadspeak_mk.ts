@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Прикради се и разоружај. Истрелите привлекуваат дронови.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Заврти</translation>
         </message>

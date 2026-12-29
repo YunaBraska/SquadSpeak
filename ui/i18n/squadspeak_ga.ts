@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Sleamhnaigh isteach lena dhí-armáil. Meallann urchair dróin.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Rothlaigh</translation>
         </message>

@@ -427,6 +427,17 @@ bool Arcade::valid(const QJsonObject& state) {
                 !integer(data["heading"], -315, 315) || data.contains("radar") ||
                 (data.contains("atExit") && !data["atExit"].isBool()) ||
                 (data.contains("alarm") && !integer(data["alarm"], 0, goal-1))) return false;
+            if (data.contains("noise") && !integer(data["noise"],1,100)) return false;
+            if (data.contains("drones")) {
+                if (!rows("drones",1,3*(1+n/8),6)) return false;
+                for (const auto& s:data["drones"].toArray()) {
+                    const auto t=s.toArray();
+                    for (int i : {0,1})
+                        if (t[i].toDouble(-1)<1 || t[i].toDouble()>=m.size()-1) return false;
+                    if (!integer(t[2],1,2) || !integer(t[3],0,19) || !integer(t[4],0,80) ||
+                        !integer(t[5],0,100) || (t[4].toInt() && t[5].toInt())) return false;
+                }
+            }
             const auto contract=data["contract"].toArray();
             if (contract.size()!=9 || !integer(contract[0],1,state["duration"].toInt()/120) ||
                 contract[1]!=state["duration"].toInt()/120 || !integer(contract[2],0,4) ||

@@ -26,13 +26,16 @@ ArcadeBoard {
     readonly property real held: contract[4] ? contract[3]/contract[4] : 0
     property int lastSector: 0
     property int lastStage: -1
-    readonly property var stations: d.stations || []
+    readonly property var drones: d.drones || []
+    readonly property var stations: drones.length ? d.stations.concat(drones) : d.stations || []
+    readonly property var effects: drones.length ? d.effects.concat(drones.map(v=>[v[4],v[5]])) : d.effects || []
+    readonly property string stealthHint: extraction ? qsTranslate("GameHelp","Sneak up to disarm. Gunfire draws drones.") : ""
     readonly property string specialist: game.players?.[seat]?.role || ""
     readonly property var ability: d.ability || []
     readonly property var kit: Pulse.kits[specialist]
     // Timer values change every tick. Only redraw when an effect actually
     // starts or stops, or a new barrier appears at a different location.
-    readonly property string effectKey: (d.effects || []).map(e=>e[1] ? "H" : e[0] ? "E" : "-").join("")
+    readonly property string effectKey: effects.map(e=>e[1] ? "H" : e[0] ? "E" : "-").join("")
     readonly property bool scanning: !!d.reveal
     readonly property bool protectedHere: extraction && alive && !!d.shields?.some(s=>Math.hypot(s[0]-me[0],s[1]-me[1])<3)
     readonly property var objective: d.objective || []
@@ -165,7 +168,9 @@ ArcadeBoard {
         const y=forward+(k[Qt.Key_W]||k[Qt.Key_Up]||0)-(k[Qt.Key_S]||k[Qt.Key_Down]||0)
         // Preserve the inner stick's precision. Diagonal steps must stay quiet, too.
         const factor=quietStep ? Math.min(1,.499/Math.max(.001,Math.hypot(x,y))) : 1
-        if(play({op:"walk",angle:angle,x:Math.max(-1,Math.min(1,x*factor)),y:Math.max(-1,Math.min(1,y*factor))})) {
+        const move={op:"walk",angle:angle,x:Math.max(-1,Math.min(1,x*factor)),y:Math.max(-1,Math.min(1,y*factor))}
+        if(quietStep && !x && !y)move.quiet=true
+        if(play(move)) {
             refreshMove=3;dirty=false
         }
     }
@@ -316,11 +321,13 @@ ArcadeBoard {
         HudGuard {}
         readonly property bool arrived:root.homebound && !!root.d.atExit
         readonly property bool armed:root.extraction && !root.rescue && root.stage===0 &&
-            root.stations.some((s,i)=>s[0]===root.objective[0] && s[1]===root.objective[1] && s[2]>0 && !root.d.effects?.[i]?.[1])
+            !!root.d.stations?.some((s,i)=>s[0]===root.objective[0] && s[1]===root.objective[1] && s[2]>0 && !root.d.effects?.[i]?.[1])
         readonly property string partner:root.rescue && root.alive ? root.game.players?.[root.objective[2]]?.name||"" : ""
         readonly property color ink:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":
             root.defend?"#8aeaff":root.freight?"#b6adff":root.escort?"#ffce83":"#ffe1a1"
         y:inHeader ? 10 : Math.min(reticle.y-height-6,Math.max(vitals.height+16,radar.height+12))
+        readonly property bool explainStealth: armed && root.contract[0]===1 && !root.d.cargo &&
+            (root.quietStep || root.d.noise>0)
         readonly property string instruction: !root.alive ? "SOS" :
             root.rescue || root.escort ? qsTranslate("EchoBoard","Rescue") :
             root.freight ? (root.stage===1 ? qsTranslate("EchoBoard","Supplies") : qsTranslate("ArcadeInfo","Escort")) :
@@ -329,11 +336,11 @@ ArcadeBoard {
             qsTranslate("ArcadePane","Disable nearby sentries") : qsTranslate("GamePane","Core")
         TextMetrics { id:taskMetrics; font:objectiveLabel.font; text:objectiveLabel.text }
         width:Math.max(route.width,objectiveLabel.visible ? Math.min(taskMetrics.advanceWidth+2,root.width-44,300) : 0)+18
-        height:objectiveLabel.visible ? 49 : 30
+        height:objectiveLabel.visible ? 49+Math.max(0,objectiveLabel.implicitHeight-17) : 30
         radius:15
         color:"#e1101b23";border.color:ink
         Accessible.role:Accessible.StaticText
-        Accessible.name:instruction+(armed ? " · "+fire.Accessible.name : "")+" "+hint.text
+        Accessible.name:(explainStealth ? root.stealthHint : instruction)+(armed ? " · "+fire.Accessible.name : "")+" "+hint.text
         Text {
             id:objectiveLabel; objectName:"blackoutTask"
             visible:root.alive && root.height>320
@@ -341,10 +348,12 @@ ArcadeBoard {
             width:parent.width-18
             y:5; color:"#fffbec"; font.pixelSize:13; font.bold:true
             horizontalAlignment:Text.AlignHCenter; textFormat:Text.PlainText
+            wrapMode:routeHint.explainStealth ? Text.WordWrap : Text.NoWrap
+            maximumLineCount:2
             elide:Text.ElideRight
             text:sectorBanner.running && root.lastSector>1 ?
                  "✓  "+qsTranslate("EchoBoard","Sector %1").arg(root.lastSector-1)+"  →  "+root.lastSector+"/"+root.contract[1] :
-                 routeHint.instruction
+                 routeHint.explainStealth ? root.stealthHint : routeHint.instruction
         }
         Rectangle {
             visible:root.defend
@@ -588,10 +597,11 @@ ArcadeBoard {
                     c.strokeStyle="#89dfff";c.lineWidth=2;c.beginPath();c.arc(0,0,3*radar.unit,0,2*Math.PI);c.stroke();c.restore()
                 }
                 for(let i=0;i<root.stations.length;++i) {
-                    const st=root.stations[i], effect=root.d.effects?.[i]||[]
+                    const st=root.stations[i], effect=root.effects[i]||[], drone=i>=root.d.goal
                     if(st[2]<0 || !locate(st,false))continue
-                    if(root.assignment===3 && i!==root.d.cargo)c.globalAlpha=.4
-                    Info.mark(c,effect[1]>0?"hack":effect[0]>0?"impact":"core",0,0,11,effect[1]>0?"#a7f5ff":effect[0]>0?"#d898ff":st[2]?"#ff8466":"#66ffcd")
+                    if(!drone && root.assignment===3 && i!==root.d.cargo)c.globalAlpha=.4
+                    if(drone && !effect[0] && !effect[1])Blackout.wings(c,0,0,7,"#ff795f")
+                    else Info.mark(c,effect[1]>0?"hack":effect[0]>0?"impact":"core",0,0,11,effect[1]>0?"#a7f5ff":effect[0]>0?"#d898ff":st[2]?"#ff8466":"#66ffcd")
                     c.restore()
                 }
                 if(markGoal.length) {
@@ -1339,7 +1349,7 @@ ArcadeBoard {
             for(const gem of root.d.gems||[])add(gem)
             if(root.bonus[2])add([root.bonus[0],root.bonus[1],5])
             root.stations.forEach((s,i)=>{
-                if(s[2]>=0)add([s[0],s[1],4,s[2],s[3],root.effectKey[i]],root.scanning)
+                if(s[2]>=0)add([s[0],s[1],4,s[2],s[3],root.effectKey[i],i>=root.d.goal],root.scanning)
             })
             const goal=root.objective
             if(goal[0]>=0 && (!root.extraction || root.homebound || root.escort || root.freight || root.defend))
@@ -1431,7 +1441,7 @@ ArcadeBoard {
                         c.translate(0,-.5*focal/t.z)
                         c.scale(unit/24,unit/24)
                         const mode=t.v[5]
-                        Blackout.sentry(c,armour,charge,unit,mode)
+                        Blackout.sentry(c,armour,charge,unit,mode,t.v[6])
                         if(armour && (mode==="H" || mode==="E"))
                             Info.mark(c,mode==="H"?"hack":"impact",0,-21,16,mode==="H"?"#a7f5ff":"#d898ff")
                         if(!armour)Info.mark(c,"core",0,0,26,ink)
@@ -1807,7 +1817,13 @@ ArcadeBoard {
     Sector {
         id:warning
         objectName:"blackoutWarning"
-        readonly property var sentry:root.extraction ? root.stations[root.d.alarm] : null
+        readonly property var sentry: {
+            if(!root.extraction)return null
+            let danger=root.stations[root.d.alarm]
+            for(const drone of root.drones)
+                if(drone[3]>(danger?.[3]||0))danger=drone
+            return danger
+        }
         visible:root.alive && !!sentry && sentry[3]>0
         secondary:true
         bearing:visible ? Math.atan2(sentry[1]-root.eye[1],sentry[0]-root.eye[0])-root.angle : 0
@@ -1895,7 +1911,7 @@ ArcadeBoard {
         id: vitals; objectName: "neonVitals"
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
         radius:root.extraction ? 4 : 11; color:root.extraction ? "#dc0b191b" : "#dc0f1026"; border.color: root.tint[2]||"white"
-        width: Math.min(186,root.width*.51); height: 86
+        width: Math.min(186,root.width*.51); height: root.extraction ? 106 : 86
         // Absorb touches here before they reach the aim-and-fire surface.
         HudGuard {}
         Column {
@@ -1965,6 +1981,34 @@ ArcadeBoard {
                     }
                     Text { text: meter.count; color: "white"; font.bold: true; font.pixelSize: 15 }
                 }
+            }
+            Row {
+                id:noise; objectName:"blackoutNoise"
+                visible:root.extraction; width:parent.width; spacing:4
+                readonly property int value:root.d.noise||0
+                readonly property int contacts:root.drones.length
+                readonly property color ink:value>=64?"#ff8267":value>=32?"#ffcf6a":"#98e2e2"
+                Accessible.role:Accessible.ProgressBar
+                Accessible.name:root.stealthHint+" "+value+"%"
+                readonly property int minimumValue:0
+                readonly property int maximumValue:100
+                Glyph {width:17;height:17;symbol:"speaker";color:noise.ink}
+                Repeater {
+                    model:noise.visible?3:0
+                    Rectangle {
+                        required property int index
+                        width:(noise.width-69)/3;height:6;y:6;radius:2;color:"#364c52"
+                        Rectangle {
+                            width:parent.width*Math.min(1,Math.max(0,noise.value/32-parent.index))
+                            height:parent.height;radius:2;color:noise.ink
+                        }
+                    }
+                }
+                SceneCanvas {
+                    width:18;height:17
+                    onPaint:{const c=getContext("2d");c.reset();Blackout.wings(c,9,9,9,"#ff947b")}
+                }
+                Text { text:noise.contacts;color:noise.contacts?"#ff947b":"#b9d1da";font.bold:true;font.pixelSize:13 }
             }
         }
     }
@@ -2091,6 +2135,7 @@ ArcadeBoard {
         implicitWidth:44; implicitHeight:44
         ink:root.quietStep?"#78ffcb":"#d4e2e0"
         Accessible.name:qsTranslate("ForestBoard","Speed")+" ×½ (⇧)"
+        Accessible.description:root.stealthHint
         onClicked:{root.forceActiveFocus();root.sendWalk()}
         contentItem:SceneCanvas {
             readonly property bool slow:root.quietStep

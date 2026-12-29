@@ -13081,6 +13081,7 @@ TestCase {
         verify(!!stealth && stealth.visible && !stealth.checked)
         clickAfterLayout(stealth)
         verify(stealth.checked)
+        verify(task.text===stealth.Accessible.description && !task.truncated,"Show the cost of breaking stealth")
         verify(!ally("blackoutSneak").checked)
         const stick=hostControl("neonMovePad")
         mousePress(stick,stick.width/2,4)
@@ -13121,6 +13122,37 @@ TestCase {
         }
         leaveGame()
     }
+    function test_blackoutSquadHearsTheSameVolleyAndSeesTheResponse() {
+        const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
+        const ally=name=>visualChild(guest.contentItem,name)
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("neonFire")?.visible && ally("neonFire")?.visible)
+        const alert=hostControl("blackoutNoise")
+        verify(!!alert?.visible && !!ally("blackoutNoise")?.visible)
+        compare(alert.value,0)
+        for(let i=0;i<3;++i) {
+            tryVerify(()=>!host.game.data.pilots[host.localSeat][6])
+            clickAfterLayout(hostControl("neonFire"))
+            tryVerify(()=>host.game.data.pilots[host.localSeat][11]===i+1)
+            if(!i) {
+                tryVerify(()=>alert.value>0 && ally("blackoutNoise").value===alert.value)
+                compare(alert.contacts,0)
+            }
+        }
+        tryVerify(()=>alert.contacts===1 && ally("blackoutNoise").contacts===1)
+        compare(host.game.data.cargo,0)
+        compare(host.game.data.goal,4)
+        verify(waitForFrame(view.contentItem))
+        shot(view,"blackout-response")
+        // The wing layout determines which of the two pilots it sees first.
+        const threatened=p=>p.game.data.drones?.some(d=>d[3]>0)
+        tryVerify(()=>(threatened(host) && hostControl("blackoutWarning").visible) ||
+                      (threatened(guest) && ally("blackoutWarning").visible),12000,
+                  "Only the scout in the hunter's sights should see the incoming shot")
+        shot(threatened(host)?view:controllerView,"blackout-pursuit")
+        leaveGame()
+    }
+
     function test_blackoutReadingTheMissionDoesNotSpendAmmo() {
         const pane=launchWithBots("evac",16,1,390,760)
         const child=id=>visualChild(pane.contentItem,id)

@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Lẻn tới để vô hiệu hóa. Tiếng súng thu hút máy bay không người lái.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Xoay</translation>
         </message>

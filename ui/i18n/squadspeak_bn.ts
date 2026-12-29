@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>চুপিসারে গিয়ে নিষ্ক্রিয় করো। গুলির শব্দে ড্রোন আসে।</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>ঘোরান</translation>
         </message>

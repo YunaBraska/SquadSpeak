@@ -142,9 +142,9 @@ PanelDialog {
         }
         case "evac": return [
             ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2 s"],
+            [keyboard ? "👣 ⇧" : "👣", qsTr("Sneak up to disarm. Gunfire draws drones.")],
             ["✚  SOS", qsTranslate("EchoBoard","Rescue")+repairKey],
             [keyboard ? "F  15 s" : "✦  15 s",qsTranslate("ArcadePane","Specialist")],
-            [keyboard ? "👣 ⇧" : "👣", qsTranslate("ForestBoard","Speed")+" ×½  ·  "+qsTranslate("ForestBoard","Range")+" 8 → 3"],
             ["◆ → SOS", qsTranslate("EchoBoard","Rescue")+"  ·  "+qsTranslate("ArcadeInfo","Escort")],
             ["◷  20 s",qsTranslate("ArcadeInfo","Control point")],
             ["① → ② → ③",qsTranslate("ArcadeInfo","Hold the core")],

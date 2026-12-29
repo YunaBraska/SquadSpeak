@@ -334,7 +334,14 @@ function press(c) {
 
 // The same chassis carries the live sentry and the exposed pickup.
 // The fins open on the host's twenty charge ticks and fold on interruption.
-function sentry(c,armour,charge,unit,mode) {
+// Match the pursuing drone's swept wings on the map and the noise meter.
+function wings(c,x,y,r,ink) {
+    c.save(); c.translate(x,y); c.scale(r/10,r/10)
+    Art.polygon(c,ink,[-10,-6,-2,-3,0,-6,2,-3,10,-6,7,2,0,6,-7,2])
+    Art.polygon(c,"#211925",[-4,-1,4,-1,0,3])
+    c.restore()
+}
+function sentry(c,armour,charge,unit,mode,drone) {
     const heat=charge/20, live=armour>0, detailed=unit>=39
     const light=mode==="H"?"#89eeff":mode==="E"?"#d898ff":live ? heat>.65?"#ffbb57":"#ff7354" : "#6affde"
     const face=(ink,points)=>Art.polygon(c,ink,points)
@@ -358,6 +365,14 @@ function sentry(c,armour,charge,unit,mode) {
     }
     for(const side of [-1,1]) {
         c.save();c.scale(side,1);c.rotate(-.49*heat)
+        if(drone) {
+            face(iron,[6,-4,25,-17,20,1,7,8])
+            face("#906048",[8,-4,23,-14,18,0,9,3])
+            face("#ffc488",[10,-5,23,-14,18,-7])
+            face(light,[11,1,19,-3,17,1,10,5])
+            c.restore()
+            continue
+        }
         face(iron,[2,-4,12,-10,18,-7,16,5,10,9,3,4])
         face("#456276",[4,-3,12,-9,17,-6,15,1,7,5])
         face("#c5d6cd",[6,-3,12,-9,17,-6,13,-6])

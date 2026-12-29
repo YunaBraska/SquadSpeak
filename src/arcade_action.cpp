@@ -902,6 +902,8 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         if (std::abs(x) > 1 || std::abs(y) > 1 || std::abs(angle) > 7) return false;
         me.angle = angle;
         me.move = QPointF(x, y);
+        // A stopped scout can toggle stealth without taking another step.
+        if (sites) me.quiet=me.move.isNull() ? in["quiet"].toBool() : length(me.move)<=.5;
         me.moveUntil = a.clock + 4;
         return true;
     }
@@ -955,6 +957,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     if (!stations.isEmpty()) {
         // The tick decrements counters before sentries observe the shot.
         me.exposed = 26;
+        me.quiet = false;
         Station* target = nullptr;
         for (auto& station : stations) {
             const auto diff = station.p - me.p;
@@ -1063,16 +1066,14 @@ bool Arcade::Neon::tick(Arcade& a) {
     }
     // Support follows the first human out of insertion. A reconnecting
     // squad with only substitutes left must still be able to advance.
-    if (!stations.isEmpty() && !deployed) {
+    bool quiet=false;
+    if (sites) {
         bool waiting=false;
         for (int i=0;i<pilots.size();++i) {
             if (a.bot(i) || !pilots[i].hp) continue;
-            const auto offset=pilots[i].p-gems.front().p;
-            if (fromBulkhead(offset,map.size())>=-1.) {
-                deployed=true;
-                break;
-            }
             waiting=true;
+            quiet |= pilots[i].quiet;
+            if (!deployed && fromBulkhead(pilots[i].p-gems.front().p,map.size())>=-1.) deployed=true;
         }
         deployed |= !waiting;
     }
@@ -1083,7 +1084,7 @@ bool Arcade::Neon::tick(Arcade& a) {
         if (!p.lives || !p.hp) continue;
         if (a.bot(i) && !stations.isEmpty()) {
             if (!deployed) continue;
-            supportSquad(a, i);
+            supportSquad(a, i, quiet);
         }
         else if (a.bot(i)) {
             const auto bot = a.profile(i);
@@ -1407,9 +1408,16 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             {"seconds", a.duration - a.clock / 10},
             {"radar", known}};
     if (!stations.isEmpty()) {
-        QJsonArray targets;
+        QJsonArray targets, effects, drones;
         int urgent = 0;
         for (const auto& st : stations) {
+            if (targets.size()>=sites) {
+                if (st.armour>0)
+                    drones.append(QJsonArray{precise(st.p.x()),precise(st.p.y()),st.armour,
+                                              st.target==s ? st.charge : 0,st.disabled,st.hacked});
+                continue;
+            }
+            effects.append(QJsonArray{st.disabled,st.hacked});
             // Only the threatened scout gets a bearing. Prefer the earliest incoming shot.
             if (st.target == s && st.armour > 0 && st.charge > urgent) {
                 data.insert("alarm", int(targets.size()));
@@ -1423,12 +1431,12 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
         for (const auto& barrier:barriers)
             shields.append(QJsonArray{precise(barrier.p.x()),precise(barrier.p.y()),barrier.time});
         data.insert("shields",shields);
-        QJsonArray effects;
-        for (const auto& st : stations) effects.append(QJsonArray{st.disabled,st.hacked});
+        if (noise) data.insert("noise",noise);
+        if (!drones.isEmpty()) data.insert("drones",drones);
         data.insert("effects",effects);
         data.remove("radar"); // All pilots are friendly and already carry their positions.
         data.insert("stations", targets);
-        data.insert("goal", int(stations.size()));
+        data.insert("goal", sites);
         const auto person=carrier>=0 ? pilots[carrier].p : survivor;
         const bool marker=(contractKind==0 || contractKind==2 || contractKind==5) && !(contractKind==5 && contractPhase==3);
         data.insert("contract",QJsonArray{sector,sectorCount,contractPhase,contractProgress,
@@ -1441,9 +1449,9 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
         data.insert("cargo", cargo);
         data.insert("returned", progress);
         const int goal = destination(a, s);
-        if (contractPhase==3 && goal == stations.size() && atExit(pilots[s].p)) data.insert("atExit",true);
+        if (contractPhase==3 && goal == sites && atExit(pilots[s].p)) data.insert("atExit",true);
         const auto target = destinationPoint(goal);
-        const int rescue = goal > stations.size() ? goal-int(stations.size())-1 : -1;
+        const int rescue = goal > sites ? goal-sites-1 : -1;
         data.insert("objective", QJsonArray{target.x(),target.y(),rescue,0});
         data.insert("heading", qRound(100*routeHeading(pilots[s].p, goal)));
     } else if (const int lives = neonLives(a); lives > 2) data.insert("maxLives", lives);
@@ -1552,7 +1560,8 @@ void Arcade::Neon::deploySquad(Arcade& a) {
         if (home[i] >= 0 && length(QPointF(i%n+.5,i/n+.5)-objective) >= n*.30) choices.append(i);
     Arcade::shuffle(choices, a.random);
     // Spread cores across the accessible wings. The seed resolves equal distances.
-    const int count = 3 + a.capacity/2;
+    sites = 3 + a.capacity/2;
+    const int count = sites;
     QVector<double> separation(choices.size(), n*n*2.);
     for (int i = 0; i <= count; ++i) {
         const int k = int(std::max_element(separation.cbegin(), separation.cend())-separation.cbegin());
@@ -1644,13 +1653,13 @@ bool Arcade::Neon::atExit(QPointF p) const {
 }
 
 QPointF Arcade::Neon::destinationPoint(int goal) const {
-    if (goal == stations.size()) return objective;
-    if (goal < stations.size()) return stations[goal].p;
-    return pilots[goal-stations.size()-1].p;
+    if (goal == sites) return objective;
+    if (goal < sites) return stations[goal].p;
+    return pilots[goal-sites-1].p;
 }
 
 int Arcade::Neon::destination(const Arcade& a, int seat) const {
-    const int count = stations.size();
+    const int count = sites;
     if (!pilots[seat].hp) return count+1+seat;
     // A stranded scout can be in another wing. Keep one rescue route
     // across the station, while nearby partners can always help. The
@@ -1677,10 +1686,10 @@ int Arcade::Neon::destination(const Arcade& a, int seat) const {
     return count;
 }
 
-void Arcade::Neon::supportSquad(Arcade& a, int seat) {
+void Arcade::Neon::supportSquad(Arcade& a, int seat, bool quiet) {
     auto& p = pilots[seat];
     const int goal = destination(a, seat);
-    const bool home = goal == stations.size();
+    const bool home = goal == sites;
     const QPointF target = destinationPoint(goal);
     const auto profile = a.profile(seat);
     p.move = {};
@@ -1702,11 +1711,48 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
         if (useful) act(a,seat,{{"op","ability"}});
     }
     if (!p.heal && repairTarget(a, seat) >= 0) {
-        const bool assisting = goal > stations.size();
+        const bool assisting = goal > sites;
         act(a, seat, {{"op","repair"}});
         if (assisting) return;
     }
-    if (p.energy<=2 && goal<=stations.size()) {
+    // A scouting teammate sets the pace. Hold outside proximity detection
+    // and cover their retreat, but never block a rescue or abandon a lock.
+    if (quiet && goal<=sites && !contractPhase) {
+        bool engaged=false, close=false;
+        for (const auto& st:stations) {
+            if (st.armour<=0 || st.hacked || st.disabled || length(st.p-p.p)>=8 || !clear(p.p,st.p)) continue;
+            engaged |= st.charge>0 && (st.target==seat || st.charge>=12);
+            close |= length(st.p-p.p)<3.5;
+        }
+        if (!engaged) {
+            p.angle=routeHeading(p.p,goal);
+            if (!close) p.move.setY(.49);
+            return;
+        }
+    }
+    int threat=-1;
+    for (int i=0;i<stations.size();++i) {
+        const auto& st=stations[i];
+        if (st.armour<=0 || st.hacked || length(st.p-p.p)>=8 || !clear(p.p,st.p)) continue;
+        if (threat<0 || st.charge>stations[threat].charge) threat=i;
+    }
+    if (p.aimTarget!=threat) {
+        p.aimTarget=threat;
+        p.reaction=4+profile.patience;
+    }
+    if (threat>=0 && p.energy) {
+        p.angle=direction(stations[threat].p-p.p);
+        if (p.reaction) --p.reaction;
+        else if (!p.reload && p.energy) {
+            act(a,seat,{{"op","pulse"},{"angle",p.angle}});
+            p.reaction=profile.patience;
+        }
+        return;
+    }
+    // Spend the last rounds on an immediate threat before leaving a
+    // wounded teammate. Otherwise a medic can loop between a rescue
+    // and an ammo run while the same interceptor downs the patient.
+    if (p.energy<=2 && goal<=sites) {
         int best=0;
         for (int i=1;i<gems.size();++i)
             if (length(gems[i].p-p.p)<length(gems[best].p-p.p)) best=i;
@@ -1719,7 +1765,7 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
         p.move.setY(1.);
         return;
     }
-    if (sideAvailable && goal<=stations.size() && length(side-p.p)<4 && clear(p.p,side)) {
+    if (sideAvailable && goal<=sites && length(side-p.p)<4 && clear(p.p,side)) {
         p.angle=direction(side-p.p);
         p.move.setY(1.);
         return;
@@ -1728,36 +1774,79 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
     p.angle = routeHeading(p.p, goal);
     // Cover the most urgent threat in range. Reuse the same acquisition
     // delay as the arena pilots, instead of sniping from outside detection.
-    int threat=-1;
-    for (int i=0;i<stations.size();++i) {
-        const auto& st=stations[i];
-        if (st.armour<=0 || st.hacked || length(st.p-p.p)>=8 || !clear(p.p,st.p)) continue;
-        if (threat<0 || st.charge>stations[threat].charge) threat=i;
-    }
-    if (p.aimTarget!=threat) {
-        p.aimTarget=threat;
-        p.reaction=4+profile.patience;
-    }
-    if (threat>=0) {
-        p.angle=direction(stations[threat].p-p.p);
-        if (p.reaction) --p.reaction;
-        else if (!p.reload && p.energy) {
-            act(a,seat,{{"op","pulse"},{"angle",p.angle}});
-            p.reaction=profile.patience;
-        }
-        return;
-    }
-    if ((goal > stations.size() && length(target-p.p) < 1) ||
+    if ((goal > sites && length(target-p.p) < 1) ||
         (home && contractPhase==2 && length(target-p.p)<2.4 && clear(p.p,target))) return;
     p.move.setY(profile.style == BotProfile::Cautious ? .84 : 1.);
 }
 
+// A volley is one audible event regardless of squad size. Dispatch at
+// most three waves per sector. Losing contact never grants wall vision.
+void Arcade::Neon::alertSecurity(const Arcade& a, QPointF source, int intensity) {
+    if (!intensity) {
+        if (noise && ++quietTicks>25) noise=std::max(0,noise-2);
+        return;
+    }
+    quietTicks=0;
+    const int previous=noise;
+    noise=std::min(100,noise+intensity);
+    const int wave=noise/32;
+    if (wave==previous/32 && (stations.size()==sites ||
+        std::none_of(stations.cbegin()+sites,stations.cend(),[](const Station& st){ return st.armour>0; }))) return;
+    const int n=map.size();
+    const int incident=int(source.y())*n+int(source.x());
+    if (searchRoute.isEmpty() || searchRoute[incident]!=incident)
+        searchRoute=routeTo(source);
+    if (wave==previous/32) return;
+
+    // Prefer a blind corner about eight cells away. Never materialise on
+    // top of a player, in a sealed room or in an open line of sight.
+    const int limit=sites+wave*(1+a.capacity/8);
+    while (stations.size()<limit) {
+        double best=1e6;
+        QPointF spawn;
+        for (int cell=0;cell<searchRoute.size();++cell) {
+            if (searchRoute[cell]<0) continue;
+            const QPointF point(cell%n+.5,cell/n+.5);
+            const double priority=std::abs(length(point-source)-8.);
+            if (priority>=best) continue;
+            if (std::any_of(pilots.cbegin(),pilots.cend(),[&](const Pilot& p) {
+                return p.hp && (length(point-p.p)<5 || clear(point,p.p));
+            })) continue;
+            if (std::any_of(stations.cbegin(),stations.cend(),[&](const Station& other) {
+                return other.armour>=0 && length(point-other.p)<3;
+            })) continue;
+            spawn=point;
+            best=priority;
+        }
+        if (spawn.isNull()) break;
+        stations.append({spawn,2});
+    }
+}
+
 bool Arcade::Neon::secureCargo(Arcade& a) {
+    int intensity=0;
+    QPointF source;
+    for (const auto& p:pilots) if (p.exposed==25) {
+        source=p.p; intensity=12;
+        break;
+    }
     for (int stationIndex=0;stationIndex<stations.size();++stationIndex) {
         auto& st=stations[stationIndex];
-        if (st.armour < 0) continue;
+        const bool drone=stationIndex>=sites;
+        if (st.armour < 0 || (drone && !st.armour)) continue;
+        // A quiet scout can cut power before the lock completes. A hacked
+        // or disabled machine also gives a partner a safe way to close in.
+        if (!drone && st.armour && !contractPhase && !st.hacked) {
+            for (int i=0;i<pilots.size();++i) {
+                const auto& p=pilots[i];
+                if (!p.hp || !p.quiet || p.exposed || a.bot(i) ||
+                    length(p.p-st.p)>1.45 || !clear(p.p,st.p)) continue;
+                st.armour=0; st.charge=0; st.target=-1; st.operatorSeat=i;
+                break;
+            }
+        }
         const bool ordered=contractPhase!=0 || contractKind!=3 || stationIndex==cargo;
-        if (contractPhase==0 && contractKind==4 && (!st.armour || st.hacked)) {
+        if (!drone && contractPhase==0 && contractKind==4 && (!st.armour || st.hacked)) {
             st.armour=-1; st.disabled=0; st.hacked=0; ++cargo;
             if (st.operatorSeat>=0) a.scores[st.operatorSeat]+=5;
             continue;
@@ -1766,8 +1855,10 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
         if (!st.armour) { st.disabled=0; st.hacked=0; }
         if (st.disabled) { --st.disabled; continue; }
         if (st.hacked) {
-            --st.hacked;
-            for (int i=0;ordered && contractPhase!=2 && i<pilots.size();++i) if (pilots[i].hp && length(st.p-pilots[i].p)<.95 && clear(st.p,pilots[i].p)) {
+            // Unlike a fixed core a drone cannot be collected. Burn out
+            // its drive after the hack so a medic can safely leave a casualty.
+            if (!--st.hacked && drone) { st.armour=-1; continue; }
+            for (int i=0;!drone && ordered && contractPhase!=2 && i<pilots.size();++i) if (pilots[i].hp && length(st.p-pilots[i].p)<.95 && clear(st.p,pilots[i].p)) {
                 st.armour=-1; st.hacked=0; ++cargo; ++pilots[i].cells; a.scores[i]+=5; break;
             }
             if (st.armour<0) continue;
@@ -1794,21 +1885,22 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             // Alternating mobile sentries intercept along the existing route
             // to the hub. Fixed sentries keep guarding the deeper objectives.
             // Never chase a quiet scout in sight or enter the insertion bay.
-            if (deployed && st.armour && !contractPhase && stationIndex%2==0) {
+            if (drone || (deployed && st.armour && !contractPhase && stationIndex%2==0)) {
                 const int n=map.size();
-                const auto offset=st.p-gems.front().p;
-                if (fromBulkhead(offset,n)<=1.) continue;
-                if (std::any_of(pilots.cbegin(),pilots.cend(),[&](const Pilot& pilot) {
-                    return pilot.hp && length(st.p-pilot.p)<8 && clear(st.p,pilot.p);
-                })) continue;
+                if (!drone && (fromBulkhead(st.p-gems.front().p,n)<=1. ||
+                    std::any_of(pilots.cbegin(),pilots.cend(),[&](const Pilot& pilot) {
+                        return pilot.hp && length(st.p-pilot.p)<8 && clear(st.p,pilot.p);
+                    }))) continue;
                 const int cell=int(st.p.y())*n+int(st.p.x());
-                if (st.waypoint<0) st.waypoint=supplyRoutes.front()[cell];
+                if (st.waypoint<0) st.waypoint=drone ? searchRoute[cell] : supplyRoutes.front()[cell];
+                if (st.waypoint<0) continue;
                 const QPointF next(st.waypoint%n+.5,st.waypoint/n+.5);
                 const auto diff=next-st.p;
                 const auto remaining=length(diff);
-                if (remaining<=.125) { st.p=next; st.waypoint=-1; }
-                else st.p+=diff*(.125/remaining);
-                if (cell!=int(st.p.y())*n+int(st.p.x())) routes[stationIndex]=routeTo(st.p);
+                const double speed=drone ? .18 : .125;
+                if (remaining<=speed) { st.p=next; st.waypoint=-1; }
+                else st.p+=diff*(speed/remaining);
+                if (!drone && cell!=int(st.p.y())*n+int(st.p.x())) routes[stationIndex]=routeTo(st.p);
             }
             continue;
         }
@@ -1822,6 +1914,7 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             a.scores[target] += 5;
         } else if (++st.charge >= 20) {
             st.charge = 0;
+            source=p.p; intensity=18;
             if (std::any_of(barriers.cbegin(),barriers.cend(),[&](const Barrier& barrier) {
                 return length(p.p-barrier.p)<3;
             })) continue;
@@ -1831,10 +1924,11 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             p.invul = 10;
             if (!p.hp) {
                 p.move = {};
-                routes[stations.size()+1+target] = routeTo(p.p);
+                routes[sites+1+target] = routeTo(p.p);
             }
         }
     }
+    alertSecurity(a,source,intensity);
     if (sideAvailable) for (int i=0;i<pilots.size();++i) {
         if (!pilots[i].hp || length(pilots[i].p-side)>=.95 || !clear(pilots[i].p,side)) continue;
         sideAvailable=false; a.scores[i]+=10; break;
@@ -1856,12 +1950,12 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
         contractPhase=1;
         contractProgress=0;
         objective=survivor;
-        routes[stations.size()]=routeTo(objective);
+        routes[sites]=routeTo(objective);
     }
-    if (contractPhase==0 && cargo==stations.size()) {
+    if (contractPhase==0 && cargo==sites) {
         contractPhase=contractKind==1 ? 2 : (contractKind==3 || contractKind==4) ? 3 : 1;
         objective=contractPhase==1 ? survivor : contractPhase==2 ? defence : extraction;
-        routes[stations.size()]=routeTo(objective);
+        routes[sites]=routeTo(objective);
     }
     if (contractPhase==1) {
         for (int i=0;i<pilots.size();++i) if (pilots[i].hp && length(pilots[i].p-survivor)<1.2 && clear(pilots[i].p,survivor)) {
@@ -1870,13 +1964,13 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             contractProgress=contractPhase==2 ? heldProgress : 0;
             resumePhase=0; heldProgress=0;
             objective=(contractPhase==2 || contractPhase==4) ? defence : extraction;
-            routes[stations.size()]=routeTo(objective);
+            routes[sites]=routeTo(objective);
             break;
         }
     }
     if (contractPhase==4 && carrier>=0 && length(pilots[carrier].p-defence)<1.2 && clear(pilots[carrier].p,defence)) {
         carrier=-1; contractPhase=3; objective=extraction;
-        routes[stations.size()]=routeTo(objective);
+        routes[sites]=routeTo(objective);
     }
     if (contractPhase==2) {
         bool present=false;
@@ -1905,7 +1999,7 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
                 stations[0].disabled=0; stations[0].hacked=0;
                 contractPhase=3; contractProgress=0;
                 objective=extraction;
-                routes[stations.size()]=routeTo(objective);
+                routes[sites]=routeTo(objective);
             }
         }
     }

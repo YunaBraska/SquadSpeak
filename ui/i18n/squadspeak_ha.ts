@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Lallaɓa ka kashe na’urar. Harbi yana jawo jirage marasa matuƙa.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Juya</translation>
         </message>

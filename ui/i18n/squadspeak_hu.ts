@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Lopakodva hatástalaníts. A lövések drónokat vonzanak.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Forgatás</translation>
         </message>

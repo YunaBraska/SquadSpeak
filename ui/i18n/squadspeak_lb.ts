@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Schläich dech un an entschäerf. Schëss lackelen Dronen un.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Dréien</translation>
         </message>

@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Snig dig ind og afvæbn. Skud tiltrækker droner.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Drej</translation>
         </message>

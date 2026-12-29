@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Nyata karibu na uzime silaha. Milio ya risasi huvutia droni.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Zungusha</translation>
         </message>

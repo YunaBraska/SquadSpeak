@@ -232,6 +232,7 @@ struct Arcade final {
         static constexpr double shotRange = 25.;
         struct Pilot {
             QPointF p, move;
+            bool quiet = false;
             double angle = 0;
             int hp = 3, lives = 2, energy = 8, reload = 0, hits = 0, shots = 0, cells = 0, saves = 0, boost = 0,
                 invul = 0, heal = 0, flash = 0, incoming = 0, moveUntil = 0, aimTarget = -1, reaction = 0, exposed = 0, ability = 0;
@@ -254,6 +255,10 @@ struct Arcade final {
         struct Barrier { QPointF p; int time; };
         QVector<Barrier> barriers;
         int cargo = 0, reveal = 0;
+        // Security shares one hit test and ability model. Only the original
+        // sites carry cargo. Reinforcements follow the last audible incident.
+        int sites = 0, noise = 0, quietTicks = 0;
+        QVector<int> searchRoute;
         bool deployed = false;
         int sector = 1, sectorCount = 0, contractKind = 0, contractPhase = 0;
         int contractProgress = 0, carrier = -1, contractKindsSeen = 0;
@@ -267,7 +272,8 @@ struct Arcade final {
         QPointF destinationPoint(int goal) const;
         bool atExit(QPointF p) const;
         double routeHeading(QPointF from, int goal) const;
-        void supportSquad(Arcade&, int seat);
+        void supportSquad(Arcade&, int seat, bool quiet);
+        void alertSecurity(const Arcade&, QPointF source, int intensity);
         bool secureCargo(Arcade&);
         struct Sighting {
             QPointF position;

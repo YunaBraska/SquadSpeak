@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Prisėlink ir išjunk. Šūviai privilioja dronus.</translation>
+        </message>
+        <message>
             <source>Rotate</source>
             <translation>Pasukti</translation>
         </message>
