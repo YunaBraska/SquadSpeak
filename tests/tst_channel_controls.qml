@@ -11283,6 +11283,10 @@ TestCase {
         resizeGameWindow(568,320)
         const game=fixtures.strategyResult("storm")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        // Full-screen windows may ignore resize requests. Size the actual results surface.
+        pane.anchors.fill=null
+        pane.width=568
+        pane.height=320
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("arcadeResultsTable"))
         tryCompare(child("arcadeResults").parent,"opacity",1)
@@ -11290,17 +11294,22 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/storm-landscape.png"))
         const table=child("arcadeResultsTable"), jump=child("arcadePersonalRank")
         const player=game.players.findIndex(p=>p.id===game.owner)
-        const name=child("arcadeName_"+player)
+        const name=child("arcadeName_"+player), rank=child("arcadeRank_"+player)
         verify(table.height>=2*name.height,"Compare two players at once ("+table.height+" of "+2*name.height+")")
         const expected=game.players.filter(p=>p.team===game.players[player].team && p.score>game.players[player].score).length+1
-        if (table.contentHeight>table.height) {
-            verify(jump.text.startsWith("#"+expected+" "))
-            verify(fixtures.pressAccessible(jump))
-        }
-        tryVerify(()=>{ const y=name.mapToItem(table,0,0).y;return y>=-.5 && y+name.height<=table.height+.5 })
-        compare(child("arcadeRank_"+player)?.text,String(expected),"Winning teammates keep their individual ranks")
+        verify(jump.enabled && jump.text.startsWith("#"+expected+" "))
+        verify(fixtures.pressAccessible(jump))
+        // A window can finish resizing while the jump is in progress.
+        tryVerify(()=>table.contentY>0)
+        const before=table.height
+        pane.height-=12
+        tryVerify(()=>table.height<before)
+        tryVerify(()=>{
+            const y=rank.mapToItem(table,0,0).y
+            return y>=-.5 && y+rank.height<=table.height+.5
+        })
+        compare(rank.text,String(expected),"Winning teammates keep their individual ranks")
         if(imageDirectory.length) {
-            wait(280)
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/storm-own-place.png"))
         }
