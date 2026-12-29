@@ -10,10 +10,6 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/linux-runtime
     && rm -rf /var/lib/apt/lists/*
 
 FROM runtime AS build
-COPY --from=rust /usr/local/cargo /usr/local/cargo
-COPY --from=rust /usr/local/rustup /usr/local/rustup
-ENV PATH="/usr/local/cargo/bin:${PATH}" RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo
-
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential ccache clang llvm libclang-rt-dev cmake ninja-build meson pkg-config ca-certificates python3 python3-venv git openssl curl mumble-server protobuf-compiler \
     libssl-dev libopus-dev libsamplerate0-dev libpulse-dev libsecret-1-dev \
@@ -44,6 +40,14 @@ RUN mkdir /tmp/portal && tar -xzf /tmp/portal.tar.gz --strip-components=1 -C /tm
         -Dsystemd=disabled -Dman-pages=disabled -Dsd-bus-provider=libsystemd \
     && meson compile -C /tmp/portal/build && meson install -C /tmp/portal/build \
     && rm -rf /tmp/portal /tmp/portal.tar.gz
+
+# Take only rustup and its proxies. The project selects the compiler, not the base image.
+COPY --from=rust /usr/local/cargo/bin /usr/local/cargo/bin
+ENV PATH="/usr/local/cargo/bin:${PATH}" RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo
+COPY rust-toolchain.toml /rust-toolchain.toml
+RUN rustup toolchain install --no-self-update
+ENV RUSTUP_AUTO_INSTALL=0
+RUN --network=none rustc --version && cargo --version
 
 ENV LANG=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QUICK_CONTROLS_STYLE=Basic
 ENTRYPOINT ["dbus-run-session", "--", "sh", "/source/tests/linux-ci.sh"]

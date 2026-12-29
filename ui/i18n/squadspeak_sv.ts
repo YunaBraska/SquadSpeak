@@ -1118,6 +1118,10 @@
             <translation>Ta bort egen rum?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Detta raderar rummets historik, bilder och behörigheter.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Detta raderar rummets historik, bilder, behörigheter och radioinställningar.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Inmatningen avslutades före en fullständig JSON-rad.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanal-ID (valfritt). Huvudkanalen används som standard.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

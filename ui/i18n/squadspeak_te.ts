@@ -1118,6 +1118,10 @@
             <translation>మీ సొంత గదిని తొలగించాలా?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>ఈ గది చరిత్ర, చిత్రాలు మరియు అనుమతులు తొలగించబడతాయి.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>ఇది మీ గది యొక్క చరిత్ర, చిత్రాలు, అనుమతులు మరియు రేడియో సెట్టింగ్‌లను పూర్తిగా తొలగిస్తుంది.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>పూర్తి JSON లైన్కు ముందు ఇన్పుట్ ముగిసింది.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ఛానెల్ ఐడీ (ఐచ్ఛికం). ఇవ్వకపోతే ప్రధాన ఛానెల్ ఉపయోగించబడుతుంది.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

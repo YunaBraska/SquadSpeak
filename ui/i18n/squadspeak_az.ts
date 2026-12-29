@@ -1118,6 +1118,10 @@
             <translation>Öz otaq silinsin?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Bu otağın tarixçəsi, şəkilləri və icazələri silinəcək.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Bu, bu otağın tarixçəsini, şəkillərini, icazələrini və radio parametrlərini silir.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Giriş tam JSON sətri alınmadan bitdi.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanal ID-si (istəyə bağlı). Standart olaraq əsas kanal istifadə olunur.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

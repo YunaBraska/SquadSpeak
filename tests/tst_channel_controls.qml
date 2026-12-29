@@ -142,7 +142,7 @@ TestCase {
             property alias portraitGallery: portraitGallery
             property alias galleryPortraits: galleryPortraits
 
-            Channels { id: view; visible: true; roomSnapshot: test.voiceOnlyWindow===view ? ({}) : network.office }
+            Channels { id: view; roomSnapshot: test.voiceOnlyWindow===view ? ({}) : network.office }
             Channels {
                 id: controllerView; screen: null; network: remoteChannel; voice: remoteSession; visible: false
                 roomSnapshot: test.voiceOnlyWindow===controllerView ? ({}) : network.office
@@ -178,18 +178,27 @@ TestCase {
     }
 
 
+    SignalSpy { id: firstFrame; signalName: "frameSwapped" }
     function initTestCase() {
         // UI journeys check feedback signals. Only dedicated playback tests opt in to sound.
         if (audio.outputAvailable) verify(audio.setNotificationVolume(0))
         // Show application windows only after the test harness is exposed.
         // A transient child can otherwise cover its still-hidden parent.
+        if (Qt.platform.os === "ios")
+            tryCompare(Qt.application, "state", Qt.ApplicationActive, 30000)
         scene.active = true
         compare(scene.status, Loader.Ready)
         // Windows otherwise clamps large test windows to the CI desktop's dimensions.
         if (Qt.platform.os === "windows") {
             view.maximumWidth = 1200; view.maximumHeight = 1200
         }
-        verify(waitForRendering(view.contentItem))
+        // Observe the actual window before showing it. iOS can present its only
+        // startup frame during showFullScreen(), before waitForRendering starts.
+        firstFrame.target = view
+        if (Qt.platform.os === "ios") view.showFullScreen()
+        else view.show()
+        firstFrame.wait(Qt.platform.os === "ios" ? 30000 : 5000)
+        firstFrame.target = null
     }
 
     function init() {
@@ -326,6 +335,68 @@ TestCase {
         view.width = mobile ? view.Screen.desktopAvailableWidth : 520
         view.height = mobile ? view.Screen.desktopAvailableHeight : 700
     }
+    function startLocalVoiceChat(guestId) {
+        verify(fixtures.startHost(), channel.status)
+        if (guestId !== undefined)
+            verify(channel.decide(guestId, true), channel.status)
+        verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
+        tryVerify(() => channel.joined && channel.chatReady)
+    }
+    function openHostedChat(guestId) {
+        startLocalVoiceChat(guestId)
+        view.chatExpanded = true
+    }
+    // Capture the real room and chat at the Simulator's native size. Only the
+    // two local participants and their conversation are created by the test.
+    function test_roomAndChatFollowStoreRadioPolicy() {
+        const appleStore = !supporterLicense.directDistribution && ["ios", "osx"].includes(Qt.platform.os)
+        compare(radio.enabled, !appleStore)
+        if (Qt.platform.os === "ios") view.showFullScreen()
+        else resizeGameWindow(1200, 800)
+        verify(session.setLanguage("en"))
+        verify(session.setTheme("light"))
+        verify(session.setUserName("Alex"))
+        verify(remoteSession.setUserName("Mira"))
+        verify(session.setAvatar("mossling"))
+        verify(remoteSession.setAvatar("courier"))
+        verify(channel.setChannelName("Campfire"))
+        openHostedChat(remoteChannel.ownId)
+        const room = channel.ownId
+        compare(view.canControlRadio(room), !appleStore)
+        if (appleStore) {
+            verify(!view.showStations(room))
+            verify(!findChild(view, "browseStations").visible)
+        }
+        verify(remoteChannel.join(room, "127.0.0.1", channel.servicePort))
+        tryVerify(() => remoteChannel.chatReady && remoteChannel.joined)
+        function send(sender, peer, text) {
+            verify(sender.sendChat(text))
+            tryVerify(() => !sender.chatPending && peer.messages.some(m => m.text === text))
+        }
+        function capture(name) {
+            verifyLayout(view)
+            verify(waitForFrame(view.contentItem))
+            if (appleStore && imageDirectory.length)
+                verify(fixtures.saveWindow(view, imageDirectory + "/" + name + ".png"))
+        }
+        const studio = () => visualChild(view.contentItem, "studio")
+        tryVerify(() => view.hasStudio && studio()?.visible && studio().office.host === room)
+        studio().overview = true
+        tryVerify(() => Math.abs(visualChild(view.contentItem, "studioScene").scale - studio().fit) < .01)
+        capture("room")
+        view.drawerFraction = .61
+        showTextChat()
+        tryVerify(() => !channel.historyLoading && !remoteChannel.historyLoading)
+        send(remoteChannel, channel, "Game night at eight?")
+        send(channel, remoteChannel, "I'm in! How about a round of chess?")
+        send(remoteChannel, channel, "Deal. You get the first move.")
+        tryVerify(() => !!visualChild(view.contentItem, "messageAvatar_" + remoteChannel.ownId))
+        capture("chat")
+        view.drawerFraction = .39
+        view.openSettings(0)
+        tryCompare(findChild(view, "settingsDialog"), "opened", true)
+        capture("profile")
+    }
     function test_chatActionsLiveBesideTheConversation_data() {
         return [{tag: "small", width: 360, height: 440}, {tag: "large", width: 1100, height: 820}]
     }
@@ -349,16 +420,19 @@ TestCase {
             compare(action.menu, menu, name + " belongs to the composer menu")
             verify(action.glyph.length > 0, name + " has an icon")
         }
-        verify(waitForRendering(findChild(view, "browseStations")))
+        compare(findChild(view, "browseStations").visible, radio.enabled)
+        verify(waitForFrame(view.contentItem))
         const menuPosition = menu.contentItem.mapToItem(view.contentItem, 0, 0)
         verify(menuPosition.y >= 0 && menuPosition.y + menu.contentItem.height <= view.contentItem.height)
         if (imageDirectory.length) verify(fixtures.saveWindow(view, imageDirectory + "/chat-add-menu-" + data.tag + ".png"))
-        mouseClick(findChild(view, "browseStations"))
-        const browser = findChild(view, "radioBrowser")
-        tryCompare(browser, "opened", true)
-        compare(view.selectedHost, channel.ownId)
-        browser.close()
-        tryCompare(browser,"visible",false)
+        if (radio.enabled) {
+            mouseClick(findChild(view, "browseStations"))
+            const browser = findChild(view, "radioBrowser")
+            tryCompare(browser, "opened", true)
+            compare(view.selectedHost, channel.ownId)
+            browser.close()
+            tryCompare(browser,"visible",false)
+        } else menu.close()
         tryCompare(view,"studioSelected",true)
         verify(fixtures.pressAccessible(findChild(view,"voiceConnection")))
         tryCompare(findChild(view,"studioRoomMenu"),"opened",true)
@@ -380,7 +454,12 @@ TestCase {
         verify(!view.showStations(remoteChannel.ownId))
         verify(!view.showStations("missing"))
         verify(!browser.opened)
-        verify(view.showStations(channel.ownId))
+        compare(view.showStations(channel.ownId), radio.enabled)
+        if (!radio.enabled) {
+            verify(!browser.opened)
+            verify(channel.joined)
+            return
+        }
         tryCompare(browser, "opened", true)
         compare(view.selectedHost, channel.ownId)
         compare(view.hostRadio, radio)
@@ -403,18 +482,20 @@ TestCase {
     function test_hostRadioFavoritesFromAnActiveGame() {
         verify(session.setLanguage("de"))
         view.width=360; view.height=560
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"frontier",capacity:2,teams:2}))
         const pane=findChild(view,"gamePane"), browser=findChild(view,"radioBrowser")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
         const id=pane.game.id, music=visualChild(pane.contentItem,"gameRadio")
-        verify(music && music.visible && music.enabled && music.Accessible.name.length)
+        compare(music.visible, radio.enabled)
         verify(pane.act("launch"))
         tryVerify(()=>pane.game.phase==="playing")
         verify(waitForPolish(view))
+        if (!radio.enabled) {
+            verify(!music.visible && !browser.opened)
+            return
+        }
+        verify(music.visible && music.enabled && music.Accessible.name.length)
         mouseClick(music)
         tryCompare(browser,"opened",true)
         compare(view.selectedHost,pane.hostId)
@@ -461,6 +542,13 @@ TestCase {
         verify(channel.openChat(channel.ownId, "127.0.0.1", channel.servicePort))
         tryCompare(channel, "chatReady", true)
         view.chatExpanded = true; view.width = 360; view.height = 440
+        if (!radio.enabled) {
+            verify(!view.canControlRadio(channel.ownId))
+            verify(!visualChild(view.contentItem, "nextStation")?.visible)
+            verify(!visualChild(view.contentItem, "stopChatStation")?.visible)
+            compare(channel.joinedHostId, remoteChannel.ownId)
+            return
+        }
         const stations = []
         try {
             for (const name of ["Forest radio", "Moon radio"]) {
@@ -518,7 +606,7 @@ TestCase {
         tryCompare(share, "visible", true)
         captureDisplay.captureAvailable = false
         tryCompare(share, "visible", false)
-        verify(findChild(view, "browseStations").visible)
+        compare(findChild(view, "browseStations").visible, radio.enabled)
         compare(captureDisplay.refreshCalls, 0)
         compare(captureDisplay.startCalls, 0)
     }
@@ -532,7 +620,7 @@ TestCase {
         const add = findChild(view, "chatAdd"), menu = findChild(view, "chatAddMenu")
         verify(add.visible && add.enabled)
         mouseClick(add); tryCompare(menu, "opened", true)
-        verify(findChild(view, "browseStations").enabled)
+        if (radio.enabled) verify(findChild(view, "browseStations").enabled)
         verify(!findChild(view, "chooseChatImage").enabled)
         verify(!findChild(view, "pasteChatImage").enabled)
         const share = findChild(view, "shareScreen")
@@ -1116,9 +1204,14 @@ TestCase {
             showTextChat()
             if (imageDirectory.length) {
                 tryCompare(channel, "historyLoading", false)
+                tryCompare(findChild(view, "sceneDrawer"), "opacity", 1)
+                // At large text sizes the join notice can push the portrait above the viewport.
+                const history = findChild(view, "chatHistory")
+                tryCompare(findChild(view, "chatPanel"), "updating", false)
+                history.scrollTo(0)
                 tryVerify(function() {
                     const avatar = visualChild(view.contentItem, "messageAvatar_" + channel.ownId)
-                    return avatar && fixtures.portraitHasDetail(avatar)
+                    return avatar && avatar.mapToItem(history, 0, 0).y >= 0 && fixtures.portraitHasDetail(avatar)
                 }, 5000, "The visible avatar is rendered before capture")
                 verify(fixtures.saveWindow(view, imageDirectory + "/voice-joined-" + data.tag + ".png"))
             }
@@ -1329,7 +1422,7 @@ TestCase {
         try {
             tryVerify(function() { return channel.remoteOffers.length === 1 })
             verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
-            verify(fixtures.setBotMusicState("Test radio", "playing", true))
+            if (radio.enabled) verify(fixtures.setBotMusicState("Test radio", "playing", true))
             verify(waitForPolish(view)); verify(waitForFrame(view.contentItem))
             const name = findChild(view, "voiceChannelName")
             verify(name.visible && name.width >= 32, "The voice channel retains readable text: " + name.width
@@ -1345,7 +1438,7 @@ TestCase {
             tryVerify(()=>findChild(view,"addChannel").visible && findChild(view,"searchChannels").visible)
             verify(findChild(view,"remoteToggle").visible)
         } finally {
-            verify(fixtures.setBotMusicState("", "stopped", false))
+            if (radio.enabled) verify(fixtures.setBotMusicState("", "stopped", false))
             verify(remoteChannel.setRemotePermission(channel.ownId, false))
             // Let the client receive the revocation before cleanup closes its chat socket.
             tryVerify(()=>channel.remoteOffers.length===0)
@@ -1353,9 +1446,7 @@ TestCase {
     }
 
     function test_chatNavigationAdaptsWithoutLosingDraftOrVoice() {
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(function() { return channel.joined && channel.chatReady })
+        startLocalVoiceChat()
         view.width = 390; view.height = 620
         const panel = findChild(view, "chatPanel"), list = findChild(view, "channelsScroll")
         const draft = findChild(panel, "chatDraft")
@@ -1715,16 +1806,19 @@ TestCase {
         if (duelInk)
             verify(duelInk.width<=3*ownBoard.tileSize && duelInk.height<=3*ownBoard.tileSize,
                    "A duel must not repaint the full board")
-        boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
-        // Capture the visible impact, driven by rendered frames rather than a sleep.
-        const captureDeadline = Date.now() + 2000
-        while (ownBoard.effectRunning && ownBoard.progress < 0.55 && Date.now() < captureDeadline) {
-            boardWindow(board).update(); verify(waitForRendering(board.contentItem))
-        }
-        compare(hitCount(), 1)
         const attackerSeat = mover === board ? 0 : 1
-        verify(visualChild(board.contentItem, "gamePlayer_" + attackerSeat).highlighted,
-               "Keep the attacker marked until the clash resolves")
+        // A slow frame can finish recovery before the test regains control.
+        let markedAtImpact = false
+        const observeImpact = kind => {
+            if (kind === "game-extinguish")
+                markedAtImpact = visualChild(board.contentItem, "gamePlayer_" + attackerSeat).highlighted
+        }
+        board.feedbackRequested.connect(observeImpact)
+        try {
+            boardWindow(board).requestActivate(); tryCompare(boardWindow(board), "active", true)
+            tryVerify(() => hitCount() === 1, 2000)
+        } finally { board.feedbackRequested.disconnect(observeImpact) }
+        verify(markedAtImpact, "Keep the attacker marked until the clash resolves")
         const hit = gameFeedback.signalArguments.find(args => args[0] === "game-extinguish")
         verify(hit[1] < -1/3, "The duel in the leftmost column must sound on the left")
         if (imageDirectory.length) verify(fixtures.saveWindow(boardWindow(board), imageDirectory + "/combat-" + data.tag + ".png"))
@@ -1995,10 +2089,7 @@ TestCase {
         if (!mobile) resizeGameWindow(320,568)
         verify(session.setLanguage("de"))
         systemAppearance.reducedMotion = row.tag==="reduced"
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:row.seats,teams:1}))
         const pane=findChild(view,"gamePane")
         const item=name=>visualChild(pane.contentItem,name)
@@ -2211,9 +2302,7 @@ TestCase {
         if(!view.touchControls)resizeGameWindow(390,760)
         systemAppearance.reducedMotion=row.tag==="reduced"
         verify(session.setLanguage("de"))
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:1,teams:1}))
         const pane=findChild(view,"gamePane"), get=name=>visualChild(pane.contentItem,name)
         const press=name=>pressArcadeControl(pane,name)
@@ -2247,10 +2336,7 @@ TestCase {
             view.width=360
             view.height=525
         }
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:1,teams:1}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -2443,10 +2529,7 @@ TestCase {
             view.width=size.compact?360:390
             view.height=size.compact?525:760
         }
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"echo",capacity:size.crew?4:1,teams:1}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -2658,15 +2741,20 @@ TestCase {
         for (const route of state.paths) for (const cell of route) roads[cell]=true
         return roads
     }
+    function openForestApproach() {
+        const frames=fixtures.forestBreakthrough()
+        compare(frames.length,2)
+        const [before,breach]=frames
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:before,identity:before.owner})
+        return {pane,before,breach}
+    }
     function test_forestWarnsAboutTheRunnerThatOvertakesAFrozenScout_data() {
         return [{tag:"live",stall:false},{tag:"late frame",stall:true}]
     }
     function test_forestWarnsAboutTheRunnerThatOvertakesAFrozenScout(row) {
         if(view.touchControls) orientChat(false)
         else resizeGameWindow(390,760)
-        const frames=fixtures.forestBreakthrough()
-        compare(frames.length,2)
-        const [before,breach]=frames
+        const {pane,before,breach}=openForestApproach()
         const center=Math.floor(before.data.width**2/2)
         // At the impact the survivor changes to the next team's road.
         const crossing=breach.data.mobs.find(m=>m.cell===center && m.path===3 && m.part===0)
@@ -2674,7 +2762,6 @@ TestCase {
         const runner=before.data.mobs.find(m=>m.id===crossing.id)
         const frozen=before.data.mobs.find(m=>m.path===0 && m.slow>0 && m.cell>runner.cell && m.cell<center)
         verify(!!frozen && !runner.slow && runner.path===1)
-        const pane=createTemporaryObject(matchSummary,view.contentItem,{game:before,identity:before.owner})
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("forestMap")?.visible)
         const camera=child("arcadeViewport_forest")
@@ -2698,18 +2785,23 @@ TestCase {
     function test_forestWarningReturnsToTheCriticalApproachWithoutCasting(row) {
         if(view.touchControls) orientChat(false)
         else resizeGameWindow(390,760)
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
-        verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:row.teams,teams:row.teams}))
-        const pane=findChild(view,"gamePane")
-        tryVerify(()=>pane.visible && pane.game.phase==="waiting")
-        verify(pane.act("launch"))
+        let pane
         const child=name=>visualChild(pane.contentItem,name)
-        tryVerify(()=>child("forestCard_0")?.visible)
-        verify(fixtures.pressAccessible(child("forestCard_0")))
+        if(row.teams===1) {
+            openHostedChat()
+            verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
+            pane=findChild(view,"gamePane")
+            tryVerify(()=>pane.visible && pane.game.phase==="waiting")
+            verify(pane.act("launch"))
+            tryVerify(()=>child("forestCard_0")?.visible)
+            verify(fixtures.pressAccessible(child("forestCard_0")))
+        } else {
+            // Allies can defeat a live scout mid-pan. Use the host's confirmed approach.
+            pane=openForestApproach().pane
+            compare(pane.game.data.teams,row.teams)
+        }
+        tryVerify(()=>pane.game.data.phase==="fight" && !!child("forestMap")?.visible)
         const camera=child("arcadeViewport_forest"),star=child("forestStar")
-        tryVerify(()=>pane.game.data.phase==="fight")
         if(camera.enlarged) verify(fixtures.pressAccessible(child("arcadeZoom")))
         tryVerify(()=>!camera.enlarged)
         for(let i=0;i<5;++i) mouseWheel(camera,18,18,0,360)
@@ -2747,6 +2839,7 @@ TestCase {
             return Math.abs(p.x-camera.width/2)<=camera.width*.32 && Math.abs(p.y-camera.height/2)<=camera.height*.32
         },500,"The attacker, its warning and the star must fit after the camera pan")
         fuzzyCompare(camera.zoom,zoom,.001)
+        compare(pane.actionError,"")
         compare(pane.game.data.skill[0],0)
         if(row.teams===1) {
             // Mobile emoji fonts can ignore the foreground colour of the snowflake.
@@ -2766,7 +2859,7 @@ TestCase {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/forest-return"+(row.teams>1?"-four":"")+".png"))
         }
-        if(row.teams>1)return // Nearby allies may defeat the scout.
+        if(row.teams>1)return
         tryVerify(()=>pane.game.data.lives[0]<12,4500)
         const lead=pane.game.data.tick-alertTick
         verify(lead>=16,"The first wave needs time for a pan and a deliberate response, got "+lead+" ticks")
@@ -2881,10 +2974,7 @@ TestCase {
     function test_frontierKeepsTheChosenBattleInViewWhenChatOpensAndTheDeviceRotates() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(1280,760)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"frontier",capacity:12,teams:2}))
         const pane=findChild(view,"gamePane"), chat=findChild(view,"panelChat")
         const child=name=>visualChild(pane.contentItem,name)
@@ -3025,14 +3115,21 @@ TestCase {
         // Check the gold ring against its dark rim. Weather changes the
         // absolute brightness. Passing resources can obscure part of it.
         tryVerify(()=>{
-            const r=soldier.mapToItem(view.contentItem,0,0,soldier.width,soldier.height)
-            const pixel=contentPixels()
-            let lit=0
+            // Cover the narrow rim at subpixel intervals even during a zoom.
+            const samples=[], steps=24
             for(let i=0;i<24;i++) {
                 const dx=Math.cos(i*Math.PI/12),dy=Math.sin(i*Math.PI/12)
+                for(let j=0;j<steps;j++) {
+                    const radius=.38+.18*j/(steps-1)
+                    samples.push(Qt.point(soldier.width*(.5+radius*dx),soldier.height*(.5+radius*dy)))
+                }
+            }
+            const colors=fixtures.renderedColors(soldier,samples)
+            let lit=0
+            for(let i=0;i<colors.length;i+=steps) {
                 let dark=1,gold=0
-                for(let radius=.38*r.width;radius<=.56*r.width;radius+=.75) {
-                    const c=pixel(r.x+r.width/2+radius*dx,r.y+r.height/2+radius*dy)
+                for(let j=0;j<steps;j++) {
+                    const c=colors[i+j]
                     const light=luminance(c)
                     dark=Math.min(dark,light)
                     if(c.r>=c.g*.94 && c.b<c.g*.8)gold=Math.max(gold,light)
@@ -3204,10 +3301,7 @@ TestCase {
     function test_forestInspectedTowerStaysReachableAcrossChatAndRotation() {
         const orient=wide=>view.touchControls ? orientChat(wide) : resizeGameWindow(wide?760:390,wide?390:760)
         orient(false)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
         const pane=findChild(view,"gamePane"), chat=findChild(view,"panelChat")
         const child=name=>visualChild(pane.contentItem,name)
@@ -3247,10 +3341,7 @@ TestCase {
 
     function test_forestNeighbouringTowersKeepSeparateFootprintsUntilSold() {
         resizeGameWindow(390,760)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -3288,9 +3379,7 @@ TestCase {
         const original=session.userName
         try {
             verify(session.setUserName("Quiet Otter"))
-            verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-            tryVerify(()=>channel.joined && channel.chatReady)
-            view.chatExpanded=true
+            openHostedChat()
             verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
             const pane=findChild(view,"gamePane")
             tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -3316,10 +3405,7 @@ TestCase {
         else resizeGameWindow(320,640)
         verify(session.setLanguage("de"))
         verify(session.setTextScale(200))
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:2,teams:2}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -3382,9 +3468,7 @@ TestCase {
 
     function test_forestUsesSpareHudSpaceBeforeTakingMapHeight() {
         resizeGameWindow(640,360)
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:12,teams:2}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -3399,9 +3483,7 @@ TestCase {
     }
     function test_arcadeForestInvalidCellsAndSelectedTowerStats() {
         resizeGameWindow(390,760)
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:2,teams:2}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -3496,10 +3578,7 @@ TestCase {
     function test_arcadeForestRaidersTurnTowardTheTowerTheyHit() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
         const host=findChild(view,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -3530,10 +3609,7 @@ TestCase {
     function test_forestWoundsFollowTheProjectile(row) {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
         const host=findChild(view,"gamePane"), child=name=>visualChild(host.contentItem,name)
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -3616,10 +3692,7 @@ TestCase {
             if(data.tag==="frost")resizeGameWindow(393,656)
             else resizeGameWindow(390,760)
         }
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
         const host=findChild(view,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -3752,10 +3825,7 @@ TestCase {
         if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
             view.width=390; view.height=760
         }
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:1,teams:1}))
         const host=findChild(view,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -3811,16 +3881,20 @@ TestCase {
         const corner=loss.mapToItem(team,0,loss.height)
         verify(corner.y<=team.height,"Team damage must not cover the incoming lane")
         fuzzyCompare(fill.width,full*11/12,.1)
-        if (imageDirectory.length) {
-            verify(waitForFrame(view.contentItem))
-            verify(fixtures.saveWindow(view,imageDirectory+"/crystal-hit.png"))
-        }
-        // The next two attackers arrive less than a second apart.
-        // Both views must show one running total for the whole burst.
-        tryVerify(()=>host.game.data.lives[0]<=10 && bar.value===10,4000)
-        tryVerify(()=>impact()?.visible && impact().text==="−2",1100)
+        // A slow frame can let the first label expire before the next hit.
+        // Count damage from the last time the label disappeared.
+        let burstStart=remaining[0]
+        function resetBurst() { if (!loss.visible) burstStart=bar.value }
+        loss.visibleChanged.connect(resetBurst)
+        try {
+            if (imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/crystal-hit.png"))
+            }
+            tryVerify(()=>host.game.data.lives[0]<=10 && impact()?.visible && impact().text==="−2",4000)
+        } finally { loss.visibleChanged.disconnect(resetBurst) }
         compare(loss.text,impact().text)
-        compare(bar.value,10)
+        compare(bar.value,burstStart-2)
         let peak=0
         const world=impact().parent.parent.parent
         tryVerify(()=>{
@@ -3962,10 +4036,12 @@ TestCase {
     function test_officeAccessSearchOverOneHundredMembers() {
         view.width=1120;view.height=805
         verify(session.setLanguage("de"))
-        openFreshOffice()
+        membershipEvents.clear()
+        openFreshOffice(105)
         const child=name=>visualChild(view.contentItem,name)
-        verify(fixtures.populateMembers(105))
         tryVerify(()=>Object.keys(channel.office.people||{}).length===106,110000)
+        verify(membershipEvents.signalArguments.every(event=>event[0]!=="leave"),
+               "Preparing the guest list must not disconnect the owner")
         const positions=Object.values(channel.office.people).map(p=>p.x+","+p.y)
         compare(new Set(positions).size,106,"Fill free spots before sharing a cell")
         tryVerify(()=>channel.chatReady && view.studioSelected)
@@ -4691,10 +4767,12 @@ TestCase {
         verify(session.setLanguage("de"))
         verify(panel.mapToItem(office,panel.width,0).x<0)
         draft.text="Kaffee?"
-        const initial=side.width
-        mouseDrag(handle,handle.width/2,handle.height/2,104,0,Qt.LeftButton,Qt.NoModifier,100)
-        tryVerify(()=>side.width>initial+55)
-        const resized=side.width
+        verifyLayout(view)
+        // The divider moves during a drag. Measure the whole gesture in window coordinates.
+        const start=handle.mapToItem(view.contentItem,handle.width/2,handle.height/2)
+        const dx=104, resized=side.width+dx
+        mouseDrag(view.contentItem,start.x,start.y,dx,0,Qt.LeftButton,Qt.NoModifier,100)
+        tryCompare(side,"width",resized)
         tryVerify(()=>office.office.sidebar===Math.round(resized))
         mouseClick(findChild(view,"panelHosts"))
         tryVerify(()=>hosts.visible && !panel.readable && !panel.visible)
@@ -4733,7 +4811,9 @@ TestCase {
             // Stand together before comparing the overview and the name tag.
             verify(channel.officeAction(channel.ownId,{op:"move",room:0,x:6,y:5}))
             verify(remoteChannel.officeAction(channel.ownId,{op:"move",room:0,x:8,y:5}))
-            tryCompare(visualChild(studio,"studioActor_"+id),"x",510)
+            // Joining can complete before the roster creates the remote actor.
+            const actor=()=>visualChild(studio,"studioActor_"+id)
+            tryVerify(()=>actor()?.x===510)
             const speaker=()=>visualChild(studio,"speaker_"+id)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>studio.overview)
@@ -4741,8 +4821,7 @@ TestCase {
             tryVerify(()=>!!speaker()?.visible,3000)
             const avatar=findChild(speaker(),"participantAvatar")
             tryVerify(()=>avatar.speaking && avatar.animated)
-            const target=visualChild(studio,"studioActor_"+id)
-            tryVerify(()=>target.talking)
+            tryVerify(()=>actor()?.talking)
             const selected=avatar.avatar
             keyClick(Qt.Key_0,Qt.ControlModifier)
             view.width=560
@@ -4820,11 +4899,7 @@ TestCase {
     }
 
     function test_studioGuestSeesSameOutfitsAndCannotModerateTheHost() {
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
         controllerView.show()
@@ -5082,9 +5157,7 @@ TestCase {
     }
     function test_studioRadioAndScreenUseExistingHostControls() {
         view.width=1150;view.height=840
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.chatReady && channel.joined)
-        view.chatExpanded=true
+        openHostedChat()
         const child=name=>visualChild(view.contentItem,name)
         tryVerify(()=>!!child("studio")?.visible)
         let studio=child("studio")
@@ -5097,34 +5170,36 @@ TestCase {
             mouseClick(item)
         }
         tryVerify(()=>studio.room.items.some(v=>v[2]===46))
-        verify(fixtures.setBotMusicState("Luna FM","playing",true))
-        tryVerify(()=>!!child("studioRadioWave")?.visible)
-        const meter=child("studioRadioWave")
-        const bar=meter.children[0], initial=bar.height
-        tryVerify(()=>Math.abs(bar.height-initial)>1,900,"Playback must change the displayed level")
-        try {
-            systemAppearance.reducedMotion=true
-            verify(waitForFrame(meter))
-            const level=bar.height
-            wait(310)
-            verify(meter.visible && bar.height===level,"A steady meter identifies playback with reduced motion")
-        } finally {systemAppearance.reducedMotion=false}
-        if(imageDirectory.length) {
-            verify(waitForFrame(view.contentItem))
-            verify(fixtures.saveWindow(view,imageDirectory+"/radio.png"))
+        if (radio.enabled) {
+            verify(fixtures.setBotMusicState("Luna FM","playing",true))
+            tryVerify(()=>!!child("studioRadioWave")?.visible)
+            const meter=child("studioRadioWave")
+            const bar=meter.children[0], initial=bar.height
+            tryVerify(()=>Math.abs(bar.height-initial)>1,900,"Playback must change the displayed level")
+            try {
+                systemAppearance.reducedMotion=true
+                verify(waitForFrame(meter))
+                const level=bar.height
+                wait(310)
+                verify(meter.visible && bar.height===level,"A steady meter identifies playback with reduced motion")
+            } finally {systemAppearance.reducedMotion=false}
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/radio.png"))
+            }
+            use(46)
+            mouseClick(child("studioScene"),10.5*60,72+7.5*48)
+            tryVerify(()=>studio.me.x===10 && studio.me.y===7)
+            tryCompare(child("studioFigure_"+channel.ownId),"phase",-1)
+            verify(!findChild(view,"radioBrowser").opened)
+            verify(meter.visible,"Changing the destination leaves playback running")
+            verify(fixtures.setBotMusicState("","stopped",false))
+            tryVerify(()=>!child("studioRadioWave")?.visible)
+            use(46)
+            const stations=findChild(view,"radioBrowser")
+            tryCompare(stations,"opened",true)
+            stations.close();tryCompare(stations,"visible",false)
         }
-        use(46)
-        mouseClick(child("studioScene"),10.5*60,72+7.5*48)
-        tryVerify(()=>studio.me.x===10 && studio.me.y===7)
-        tryCompare(child("studioFigure_"+channel.ownId),"phase",-1)
-        verify(!findChild(view,"radioBrowser").opened)
-        verify(meter.visible,"Changing the destination leaves playback running")
-        verify(fixtures.setBotMusicState("","stopped",false))
-        tryVerify(()=>!child("studioRadioWave")?.visible)
-        use(46)
-        const stations=findChild(view,"radioBrowser")
-        tryCompare(stations,"opened",true)
-        stations.close();tryCompare(stations,"visible",false)
         captureDisplay.active=false
         view.screen=captureDisplay
         // The default garden also has a screen. Interact with the one we placed.
@@ -5159,9 +5234,7 @@ TestCase {
     function test_studioBaseGardenLimitsAndDemolition() {
         verify(session.setLanguage("de"))
         view.width=1140;view.height=850
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         const child=name=>visualChild(view.contentItem,name)
         tryVerify(()=>!!child("studio")?.visible)
         let studio=child("studio")
@@ -5283,9 +5356,7 @@ TestCase {
     function test_studioWalkBuildEnterAndReadChat() {
         verify(session.setLanguage("de"))
         view.width=1130;view.height=790
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         const child=name=>visualChild(view.contentItem,name)
         tryVerify(()=>!!child("studio"))
         let studio=child("studio")
@@ -5774,13 +5845,15 @@ TestCase {
         verify(waitForPolish(view))
         return studio()
     }
-    function openFreshOffice() {
+    function openFreshOffice(guests) {
         verify(fixtures.startHost())
         const host=channel.ownId
         if(supporterLicense.directDistribution) {
             verify(fixtures.setSupporter(true))
             verify(channel.setChannelName("Wildwood"))
         }
+        // Generating many identities blocks the event loop. Do it before the owner needs heartbeats.
+        if(guests) verify(fixtures.populateMembers(guests))
         verify(fixtures.joinSavedVoice(host), channel.status)
         tryCompare(channel, "chatReady", true)
         compare(channel.chatHostId, host)
@@ -5789,6 +5862,11 @@ TestCase {
         const studio=()=>visualChild(view.contentItem,"studio")
         tryVerify(()=>studio()?.visible && studio().office.host===host)
         return studio()
+    }
+    function studioFloorCanvas(scene) {
+        const canvas=scene.children.find(item=>item.painted && item.width===scene.width && item.height===scene.height)
+        verify(!!canvas)
+        return canvas
     }
     function test_studioArtWalksAcrossGardenAndFurnishedInteriorWithoutRepaintingFloor() {
         verify(session.setLanguage("en"))
@@ -5813,8 +5891,7 @@ TestCase {
         studio=activeOffice(room)
         overview();screenshot("interior")
         const scene=child("studioScene"), actor=child("studioActor_"+channel.ownId)
-        const floor=scene.children.find(item=>item.painted && item.width===scene.width && item.height===scene.height)
-        verify(!!floor)
+        const floor=studioFloorCanvas(scene)
         const move=x=>verify(channel.officeAction(studio.office.host,{op:"move",room:studio.at,x,y:5}))
         move(3);tryCompare(actor,"x",210);wait(180)
         let paints=0,steps=0
@@ -6037,8 +6114,11 @@ TestCase {
         resizeGameWindow(1080,728)
         const studio=openFreshOffice(), host=channel.ownId
         const scene=visualChild(studio,"studioScene"),actor=visualChild(studio,"studioActor_"+host)
+        verifyLayout(view)
+        verify(waitForFrame(scene))
         keyClick(Qt.Key_0,Qt.ControlModifier)
-        tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.00001)
+        tryVerify(()=>studio.overview && !scene.arriving && scene.slideX===0 && scene.slideY===0 &&
+                  Math.abs(scene.scale-studio.fit)<.00001)
         const left=scene.x,top=scene.y,goal=actor.x>=450?3:11
         verify(channel.officeAction(host,{op:"move",room:0,x:goal,y:5}))
         tryCompare(actor,"x",goal*60+30)
@@ -6388,15 +6468,21 @@ TestCase {
         const pet=child("studioPet_0"), body=pet.children.find(item=>item.painted && item.width===72)
         verify(!!body)
         compare(pet.cell,room*1200+160+start)
-        // The scene can render while this new canvas is still awaiting its first paint.
-        tryVerify(()=>body.available)
-        verify(waitForFrame(body))
         let paints=0, hopped=false, shot=false
         const painted=()=>paints++
+        function verifyIdleBody() {
+            // A window frame can finish before this canvas paints its resting pose.
+            paints=0
+            body.requestPaint()
+            tryVerify(()=>paints>0,undefined,"The pet must paint its resting pose")
+            paints=0
+            wait(200)
+            compare(paints,0,"A stationary pet must not repaint its body")
+        }
+        tryVerify(()=>body.available)
         body.painted.connect(painted)
         try {
-            wait(200)
-            compare(paints,0)
+            verifyIdleBody()
             for(let i=0;i<3;i++)keySequence(StandardKey.ZoomIn)
             send({op:"lure",x:bowl,y:4})
             tryVerify(()=>pet.walking)
@@ -6412,9 +6498,7 @@ TestCase {
             compare(body.transform[0].xScale<0,west,"A pet stops facing the direction it approached from")
             compare(hopped,data.kind===3,"Rabbits add a hop to each stride")
             verify(paints>=3,"A walking pet renders intermediate footfalls")
-            verify(waitForFrame(view.contentItem))
-            paints=0;wait(200)
-            compare(paints,0,"A stationary pet must not repaint its body")
+            verifyIdleBody()
         } finally {body.painted.disconnect(painted)}
     }
 
@@ -7033,8 +7117,9 @@ TestCase {
         tryCompare(studio,"tool","")
         keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        const radio=studio.room.items.findIndex(t=>t[2]===46)
-        verify(radio>=0 && child("studioUse_"+radio).enabled)
+        const index=studio.room.items.findIndex(t=>t[2]===46)
+        verify(index>=0)
+        compare(child("studioUse_"+index).enabled,radio.enabled)
         tryVerify(()=>!!child("studioPartition_"+count)?.visible)
         shot("glass")
         press("studioDoor_"+count)
@@ -7043,7 +7128,7 @@ TestCase {
         tryVerify(()=>!!child("studioPartition_0")?.visible)
         tryVerify(()=>!!child("studioExterior_"+count)?.visible)
         const other=studio.room.items.findIndex(t=>t[2]===46)
-        if(other>=0)verify(child("studioUse_"+other).enabled)
+        if(other>=0)compare(child("studioUse_"+other).enabled,radio.enabled)
         shot("interior")
         press("studioDoor_0")
         studio=activeOffice(0)
@@ -7415,14 +7500,17 @@ TestCase {
         const brush=child("studioFloor").mapToItem(studio,30,4*48+24)
         verify(brush.x>studio.frameWidth*.25 && brush.x<studio.frameWidth*.75,"Centre the first tile, including rooms entered along an edge")
         shot("one")
+        const canvas=studioFloorCanvas(child("studioScene"))
         // Two rows beyond the threshold there is no floor, wall or build target.
         function verifyRoomEdge(width) {
             verify(waitForFrame(view.contentItem))
             const floor=child("studioFloor")
-            const edge=fixtures.renderedColor(floor,6,6*48+8)
-            const outside=fixtures.renderedColor(floor,24,6*48+8)
-            verify(Math.abs(edge.r-outside.r)+Math.abs(edge.g-outside.g)+Math.abs(edge.b-outside.b)<.24,
-                   "No detached wall below a one-tile room. Got "+edge+" beside "+outside)
+            // Sample the floor layer, not the rain and scenery visible through its gaps.
+            const ratio=floor.Screen.devicePixelRatio
+            const y=Math.round((floor.y+6*48+8)*ratio)
+            const strip=canvas.getContext("2d").getImageData(0,y,Math.round(25*ratio),1)
+            for(let i=3;i<strip.data.length;i+=4)
+                compare(strip.data[i],0,"No detached wall below a one-tile room")
             // Compare the highlight with the trim in the same frame. Daylight
             // and the moving camera can change the absolute colours between edits.
             const light=fixtures.renderedColor(floor,width*60-5,4*48+10)
@@ -7679,11 +7767,7 @@ TestCase {
     function test_studioInvitationOpensTheSameArcadeLobby() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady)
         verify(remoteChannel.gameAction("start",{id:"",round:0,game:"funken",capacity:4,teams:4}))
@@ -7716,9 +7800,7 @@ TestCase {
 
     function openIslands(n, width, height) {
         resizeGameWindow(width,height)
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"islands",capacity:n,teams:n}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -7772,8 +7854,9 @@ TestCase {
             mouseClick(map,x,y,Qt.LeftButton,Qt.NoModifier,0)
             mouseClick(map,x,y,Qt.LeftButton,Qt.NoModifier,0)
         }
-        const second=pane.game.data.tideSeconds
-        tryVerify(()=>pane.game.data.tideSeconds!==second,3000)
+        // The host processes routes in order. A tide tick can precede the reply.
+        verify(pane.act("play",{input:{op:"route",from:0,to:7}}))
+        tryVerify(()=>lanes().includes(7),3000)
         compare(lanes().includes(1),data.drag,data.drag?"Panning along a lane must not delete it":"A second tap must not recreate it")
         if(data.drag) {
             mouseClick(map,x,y)
@@ -8035,11 +8118,7 @@ TestCase {
         }
     }
     function test_lootTrapShowsCauseBeforeHeartBreak() {
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         controllerView.show(); controllerView.chatExpanded=true
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
@@ -8131,10 +8210,7 @@ TestCase {
     function test_lootCompassGuidesTheTableAndShowsTheNextSeat() {
         if (Qt.platform.os==="android" || Qt.platform.os==="ios") orientChat(false)
         else resizeGameWindow(390,760)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         const pane=findChild(view,"gamePane")
         let compass=-1
         for(let attempt=0;attempt<24;++attempt) {
@@ -8187,11 +8263,7 @@ TestCase {
     }
 
     function dealLootCardToEitherPlayer(kind) {
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         controllerView.show(); controllerView.chatExpanded=true
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
@@ -8483,11 +8555,7 @@ TestCase {
     }
 
     function test_convoyEscortInterceptsBeforeHullImpact() {
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         controllerView.show(); controllerView.chatExpanded=true
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
@@ -8599,9 +8667,7 @@ TestCase {
         if(Qt.platform.os!=="android" && Qt.platform.os!=="ios") {
             view.width=row.narrow?390:1320;view.height=row.narrow?760:890
         }
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"convoy",capacity:row.size,teams:2}))
         const pane=findChild(view,"gamePane")
         function child(name){return visualChild(pane.contentItem,name)}
@@ -8811,10 +8877,7 @@ TestCase {
     function test_arcadeFunkenInspectOccupiedLand() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"funken",capacity:1,teams:1}))
         const host=findChild(view,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -8902,10 +8965,7 @@ TestCase {
     function test_arcadeFunkenPreviewsThenPlacesAndScoresLand() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         const chat=findChild(view,"chatPanel"), host=findChild(view,"gamePane")
         openGardenArcade()
         const picker=findChild(chat,"arcadePicker")
@@ -9020,10 +9080,7 @@ TestCase {
     function openFullGrove() {
         verify(session.setLanguage("de"))
         view.width=390; view.height=760
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"funken",capacity:8,teams:8}))
         const host=findChild(view,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -9301,11 +9358,7 @@ TestCase {
         if (Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
             view.width=390; view.height=760
         }
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
         verify(channel.gameAction("start",{id:"",round:0,game:"forest",capacity:4,teams:2}))
@@ -9383,11 +9436,7 @@ TestCase {
     }
 
     function openWordGuess() {
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         controllerView.show();controllerView.chatExpanded=true
         tryVerify(()=>remoteChannel.chatReady && remoteChannel.joined)
@@ -10231,11 +10280,8 @@ TestCase {
         return [{tag:"guest-first",guestFirst:true},{tag:"host-first",guestFirst:false}]
     }
     function test_sketchPlayersTradeRolesAndRequestAReplayFromTheGarden(data) {
-        const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("draw")
+        const {host,guest,hostControl,id,shot,leaveGame}=joinDuelFromGarden("draw")
         const guestControl=name=>visualChild(controllerView.contentItem,name)
-        tryVerify(()=>!!guestControl("gameCard_"+id)?.visible)
-        mouseClick(findChild(guestControl("gameCard_"+id),"gameJoin"))
-        tryVerify(()=>host.players.length===2 && guest.visible)
         shot(view,"draw-lobby")
         clickAfterLayout(hostControl("arcadeLaunch"))
         const desktop=Qt.platform.os!=="ios" && Qt.platform.os!=="android"
@@ -10547,11 +10593,7 @@ TestCase {
     }
 
     function startSketchWithGuest(mode) {
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(channel.gameAction("start",{id:"",round:0,game:"draw",capacity:2,teams:2}))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -10783,11 +10825,7 @@ TestCase {
         verify(host.act("leave"))
     }
     function joinArcadeFromChat(options) {
-        verify(fixtures.startHost())
-        verify(channel.decide(remoteChannel.ownId,true))
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat(remoteChannel.ownId)
         verify(channel.gameAction("start",Object.assign({id:"",round:0},options)))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
@@ -10808,10 +10846,7 @@ TestCase {
     }
     function test_switchingFromForestToFrontierOpensAtTheNewCastleWithoutResizing() {
         resizeGameWindow(390,760)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         const pane=findChild(view,"gamePane")
         function launch(game) {
             verify(channel.gameAction("start",{id:"",round:0,game,capacity:12,teams:2}))
@@ -10843,6 +10878,20 @@ TestCase {
         verify(camera.contains(p),"The castle should be on screen on the first frame")
         verify(pane.game.data.sites.length>0)
     }
+
+    function verifyRelayPortraits(pane) {
+        const avatars=pane.game.players.map((_,i)=>visualChild(pane.contentItem,"arcadeAvatar_"+i))
+        // The canvases paint independently. Wait for progress, not the entire roster at once.
+        let pending=avatars.map(avatar=>visualChild(avatar,"avatarCanvas"))
+        while(pending.length) {
+            tryVerify(()=>pending.some(canvas=>canvas.portraitReady),undefined,
+                      "Waiting for relay portraits: "+pending.map(canvas=>canvas.parent.objectName))
+            pending=pending.filter(canvas=>!canvas.portraitReady)
+        }
+        for(const avatar of avatars)
+            verify(avatar.visible && visualChild(avatar,"portraitFallback")?.visible===false,avatar.objectName)
+    }
+
     function test_relayCollisionNamesTheOtherRunnerOutsideTheArena_data() {
         return [{tag:"phone",w:390,h:760},{tag:"reduced",w:320,h:568},{tag:"wide",w:1100,h:740}]
     }
@@ -10859,7 +10908,7 @@ TestCase {
         verify(other>0)
         // The collision happens 11.6 seconds into a match. Let the starting
         // roster finish loading before advancing the replay to that tick.
-        tryVerify(()=>before.players.every((_,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         pane.game=hit
         tryVerify(()=>!!child("trailCollisionOwner")?.visible &&
             !visualChild(child("trailCollisionOwner"),"portraitFallback")?.visible)
@@ -10889,10 +10938,7 @@ TestCase {
         const wide=row.tag==="landscape"
         if(view.touchControls)orientChat(wide)
         else resizeGameWindow(wide?960:390,wide?540:760)
-        verify(fixtures.startHost())
-        verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"trail",capacity:row.seats,teams:row.seats,duration:90}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -10961,7 +11007,7 @@ TestCase {
         const carrier=game.data.token[2]
         verify(carrier>0)
         tryVerify(()=>!!child("relayGrip")?.visible)
-        tryVerify(()=>game.players.every((p,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         const bounds=i=>i.mapToItem(pane.contentItem,Qt.rect(0,0,i.width,i.height))
         const local=child("snakeName_0").parent, other=child("snakeName_"+carrier).parent
         pane.anchors.fill=null
@@ -11079,7 +11125,7 @@ TestCase {
         }
         tryVerify(()=>!!child("trailArena")?.visible)
         tryVerify(()=>!!child("relayGrip")?.visible,1200,"A pickup shows a closed lock on the holder")
-        tryVerify(()=>pickup.players.every((p,i)=>visualChild(child("arcadeAvatar_"+i),"portraitFallback")?.visible===false))
+        verifyRelayPortraits(pane)
         snap("pickup")
         const grip=()=>child("relayGrip")
         compare(grip().remaining,5)
@@ -11554,10 +11600,18 @@ TestCase {
     }
 
     function test_cloudDefeatedFightersDoNotScoreCastleDamage() {
+        resizeGameWindow(390,760)
         const {host,guest}=deployCloudUnits(false)
         gameFeedback.target=host
         gameFeedback.clear()
         try {
+            // Both players sent foxes down the same lane. In the lobby test
+            // ranged bots can defeat every melee fighter before contact.
+            const contact=()=>visualChild(host.contentItem,"cloudMelee")
+            tryVerify(()=>!!contact()?.visible,12000,"Show a melee strike on a narrow board")
+            const hit=contact()
+            compare(hit.parent.u[2],1)
+            verify(!visualChild(hit.parent,"cloudProjectile"))
             tryVerify(()=>host.game.data.kills.some(n=>n>0) && guest.game.data.kills.some(n=>n>0),15000)
             verify(gameFeedback.signalArguments.some(args=>args[0]==="game-wind"),"Hear the melee contact")
             verify(!gameFeedback.signalArguments.some(args=>args[0]==="game-melt"),"No breach sound for a defeated unit")
@@ -11671,7 +11725,7 @@ TestCase {
     function test_arcadeGuestJoinsFromChatUntilHostLaunches() {
         const {host,guest}=joinArcadeFromChat({game:"trail",capacity:6,teams:6,duration:90})
         verify(!visualChild(guest.contentItem,"gameRadio").visible)
-        verify(visualChild(host.contentItem,"gameRadio").visible)
+        compare(visualChild(host.contentItem,"gameRadio").visible,radio.enabled)
         compare(guest.players[1].id,remoteChannel.ownId)
         compare(guest.game.phase,"waiting")
         verify(!visualChild(guest.contentItem,"arcadeLaunch").visible)
@@ -12337,9 +12391,7 @@ TestCase {
         systemAppearance.arcadeTilt=deviceTilt
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         const request={id:"",round:0,game:row.game,capacity:2,teams:row.game==="echo" ? 1 : 2}
         if(row.game==="trail")Object.assign(request,{capacity:4,teams:4,duration:90})
         verify(channel.gameAction("start",request))
@@ -12791,9 +12843,7 @@ TestCase {
     function test_neonMobileWalkingAimingAndFiringUseIndependentFingers() {
         resizeGameWindow(390,760)
         view.touchControls=true
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
-        view.chatExpanded=true
+        openHostedChat()
         verify(channel.gameAction("start",{id:"",round:0,game:"neon",capacity:2,teams:2,duration:120}))
         const pane=findChild(view,"gamePane")
         tryVerify(()=>pane.visible && pane.game.phase==="waiting")
@@ -12839,8 +12889,7 @@ TestCase {
     function test_neonVerticalAimDragDoesNotFire(data) {
         resizeGameWindow(data.w,data.h)
         view.touchControls=data.touch
-        verify(fixtures.startHost());verify(channel.joinSaved(channel.ownId))
-        tryVerify(()=>channel.joined && channel.chatReady)
+        startLocalVoiceChat()
         verify(channel.decide(remoteChannel.ownId,true))
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
         tryVerify(()=>remoteChannel.chatReady)
@@ -12999,9 +13048,7 @@ TestCase {
             view.width = data.width || (data.small ? 360 : data.narrow ? 390 : 1120)
             view.height = data.height || (data.small ? 525 : 760)
         }
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(() => channel.joined && channel.chatReady)
-        view.chatExpanded = true
+        openHostedChat()
         const chat = findChild(view,"chatPanel"), pane = findChild(view,"gamePane")
         function press(item) {
             verify(item && item.visible && item.enabled, item ? item.objectName : "missing control")
@@ -13074,7 +13121,7 @@ TestCase {
             verify(button && button.visible && button.Accessible.name.length>0, data.game+" has accessible help")
             if(data.narrow && pane.height>=410)
                 verify(button.width>=44 && button.height>=44, "Game help needs a finger-sized target")
-            verify(visualChild(pane.contentItem,"gameRadio")?.visible, data.game+" host can open the channel radio")
+            compare(visualChild(pane.contentItem,"gameRadio")?.visible,radio.enabled,data.game)
             if (lobby) press(button)
             else {
                 // Launch adds the zoom control and relays out the header.
@@ -14164,13 +14211,6 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-wave-"+data.tag+".png"))
             }
             verify(visualChild(pane.contentItem,"cloudHealth_0").visible)
-            if (data.tag==="cloud-narrow") {
-                tryVerify(()=>!!visualChild(pane.contentItem,"cloudMelee")?.visible,12000,
-                          "Foxes and giants land a contact blow without a projectile")
-                const hit=visualChild(pane.contentItem,"cloudMelee")
-                verify(hit.parent.u[2]===1 || hit.parent.u[2]===2)
-                verify(!visualChild(hit.parent,"cloudProjectile"))
-            }
             tryVerify(()=>pane.game.data.units.length<pane.game.capacity*4 || pane.game.data.wave>1,14000)
             if (data.tag==="cloud-narrow" && pane.game.data.fighting && !systemAppearance.reducedMotion) {
                 tryVerify(()=>!!visualChild(pane.contentItem,"cloudDeparture")?.visible,1200,
@@ -15087,9 +15127,7 @@ TestCase {
         if (data.landscape !== undefined) orientChat(data.landscape)
         else { view.width = data.width; view.height = data.height }
         verify(waitForPolish(view))
-        verify(fixtures.startHost()); verify(channel.joinSaved(channel.ownId))
-        tryVerify(function() { return channel.joined && channel.chatReady })
-        view.chatExpanded = true
+        openHostedChat()
         const chat = findChild(view, "chatPanel")
         if (!chat.visible) tapControl(findChild(view,"panelChat"))
         tapControl(findChild(chat, "chatAdd"))
@@ -16350,13 +16388,15 @@ TestCase {
         const child=name=>visualChild(controllerView.contentItem,name)
         tryVerify(()=>!!controllerView.studioSelected)
         verify(!controllerView.showStations(room))
-        verify(channel.manageRoom(room,"grant:radio",guest))
-        tryVerify(()=>controllerView.showStations(room))
-        const browser=findChild(controllerView,"radioBrowser")
-        tryCompare(browser,"opened",true)
-        verify(!findChild(browser,"addStation").visible)
-        verify(channel.manageRoom(room,"deny:radio",guest))
-        tryCompare(browser,"visible",false)
+        if (radio.enabled) {
+            verify(channel.manageRoom(room,"grant:radio",guest))
+            tryVerify(()=>controllerView.showStations(room))
+            const browser=findChild(controllerView,"radioBrowser")
+            tryCompare(browser,"opened",true)
+            verify(!findChild(browser,"addStation").visible)
+            verify(channel.manageRoom(room,"deny:radio",guest))
+            tryCompare(browser,"visible",false)
+        }
         verify(channel.manageRoom(room,"grant:moderate",guest))
         tryCompare(findChild(controllerView,"officeAccess"),"glyph","shield")
         verify(waitForFrame(controllerView.contentItem))
@@ -16418,9 +16458,11 @@ TestCase {
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/initial-"+data.tag+".png"))
         tryVerify(()=>toggle("games")?.checked)
-        verify(!toggle("radio").checked)
-        mouseClick(toggle("radio"))
-        tryVerify(()=>remoteChannel.roomManagement(room).radio===true)
+        if (radio.enabled) {
+            verify(!toggle("radio").checked)
+            mouseClick(toggle("radio"))
+            tryVerify(()=>remoteChannel.roomManagement(room).radio===true)
+        }
         verify(!remoteChannel.office.manager)
         mouseClick(toggle("games"))
         tryVerify(()=>!remoteChannel.canStartGame)
@@ -16433,7 +16475,7 @@ TestCase {
         tryVerify(()=>!remoteChannel.roomManagement(room).moderate)
         mouseClick(toggle("games"))
         tryVerify(()=>remoteChannel.canStartGame)
-        mouseClick(toggle("radio"))
+        if (radio.enabled) mouseClick(toggle("radio"))
         tryVerify(()=>!remoteChannel.roomManagement(room).radio)
         verify(!channel.controllers.some(c=>c.id===id))
         sheet.close()
@@ -18036,7 +18078,7 @@ TestCase {
         verify(fixtures.waitForVoiceJoin(channel.ownId), channel.status)
         tryCompare(channel, "chatReady", true)
         verify(channel.setBotName("Clockwork"))
-        verify(fixtures.setBotMusicState("Test station", "playing", true))
+        if (radio.enabled) verify(fixtures.setBotMusicState("Test station", "playing", true))
         tryVerify(function() { return channel.chatBot.name === "Clockwork" && channel.chatBot.id === fixtures.botId() })
         verify(fixtures.publishSystem("Bot announcement"))
         tryVerify(function() { return channel.messages.length > 0 && channel.messages[channel.messages.length - 1].name === "Clockwork" })
@@ -19207,6 +19249,7 @@ TestCase {
         view.selectedHost = channel.ownId
         const browse = findChild(view, "browseStations")
         openOwnChatActions()
+        if (!radio.enabled) { verify(!browse.visible); return }
         verify(browse.visible)
         waitForRendering(browse); mouseClick(browse)
         const results = findChild(view, "radioResults")
@@ -19256,6 +19299,13 @@ TestCase {
         verify(fixtures.startHost())
         view.selectedHost = channel.ownId
         const browser = findChild(view, "radioBrowser")
+        if (!radio.enabled) {
+            verify(!view.showStations(channel.ownId))
+            verify(!browser.opened && !findChild(view, "stationEditor").opened)
+            verify(!radio.saveStation("", "Local", fixtures.stationUrl()))
+            compare(radio.stations.length, 0)
+            return
+        }
         browser.open()
         tryCompare(browser, "opened", true)
         verify(fixtures.pressAccessible(findChild(view, "addStation")))

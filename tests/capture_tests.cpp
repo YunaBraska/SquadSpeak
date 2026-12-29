@@ -116,8 +116,12 @@ private slots:
         int rate = 0;
         size_t received = 0, longest = 0;
         int discontinuities = 0;
+        // Keep a full, uninterrupted speech loop even if the CI audio server
+        // drops a packet late in the first loop. Never splice across a gap.
+        constexpr int speechSeconds = 8;
+        constexpr int deadlineMs = 4000 + 2 * speechSeconds * 1000;
         QElapsedTimer timer; timer.start();
-        while (timer.elapsed() < 12000 && (rate == 0 || reference.size() < size_t(rate * 8))) {
+        while (timer.elapsed() < deadlineMs && (rate == 0 || reference.size() < size_t(rate * speechSeconds))) {
             QTest::qWait(10);
             auto block = monitor.take();
             QVERIFY2(monitor.error().isEmpty(), qPrintable(monitor.error()));
@@ -129,7 +133,7 @@ private slots:
             longest = std::max(longest, reference.size());
         }
         monitor.stop();
-        QVERIFY2(rate > 0 && reference.size() >= size_t(rate * 8), qPrintable(QStringLiteral(
+        QVERIFY2(rate > 0 && reference.size() >= size_t(rate * speechSeconds), qPrintable(QStringLiteral(
             "Reference rate %1, received %2, longest contiguous %3, discontinuities %4; producer state %5, exit %6: %7")
             .arg(rate).arg(received).arg(longest).arg(discontinuities).arg(producer_.state()).arg(producer_.exitCode())
             .arg(QString::fromUtf8(producer_.readAllStandardError()))));

@@ -208,8 +208,9 @@ class PublicationTests(unittest.TestCase):
         prepare = workflow.split("\n  prepare:\n", 1)[1].split("\n  linux:", 1)[0]
         self.assertRegex(prepare, r"if: steps.mode.outputs.sign_macos == 'true'\n +uses: "
                                   r"YunaBraska/YunaBraska/\.github/actions/apple-signing/check-updates@[0-9a-f]{40}")
-        self.assertIn("UPDATE_PRIVATE_KEY: ${{ secrets.SQUADSPEAK_UPDATE_PRIVATE_KEY }}", prepare)
-        self.assertIn("UPDATE_PUBLIC_KEY: ${{ vars.SQUADSPEAK_UPDATE_PUBLIC_KEY }}", prepare)
+        self.assertIn("UPDATE_PRIVATE_KEY: ${{ secrets.MACOS_UPDATE_PRIVATE_KEY }}", prepare)
+        self.assertIn("UPDATE_PUBLIC_KEY: ${{ vars.MACOS_UPDATE_PUBLIC_KEY }}", prepare)
+        self.assertNotIn("SQUADSPEAK_UPDATE_", workflow)
 
     def test_macos_ci_requests_delivery_paced_audio(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
@@ -693,7 +694,10 @@ elif name == "xcrun" and args[:2] == ["notarytool", "log"]:
             r"YunaBraska/YunaBraska/\.github/workflows/wc_app_delivery\.yml@[0-9a-f]{40}",
         )
         self.assertIn("artifact_name: release-assets-${{ github.sha }}", workflow)
-        self.assertIn("release_notes_file: release-notes.md", workflow)
+        self.assertNotIn("release-notes.md", workflow)
+        self.assertIn("release_notes_prefix:", workflow)
+        self.assertIn("squadspeak-third-party-sources.tar.gz", workflow)
+        self.assertIn("/archive/${{ github.sha }}.tar.gz", workflow)
         self.assertNotIn("gh release ", workflow)
 
     def test_publication_rejects_prerelease_version(self):

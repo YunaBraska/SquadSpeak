@@ -212,6 +212,7 @@ private slots:
         VoiceSession session(directory.filePath("session.json"));
         LocalChannel channel(session, directory.filePath("channel.json"), TlsIdentity::create());
         RadioPlayer radio(directory.filePath("radio.json"));
+        QVERIFY(radio.bind(channel));
         TrayMenu menu;
         addTrayQuickActions(menu, session, channel, radio);
 
@@ -234,6 +235,7 @@ private slots:
         QVERIFY(mute->isVisible());
         QVERIFY(deafen->isVisible());
         QVERIFY(leave->isVisible());
+        QCOMPARE(radioAction->isVisible(), radio.enabled());
         QVERIFY(mute->isChecked());
         QVERIFY(!deafen->isChecked());
 
@@ -325,6 +327,7 @@ private slots:
         QVERIFY(!leave->isVisible());
     }
 
+#if SQUADSPEAK_RADIO_ENABLED
     void catalogFavoritesAppearFirstInTheJoinedHostsRadioMenu() {
         QTemporaryDir directory;
         VoiceSession session(directory.filePath("session"));
@@ -541,7 +544,7 @@ private slots:
         QVERIFY(!radio.active());
     }
 #endif
-
+#endif
 };
 
 QTEST_MAIN(TrayMenuTests)

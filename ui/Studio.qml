@@ -228,7 +228,7 @@ Rectangle {
         if(role==="pet")return animals.canLure
         if(role==="connection")return !network.remoteMode || (spec[2]===106 && spec.length===8)
         if(role==="picture")return canEdit
-        if(role==="radio")return !!office.radio
+        if(role==="radio")return radio.enabled && !!office.radio
         return true
     }
     // Adjacent devices form one visual group. Show the closest available

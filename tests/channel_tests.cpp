@@ -3862,16 +3862,19 @@ private slots:
         QTRY_VERIFY(!memberMessages(host.channel).isEmpty());
         QCOMPARE(atVisitor.size(),0);
         QVERIFY(memberMessages(visitor.channel).isEmpty());
+#if SQUADSPEAK_RADIO_ENABLED
         QVERIFY(host.channel.setMusicState("Station","playing",true));
         QTRY_VERIFY(visitor.channel.chatBot()["musicActive"].toBool());
         QVERIFY(host.channel.sendMusic(voicePacket(220)));
         QTRY_COMPARE(atVisitor.size(),1);
         QCOMPARE(atVisitor.first().first().toString(),host.channel.musicId());
+        atVisitor.clear();
+#endif
         QCOMPARE(atHost.size(),1);
         QVERIFY(guest.channel.officeAction(child,{{"op","enter"},{"room",1},{"to",0}}));
         QTRY_COMPARE(guest.channel.office()["host"].toString(),id);
         QVERIFY(guest.channel.sendAudio(voicePacket()));
-        QTRY_COMPARE(atVisitor.size(),2);
+        QTRY_COMPARE(atVisitor.size(),1);
         QCOMPARE(atVisitor.last().first().toString(),peer);
         QCOMPARE(atHost.size(),1);
     }
@@ -4053,6 +4056,7 @@ private slots:
         QCOMPARE(atAlly.size(), 2);
         QCOMPARE(atHost.size(), 1);
         QCOMPARE(atHost.first().first().toString(), ally.channel.ownId());
+#if SQUADSPEAK_RADIO_ENABLED
         QVERIFY(host.channel.setMusicState("Station", "playing", true));
         for (auto* d : {&host, &rival, &ally, &visitor})
             QTRY_VERIFY(d->channel.chatBot().value("musicActive").toBool());
@@ -4062,6 +4066,7 @@ private slots:
             spy->removeLast();
         }
         QVERIFY(host.channel.setMusicState({}, {}, false));
+#endif
         QVERIFY(ally.channel.gameAction("leave", match));
         QTRY_VERIFY(ally.channel.currentGame().isEmpty());
         QVERIFY(host.channel.sendAudio(voicePacket()));
@@ -9939,8 +9944,9 @@ private slots:
         QVERIFY(!guest.channel.manageRoom(room,"radio","1"));
         QVERIFY(!host.channel.manageRoom(room,"grant:unknown",id));
         QVERIFY(!host.channel.manageRoom(room,"grant:radio",other.channel.ownId()));
-        QVERIFY(host.channel.manageRoom(room,"grant:radio",id));
         auto permissions=[&]{return guest.channel.roomManagement(room);};
+#if SQUADSPEAK_RADIO_ENABLED
+        QVERIFY(host.channel.manageRoom(room,"grant:radio",id));
         QTRY_VERIFY(permissions()["radio"].toBool());
         QVERIFY(!permissions().contains("members"));
         QVERIFY(!permissions().contains("token"));
@@ -9953,6 +9959,11 @@ private slots:
         QCOMPARE(radio.last().at(1).toString(),"catalog-choice");
         QVERIFY(!host.channel.manageRoom(room,"station","https://invalid.invalid"));
         QVERIFY(host.channel.manageRoom(room,"deny:radio",id));
+#else
+        QVERIFY(!host.channel.manageRoom(room,"grant:radio",id));
+        QVERIFY(!guest.channel.manageRoom(room,"station","catalog-choice"));
+        QVERIFY(radio.isEmpty());
+#endif
         QTRY_VERIFY(permissions().isEmpty());
         QVERIFY(!guest.channel.manageRoom(room,"radio","1"));
         QVERIFY(host.channel.manageRoom(room,"deny:games",id));
@@ -13167,7 +13178,12 @@ int main(int argc, char** argv) {
         return controlledProcess(application);
     }
 #endif
-    ChannelTests tests;
-    return QTest::qExec(&tests, argc, argv);
+    // Qt's asynchronous DNS results rely on aboutToQuit and deferred deletion.
+    // Run the fixture inside the application loop so it gets normal shutdown.
+    QTimer::singleShot(0, &application, [&] {
+        ChannelTests tests;
+        application.exit(QTest::qExec(&tests, argc, argv));
+    });
+    return application.exec();
 }
 #include "channel_tests.moc"
