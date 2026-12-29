@@ -320,6 +320,7 @@ public:
     bool setMusicState(const QString& name, const QString& state, bool active);
     bool sendMusic(const QByteArray& packet);
     [[nodiscard]] QString musicId() const;
+    [[nodiscard]] bool listeningAtHome() const;
     [[nodiscard]] bool screenSharing() const { return screenSharing_; }
     [[nodiscard]] QVariantMap screenView() const;
     Q_INVOKABLE QVariantMap screenInfo(const QString& hostId) const;
@@ -674,7 +675,6 @@ private:
     void receiveScreen(Client& client, const QJsonObject& message);
     QString musicName_;
     QString musicState_;
-    [[nodiscard]] bool listeningAtHome() const;
     bool musicActive_ = false;
     bool botSleeping_ = false;
     qint64 botLastActive_ = 0;

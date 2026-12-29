@@ -19,6 +19,7 @@
 #include "voice_mixer.hpp"
 #include <QNetworkInterface>
 #include <QSignalSpy>
+#include <QSemaphore>
 #include <QThread>
 #include <QtQuickTest/quicktest.h>
 #include <QQmlEngine>
@@ -455,6 +456,86 @@ public slots:
     }
     bool setAudioVoiceState(bool joined, bool transmit) {
         return audio_->setVoiceState(joined, transmit, true);
+    }
+    bool localRadioDuringBlockedUi() {
+        QTemporaryDir dir;
+        QSemaphore audible;
+        AudioModel model(dir.filePath("local-radio.ini"));
+        RadioStation station;
+        RadioPlayer radio(dir.filePath("radio.json"));
+        model.useTestDevice([](std::span<float>) {}, [&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(), pcm.end(), [](float v) { return std::abs(v)>.002; }))
+                audible.release();
+        }, {});
+        const QVariantList sources{QVariantMap{{"id","radio"},{"available",true},{"music",true}}};
+        if (!model.setParticipants(sources) || !model.setVoiceState(true,false)) return false;
+        model.monitorRadio(radio,"radio");
+        int duplicates=0;
+        connect(&radio,&RadioPlayer::audioPacket,&model,[&](const QByteArray& p) {
+            if (model.receiveAudio("radio",p)) ++duplicates;
+        });
+        QSignalSpy saved(&radio,&RadioPlayer::stationSaved);
+        if (!radio.setAvailable(true) || !radio.saveStation({},"Loopback",station.url()) ||
+            !saved.wait(17000) || radio.stations().isEmpty() ||
+            !radio.play(radio.stations().first().toMap().value("id").toString())) return false;
+        if (!QTest::qWaitFor([&] { return audible.available()>=3; },10000)) return false;
+        // The loopback server normally runs on this thread. Feed the HTTP
+        // decoder another second of non-silent PCM before stopping UI events.
+        QByteArray pcm(96000,0);
+        for (int i=0; i<48000; ++i) qToLittleEndian<qint16>(i%96<48 ? 6000 : -6000,pcm.data()+2*i);
+        for (auto* socket:station.sockets) if (socket->state()==QAbstractSocket::ConnectedState) {
+            socket->write(pcm);
+            socket->flush();
+        }
+        audible.tryAcquire(audible.available());
+        const bool continuous = audible.tryAcquire(16, 850);
+        if (duplicates) return false;
+        model.monitorRadio(radio,{});
+        const bool resumed=QTest::qWaitFor([&] { return duplicates>0; },3000);
+        radio.stop();
+        return continuous && resumed;
+    }
+    bool duplexDuringBlockedUi() {
+        // Only the external devices are substituted. Exercise the real 48 kHz
+        // encoder, ingress, mix, output clock and shutdown with no system I/O.
+        QSemaphore writes, captures;
+        std::atomic_int serial{0};
+        AudioModel model(folder_.filePath("duplex.ini"));
+        QSignalSpy sent(&model, &AudioModel::audioPacket);
+        model.useTestDevice([&](std::span<float> pcm) {
+            for (float& sample : pcm) sample = (++serial % 96 < 48) ? .15f : -.15f;
+        }, [&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(), pcm.end(), [](float v) { return std::abs(v) > .001; }))
+                writes.release();
+        }, [&](const QByteArray& p) {
+            if (!p.isEmpty()) captures.release();
+        });
+        const QVariantList peers{QVariantMap{{"id", "peer"}, {"available", true}}};
+        if (!model.setParticipants(peers) || !model.setVoiceState(true, true, true)) return false;
+        squad::VoiceMixer sender(2);
+        std::array<float, 1920> data{};
+        for (size_t i=0; i<data.size(); ++i) data[i] = i%96 < 48 ? .12f : -.12f;
+        auto feed = [&] {
+            for (int i=0; i<10; ++i)
+                if (!model.receiveAudio("peer", sender.encode(data,48000).first())) return false;
+            return true;
+        };
+        // Do not process a single GUI event while waiting for both directions.
+        if (!feed() || !writes.tryAcquire(4, 800) || !captures.tryAcquire(10, 800)) return false;
+        // A slow dispatcher must retain only fresh packets. Muting before it
+        // catches up must invalidate even packets encoded in the same room.
+        QCoreApplication::sendPostedEvents(&model, QEvent::MetaCall);
+        if (sent.isEmpty() || sent.size()>6) return false;
+        sent.clear();
+        if (!captures.tryAcquire(3, 500) || !model.setVoiceState(true, false, true)) return false;
+        QCoreApplication::sendPostedEvents(&model, QEvent::MetaCall);
+        if (!sent.isEmpty()) return false;
+        if (!model.setDeafened(true) || model.receiveAudio("peer", sender.encode(data,48000).first())) return false;
+        if (!model.setVoiceState(false, false) || !model.setDeafened(false)) return false;
+        if (!model.setVoiceState(true, true, true)) return false;
+        writes.tryAcquire(writes.available());
+        captures.tryAcquire(captures.available());
+        return feed() && writes.tryAcquire(4, 800) && captures.tryAcquire(3, 500);
     }
     bool captureSurvivesCallbackPauses() {
         QSignalSpy packets(audio_.get(), &AudioModel::audioPacket);

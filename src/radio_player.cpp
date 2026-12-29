@@ -213,6 +213,7 @@ private:
     void publish(quint64 token, QByteArray packet) {
         std::lock_guard lock(mutex);
         if (token != generation.load()) return;
+        emit radio.decodedPacket(packet);
         if (!count) QCoreApplication::postEvent(this, new QEvent(packetReady), Qt::HighEventPriority);
         if (!count || latestGeneration != token) {
             first.restart();

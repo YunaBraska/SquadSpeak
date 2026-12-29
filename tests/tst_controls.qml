@@ -65,6 +65,13 @@ Item {
         function cleanup() {
             fixtures.cancelNotifications()
         }
+        function test_localRadioKeepsPlayingDuringBlockedUi() {
+            if (!radio.enabled) skip("Radio disabled in this build")
+            verify(fixtures.localRadioDuringBlockedUi())
+        }
+        function test_audioContinuesDuringBlockedUiAndAfterRejoin() {
+            verify(fixtures.duplexDuringBlockedUi())
+        }
         function test_quietRunRejectsPlaybackBeforeOpeningADevice() {
             if (deviceAudioTests) return
             // The test build mutes QSoundEffect. Even a muted stream must be rejected.

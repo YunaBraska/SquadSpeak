@@ -543,6 +543,24 @@ trying another route. Abort on identity mismatch or denial. A valid meeting
 token replaces the password until revoked. New devices still need approval.
 A code cannot approve devices, pair them or trigger other protocol probes.
 
+## Audio scheduling
+
+One audio thread owns microphone capture, echo cancellation, noise reduction,
+Opus coding, mixing and device playback. It also clocks notification sounds.
+The UI applies settings and device selection as queued snapshots. At most one
+meter update awaits UI delivery. Continuous activity is sampled at 20 Hz.
+The audio thread stops and joins before the model releases language resources.
+
+The local host can monitor its own station directly from the decoder while
+listening at home. Suppress that station's duplicate transport copy. Screen
+sharing returns playback to the channel so active screen audio takes priority.
+
+The existing channel transport owns authorization, routing and packet delivery.
+Only six outgoing 20 ms frames can wait for transport. Discard frames older
+than 120 ms and invalidate pending transmission on mute or a change of room,
+device or transmission mode. The device clock keeps running through a blocked
+UI. An interruption to network delivery can still exhaust buffered sound.
+
 ## Native channel transport
 
 The established TLS connection carries frames with a four-byte network-order

@@ -1,26 +1,19 @@
 #pragma once
 
 #include "audio_profiles.hpp"
-#include "audio_stream_recovery.hpp"
-#include "voice_mixer.hpp"
-#include "echo_canceller.hpp"
-#include "output_monitor.hpp"
-#include "speech_output.hpp"
+#include "audio_engine.hpp"
+#include <QThread>
 #include "local_language.hpp"
 #include <QElapsedTimer>
 #include <QAudioDevice>
-#include <QAudioFormat>
-#include <QAudioSink>
-#include <QAudioSource>
-#include <QSoundEffect>
 #include <QOperatingSystemVersion>
-#include <QBuffer>
 #include <QMediaDevices>
 #include <QObject>
-#include <QTimer>
 #include <QVariantList>
 #include <array>
-#include <memory>
+#include <deque>
+
+class RadioPlayer;
 
 class AudioModel final : public QObject {
     Q_OBJECT
@@ -83,10 +76,18 @@ class AudioModel final : public QObject {
     Q_PROPERTY(QVariantList inputSpectrum READ inputSpectrum NOTIFY levelsChanged)
     Q_PROPERTY(QVariantList outputSpectrum READ outputSpectrum NOTIFY levelsChanged)
 public:
+    ~AudioModel() override;
+#ifdef QT_TESTLIB_LIB
+    void useTestDevice(std::function<void(std::span<float>)> input,
+        std::function<void(std::span<const float>)> output, std::function<void(const QByteArray&)> encoded);
+#endif
     explicit AudioModel(const QString& settingsFile, QObject* parent = nullptr);
-#if defined(QT_TESTLIB_LIB) && defined(Q_OS_DARWIN)
+#if defined(QT_TESTLIB_LIB)
     // Muting a stream still wakes Core Audio. Only device tests should open it.
     const bool deviceAudioEnabled = qEnvironmentVariable("SQUADSPEAK_TEST_AUDIO_IO") == "1"
+        || (!qEnvironmentVariableIsSet("SQUADSPEAK_TEST_AUDIO_IO") &&
+            QOperatingSystemVersion::currentType() != QOperatingSystemVersion::MacOS &&
+            QOperatingSystemVersion::currentType() != QOperatingSystemVersion::IOS)
         || (QOperatingSystemVersion::currentType() == QOperatingSystemVersion::IOS
             && qEnvironmentVariable("SQUADSPEAK_TEST_INPUT") == "present");
 #else
@@ -114,8 +115,8 @@ public:
     [[nodiscard]] double lowPassHz() const { return profile_.lowPassHz; }
     [[nodiscard]] bool gainAutomatic() const { return profile_.gainAutomatic; }
     [[nodiscard]] bool highPassAutomatic() const { return profile_.highPassAutomatic; }
-    [[nodiscard]] double effectiveGainDb() const { return processor_ ? processor_->gainDb() : !profile_.gainEnabled || gainAutomatic() ? 0 : gainDb(); }
-    [[nodiscard]] double effectiveHighPassHz() const { return processor_ ? processor_->highPassHz() : profile_.initialHighPassHz(); }
+    [[nodiscard]] double effectiveGainDb() const { return capturing_ ? effectiveGain_ : !profile_.gainEnabled || gainAutomatic() ? 0 : gainDb(); }
+    [[nodiscard]] double effectiveHighPassHz() const { return capturing_ ? effectiveHighPass_ : profile_.initialHighPassHz(); }
     Q_INVOKABLE bool setGainAutomatic(bool automatic);
     Q_INVOKABLE bool setHighPassAutomatic(bool automatic);
     [[nodiscard]] QVariantList filterResponse() const;
@@ -124,15 +125,15 @@ public:
     [[nodiscard]] bool echoAutomatic() const { return !echoSuppression_; }
     [[nodiscard]] double echoStrength() const { return echoSuppression_.value_or(0.5); }
     [[nodiscard]] QString echoReference() const;
-    [[nodiscard]] bool echoRetryAvailable() const { return source_ && echoCancellation() && outputMonitor_.retryNeeded(); }
+    [[nodiscard]] bool echoRetryAvailable() const { return capturing_ && echoCancellation() && activity_.retry; }
     Q_INVOKABLE bool retryEchoReference();
     [[nodiscard]] bool activationAutomatic() const { return activation_.automatic; }
     [[nodiscard]] bool activationMinimumEnabled() const { return activation_.minimumEnabled; }
     [[nodiscard]] double activationMinimumDb() const { return activation_.minimumDb; }
-    [[nodiscard]] double activationThresholdDb() const { return mixer_.activationThresholdDb(); }
-    [[nodiscard]] double activationLevelDb() const { return mixer_.activationLevelDb(); }
-    [[nodiscard]] bool activationOpen() const { return mixer_.voiceActive(); }
-    [[nodiscard]] bool voiceSending() const { return voiceActive_ && transmitEnabled_ && !testActive() && (mixer_.voiceActive() || mixer_.capturePending()); }
+    [[nodiscard]] double activationThresholdDb() const { return activity_.threshold; }
+    [[nodiscard]] double activationLevelDb() const { return activity_.input; }
+    [[nodiscard]] bool activationOpen() const { return activity_.speaking; }
+    [[nodiscard]] bool voiceSending() const { return voiceActive_ && transmitEnabled_ && !testActive() && activity_.sending; }
     [[nodiscard]] QVariantMap playbackLevels() const;
     [[nodiscard]] double transmitLevel() const;
     [[nodiscard]] double musicVolume() const { return musicVolume_; }
@@ -164,7 +165,7 @@ public:
     [[nodiscard]] bool notificationsActive() const { return !notifications_.empty(); }
     Q_INVOKABLE bool previewOutput(double volume, bool sessionAudio = true);
     [[nodiscard]] double maximumFrequency() const;
-    [[nodiscard]] bool running() const { return source_ != nullptr && wantsCapture_; }
+    [[nodiscard]] bool running() const { return capturing_ && wantsCapture_; }
     [[nodiscard]] bool testActive() const { return testingOutput_; }
     [[nodiscard]] bool automaticVolume() const { return automaticVolume_; }
     [[nodiscard]] QString inputStatus() const { return inputStatus_; }
@@ -198,6 +199,9 @@ public:
     Q_INVOKABLE bool setParticipantVolume(const QString& peer, double value);
     bool setVoiceState(bool joined, bool transmit, bool pushToTalk = false, int packetLimit = 4000);
     bool setParticipants(const QVariantList& participants, const QString& channel = {});
+    // The local decoder is stopped before its audio engine. The empty ID
+    // returns playback to the regular authorized channel stream.
+    void monitorRadio(RadioPlayer& radio, const QString& id);
     bool receiveAudio(const QString& peer, const QByteArray& packet, int missing = 0, int missingFrameSamples = 960, bool last = false);
     Q_INVOKABLE bool start();
     Q_INVOKABLE bool stop();
@@ -220,25 +224,18 @@ private:
     bool playSound(const QString& sound, double volume, const QString& kind = {}, const QString& text = {});
     void advanceNotifications();
     void refreshDevices();
-    void beginCapture();
     bool ensureCapture();
-    void stopCapture();
-    void beginPlayback();
-    void closePlayback();
-    void playVoice();
-    void consume();
-    void sendCapture(QList<QByteArray> packets = {});
-    void monitorOutput(bool retry = false);
+    void syncEngine(bool newRoute = false);
+    void syncLanguage();
+    void resetMeter();
     bool updateProfile(squad::InputProfile profile);
     bool updateActivation(squad::VoiceActivation activation);
     bool updateEcho(std::optional<double> strength);
-    void applyActivation();
     void applyOutputVolumes();
     bool saveChannelMusicVolume(const QString& source, std::optional<double> value);
     bool select(bool input, const QString& deviceId);
     void setStatus(QString status, bool input = true);
     static QAudioDevice resolve(const QList<QAudioDevice>& devices, const QByteArray& selected, bool input);
-    static QAudioFormat captureFormat(const QAudioDevice& device);
     squad::AudioProfiles profiles_;
     QMediaDevices devices_;
     QAudioDevice input_;
@@ -247,10 +244,6 @@ private:
     std::array<double, squad::AudioLevels::spectrumSize> filterResponse_{};
     double noiseSuppression_ = 0;
     std::optional<double> echoSuppression_;
-    squad::EchoCanceller echo_{2};
-    OutputMonitor outputMonitor_;
-    qint64 outputReferenceAt_ = -1;
-    bool deviceReference_ = false;
     squad::VoiceActivation activation_;
     double outputVolume_ = 0.5;
     double musicVolume_ = 0.175;
@@ -260,45 +253,33 @@ private:
     QString botLanguage_;
     QString botVoiceId_;
     QVariantMap botVoice_;
-    SpeechOutput speech_;
     LocalLanguage language_;
-    struct Notification { QString kind, sound, text; double volume, speechVolume; };
-    std::deque<Notification> notifications_;
-    enum class NotificationPhase { Idle, Tone, Speech, Drain };
-    NotificationPhase notificationPhase_ = NotificationPhase::Idle;
+    QList<QAudioDevice> inputs_, outputs_;
+    QMetaObject::Connection radioMonitor_;
+    QString monitoredId_;
+    QThread audioThread_;
+    AudioEngine* engine_ = nullptr;
+    AudioEngine::Activity activity_;
+    QHash<QString,AudioEngine::Peer> peers_;
+    quint64 route_ = 0, transmission_ = 0, noticeToken_ = 0;
+    std::deque<AudioEngine::Notice> notifications_;
+    bool noticePlaying_ = false, capturing_ = false;
     qint64 nextOfficeCue_ = 0;
     bool talking() const;
-    qint64 notificationStartedAt_ = 0;
-    qint64 notificationPlaybackEnd_ = 0;
     bool deafened_ = false;
-    QSoundEffect eventSound_;
-    std::unique_ptr<QAudioSource> source_;
-    QIODevice* capture_ = nullptr;
-    QAudioFormat format_;
-    QByteArray pending_;
-    std::unique_ptr<squad::AudioProcessor> processor_;
-    QTimer meter_;
     squad::AudioLevels levels_;
+    double effectiveGain_ = 0, effectiveHighPass_ = 0;
     QString inputStatus_ = tr("Microphone display is off.");
     QString outputStatus_;
-    bool wantsCapture_ = false;
-    QBuffer tone_;
-    std::unique_ptr<QAudioSink> sink_;
-    std::unique_ptr<QAudioSink> voiceSink_;
-    QIODevice* playback_ = nullptr;
-    QAudioFormat playbackFormat_;
-    QTimer playbackTimer_;
-    squad::AudioStreamRecovery inputRecovery_, outputRecovery_;
     QElapsedTimer clock_;
-    qint64 lastPacketAt_ = -1;
-    qint64 activityPublishedAt_ = -50;
-    squad::VoiceMixer mixer_{2, 40};
     QVariantList participants_;
-    QHash<QString, double> participantVolumes_;
-    bool voiceActive_ = false;
-    bool transmitEnabled_ = false;
-    bool pushToTalk_ = false;
-    bool testingOutput_ = false;
+    QHash<QString,double> participantVolumes_;
+    bool wantsCapture_ = false, voiceActive_ = false, transmitEnabled_ = false;
+    bool pushToTalk_ = false, testingOutput_ = false, permitted_ = false;
+    int packetLimit_ = 4000;
+#ifdef QT_TESTLIB_LIB
+    bool testDevice_ = false;
+#endif
     bool automaticVolume_ = true;
     bool permissionPending_ = false;
     bool inputFailed_ = false;

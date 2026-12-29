@@ -60,6 +60,8 @@ signals:
     void changed();
     void stationsChanged();
     void audioPacket(const QByteArray& packet);
+    // Emitted on the decoder thread. Only feed the bounded audio input here.
+    void decodedPacket(const QByteArray& packet);
     void stationSaved(const QVariantMap& station, bool ok);
 private:
     static QJsonObject station(const QString& id, const QString& name, const QString& url);
