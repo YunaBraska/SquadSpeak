@@ -603,6 +603,41 @@ private slots:
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, gated.setVoiceActivation({true, false, 1}));
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, gated.setVoiceActivation({true, true, std::numeric_limits<double>::quiet_NaN()}));
     }
+    void quietSpeechRecoversAfterSustainedBackgroundNoise_data() {
+        QTest::addColumn<int>("channels");
+        QTest::addColumn<double>("strength");
+        QTest::newRow("mono") << 1 << .5;
+        QTest::newRow("stereo") << 2 << .5;
+        QTest::newRow("no-suppression") << 2 << 0.;
+    }
+    void quietSpeechRecoversAfterSustainedBackgroundNoise() {
+        QFETCH(int, channels);
+        QFETCH(double, strength);
+        squad::VoiceMixer sender(channels), fresh(channels);
+        for (auto* mic : {&sender, &fresh})
+            mic->setVoiceActivation({true, true, -45}).setNoiseSuppression(strength);
+        // Two whole periods per capture frame. No clicks at buffer boundaries.
+        std::vector<float> hum;
+        for (float sample : tone(.06, 48000, 960, 100)) hum.insert(hum.end(), channels, sample);
+        int noisePackets = 0;
+        for (int frame = 0; frame < 1200; ++frame) {
+            const auto sent = sender.encode(hum, 48000);
+            if (frame >= 1000) noisePackets += sent.size();
+        }
+        const double learned = sender.activationThresholdDb();
+        int expected = 0, received = 0;
+        for (int frame = 0; frame < 150; ++frame) {
+            const auto speech = speechFrame(frame, channels, .1);
+            expected += fresh.encode(speech, 48000).size();
+            received += sender.encode(speech, 48000).size();
+        }
+        QCOMPARE(noisePackets, 0);
+        QVERIFY(expected > 60);
+        QVERIFY2(received >= expected - 5,
+                 qPrintable(QString("After hum at a learned threshold of %1 dBFS, sent %2 of %3 speech frames")
+                                .arg(learned).arg(received).arg(expected)));
+    }
+
     void automaticThresholdLearnsBackgroundAndManualThresholdStaysFixed() {
         squad::VoiceMixer gated;
         gated.setVoiceActivation({true, true, -45});

@@ -212,9 +212,17 @@ QList<QByteArray> VoiceMixer::encode(std::span<const float> samples, int sampleR
             observer(std::span(noiseSuppression_ > 0 ? alignedPreview : original).first(frameSamples),
                 std::span(frame, frameSamples));
         }
-        if (activation_.enabled && activation_.automatic && speechProbability < 0.2 && !speechFrame) {
-            const auto target = std::clamp(speechLevelDb + 10, -70.0, -20.0);
-            activationThresholdDb_ += std::clamp(target - activationThresholdDb_, -0.12, 0.02);
+        if (activation_.enabled && activation_.automatic) {
+            if (speechProbability < 0.2 && !speechFrame) {
+                const auto target = std::clamp(speechLevelDb + 10, -70.0, -20.0);
+                activationThresholdDb_ += std::clamp(target - activationThresholdDb_, -0.12, 0.02);
+            } else if (speechConfidence >= 0.8 && speechLevelDb >= VoiceActivation{}.thresholdDb
+                       && speechLevelDb < activationThresholdDb_) {
+                // Learning stops during speech. When both 10 ms halves confirm
+                // speech audible at the default level, undo a stale noise rise.
+                // The user's explicit minimum is still applied below.
+                activationThresholdDb_ = VoiceActivation{}.thresholdDb;
+            }
         }
         if (activation_.automatic && activation_.minimumEnabled)
             activationThresholdDb_ = std::max(activationThresholdDb_, activation_.minimumDb);

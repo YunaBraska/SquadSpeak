@@ -1011,6 +1011,12 @@ of the affected stream. Silence counts as progress. Device errors retry
 after 500 ms, doubling to at most 30 seconds until samples flow again.
 Stopping transmission or playback cancels its pending recovery.
 
+Automatic voice activation learns the ambient noise level. If a previously
+loud environment would suppress speech that meets the default threshold,
+two confident 10 ms speech detections in the same frame restore that
+threshold. An explicit minimum still applies. Manual activation and
+push-to-talk do not use this correction.
+
 These are current implementation contracts with public tests, not claims of universal performance.
 
 Die technischen Stufen sind 3840x2160/30 bei 12 Mbit/s, 1920x1080/30 bei
