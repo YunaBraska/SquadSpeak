@@ -4873,8 +4873,16 @@ TestCase {
             studio=visualChild(view.contentItem,"studio")
             tryVerify(()=>!!face())
             tryCompare(face(),"speaking",false)
+            // A final packet can still be in flight after the speaker fades.
+            // Wait until the host sees the mute before advancing the idle clock.
+            const participant=()=>channel.participants.find(p=>p.id===id)
+            verify(fixtures.sendShowcaseSpeechFrame())
+            verify(remoteSession.setMuted(true))
+            tryVerify(()=>!!participant()?.muted)
             for(let i=0;i<6;i++)verify(fixtures.advanceTime())
-            tryVerify(()=>channel.participants.find(p=>p.id===id)?.sleeping)
+            tryVerify(()=>!!participant()?.sleeping)
+            verify(remoteSession.setMuted(false))
+            tryVerify(()=>participant()?.muted===false && participant().sleeping)
             tryVerify(()=>!!face()?.sleeping && !face().speaking)
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
@@ -8318,7 +8326,7 @@ TestCase {
     }
 
     function test_lootLanternPreviewsBothNeighboursWithoutGivingAwayTheirContents() {
-        const {host,guest,actor,receiver,merchant}=dealLootCardToEitherPlayer(8)
+        const {host,guest,panes,actor,receiver,merchant}=dealLootCardToEitherPlayer(8)
         const chest=(i,pane=actor)=>visualChild(pane.contentItem,"chest_"+i)
         const marked=pane=>pane.game.data.boxes.map((_,i)=>i).filter(i=>
             chest(i,pane).Accessible.description.includes(Info.lootLabels()[8]))
@@ -8348,7 +8356,7 @@ TestCase {
             verify(fixtures.saveWindow(win,imageDirectory+"/loot-lantern.png"))
         }
         clickAfterLayout(chest(9))
-        tryVerify(()=>receiver.game.data.turn!==merchant && !receiver.game.data.busy)
+        tryVerify(()=>panes.every(p=>p.game.data.turn===1-merchant && !p.game.data.busy))
         compare(marked(actor),[])
         verify(host.act("leave"))
         if(guest.playing)verify(guest.act("leave"))
