@@ -17336,6 +17336,37 @@ TestCase {
         tryVerify(()=>field.projection.elevation===0)
     }
 
+    function test_neonAtriumCanBeRecognisedFromBothApproaches() {
+        resizeGameWindow(390,760)
+        const game=fixtures.neonConcourse(0)
+        const mid=game.data.map.length/2
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>!!child("neonField")?.projection)
+        const field=child("neonField")
+        tryCompare(child("board_neon").item,"opacity",1)
+        for(const sign of [-1,1]) {
+            // Replay both sides of the same concourse without changing the map.
+            const frame=JSON.parse(JSON.stringify(game))
+            frame.data.pilots[0].splice(0,3,mid+4*sign,mid,sign<0?0:Math.PI)
+            pane.game=frame
+            const turn=frame.data.pilots[0][2]-field.projection.a
+            if(Math.abs(turn)>.02)mouseDrag(field,field.width/2,field.height/2,Math.round(turn/.0053),0,Qt.LeftButton)
+            tryVerify(()=>Math.abs(field.projection.p[0]-mid-4*sign)<.02 && field.projection.cos*sign<-.99)
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/atrium-"+sign+".png"))
+            // The suspended prism has a warm core above the lane. Do not count
+            // the reticle, the HUD, the actors or the sky near the edge.
+            const ratio=field.Screen.devicePixelRatio, scale=field.projection.focal*ratio/4
+            const strip=field.getContext("2d").getImageData(Math.floor(field.width*ratio/2-scale*.64),
+                Math.floor(field.height*ratio*.51-scale*1.7), Math.floor(scale*1.28), Math.floor(scale*1.12)).data
+            let lit=0
+            for(let i=0;i<strip.length;i+=16)
+                if(strip[i]>180 && strip[i+1]<135 && strip[i+2]>110)++lit
+            verify(lit>strip.length/320,"The atrium needs a distinct landmark above both lines of approach")
+        }
+    }
+
     function test_neonWallHidesTheFarShoulderAtACorner() {
         resizeGameWindow(390,760)
         const game=fixtures.neonConcourse(0)

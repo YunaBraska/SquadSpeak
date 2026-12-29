@@ -647,6 +647,9 @@ void Arcade::Neon::setup(Arcade& a) {
         pair(mid+offset,wing,'.');
         pair(wing,mid+offset,'.');
     }
+    // Step the diagonal wings into the partition. Opposite teams see the
+    // same contour, while the other two wings keep their square junctions.
+    pair(wing-1,wing-1,'3');
     // Freestanding banks leave a one-cell aisle along every room edge.
     // The middle cross carries the escort and the two long flanking routes.
     for (int y = 2; y < mid; y += 2) {
@@ -662,6 +665,10 @@ void Arcade::Neon::setup(Arcade& a) {
             const auto tile=QChar('1'+a.roll(3));
             for (int j=x; j<x+length && j<right-1 && j!=mid; ++j)
                 pair(j,y,tile);
+            // Short returns turn alternating banks into L-shaped cover. Stay
+            // clear of the gallery landings and the central escort lane.
+            if (y % 4 == 2 && y+2 < wing && y+2 < mid && x != mid)
+                pair(x,y+1,tile);
         }
     }
     // Clear both landings. A ramp must never end against a bank of cover.
@@ -1378,6 +1385,9 @@ void Arcade::Neon::deploySquad(Arcade& a) {
             if (i!=gate && i!=gate+side) map[bulkhead][mid+i]='2';
             if (i!=-gate && i!=-gate-side) map[mid+i][bulkhead]='3';
         }
+        // The chamfered corners shelter insertion without narrowing its doors.
+        for (int corner : {-1,1})
+            map[mid+side*(radius-1)][mid+corner*(radius-1)]='2';
         // Cargo decks have a short exposed ramp and a longer service route
         // down either side. Keep the outside circuit and ramp landings clear.
         const int deck=side<0 ? wing : n-1-wing;
@@ -1386,8 +1396,18 @@ void Arcade::Neon::deploySquad(Arcade& a) {
             if (x<ramp || x>=ramp+3) map[deck][x]='4';
         for (int x=4; x<n-5; x+=5) {
             const int rack=2+a.roll(2);
-            for (int y=rack; y<=wing-3; ++y)
-                map[side<0 ? y : n-1-y][x]=map[side<0 ? y : n-1-y][x+1]='1';
+            // Straight cold storage aisles in the north. In the south,
+            // turn one case out of each bank to form an elbow or a slim
+            // column. Keep the same area, two free lanes and the perimeter.
+            for (int y=rack; y<=wing-3; ++y) {
+                auto& row=map[side<0 ? y : n-1-y];
+                row[x]='1';
+                if (side<0 || y!=wing-3) row[x+1]='1';
+            }
+            if (side>0) {
+                if (rack==wing-3) map[n-rack][x]='1';
+                else map[n-1-rack][x+2]='1';
+            }
         }
         const int wall=side<0 ? 3 : n-4;
         const int hatch=mid-2+a.roll(4);

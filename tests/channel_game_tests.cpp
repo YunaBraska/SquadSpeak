@@ -2405,6 +2405,34 @@ private slots:
         }
     }
 
+    void actionArenasGiveInsertionAndWingsDistinctContours() {
+        for (const QString game : {"evac", "neon"}) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game",game},{"capacity",2},{"teams",game=="evac" ? 1 : 2}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto rows=m.view()["data"].toObject()["map"].toArray();
+            const int n=rows.size(), mid=n/2;
+            const auto tile=[&](int x,int y) { return rows[y].toString().at(x); };
+            if (game=="evac") {
+                const int radius=mid/3;
+                for (int x : {-1,1}) for (int y : {-1,1})
+                    QVERIFY(tile(mid+x*(radius-1),mid+y*(radius-1))!='.');
+                // The repair bay has staggered machinery. Its silhouette should
+                // still differ from the opposite cargo racks in a monochrome map.
+                bool narrow=false;
+                for(int y=n-mid/2+2; y<n-2; ++y)
+                    for(int x=2; x<n-2; ++x)
+                        narrow |= tile(x,y)!='.' && tile(x-1,y)=='.' && tile(x+1,y)=='.';
+                QVERIFY(narrow);
+            } else {
+                const int wing=(n/3)&~1;
+                QVERIFY(tile(wing-1,wing-1)!='.');
+                QVERIFY(tile(n-wing,n-wing)!='.');
+            }
+        }
+    }
+
     void blackoutMaintenanceLoopConnectsEveryWingAndSheltersInsertion() {
         for (int seats=2; seats<=16; ++seats) for (int seed=1; seed<=8; ++seed) {
             Match m(seed);

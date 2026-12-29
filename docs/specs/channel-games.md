@@ -500,6 +500,8 @@ ends in a draw.
 
 Blackout uses the same first-person movement and projection as Neon Tag.
 The host generates a separate deck 27 to 41 cells wide with staggered airlocks.
+The insertion chamber has a circular overhead reactor. Straight cold storage
+aisles mark the north side and offset cargo stacks mark the south side.
 The outer service loop lets scouts flank sentries or reach a fallen teammate
 without crossing the cargo ramp. The squad must recover 4 to 11 cores.
 Everyone must be alive and within three cells of the exit with a clear line
@@ -512,6 +514,11 @@ A direct hit interrupts the two-second charge. Breaking sight or switching
 targets resets it. Only the targeted scout receives the optional `alarm`
 station index in their view. If several sentries aim at one scout, the
 indicator shows the one closest to firing.
+
+In Neon Tag, the pink prism marks the central lane. The planet is north,
+the firebird south, the blossom trees west and the blue spires east.
+Both games project their landmarks from the host map. The scenery needs no
+extra network messages and occupies no additional walkable cells.
 
 In classic Neon Tag, squads start together and duelists have cover between
 their starting positions. The last surviving squad wins. Otherwise the team

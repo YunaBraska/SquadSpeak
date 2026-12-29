@@ -4,21 +4,40 @@
 // The same clipped world panels and depth samples serve both first-person games.
 // Blackout is an enclosed utility station. All fittings stay in world coordinates.
 
-function serviceDeck(panel,x,y,n,roof) {
-    const left=Math.max(0,Math.floor(x)-9), right=Math.min(n,left+19)
-    const near=Math.max(0,Math.floor(y)-9), far=Math.min(n,near+19)
+function serviceDeck(panel,x,y,n,wing,roof) {
+    const left=Math.max(0,Math.floor(x)-8), right=Math.min(n,left+17)
+    const near=Math.max(0,Math.floor(y)-8), far=Math.min(n,near+17)
     const metal="#0c1a21", trim="#526568"
-    for(let i=left-left%3;i<right;i+=3) {
-        panel(i,i+.28,near,far,roof,roof,metal)
-        panel(i+.26,i+.31,near,far,roof,roof,trim)
-        panel(i+.43,i+.51,near,far,roof,roof,"#733e2d")
-        panel(i+.44,i+.46,near,far,roof,roof,"#bf7853")
+    // A cold ribbed canopy in the laboratory. The furnace bay uses longitudinal
+    // heat ducts instead, so reversing direction still reveals which end this is.
+    for(const sign of [-1,1]) {
+        const top=sign<0?0:n-wing-.5, end=top+wing+.5
+        if(near>=end || far<=top)continue
+        panel(left,right,top,end,roof,roof,sign<0?"#113649":"#4e2424")
+        if(sign<0) {
+            for(let j=1;j<end;j+=2){
+                panel(left,right,j,j+.42,roof,roof,metal)
+                panel(left,right,j+.11,j+.18,roof,roof,"#7aedff")
+            }
+        } else {
+            for(let i=left-left%3;i<right;i+=3) {
+                panel(i,i+.62,top,end,roof,roof,metal)
+                panel(i+.08,i+.44,top,end,roof,roof,"#9f3222")
+                panel(i+.16,i+.23,top,end,roof,roof,"#ffab5c")
+            }
+        }
     }
-    for(let j=near-near%3;j<far;j+=3) {
+    const a=Math.max(near,wing+.5),b=Math.min(far,n-wing-.5)
+    if(a>=b)return
+    for(let i=left-left%3;i<right;i+=3) {
+        panel(i,i+.28,a,b,roof,roof,metal)
+        panel(i+.26,i+.31,a,b,roof,roof,trim)
+        panel(i+.43,i+.51,a,b,roof,roof,"#87472d")
+    }
+    for(let j=Math.ceil(a/3)*3;j+.44<=b;j+=3) {
         panel(left,right,j,j+.32,roof,roof,metal)
         panel(left,right,j+.29,j+.33,roof,roof,trim)
         for(let i=left-left%3;i<right;i+=3) {
-            // Alternating safety lamps leave pools of shadow between work areas.
             if((i+j)%2)continue
             const warm=(i*5+j*7+n)%5===0
             panel(i+.61,i+2.42,j-.06,j+.44,roof,roof,"#091319")
@@ -29,7 +48,7 @@ function serviceDeck(panel,x,y,n,roof) {
 }
 
 // One perspective-correct face. Skip fine fittings on distant walls.
-function bay(c,band,stripe,material,roof,far,shade,ink,face) {
+function bay(c,band,stripe,material,roof,far,shade,ink,face,rack) {
     const glass=material==="3", structural=material==="4"
     band(roof,.5,shade?"#12232b":"#33474a")
     band(roof,roof+.06,"#0a161c")
@@ -39,11 +58,15 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face) {
     const steel=shade?"#36484d":"#586b6c"
     band(roof+.08,roof+.12,steel)
     band(.285,.31,steel)
-    stripe(.035,.95,roof+.15,.245,"#0a161a")
-    stripe(.062,.927,roof+.174,.214,shade?"#213439":"#455758")
+    if(!rack) {
+        stripe(.035,.95,roof+.15,.245,"#0a161a")
+        stripe(.062,.927,roof+.174,.214,shade?"#213439":"#455758")
+    }
     stripe(0,.044,roof,.42,"#0c191f")
     stripe(.048,.065,roof,.42,steel)
-    if(glass) {
+    if(rack) {
+        stripe(.05,.96,roof+.135,.4,"#152931")
+    } else if(glass) {
         stripe(.093,.89,-.64,.074,"#13252a")
         stripe(.126,.86,-.59,.036,"#2c636d")
         stripe(.126,.86,-.56,-.39,"#427e80")
@@ -68,6 +91,7 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face) {
         c.fillStyle=steel;c.fill()
         stripe(.72,.76,-.28,.157,"#19282c")
     }
+    if(rack)return
     // Fixtures and wear follow the physical panel, not which face is in shadow.
     const k=(face>>1)%5
     stripe(.13,.78,roof+.085,roof+.143,"#09151a")
@@ -81,7 +105,50 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face) {
         stripe(.06,.17,roof+.03,-.12,"#19272d")
         stripe(.085,.126,roof+.06,-.22,"#91593e")
     }
-    band(.5,.55,"#83050c0d")
+}
+
+// The same perspective transform draws the rim, glass and rotor on a wall.
+// Polygon coordinates are local to the panel, so a partially hidden turbine
+// does not shrink as someone walks past the doorway.
+function machinery(poly, stripe, ink, cold, rotor) {
+    if(rotor) {
+        const disk=(r,fill,y)=>{
+            const points=[]
+            for(let k=0;k<16;k++){
+                const a=k*Math.PI/8
+                points.push(.5+r*Math.cos(a),y+r*Math.sin(a))
+            }
+            poly(fill,points)
+        }
+        disk(.422,"#0b181e",-.01)
+        disk(.398,"#6b8785",-.03)
+        disk(.363,"#11232b",-.021)
+        disk(.328,"#050d11",-.022)
+        for(let i=0;i<7;i++){
+            const a=i*Math.PI*2/7,x=Math.cos(a),y=Math.sin(a)
+            poly(i<4?"#385057":"#4d6c6d",[.5+x*.06,-.02+y*.06,.5+x*.237+y*.19,-.02+y*.237-x*.19,
+                .5+x*.307,-.02+y*.307,.5+x*.237-y*.06,-.02+y*.237+x*.06])
+        }
+        disk(.121,"#0a1a1e",-.021)
+        disk(.088,"#617572",-.022)
+        disk(.05,ink,-.022)
+    } else {
+        const edge=cold?"#aadfff":"#ffd290",center=cold?"#4ba5bc":"#cb5933"
+        poly("#071623",[.13,-.41,.2,-.55,.8,-.55,.87,-.41,.87,.24,.8,.34,.2,.34,.13,.24])
+        for(let i=0;i<2;i++) {
+            const x=.21+i*.33
+            stripe(x,x+.25,-.43,.218,cold?"#235364":"#6c2d26")
+            stripe(x+.03,x+.2,-.43,.218,center)
+            stripe(x+.057,x+.106,-.43,.212,edge)
+            stripe(x+.065,x+.084,-.43,.21,"#eafffc")
+            stripe(x-.012,x+.262,-.46,-.399,"#819597")
+            stripe(x-.012,x+.262,.154,.23,"#455863")
+            stripe(x,x+.25,-.384,-.35,ink)
+        }
+        stripe(.145,.85,-.129,-.078,"#1b303a")
+        stripe(.145,.85,-.129,-.119,"#6c878c")
+        stripe(.34,.66,.242,.266,ink)
+    }
 }
 
 // Independent articulated joints share the distance-based stride of Neon Tag.

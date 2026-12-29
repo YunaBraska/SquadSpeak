@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 import "ArcadeInfo.js" as Info
 import "ArcadeScenery.js" as Scenery
 import "BlackoutArt.js" as Blackout
+import "ArenaArt.js" as Arena
 
 ArcadeBoard {
     id: root
@@ -86,7 +87,7 @@ ArcadeBoard {
                 gates.push({left:start,right:x,top:y+.5,sign:y===wing?1:-1})
             }
         }
-        return {wing,n,gates,rows}
+        return {wing,n,gates,rows,scenery:Arena.build(n,wing,gates,extraction,rows)}
     }
     function elevation(y) {
         if(decks.wing<0)return 0
@@ -336,6 +337,10 @@ ArcadeBoard {
                 c.fillStyle=root.extraction?"#eb081c1d":"#e6091228";c.fillRect(0,0,width,height)
                 const wing=root.decks.wing
                 if(wing>=0) {
+                    if(!root.extraction) {
+                        c.fillStyle="#4a2446";c.fillRect(0,0,(wing+1-left)*unit,height)
+                        c.fillStyle="#163858";c.fillRect((rows.length-wing-1-left)*unit,0,width,height)
+                    }
                     c.fillStyle=root.extraction?"#214545":"#273c5a";c.fillRect(0,-top*unit,width,(wing+1)*unit)
                     c.fillStyle=root.extraction?"#513829":"#422c47";c.fillRect(0,(rows.length-wing-1-top)*unit,width,(wing+1)*unit)
                     for(const gate of root.decks.gates) {
@@ -601,7 +606,7 @@ ArcadeBoard {
                 c.closePath();c.fillStyle=ink;c.fill()
             }
             const wing=deck.wing, ceiling=1.68
-            if(root.extraction) Blackout.serviceDeck(panel,p[0],p[1],n,ceiling)
+            if(root.extraction) Blackout.serviceDeck(panel,p[0],p[1],n,wing,ceiling)
             else if(wing>=0)for(const sign of [1,-1]) {
                 const back=sign>0 ? 0 : n, edge=back+sign*(wing+.5)
                 if(!inFrustum(0,n,back,edge))continue
@@ -679,6 +684,7 @@ ArcadeBoard {
                 for(const x of [left+.035,right-.1])
                     panel(x,x+.065,top,top+sign*2,.34,0,light)
             }
+            Arena.draw(c,deck.scenery,p[0],p[1],eye,cos,sin,focal,half,horizon,motion.busy)
             // Reduce only wall samples under sustained load. Aim, hit testing,
             // players and the HUD stay in the original coordinate system.
             const step=Math.max(2,Math.ceil(width/(motion.busy?210:370))),depth=[]
@@ -686,10 +692,12 @@ ArcadeBoard {
             // costs the same number of paths at 20 or 500 pixels on screen.
             // Retain every depth sample for the original visibility test below.
             c.globalAlpha=1
+            const indoor=root.extraction
+            let tileX=0,tileY=0
             let sx0=0,prevX=0,h0=0,h1=0,u0=0,u1=0,face=-1,accent="",shaded=false,material='',lift=0
             function facade(end) {
                 const span=end-sx0
-                const far=Math.max(h0,h1)<42 || span<8
+                const far=Math.max(h0,h1)<52 || span<16
                 const x0=sx0-.45,x1=end+.45
                 const slope=(h1-h0)/Math.max(1,prevX-sx0)
                 const right=Math.max(1,h1+slope*(end-prevX))
@@ -701,19 +709,59 @@ ArcadeBoard {
                 }
                 const du=u1-u0
                 const bulkhead=material==="4", glazed=material==="3"
-                const roof=bulkhead ? eye-ceiling-lift : glazed ? -.76 : -.5
-                if(root.extraction) {
-                    Blackout.bay(c,band,stripe,material,roof,far,shaded,accent,face)
+                const roof=bulkhead ? eye-ceiling-lift : glazed ? -.76 : indoor && material==="1" ? -.66 : -.5
+                // Project arbitrary wall decals through the same reciprocal-depth
+                // mapping as the strips. Clip in face space at occluded edges.
+                function poly(ink,path) {
+                    const low=Math.min(u0,u1),high=Math.max(u0,u1)
+                    let a=path[path.length-2], b=path[path.length-1]
+                    c.beginPath()
+                    for(let i=0;i<path.length;i+=2) {
+                        const u=path[i],v=path[i+1],start=u>a?low:high,finish=u>a?high:low
+                        for(let j=0;j<3;j++) {
+                            const k=j===0?start:j===1?finish:u
+                            if(j<2 ? k<=Math.min(u,a)||k>=Math.max(u,a) : k<low||k>high)continue
+                            const t=(k-u0)/du, x=(prevX-sx0)*t*h0/((1-t)*h1+t*h0)
+                            const level=j<2 ? b+(v-b)*(k-a)/(u-a) : v
+                            c.lineTo(sx0+x,horizon+(h0+slope*x)*(level+lift))
+                        }
+                        a=u;b=v
+                    }
+                    c.closePath();c.fillStyle=ink;c.fill()
+                }
+                const large=!far && span>32 && Math.abs(du)>.00001
+                const middle=tileY>wing && tileY<n-wing-1
+                const bay=shaded?tileX:tileY
+                const exposed=!bulkhead
+                function contact() {
+                    if(far)return
+                    band(.5,.57,"#63030b16")
+                    if(!large || motion.busy)return
+                    band(.5,.672,"#41081820")
+                    if(exposed && (bay%3===1 || indoor && !middle)) {
+                        const t=(.5-u0)/du
+                        if(t<=0 || t>=1)return
+                        const x=(prevX-sx0)*t*h0/((1-t)*h1+t*h0), h=h0+slope*x
+                        const hue=indoor?accent:tileX<n/2?"#ff427f":"#539cff"
+                        Scenery.glow(c,sx0+x,horizon+(lift+.57)*h,Math.min(span,h*.61),h*.17,hue,.34)
+                    }
+                }
+                if(indoor) {
+                    const rotor=middle && bay===Math.floor(n/2) && (glazed || tileY<n/2)
+                    const rack=large && exposed && (rotor || (middle ? bay%3===1 : bay%2===0))
+                    Blackout.bay(c,band,stripe,material,roof,far,shaded,accent,face,rack)
+                    if(rack)Blackout.machinery(poly,stripe,accent,tileY<n/2,rotor)
+                    contact()
                     // Project a lamp onto its actual mounting point. A clipped
                     // light stays fixed on its wall as the player turns.
-                    if(!far && span>32 && Math.abs(du)>.00001 && ((face>>1)%5)!==2) {
+                    if(large && !motion.busy && (rack || ((face>>1)%5)===0)) {
                         const t=(.53-u0)/du
                         if(t>0 && t<1) {
                             const u=(prevX-sx0)*t*h0/((1-t)*h1+t*h0)
                             const h=h0+slope*u
                             const y=horizon+h*(roof+lift+.11)
                             const light=((face>>1)%5)===0?"#ffa161":"#97fbea"
-                            Scenery.glow(c,sx0+u,y,h*.44,h*.285,light,.3)
+                            Scenery.glow(c,sx0+u,y,h*.57,h*.41,rack ? accent : light,.47)
                         }
                     }
                     return
@@ -727,7 +775,7 @@ ArcadeBoard {
                 band(roof+.103,roof+.124,"#c0081023")
                 band(.23,.395,"#85060823")
                 band(.37,.383,"#596399f5")
-                c.globalAlpha=.13;band(.51,.81,accent);c.globalAlpha=1
+                contact()
                 // Clip markings to the visible part of the panel. Perspective
                 // correct interpolation keeps stripes fixed while strafing.
                 function stripe(lo,hi,v,z,colour) {
@@ -747,6 +795,25 @@ ArcadeBoard {
                 // Use the physical material as a landmark. Group identical
                 // lights into a single path, even on a face that fills the view.
                 stripe(0,.075,roof,.46,"#10132a")
+                if(large && middle && !bulkhead && bay%3===1) {
+                    const west=tileX<n/2
+                    const signal=west?"#fe75ac":"#81f1ff"
+                    poly("#070e23",[.06,-.39,.94,-.39,.94,.18,.72,.34,.06,.34])
+                    poly(west?"#58234d":"#12426a",[.095,-.36,.91,-.36,.91,.16,.68,.31,.095,.31])
+                    Arena.emblem(poly,west,signal)
+                    stripe(.19,.62,.247,.257,signal)
+                    return
+                }
+                if(large && !middle && !bulkhead && tileY>=n-wing-1 && bay%3===0) {
+                    poly("#431f39",[.08,-.386,.95,-.386,.95,.31,.8,.42,.12,.42])
+                    for(const side of [-1,1]) {
+                        const x=.5+side*.36
+                        poly("#ff804c",[.5,.04,x,-.23,x-side*.1,-.04,.5,.08])
+                        poly("#ffe099",[.5,.04,x,.013,.5+side*.18,.12])
+                    }
+                    poly("#fff0aa",[.446,-.124,.554,-.124,.5,.084])
+                    return
+                }
                 if(bulkhead) {
                     band(-.68,-.44,"#090e25")
                     stripe(.11,.9,-.35,.19,"#5011244c")
@@ -810,7 +877,7 @@ ArcadeBoard {
                 if(next!==face) {
                     if(face>=0)facade(x)
                     sx0=x;h0=h;u0=u;face=next;shaded=side
-                    material=wall
+                    material=wall;tileX=ix;tileY=iy
                     lift=elevation-root.elevation(iy+.5)
                     accent=root.extraction ? (iy<=wing?"#a8e8d2":iy>=n-wing-1?"#ff8561":"#ffcb71") : iy<=wing?"#62ece8":iy>=n-wing-1?"#ffbb6c":
                            ix<=wing?"#94aaff":ix>=n-wing-1?"#f985cf":root.tint[2]
@@ -837,16 +904,6 @@ ArcadeBoard {
                         rays=0;haze=0
                     }
                 }
-            }
-            if(root.extraction) {
-                // A broad headlamp pool falls off before the border of the visor.
-                const size=Math.hypot(width,height)*.55
-                const visor=c.createRadialGradient(half,horizon,0,half,horizon,size)
-                visor.addColorStop(0,"#29f8f3c8")
-                visor.addColorStop(.31,"#0aa8e7d0")
-                visor.addColorStop(.68,"#49031116")
-                visor.addColorStop(1,"#d301070d")
-                c.fillStyle=visor;c.fillRect(0,0,width,height)
             }
             projection={p,a,cos,sin,step,depth,focal,elevation}
         }
@@ -895,6 +952,22 @@ ArcadeBoard {
                 if(hovered && last>=0 && root.activeFocus && !mouseAim.pressed)root.rotate((x-last)*.0053)
                 last=hovered?x:-1
             }
+        }
+    }
+    // The visor is fixed to the display. Keep its soft falloff in a small
+    // texture instead of evaluating a full-screen radial gradient for every ray pass.
+    SceneCanvas {
+        visible:root.extraction
+        width:128;height:128
+        transform:Scale{xScale:root.width/128;yScale:root.height/128}
+        onPaint:{
+            const c=getContext("2d");c.reset()
+            const visor=c.createRadialGradient(64,65,0,64,65,96)
+            visor.addColorStop(0,"#29f8f3c8")
+            visor.addColorStop(.31,"#0aa8e7d0")
+            visor.addColorStop(.68,"#49031116")
+            visor.addColorStop(1,"#d301070d")
+            c.fillStyle=visor;c.fillRect(0,0,width,height)
         }
     }
     // Actors occupy just the central band of the frustum. Never recast
