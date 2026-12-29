@@ -440,6 +440,31 @@ Rectangle {
             }
         }
     }
+    Component {
+        id:departure
+        OfficeFigure {
+            id:leaving
+            required property point origin
+            required property point exitPoint
+            required property string host
+            objectName:"studioDeparture_"+personId
+            visible:root.active && root.office.host===host && !root.people[personId]
+            transformOrigin:Item.Bottom
+            x:step.cx-37;y:step.cy-86;z:step.cy+3
+            phase:step.walked%strideLength*2*Math.PI/strideLength
+            heading:Math.round(Math.atan2(exitPoint.y-origin.y,exitPoint.x-origin.x)*4/Math.PI)
+            SceneMotion.Travel {
+                id:step
+                clock:motion;speed:scene.walkingSpeed;smooth:true
+                destination:leaving.exitPoint
+                onMovingChanged:if(!moving)leaving.destroy()
+            }
+            function leave() {
+                step.enterFrom(origin)
+                if(!step.moving)destroy()
+            }
+        }
+    }
     property real arrival:1
     NumberAnimation {id:arrivalFlash;target:root;property:"arrival";from:0;to:1;duration:Theme.reducedMotion?350:900}
     property var selectedPicture:null
@@ -700,9 +725,16 @@ Rectangle {
         const atDoor=scene.mapToItem(root,camera.cx,camera.cy)
         scene.slideX=doorWalk.origin.x-atDoor.x
         scene.slideY=doorWalk.origin.y-atDoor.y
+        const onward=crossing.onward
         if(crossing.frame)uncover.restart()
         else cue("door")
         doorWalk=null
+        // Resume only after our feet have crossed the actual entry tile. A new
+        // tap or a different room cancels this like any other pending walk.
+        if(onward && Art.inside(room,onward.x,onward.y)) {
+            walkingTo={x:me.x,y:me.y,onward}
+            Qt.callLater(crossThreshold)
+        }
         // Clearing the passage starts the final step in destination coordinates.
         // The room-change callback may already have run on the previous frame.
         scene.centerOnArrival()
@@ -1031,6 +1063,10 @@ Rectangle {
         if(!d || camera.moving || me.x!==d.x || me.y!==d.y)return
         const device=pendingDevice
         walkingTo=null
+        if(d.onward) {
+            if(Art.inside(room,d.onward.x,d.onward.y))action("move",d.onward)
+            return
+        }
         if(d.throughSide!==undefined) {
             if(Art.partition(room,d.x,d.y,d.throughSide)===7)cue("door")
             return
@@ -1051,6 +1087,7 @@ Rectangle {
             crossing.clear()
             crossing.target=root.rooms[d.to]?.id||""
             crossing.frame=frame
+            crossing.onward=d.landing||null
             root.action("enter",{to:d.to,doorId:d.id})
             if(!root.doorWalk)crossing.clear()
         }
@@ -1108,10 +1145,32 @@ Rectangle {
             if(!actor.reaction)actor.reaction=reactionBubble.createObject(actor,{objectName:"officeReaction_"+person})
             actor.reaction.show(Art.moods[emoji])
         }
-        function onOfficeTransit(host,x,y,arriving) {
+        function onOfficeTransit(host,x,y,arriving,id) {
             if(!root.active || root.office.host!==host || root.build) return
             const px=(x+.5)*60, py=72+(y+.5)*48
             if(!root.nearViewport(px-80,py-120,160,160))return
+            // The local room knows its thresholds, even when the adjoining
+            // room is private. Never load a remote floor for this animation.
+            const gate=root.doors.find(d=>!d.portal && d.x===x && d.y===y)
+            if(gate) {
+                const edge=Qt.point(px+(gate.side===1?1:gate.side===3?-1:0)*42,
+                                    py+(gate.side===2?1:gate.side===0?-1:0)*69)
+                if(arriving) {
+                    // The roster is published after the presence event.
+                    Qt.callLater(function() {
+                        if(!root.active || root.office.host!==host)return
+                        const a=root.actorFor(id)
+                        if(a && a.person.x===x && a.person.y===y)a.path.enterFrom(edge)
+                    })
+                } else {
+                    const a=root.actorFor(id)
+                    if(a)departure.createObject(scene,{personId:id,avatar:a.member.avatarId||a.member.avatar||"mossling",
+                        name:a.member.name||"",outfit:a.outfit,origin:Qt.point(a.x,a.y),
+                        scale:a.scale,exitPoint:edge,host})?.leave()
+                }
+                root.cue("door")
+                return
+            }
             peerTransit.createObject(scene,{x:px,y:py,entering:arriving})
             root.cue("jump")
         }
@@ -2228,9 +2287,7 @@ Rectangle {
                             }
                             const x=Math.floor(event.x/60),y=Math.floor((event.y-72)/48)
                             if(y<0 || y>=preview.next.h || !Art.inside(preview.next,x,y))return
-                            root.walkingTo=null
-                            root.jumpTarget=preview.gate.to
-                            root.action("jump",{to:root.jumpTarget,x,y})
+                            root.walk(Object.assign({},preview.gate,{landing:{x,y}}))
                         }
                     }
                 }
@@ -2714,10 +2771,11 @@ Rectangle {
         id:crossing
         anchors.fill:parent;z:8000;cache:false
         property var frame:null
+        property var onward:null
         property string target:""
         visible:!!frame && root.office.host===target
         source:frame?frame.url:""
-        function clear() {uncover.stop();frame=null;target="";opacity=1}
+        function clear() {uncover.stop();frame=null;onward=null;target="";opacity=1}
         SequentialAnimation {
             id:uncover
             PauseAnimation {duration:Theme.reducedMotion?0:24}
@@ -2935,8 +2993,12 @@ Rectangle {
                             onClicked: {
                                 root.tool=""
                                 if(!here) {
-                                    root.jumpTarget=roomIndex
-                                    root.action("jump",{to:roomIndex,x:Math.floor(space.w/2),y:Math.floor(space.h/2)})
+                                    const gate=root.doors.find(d=>!d.portal && d.to===roomIndex)
+                                    if(gate)root.walk(gate)
+                                    else {
+                                        root.jumpTarget=roomIndex
+                                        root.action("jump",{to:roomIndex,x:Math.floor(space.w/2),y:Math.floor(space.h/2)})
+                                    }
                                 }
                             }
                         }

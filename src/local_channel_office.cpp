@@ -2843,7 +2843,7 @@ bool LocalChannel::receiveOffice(Client& c,const QJsonObject& data) {
         const bool watching=c.id==chatHostId_ && c.id==joinedHostId_ && id!=ownId() && c.officePeople.contains(ownId());
         if(!data.contains("person")) {
             const auto prior=c.officePeople.value(id).toObject();
-            if(watching && present)emit officeTransit(c.id,prior["x"].toInt(),prior["y"].toInt(),false);
+            if(watching && present)emit officeTransit(c.id,prior["x"].toInt(),prior["y"].toInt(),false,id);
             c.officePeople.remove(id);
             const auto handle=c.officeHandles.key(id);
             if(handle) emit officeInkPreview(c.id,handle,0,{});
@@ -2868,7 +2868,7 @@ bool LocalChannel::receiveOffice(Client& c,const QJsonObject& data) {
                 if (c.officePeople.value(id)==p) return true;
             }
             c.officePeople.insert(id,p);
-            if(watching && !present)emit officeTransit(c.id,p["x"].toInt(),p["y"].toInt(),true);
+            if(watching && !present)emit officeTransit(c.id,p["x"].toInt(),p["y"].toInt(),true,id);
         }
     }
     if(c.id==chatHostId_ || c.id==joinedHostId_) emit officeChanged();

@@ -367,7 +367,7 @@ signals:
     void officeInkPreview(const QString& room, int handle, int offset, const QVariantList& points);
     void reactionOrderChanged();
     void officeReaction(const QString& room, const QString& person, int emoji);
-    void officeTransit(const QString& room, int x, int y, bool arriving);
+    void officeTransit(const QString& room, int x, int y, bool arriving, const QString& person);
     void officePetTouched(const QString& host, int slot, const QString& actor);
     void officeSpeech(const QString& host, const QVariantMap& message);
     void chatChanged();

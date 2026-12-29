@@ -940,7 +940,11 @@ the selected room, even while the owner is in a different voice room.
 
 An ordinary doorway keeps the source view during the handoff and walks
 inward from the confirmed threshold. The wall, trim and interior glazing
-leave an opening at each door. Teleport effects are reserved for jumps.
+leave an opening at each door. Clicking a neighbouring floor walks through
+its door and continues to the selected tile once entry succeeds. The room
+map uses a direct doorway when available. Unconnected map destinations and
+teleporters still use jumps. Nearby observers animate threshold crossings
+from the existing room presence events without fetching another floor.
 Room kits create individual editable items using ordinary furniture IDs.
 New arrivals without a doorway spread across usable floor cells. In crowded
 rooms, names appear for the local person, speakers and focused avatars.

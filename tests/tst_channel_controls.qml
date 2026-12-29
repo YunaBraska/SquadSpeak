@@ -5500,7 +5500,10 @@ TestCase {
         mouseClick(child("zoomMap"))
         tryVerify(()=>!camera.enlarged)
         mouseClick(child("mapRoom_1"))
-        activeOffice(1)
+        const west=activeOffice(1)
+        compare(west.arrival,1,"Use the connecting door when choosing a direct neighbour on the map")
+        compare(west.me.x,west.room.w-1)
+        tryVerify(()=>!child("studioActor_"+channel.ownId).walking)
         view.width=390;view.height=790
         open()
         verify(waitForPolish(view));verify(waitForFrame(view.contentItem))
@@ -7974,6 +7977,39 @@ TestCase {
             verify(waitForFrame(studio))
         }
     }
+    function test_studioVisitorCrossesTheThresholdWithoutBeaming() {
+        view.width=1280;view.height=850
+        const studio=openFreshOffice(), host=channel.ownId, guest=remoteChannel.ownId
+        attachTestRoom(studio,"Workshop",1,1,5)
+        const dest=studio.rooms[1].id
+        verify(channel.decide(guest,true))
+        verify(channel.ownChannel(dest).decide(guest,true))
+        if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+        const child=name=>visualChild(studio,name)
+        verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
+        tryVerify(()=>!!studio.people[guest] && remoteChannel.chatReady)
+        tryVerify(()=>!child("studioPeerTransit"))
+        const gate=studio.doors[0], from=gate.dest
+        function cross(id,to,edge) {
+            const here=remoteChannel.office.people[guest].room
+            verify(remoteChannel.officeAction(id,{op:"move",room:here,x:edge.x,y:edge.y}))
+            tryVerify(()=>remoteChannel.office.people[guest]?.x===edge.x && remoteChannel.office.people[guest]?.y===edge.y)
+            if(id===host)tryVerify(()=>studio.people[guest]?.x===edge.x && !child("studioActor_"+guest)?.walking)
+            verify(remoteChannel.officeAction(id,{op:"enter",room:here,to,doorId:gate.id}))
+        }
+        cross(host,1,gate)
+        tryVerify(()=>!studio.people[guest])
+        verify(!child("studioPeerTransit"),"Observers should see a departing visitor walk through the door")
+        tryVerify(()=>!!child("studioDeparture_"+guest))
+        tryVerify(()=>!child("studioDeparture_"+guest))
+        tryVerify(()=>remoteChannel.chatReady && remoteChannel.office.host===dest && !!remoteChannel.office.people[guest])
+        cross(dest,0,from)
+        tryVerify(()=>!!studio.people[guest])
+        verify(!child("studioPeerTransit"))
+        tryVerify(()=>!!child("studioActor_"+guest)?.walking)
+        tryVerify(()=>!child("studioActor_"+guest).walking)
+        fuzzyCompare(child("studioActor_"+guest).x,(gate.x+.5)*60,1)
+    }
     function test_studioDoorShowsOnlyCurrentOccupants() {
         verify(fixtures.startHost())
         const host=channel.ownId
@@ -9750,7 +9786,7 @@ TestCase {
         } finally {session.setUserName(previous)}
     }
 
-    function test_studioMovesAnExistingDoorAndJumpsIntoFullSizeKitchen() {
+    function test_studioAdjacentFloorWalksThroughMovedDoorToSelectedTile() {
         let {studio,child,press,shot,pick}=openStudioBuilder()
         const count=studio.rooms.length
         press("studioDone")
@@ -9780,13 +9816,20 @@ TestCase {
         press("studioShiftCancel")
         compare(studio.rooms[count].side,1)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        mouseClick(child("studioAdjacent_"+count),390,312)
+        const actor=child("studioActor_"+channel.ownId)
+        mouseClick(child("studioAdjacent_"+count),390,336)
         studio=activeOffice(count)
-        tryVerify(()=>!!child("studioTeleport")?.visible)
-        tryCompare(studio,"overview",false)
-        tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
-        tryVerify(()=>!child("studioTeleport")?.visible)
+        compare(studio.arrival,1,"A click beyond an attached door must not activate a teleporter")
+        compare(child("studioActor_"+channel.ownId),actor)
+        tryVerify(()=>studio.me.x===6,3000,"Walk to the selected column")
+        tryVerify(()=>studio.me.y===5 && !actor.walking && !studio.doorWalk)
+        fuzzyCompare(actor.x,390,1)
+        fuzzyCompare(actor.y,336,1)
+        verify(studio.overview,"Preserve the chosen zoom when walking through a door")
+        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         shot("kitchen")
+        keyClick(Qt.Key_0,Qt.ControlModifier)
+        tryCompare(studio,"overview",false)
         openStudioRooms();press("studioGo_0")
         studio=activeOffice(0)
         compare(studio.me.x,14)

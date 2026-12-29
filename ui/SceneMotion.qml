@@ -399,8 +399,15 @@ Item {
         property bool ready:false
         function stopOutsideView() { if (!animate && moving) finish() }
         onAnimateChanged: if (!animate && moving) Qt.callLater(stopOutsideView)
-        onDestinationChanged: if (ready) {
-            const turns=animate && routeTo ? routeTo(Qt.point(cx,cy),destination) : null
+        // An arrival starts just outside the walkable grid. Only its last
+        // step is visible, so it needs no route through the destination room.
+        function enterFrom(point) {
+            travel(clock.frames,point,0,0,false)
+            advanceToDestination(null)
+        }
+        onDestinationChanged: if (ready)
+            advanceToDestination(animate && routeTo ? routeTo(Qt.point(cx,cy),destination) : null)
+        function advanceToDestination(turns) {
             const direct=destination.x!==cx || destination.y!==cy
             if (!direct && !moving)return
             let distance=0
