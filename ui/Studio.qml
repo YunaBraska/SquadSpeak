@@ -208,8 +208,11 @@ Rectangle {
     onDemandChanged:network.officeTelevision(idleTV,frameIds?frameIds.split(",").map(Number):[])
     Component.onDestruction:{network.officeTelevision(false,[]);root.soundOutput.stopOfficeCue()}
     onActiveChanged: {
-        if(active)stamp=network.officeNow()
-        else {
+        if(active) {
+            stamp=network.officeNow()
+            speechExpiry.refresh()
+        } else {
+            speechExpiry.stop()
             if(weatherFade)settleWeather()
             walkingTo=null
             if (settleView.running) settleView.complete()
@@ -1116,7 +1119,7 @@ Rectangle {
         function onOfficeSpeech(host,record) {
             if(host!==root.office.host || !root.visible || root.focused || planLoader.active)return
             const sender=record.sender, key=root.people[sender]?sender:"lobby"
-            const now=Date.now(), previous=(root.speech[key]||[]).filter(e=>e.until>now)
+            const now=motion.frames.now(), previous=(root.speech[key]||[]).filter(e=>e.until>now)
             const raw=record.text.trim(), image=record.image?.hash || ""
             const url=raw.match(/^https?:\/\/([^/?#\s]+)(?:[/?#]\S*)?$/i)
             const text=url ? "↗ "+url[1].split("@").pop() :
@@ -1130,20 +1133,34 @@ Rectangle {
             root.speech=next
         }
     }
+    onSpeechChanged:speechExpiry.schedule()
     Timer {
-        running:root.visible && Object.keys(root.speech).length>0
-        repeat:true;interval:250
-        onTriggered:{
-            const now=Date.now(), next=Object.assign({},root.speech)
-            let expired=false
-            for(const k of Object.keys(next)) {
-                if(!next[k].some(e=>e.until<=now))continue
-                next[k]=next[k].filter(e=>e.until>now)
-                if(!next[k].length)delete next[k]
-                expired=true
+        id:speechExpiry
+        // A short reply can expire before an earlier long message.
+        function schedule() {
+            stop()
+            if(!root.active)return
+            let deadline=Infinity
+            for(const stack of Object.values(root.speech))
+                for(const e of stack)deadline=Math.min(deadline,e.until)
+            if(isFinite(deadline)) {
+                interval=Math.max(1,deadline-motion.frames.now())
+                start()
             }
-            if(expired)root.speech=next
         }
+        function refresh() {
+            const now=motion.frames.now()
+            let next
+            for(const [key,stack] of Object.entries(root.speech)) {
+                if(!stack.some(e=>e.until<=now))continue
+                if(!next)next=Object.assign({},root.speech)
+                next[key]=stack.filter(e=>e.until>now)
+                if(!next[key].length)delete next[key]
+            }
+            if(next)root.speech=next
+            else schedule() // Early timer or a room becoming visible again.
+        }
+        onTriggered:refresh()
     }
     Timer { id:problem;interval:3200;onRunningChanged:if(running)ack.stop() }
     component Passage: Item {

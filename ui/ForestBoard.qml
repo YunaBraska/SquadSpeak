@@ -234,7 +234,7 @@ ArcadeBoard {
         const incoming = events.slice(effectTick === defenseState.tick ? seenEvents : 0)
         effectTick = defenseState.tick ?? -1
         seenEvents = events.length
-        const now = Date.now()
+        const now = forestAtmosphere.frames.now()
         // Follow a running target through the short flight, then leave the burst where it landed.
         for (const e of effects) {
             if (!e.target || e.fallen || now-e.born>e.arrival) continue
@@ -351,7 +351,7 @@ ArcadeBoard {
         running: forestAtmosphere.exposed && root.effectRunning
         repeat: true
         onTriggered: {
-            let now = Date.now()
+            let now = forestAtmosphere.frames.now()
             // After a missed frame, show the first contact before the bolt
             // jumps. Keep the beam and health on one clock. Discard old
             // effects normally after a long suspension.

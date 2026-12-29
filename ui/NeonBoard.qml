@@ -139,7 +139,7 @@ ArcadeBoard {
         dirty=true
     }
     function pulse() {
-        const now=Date.now()
+        const now=motion.frames.now()
         if(!alive || me[6] || !me[5] || now-lastPulse<450)return
         if(play({op:"pulse",angle:angle})) {
             lastPulse=now
@@ -1236,11 +1236,28 @@ ArcadeBoard {
         height:Math.min(root.height-y,Math.ceil(root.height*.85)-y+2)
         readonly property var view:field.projection
         onViewChanged:if(motion.exposed)requestPaint()
-        // Ignore the match clock, our own reload and positions already hidden
-        // by the host. A hidden contact becomes an empty slot immediately.
+        function locate(v,throughCover) {
+            const {p,cos,sin,step,depth,focal}=view
+            const dx=v[0]-p[0],dy=v[1]-p[1],z=dx*cos+dy*sin
+            if(z<.15)return null
+            const x=width/2+(dy*cos-dx*sin)*focal/z
+            if(x<0 || x>=width || (!throughCover && z>depth[Math.floor(x/step)]))return null
+            return {x,z}
+        }
+        // Keep the radar independent. Only poses inside the current wall rays
+        // invalidate the actor layer. A turn of our own recomputes the rays.
+        readonly property var projectedPilots: {
+            const result=[]
+            if(view && motion.exposed)root.pilots.forEach((v,i)=>{
+                if(i===root.viewer || v[0]<0 || !v[4])return
+                const at=locate(v,false)
+                if(at)result.push({v,i,at})
+            })
+            return result
+        }
         readonly property string contactsKey: [
-            root.pilots.map((v,i)=>i===root.viewer || v[0]<0 || !v[4] ? "" :
-                [v[0],v[1],v[2],v[3],!!v[5],v[6]===1 ? 2 : v[6],v[9],root.wards.includes(i)].join(",")).join(";"),
+            projectedPilots.map(({v,i})=>
+                [i,v[0],v[1],v[2],v[3],!!v[5],v[6]===1 ? 2 : v[6],v[9],root.wards.includes(i)].join(",")).join(";"),
             (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";"),root.missionIcon,root.bonus.join(","),root.scanning,root.effectKey,root.stage,root.carrier,Math.floor(root.held*20)
         ].join("/")
         onContactsKeyChanged:if(motion.exposed)requestPaint()
@@ -1248,14 +1265,13 @@ ArcadeBoard {
             const c=getContext("2d");c.reset()
             let advancing=false
             if(!view){root.visiblePilots=[];steps=[];settling=false;return}
-            const {p,cos,sin,step,depth,focal}=view
+            const {p,step,depth,focal}=view
             const horizon=root.height*.51-y
             const sprites=[], badges=[], nextSteps=[]
-            function project(v,i) {
-                const dx=v[0]-p[0],dy=v[1]-p[1],z=dx*cos+dy*sin
-                if(z<.15)return
-                const x=width/2+(dy*cos-dx*sin)*focal/z
-                if(x<0||x>=width||(z>depth[Math.floor(x/step)] && !(i<0 && v[2]===4 && root.d.reveal>0)))return
+            function project(v,i,at) {
+                if(!at)at=cast.locate(v,v[2]===4 && root.scanning)
+                if(!at)return
+                const {x,z}=at
                 if(i<0) {
                     // Anchor the ring to the same ground plane as the floor grid.
                     // Only the icon is size-limited. Never clamp the world point.
@@ -1277,10 +1293,10 @@ ArcadeBoard {
                 const sole=(view.elevation-root.elevation(v[1]))*cell+Math.max(.5*cell,26*.445)
                 const offset=Math.max(-horizon+size*.50,Math.min(height-horizon-size*.49,sole-size*.445))
                 // A teammate may see an opponent beyond our own firing range.
-                const distant=!root.ally(i) && Math.hypot(dx,dy)>=root.shotRange
+                const distant=!root.ally(i) && Math.hypot(v[0]-p[0],v[1]-p[1])>=root.shotRange
                 sprites.push({x,z,idx:i,v,size,offset,distant})
             }
-            root.pilots.forEach((v,i)=>{if(i!==root.viewer&&v[4]&&v[0]>=0)project(v,i)})
+            for(const {v,i,at} of projectedPilots)project(v,i,at)
             const markGoal=root.objective
             for(const gem of root.d.gems||[])project(gem,-1)
             if(root.bonus[2])project([root.bonus[0],root.bonus[1],5],-1)

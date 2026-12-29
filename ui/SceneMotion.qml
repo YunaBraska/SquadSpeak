@@ -20,7 +20,12 @@ Item {
     property double ambientTime: 0
     property double petTime: 0
     property double frameTime: 0
-    property double movingUntil: 0
+    property double effectsUntil: 0
+    property double travelUntil: 0
+    readonly property double movingUntil: Math.max(effectsUntil,travelUntil)
+    // Hiding the scene finishes current travel immediately. Carry that
+    // skipped distance in time forward so the next, shorter trip can start.
+    property double skipped: 0
     // Reuse the scene clock to detect sustained late frames. One slow frame
     // (for example opening the board) must not change the visual quality.
     property int motionInterval: 33
@@ -28,14 +33,18 @@ Item {
     readonly property int effectInterval: busy ? 67 : 50
     // One eight-pose cadence per scene. No per-unit timers.
     readonly property SceneFrames frames: SceneFrames {}
-    onFrameTimeChanged: frames.advanced(frameTime)
-    readonly property int stepFrame: travelActive ? Math.floor((Math.max(frameTime,ambientTime)%920)/115) : 0
+    onFrameTimeChanged: {
+        frames.advanced(frameTime)
+        if (travelUntil && !frames.hasTravellers()) travelUntil=0
+    }
+    readonly property int stepFrame: travelActive ? Math.floor(((ticker.moving ? frameTime : ambientTime)%920)/115) : 0
     function phase(period) { return activeScene ? (ambientTime%period)/period : 0 }
     function pulse(period) { return .5-.5*Math.cos(phase(period)*2*Math.PI) }
-    function animateFor(ms) {
+    function animateFor(ms, travel=false) {
         if(!travelActive)return 0
-        const now=Date.now()
-        movingUntil=Math.max(movingUntil,now+ms)
+        const now=frames.now()+skipped
+        if (travel) travelUntil=Math.max(travelUntil,now+ms)
+        else effectsUntil=Math.max(effectsUntil,now+ms)
         return now
     }
     function fraction(start,ms) {
@@ -401,7 +410,7 @@ Item {
                 }
             } else distance=Math.hypot(destination.x-cx,destination.y-cy)
             const ms=speed>0 ? Math.ceil(1000*distance/speed)+120 : duration
-            const start=animate && distance>0 ? clock.animateFor(ms) : 0
+            const start=animate && distance>0 ? clock.animateFor(ms,true) : 0
             if(turns?.length)travel(clock.frames,destination,start,ms,smooth,turns)
             else travel(clock.frames,destination,start,ms,smooth)
         }
@@ -410,9 +419,9 @@ Item {
             ready=true
         }
     }
-    onTravelActiveChanged: if(!travelActive) {
-        frameTime=Math.max(frameTime,movingUntil)
-        movingUntil=0
+    onTravelActiveChanged: if(!travelActive && movingUntil>frameTime) {
+        skipped=Math.max(skipped,movingUntil-frames.now())
+        frameTime=movingUntil
     }
     Timer {
         id: ticker
@@ -429,14 +438,14 @@ Item {
         interval:moving ? (busy ? 50 : root.motionInterval) : root.petsWalking ? (busy?67:50) : (busy?125:83)
         running:(root.travelActive && moving) || (root.activeScene && (root.ambience || root.petsWalking))
         onTriggered:{
-            const now=Date.now()
+            const now=root.frames.now()
             if(due) {
                 pressure=Math.min(24,Math.max(0,pressure+(now-due>14?4:-1)))
                 if(pressure>=20)busy=true
                 else if(!pressure)busy=false
             }
             due=now+interval
-            if(moving)root.frameTime=now
+            if(moving)root.frameTime=now+root.skipped
             if(!root.activeScene)return
             // The animation driver can fire slightly early. Only skip ticks
             // when a faster source is already driving the scene.

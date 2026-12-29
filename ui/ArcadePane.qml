@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Squad.Scene 1.0
 import "ArcadeInfo.js" as Info
 
 Item {
@@ -129,6 +130,7 @@ Item {
     function configure(values) { pane.act("resize",values) }
     function teamName(side) { return Info.teamName(game.id, side) }
     function resize(step) { configure({capacity:sizes[sizeIndex+step]}) }
+    SceneFrames { id: cueClock }
     property double lastCue: 0
     property double lastAmbient: 0
     property double lastWarning: 0
@@ -141,14 +143,14 @@ Item {
         if (ambient && kind!=="game-crystal") {
             // Leave room for other materials instead of repeating one distant
             // impact like a metronome. Personal actions bypass this filter.
-            if (cuesActive && Date.now()-lastAmbient >= (kind===lastSound ? 3000 : 1250))
+            if (cuesActive && cueClock.now()-lastAmbient >= (kind===lastSound ? 3000 : 1250))
                 Qt.callLater(deliverCue,kind,pan,game.id)
         } else deliverCue(kind,pan)
     }
     function deliverCue(kind,pan,source) {
         const ambient=source!==undefined
         if (!cuesActive || (ambient && game.id!==source)) return
-        const now = Date.now(), id = game.game
+        const now = cueClock.now(), id = game.game
         const failure = kind==="game-trap" || kind==="game-extinguish"
         // A click must not swallow a hit. Throttle repeated hits across a volley.
         if (kind==="game-neon-shot" || kind==="game-evac-shot" || kind==="game-neon-hit") {

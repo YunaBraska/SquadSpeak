@@ -125,7 +125,7 @@ ArcadeBoard {
     function forgetContacts() {
         for(let i=contacts.count-1;i>=0;--i) {
             const mark=contacts.get(i), tile=terrain[mark.at]
-            if(!tile || tile===tile.toUpperCase() || Date.now()>=mark.until || game.phase!=="playing")
+            if(!tile || tile===tile.toUpperCase() || scenery.frames.now()>=mark.until || game.phase!=="playing")
                 contacts.remove(i)
         }
     }
@@ -212,7 +212,7 @@ ArcadeBoard {
             if(!ground || ground===ground.toUpperCase() || game.phase!=="playing") continue
             for(let j=contacts.count-1;j>=0;--j) if(distance(contacts.get(j).at,at)<2)contacts.remove(j)
             if(contacts.count>=8)contacts.remove(0)
-            contacts.append({at,who:old.unitId,until:Date.now()+8000})
+            contacts.append({at,who:old.unitId,until:scenery.frames.now()+8000})
         }
         marchLead=leadCell
         fighters.reconcile(rows,row=>row)

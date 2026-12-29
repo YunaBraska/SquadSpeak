@@ -5367,7 +5367,7 @@ TestCase {
         const focus=findChild(view,"panelChat")
         verify(focus && focus.visible && !draft.visible)
         save("Buero-Fokus")
-        mouseClick(focus)
+        showChatPanel(view)
         tryVerify(()=>draft.visible)
         mouseClick(focus)
         tryVerify(()=>!draft.visible)
@@ -5561,6 +5561,24 @@ TestCase {
         }
     }
 
+    function test_returningToOfficeDoesNotFlashExpiredSpeech() {
+        const office=openFreshOffice()
+        const bubble=()=>visualChild(office,"studioSpeech_"+channel.ownId)
+        const longer="Keep this message over the speaker while the shorter reply expires."
+        for(const text of [longer,"OK"]) {
+            verify(channel.sendChat(text))
+            tryCompare(channel,"chatPending",false)
+        }
+        tryVerify(()=>bubble()?.visible && bubble().message==="OK")
+        try {
+            office.visible=false
+            tryCompare(office,"active",false)
+            wait(4250)
+        } finally { office.visible=true }
+        tryCompare(office,"active",true)
+        compare(bubble().message,longer,"The first visible frame must contain only unexpired speech")
+        tryVerify(()=>!bubble()?.visible,4000)
+    }
     function test_studioStackedMessagesOpenTheirOwnHistoryEntry() {
         view.width=390;view.height=790
         const office=openFreshOffice(),panel=findChild(view,"chatPanel")
@@ -12085,11 +12103,10 @@ TestCase {
             compare(row.stats[0],row.stats[1]+row.stats[2])
             compare(row.stats[2],channel.funkenMap().pending[row.pos])
         }
-        if(imageDirectory.length) {
-            tryCompare(child("arcadeResults").parent,"opacity",1)
-            verify(waitForFrame(view.contentItem))
-            verify(fixtures.saveWindow(view,imageDirectory+"/funken-results.png"))
-        }
+        // The results reject input during the board crossfade, even without capture.
+        tryCompare(podium.parent,"opacity",1)
+        verify(waitForFrame(view.contentItem))
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/funken-results.png"))
         resizeGameWindow(390,432)
         const table=child("arcadeResultsTable")
         tryVerify(()=>table.height>=40 && table.contentHeight>0)
@@ -12940,6 +12957,38 @@ TestCase {
         shot(view,"specialist-shield")
         shot(controllerView,"specialist-scan")
         leaveGame()
+    }
+
+    function test_blackoutOutOfViewTurnsDoNotRedrawTheSquad() {
+        const {host,guest,hostControl,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        const other=name=>visualChild(guest.contentItem,name)
+        tryVerify(()=>hostControl("neonFire")?.visible && other("neonFire")?.visible)
+        const viewer=hostControl("board_evac").item
+        const partner=other("board_evac").item
+        const layer=hostControl("neonContacts")
+        const [me,ally]=host.game.data.pilots
+        const heading=Math.atan2(ally[1]-me[1],ally[0]-me[0])
+        viewer.rotate(heading+Math.PI-viewer.angle)
+        tryVerify(()=>!viewer.visiblePilots[1])
+        verify(waitForFrame(view.contentItem))
+        let paints=0
+        function painted() { ++paints }
+        layer.painted.connect(painted)
+        try {
+            for(let step=0;step<4;++step) {
+                const before=host.game.data.pilots[1][2]
+                partner.rotate(.4)
+                tryVerify(()=>host.game.data.pilots[1][2]!==before)
+                verify(waitForFrame(view.contentItem))
+            }
+            compare(paints,0,"The radar receives the new headings without repainting unseen suits")
+            viewer.rotate(heading-viewer.angle)
+            tryVerify(()=>!!viewer.visiblePilots[1] && paints>0)
+            const visible=paints
+            partner.rotate(.4)
+            tryVerify(()=>paints>visible)
+        } finally { layer.painted.disconnect(painted); leaveGame() }
     }
 
     function test_blackoutSquadCanActTogetherInFirstPerson() {
@@ -17300,6 +17349,34 @@ TestCase {
                 animate: surface.inView
             }
         }
+    }
+    function test_sceneShortMoveAfterHidingLongTripReachesItsTarget() {
+        const surface=createTemporaryObject(traveller,view.contentItem)
+        verify(surface.activeScene)
+        surface.path.duration=8000
+        surface.goal=Qt.point(400,0)
+        verify(surface.path.moving)
+        surface.visible=false
+        compare(surface.position,400)
+        surface.visible=true
+        surface.path.duration=160
+        surface.goal=Qt.point(420,0)
+        tryCompare(surface,"position",420,1000)
+        verify(!surface.path.moving)
+    }
+    function test_sceneStopsProducingFramesWhenLastWalkerLeavesView() {
+        const surface=createTemporaryObject(traveller,view.contentItem)
+        verify(surface.activeScene)
+        surface.path.duration=8000
+        surface.goal=Qt.point(400,0)
+        tryVerify(()=>surface.position>0 && surface.position<400)
+        surface.inView=false
+        tryCompare(surface,"position",400)
+        let ticks=0
+        surface.frameTimeChanged.connect(()=>++ticks)
+        wait(350)
+        console.info("Idle movement ticks after culling",ticks)
+        verify(ticks<=1,"Only the last pending frame may run without visible movement")
     }
     function test_sceneWalkCycleTracksDistanceAcrossTurns() {
         const surface=createTemporaryObject(traveller,view.contentItem)

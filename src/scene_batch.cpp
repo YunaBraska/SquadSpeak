@@ -1,4 +1,7 @@
 #include <QtCore/QCache>
+#include <QtCore/QDateTime>
+#include <QtCore/QElapsedTimer>
+#include <QtCore/QMetaMethod>
 #include <QtQml/QQmlEngine>
 #include <algorithm>
 #include <QtCore/QCoreApplication>
@@ -146,6 +149,18 @@ public:
 
 class SceneFrames : public QObject {
     Q_OBJECT
+    // Keep the millisecond epoch used by existing cues. Durations must not
+    // depend on a wall clock adjusted during a match or a room visit.
+    const qint64 origin = QDateTime::currentMSecsSinceEpoch();
+    QElapsedTimer elapsed;
+public:
+    SceneFrames() { elapsed.start(); }
+    Q_INVOKABLE double now() const { return double(origin + elapsed.elapsed()); }
+    Q_INVOKABLE bool hasTravellers() const {
+        // Only active ScenePaths listen. Destruction also disconnects them.
+        static const auto tick = QMetaMethod::fromSignal(&SceneFrames::advanced);
+        return isSignalConnected(tick);
+    }
 signals:
     void advanced(double time);
 };
