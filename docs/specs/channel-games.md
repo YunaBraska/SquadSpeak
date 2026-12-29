@@ -1147,18 +1147,18 @@ aspect ratio. Outside Neon Tag and Blackout, games move scenery
 layers in response to the pointer or touch. Board positions, lanes, drawing
 strokes and input targets stay fixed.
 Android, iPhone and iPad can also use local tilt relative to the starting
-orientation. Hiding the game, leaving it, moving the app to the background
-or enabling reduced motion stops sensor sampling. No position or tilt is
-saved or sent. The private host random stream remains separate.
+orientation. Leaving or hiding a game stops sensor sampling. No position
+or tilt is saved or sent. The private host random stream remains separate.
 
-The office and the arcade share a scene clock. Visible movement has priority
-over ambient animation. Offscreen actors snap to their latest destination
-and completed movement stops sampling the clock. Input, speech levels, host
-ticks and pet routes remain independent of the drawing rate.
+Office and game scenes use the same motion driver. Elapsed time drives
+movement, hits and cue throttling. The office clock supplies local sunlight
+and calendar time. Offscreen actors settle at their destination. Retiring
+the last path stops movement ticks without cutting off an impact. After
+resuming, even a short trip must start immediately. Input, speech levels,
+host ticks and pet routes remain independent of the drawing rate.
 
-Reduced motion stops decorative loops, parallax and sensor sampling. Walking,
-projectiles, damage and transfers still show where an action starts and ends.
-An impact can leave a stationary contact ring instead of particles.
+Reduced motion quiets office ambience and parallax. In play, the board keeps
+its motion and aiming rules. First-person views never use decorative tilt.
 The office scales walking time with ground distance and marks
 the destination and arrival. Opening chat narrows the camera's free movement
 area to keep the local name and feet above the tools. Closing chat restores
@@ -1359,6 +1359,44 @@ The exact historical turn timeout, trap behavior and post-tie weapon persistence
 been independently established from an original PC manual. The direct two-player mode retains its original rules.
 
 ## Acceptance
+
+### Office and game quality
+
+Qualify each entry in `Arcade::titles()` separately, including Blackout,
+and the office. Keep a failing case open until it passes on the affected
+platform. Record the revision, build, renderer, viewport, seed, player mix,
+duration and observed result. A simulated session can verify mechanics.
+First-time comprehension, enjoyment and listening quality need people.
+
+1. **Play through.** Use two connected clients and fill remaining seats with
+   bots. Check the first decision, a contested action, the result and a
+   rematch. Exercise a small party and the maximum. Compare several seeds,
+   roles and bot styles. Measure time to react, time between turns and early
+   eliminations. Investigate forced strategies and long stretches without choices.
+2. **Read the scene.** Check touch and keyboard at compact and wide sizes.
+   With sound off, identify the active player, allies, target, impact and
+   outcome. Check silhouettes, depth, shadows, time of day and weather.
+   With isolated audio, check cue priority, repetition and overlap with speech.
+3. **Interrupt it.** Resize, hide during movement, restore, change display,
+   lose UDP, reconnect and leave. Verify voice continuity, input release,
+   private state, permission changes and a clean return to the room. Run
+   interactions with and without capture. Screenshot timing must never
+   determine when a control can be clicked.
+4. **Compare like for like.** Repeat the same scene idle, under sustained
+   load and after a rematch. Compare CPU, resident memory, frame-time
+   percentiles, longest input delay and bytes per peer with the baseline.
+   Watch for unfinished work after hiding or leaving. Keep measurements of
+   simulation, rendering and transport separate. Recheck all consumers
+   after a shared change.
+
+Start with `test_twoPlayersFillRemainingSeatsWithBots` and
+`test_arcadeMotionFollowsTheVisibleGame` in `tests/tst_channel_controls.qml`.
+For the office, use `test_studioBusyOfficeConvergesWithEightMovingResidents`
+and `test_studioArtWalksAcrossGardenAndFurnishedInteriorWithoutRepaintingFloor`.
+These tests cover entry, layout and lifecycle. Select a distinct interaction
+per game before assessing the full session.
+
+### Elements and shared room access
 
 Exercise participant-created invitations, voice-only disclosure, parallel games, full lobbies and
 cross-channel/host attempts to join a second game. Verify private setup, invalid

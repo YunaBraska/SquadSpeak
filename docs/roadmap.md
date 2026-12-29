@@ -72,6 +72,10 @@ Bluetooth audio devices are distinct from Bluetooth-only app networking, which i
 
 ### Office and game ideas
 
+Use the [per-game acceptance checks](specs/channel-games.md#office-and-game-quality)
+for each title and the office. Keep TLS connection setup and voice fallback
+during a blocked window thread open until both paths keep making progress.
+
 The [room and game panel](specs/voice-chat.md#office-rooms) shares one composer.
 The 320, 390, 844 and 1280 pixel layouts cover resizes, dismissal, settings
 and leaving. A furniture checkmark follows confirmation from the room.
