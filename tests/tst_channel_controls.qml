@@ -12964,6 +12964,7 @@ TestCase {
             shot(view,"blackout-"+label)
             const rect=c=>c.mapToItem(view.contentItem,Qt.rect(0,0,c.width,c.height))
             const areas=["neonRadar","neonReticle","neonVitals","blackoutMission","blackoutSneak","neonMovePad","neonRepair","blackoutAbility","neonFire"]
+            if (label==="small") areas.push("neonEmitter")
             const boxes=areas.map(name=>rect(hostControl(name)))
             for(let i=0;i<areas.length;++i)
                 for(let j=0;j<i;++j)verify(separateTargets(boxes[i],boxes[j]),label+" "+areas[i]+" covers "+areas[j])
@@ -13021,18 +13022,21 @@ TestCase {
         tryVerify(()=>hostControl("neonFire")?.visible)
         const snapshot=host.game
         leaveGame()
-        // Project all three waypoints onto the same clear floor. Changes to
+        // Project all mission waypoints onto the same clear floor. Changes to
         // radar text alone must not pass for an in-world rescue or hold marker.
         const frames=[]
-        for (const [phase,expected] of [[1,"SOS"],[2,"50%"],[3,"0/2"]]) {
+        for (const [phase,kind,expected] of [[1,2,"SOS"],[2,2,"50%"],[3,2,"0/2"],[1,5,"0/1"],[4,5,"1/1"]]) {
             const game=JSON.parse(JSON.stringify(snapshot))
             const d=game.data, mid=d.map.length/2
             d.pilots[0].splice(0,3,mid-1,mid,0)
             d.pilots[1][0]=-1
             d.cargo=d.goal
             for(const st of d.stations)st[2]=-1
-            d.contract=[1,10,phase,phase===2?100:0,phase===2?200:0,phase===1?-1:0,2,
+            d.contract=[1,10,phase,phase===2?100:0,phase===2?200:0,phase===1?-1:0,kind,
                         phase===1?mid+2:mid-1,mid]
+            d.side=[mid+3,mid+1,true,10]
+            d.supply=[[mid+3,mid-1,36]]
+            d.gems=[]
             d.objective=[mid+2,mid,-1,0]
             d.heading=0
             const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
@@ -13041,7 +13045,7 @@ TestCase {
             tryCompare(child("board_evac").item,"opacity",1)
             verify(waitForFrame(view.contentItem))
             compare(child("neonMissionStatus").text,expected)
-            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/waypoint-"+phase+".png"))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/waypoint-"+kind+"-"+phase+".png"))
             const layer=child("neonContacts"), ratio=layer.Screen.devicePixelRatio
             const w=Math.floor(layer.width*ratio), h=Math.floor(layer.height*ratio)
             const frame=layer.getContext("2d").getImageData(Math.floor(.36*w),Math.floor(.25*h),
@@ -13053,6 +13057,45 @@ TestCase {
                 verify(changed>50,"Each objective needs its own visible marker")
             }
             frames.push(frame)
+            pane.destroy()
+        }
+    }
+
+    function test_blackoutSpecialistsHaveDistinctToolsAndSuits() {
+        resizeGameWindow(390,760)
+        const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("neonFire")?.visible)
+        const snapshot=host.game
+        leaveGame()
+        const tools=[],suits=[]
+        function check(canvas,previous,role) {
+            const ratio=canvas.Screen.devicePixelRatio
+            const frame=canvas.getContext("2d").getImageData(0,0,Math.floor(canvas.width*ratio),
+                Math.floor(canvas.height*ratio)).data
+            for(const before of previous) {
+                let changed=0
+                for(let i=0;i<frame.length && changed<=60;i+=8)
+                    if(Math.abs(frame[i]-before[i])+Math.abs(frame[i+1]-before[i+1])>60)++changed
+                verify(changed>60,role+" must have its own visible equipment")
+            }
+            previous.push(frame)
+        }
+        for(const role of ["medic","hacker","scout","guard","supplier","saboteur"]) {
+            const game=JSON.parse(JSON.stringify(snapshot))
+            const d=game.data, mid=d.map.length/2
+            d.pilots[0].splice(0,3,mid-1,mid,0)
+            d.pilots[1].splice(0,3,mid+1,mid,Math.PI)
+            for(const player of game.players) player.role=role
+            const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+            const child=id=>visualChild(pane.contentItem,id)
+            tryVerify(()=>!!child("neonField")?.projection)
+            tryCompare(child("board_evac").item,"opacity",1)
+            verify(waitForFrame(view.contentItem))
+            verify(!!child("blackoutTool"))
+            check(child("blackoutTool"),tools,role)
+            check(child("neonContacts"),suits,role)
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/kit-"+role+".png"))
             pane.destroy()
         }
     }

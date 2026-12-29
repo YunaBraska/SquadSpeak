@@ -12,7 +12,7 @@ const QList<Arcade::Title>& Arcade::titles() {
         {"neon","Neon",1,{120,180,240},{"core","escort","control","rescue"}},
         {"elements","Elements"}, {"relic","Relic"},
         {"word","Party",1,{60,90,120},{"hints"}}, {"draw","Party",1,{30,45,60},{"relay","flip"}},
-        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",3,{600,1200,1800}}
+        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",4,{600,1200,1800}}
     };
     return all;
 }
@@ -429,19 +429,31 @@ bool Arcade::valid(const QJsonObject& state) {
                 (data.contains("alarm") && !integer(data["alarm"], 0, goal-1))) return false;
             const auto contract=data["contract"].toArray();
             if (contract.size()!=9 || !integer(contract[0],1,state["duration"].toInt()/120) ||
-                contract[1]!=state["duration"].toInt()/120 || !integer(contract[2],0,3) ||
+                contract[1]!=state["duration"].toInt()/120 || !integer(contract[2],0,4) ||
                 !integer(contract[3],0,200) || !integer(contract[4],0,200) ||
-                !integer(contract[5],-1,n-1) || !integer(contract[6],0,2)) return false;
+                !integer(contract[5],-1,n-1) || !integer(contract[6],0,5)) return false;
             const int phase=contract[2].toInt(), kind=contract[6].toInt(), carrier=contract[5].toInt();
-            if ((phase==1 && kind==1) || (phase==2 && kind==0) ||
+            const bool person=kind==0 || kind==2 || kind==5;
+            const bool carrying=(kind==0 && phase==3) || (kind==2 && (phase==2 || phase==3)) || (kind==5 && phase==4);
+            if ((phase==1 && !person) || (phase==2 && kind!=1 && kind!=2) || (phase==4 && kind!=5) ||
                 (phase==2 ? contract[4]!=200 : contract[3]!=0 || contract[4]!=0) ||
-                ((phase<2 || kind==1) && carrier!=-1) ||
-                (phase>=2 && kind!=1 && carrier<0) ||
+                (carrying ? carrier<0 : carrier!=-1) ||
                 (phase!=3 && (data.contains("atExit") || data["returned"]!=0))) return false;
+            const bool marker=person && !(kind==5 && phase==3);
             for (int axis : {7,8}) {
                 const auto position=contract[axis];
-                if (!position.isDouble() || (kind==1 ? position.toDouble()!=-1 :
+                if (!position.isDouble() || (!marker ? position.toDouble()!=-1 :
                     position.toDouble()<1 || position.toDouble()>=m.size()-1)) return false;
+            }
+            const auto side=data["side"].toArray();
+            if (side.size()!=4 || !side[0].isDouble() || !side[1].isDouble() || !side[2].isBool() || side[3]!=10 ||
+                side[0].toDouble()<1 || side[0].toDouble()>=m.size()-1 || side[1].toDouble()<1 || side[1].toDouble()>=m.size()-1 ||
+                !rows("supply",1,3,3)) return false;
+            for (const auto& value:data["supply"].toArray()) {
+                const auto supply=value.toArray();
+                if (!supply[0].isDouble() || !supply[1].isDouble() ||
+                    supply[0].toDouble()<1 || supply[0].toDouble()>=m.size()-1 ||
+                    supply[1].toDouble()<1 || supply[1].toDouble()>=m.size()-1 || !integer(supply[2],0,70)) return false;
             }
             const auto ability=data["ability"].toArray();
             if (ability.size()!=3 || !integer(ability[0],0,150) || ability[1]!=150 || !ability[2].isBool() ||

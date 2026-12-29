@@ -1,11 +1,21 @@
 .pragma library
 .import "ArcadeScenery.js" as Art
 
+const kits = {
+    medic:    {symbol:"revive", color:"#82ffd3", shell:"#e5ece5"},
+    hacker:   {symbol:"hack", color:"#55ddff", shell:"#52a4af"},
+    scout:    {symbol:"sonar", color:"#df9cff", shell:"#a387c9"},
+    guard:    {symbol:"defense", color:"#89baff", shell:"#6089b4"},
+    saboteur: {symbol:"impact", color:"#ff8962", shell:"#c26444"},
+    supplier: {symbol:"supply", color:"#ffda77", shell:"#c59951"}
+}
+
 // The slide, grips and emitter are drawn once at display size. The scene
 // graph translates their textures during kick and return, independently of aim.
-function tool(c,rescue,ink) {
+function tool(c,rescue,ink,role) {
+    const kit=rescue && kits[role]
     const dark=rescue?"#081518":"#090e25", metal=rescue?"#637879":"#586898"
-    const edge=rescue?"#dce4cb":"#d6edff", trim=rescue?"#e37730":"#8893e4"
+    const edge=rescue?"#dce4cb":"#d6edff", trim=kit ? kit.color : rescue ? "#e37730":"#8893e4"
     const face=(colour,path)=>Art.polygon(c,colour,path)
     // 240 x 128. A narrow, forward-pointing barrel flares into a two-handed grip.
     const steel=c.createLinearGradient(64,0,176,0)
@@ -56,6 +66,39 @@ function tool(c,rescue,ink) {
         face("#6e8780",[104,15,129,15,108,21])
         face(trim,[93,93,97,59,106,48,100,86])
         face(trim,[138,50,151,70,162,112,147,86])
+        if(kit) {
+            // Fixed hardware silhouettes keep the kit identifiable with the
+            // ability on cooldown, even without reading the role colour.
+            if(role==="medic") {
+                face(dark,[40,79,44,47,63,43,69,76])
+                c.fillStyle=trim;c.fillRect(45,58,18,6);c.fillRect(51,52,6,18)
+            } else if(role==="scout") {
+                c.fillStyle=dark;c.beginPath();c.arc(55,56,17,0,Math.PI*2);c.fill()
+                c.strokeStyle=trim;c.lineWidth=3
+                for(const r of [6,12]){c.beginPath();c.arc(55,56,r,0,Math.PI*2);c.stroke()}
+                c.fillStyle=edge;c.fillRect(51,50,4,4)
+            } else if(role==="guard") {
+                for(const x of [0,1]) {
+                    c.save();if(x){c.translate(240,0);c.scale(-1,1)}
+                    face(dark,[19,89,22,44,58,33,69,51,53,93])
+                    face(steel,[24,83,27,48,55,40,63,53,48,88])
+                    face(trim,[27,49,55,40,58,44,27,54])
+                    c.restore()
+                }
+            } else if(role==="hacker") {
+                c.fillStyle=dark;c.fillRect(37,36,32,31);c.fillRect(39,10,5,30)
+                c.fillStyle=trim;c.fillRect(39,10,5,7)
+                for(let i=0;i<4;i++)c.fillRect(43+i*6,56-i*4,4,5+i*4)
+            } else if(role==="supplier") {
+                for(const x of [35,47,59]) {
+                    c.fillStyle=dark;c.fillRect(x,39,12,35)
+                    c.fillStyle=trim;c.fillRect(x+2,43,8,21);c.fillRect(x+3,39,6,3)
+                }
+            } else {
+                face(dark,[30,49,54,30,74,47,63,72,37,71])
+                face(trim,[35,50,51,36,53,47,65,41,48,64,46,52])
+            }
+        }
     } else {
         face(dark,[97,43,101,15,109,8,131,8,139,15,143,43,120,54])
         face(ink,[101,34,105,17,110,12,130,12,136,18,139,34,120,44])
@@ -95,23 +138,14 @@ function discharge(c,rescue) {
 // Keep the team shell at range, reserve joints and material insets for close views.
 // Shared pose, silhouette-specific kit. Skip small accessories beyond the
 // existing detail cutoff rather than generating six full character atlases.
-const kits = {
-    medic:    {symbol:"revive", color:"#82ffd3"},
-    hacker:   {symbol:"hack", color:"#55ddff"},
-    scout:    {symbol:"sonar", color:"#df9cff"},
-    guard:    {symbol:"defense", color:"#89baff"},
-    saboteur: {symbol:"impact", color:"#ff8962"},
-    supplier: {symbol:"supply", color:"#ffda77"}
-}
-
 function pilot(c,rescue,turn,stride,reload,damage,ink,size,key,role) {
     const face=(colour,path)=>Art.polygon(c,colour,path)
     const front=Math.cos(turn)<0, yaw=Math.sin(turn), profile=Math.abs(yaw)
     const dark=rescue?"#09171d":"#090e29", steel=rescue?"#62797b":"#455176"
-    const armour=rescue?"#cfccb5":ink, edge=rescue?"#fff0c8":"#edffff"
+    const kit=rescue && kits[role]
+    const armour=kit ? kit.shell : rescue?"#cfccb5":ink, edge=rescue?"#fff0c8":"#edffff"
     const shot=reload>=4, kick=reload===5?1:reload===4 ? .57:reload===3 ? .16:0
     const detail=size>=66
-    const kit=rescue && kits[role]
     c.fillStyle="#91040a18";c.beginPath();c.ellipse(-31,37,62,11);c.fill()
     // Ground light on the boots, below the darkest part of the cast shadow.
     if(detail) {
@@ -188,7 +222,7 @@ function pilot(c,rescue,turn,stride,reload,damage,ink,size,key,role) {
         face(dark,[-14,6,-14,-14,-8,-21,9,-21,14,-15,14,6])
         face("#7d9289",[-12,5,-12,-12,-6,-17,9,-17,11,-13,11,5])
         c.fillStyle="#223938";c.fillRect(-10,-12,19,14);c.fillRect(-11,-28,2,13)
-        c.fillStyle="#80ffca";c.fillRect(-7,-10,12,3)
+        c.fillStyle=kit ? kit.color : "#80ffca";c.fillRect(-7,-10,12,3)
         c.fillStyle="#fb9f47";c.fillRect(-7,-4,3,5);c.fillRect(-1,-4,3,5)
     } else {
         face(armour,[-17,-14,0,-8,17,-14,12,-4,0,3,-12,-4])
@@ -204,6 +238,13 @@ function pilot(c,rescue,turn,stride,reload,damage,ink,size,key,role) {
                     c.fillStyle=dark;c.fillRect(x+1,6,4,2)
                 }
             }
+        }
+    }
+    if(kit) {
+        face(kit.color,[-14,-12,0,-6,14,-12,11,-7,0,-1,-11,-7])
+        if(!front && role==="medic") {
+            c.fillStyle=dark;c.fillRect(-8,-16,16,16)
+            c.fillStyle=kit.color;c.fillRect(-6,-10,12,4);c.fillRect(-2,-14,4,12)
         }
     }
     if(detail && role==="supplier") {
@@ -242,7 +283,7 @@ function pilot(c,rescue,turn,stride,reload,damage,ink,size,key,role) {
             face(lens,[-15,-3,-6,-5,10,-4,15,-2,13,4,0,9,-12,5])
             face("#78e7ffff",[-12,-3,-7,-5,1,-5,-7,4,-11,3])
         }
-        const lensLight=shot?"#fff4c0":rescue?"#6bf9e1":"#acffff"
+        const lensLight=shot?"#fff4c0":kit ? kit.color : rescue?"#6bf9e1":"#acffff"
         if(detail && rescue) {
             face("#9dffffe1",[-13,-3,-5,-5,6,-4,-1,-2,-9,0])
             c.fillStyle=lensLight;c.fillRect(-11,1,7,1.3);c.fillRect(3,1,7,1.3)

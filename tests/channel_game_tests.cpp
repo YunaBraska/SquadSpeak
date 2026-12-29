@@ -42,6 +42,31 @@ struct Match final {
     }
 };
 
+bool walkBlackoutTo(Match& match, QPointF target) {
+    const auto rows=match.view()["data"].toObject()["map"].toArray();
+    const int n=rows.size(), end=int(target.y())*n+int(target.x());
+    QVector<int> route(n*n,-1), queue{end};
+    route[end]=end;
+    for (int i=0;i<queue.size();++i) for (int next : {queue[i]-1,queue[i]+1,queue[i]-n,queue[i]+n}) {
+        if (route[next]>=0 || rows[next/n].toString().at(next%n)!='.') continue;
+        route[next]=queue[i]; queue.append(next);
+    }
+    for (int tick=0;tick<1200 && match.game.active();++tick) {
+        const auto data=match.view()["data"].toObject();
+        const auto pilot=data["pilots"].toArray()[0].toArray();
+        if (!pilot[3].toInt()) return false;
+        const QPointF point(pilot[0].toDouble(),pilot[1].toDouble());
+        if (std::hypot(point.x()-target.x(),point.y()-target.y())<.7) return true;
+        const int next=route[int(point.y())*n+int(point.x())];
+        if (next<0) return false;
+        const QPointF step=next==end ? target : QPointF(next%n+.5,next/n+.5);
+        const double angle=std::atan2(step.y()-point.y(),step.x()-point.x());
+        if (!match.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",angle}}).accepted ||
+            !match.game.advanceComputer(match.now++).accepted) return false;
+    }
+    return false;
+}
+
 int firstEnglishSketch(const Arcade& game) {
     const auto subject=game.view(0)["choices"].toArray().first().toString();
     for(const auto& entry:PartyDeck::languages) if(QLatin1StringView(entry.code)=="en")
@@ -2380,6 +2405,108 @@ private slots:
         }
     }
 
+    void blackoutAmmunitionDoesNotRegenerateWithoutSupplies() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        for (int shot=0;shot<8;++shot) {
+            QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",0}}).accepted);
+            for (int tick=0;tick<5;++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[5],0);
+        for (int tick=0;tick<20;++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[5],0);
+        QVERIFY(!m.act(0,"play",{{"op","pulse"},{"angle",0}}).accepted);
+        QVERIFY(!m.view()["data"].toObject()["gems"].toArray().isEmpty());
+    }
+
+    void blackoutSuppliesRefillAndOptionalObjectiveScores() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        for (int shot=0;shot<8;++shot) {
+            QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",0}}).accepted);
+            for (int tick=0;tick<5;++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        const auto supply=m.view()["data"].toObject()["supply"].toArray()[0].toArray();
+        QVERIFY(walkBlackoutTo(m,{supply[0].toDouble(),supply[1].toDouble()}));
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[5],8);
+        QVERIFY(m.view()["data"].toObject()["supply"].toArray()[0].toArray()[2].toInt()>0);
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0},{"angle",0}}).accepted);
+        QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",0}}).accepted);
+        const int remaining=m.view()["data"].toObject()["supply"].toArray()[0].toArray()[2].toInt();
+        for (int tick=1;tick<remaining;++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[5],7);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(m.view()["data"].toObject()["pilots"].toArray()[0].toArray()[5],8);
+        const auto side=m.view()["data"].toObject()["side"].toArray();
+        const int score=m.view()["players"].toArray()[0].toObject()["score"].toInt();
+        QVERIFY(walkBlackoutTo(m,{side[0].toDouble(),side[1].toDouble()}));
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(!m.view()["data"].toObject()["side"].toArray()[2].toBool());
+        QCOMPARE(m.view()["players"].toArray()[0].toObject()["score"].toInt(),score+10);
+    }
+
+    void blackoutOrderedAndSabotageContractsResolveDifferently() {
+        for (int kind : {3,4}) {
+            bool seen=false;
+            for (int seed=1;seed<=64 && !seen;++seed) {
+                Match m(seed);
+                QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+                m.id=m.view()["id"].toString();
+                QVERIFY(m.act(0,"launch").accepted);
+                if (m.view()["data"].toObject()["contract"].toArray()[6]!=kind) continue;
+                for (int tick=0;tick<2000 && m.game.active();++tick) {
+                    const auto before=m.view()["data"].toObject();
+                    if (before["cargo"].toInt()>0) break;
+                    QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                    const auto after=m.view()["data"].toObject();
+                    if (after["cargo"].toInt()==0) continue;
+                    const auto stations=after["stations"].toArray();
+                    if (kind==3) QCOMPARE(stations[0].toArray()[2],-1);
+                    else {
+                        for (const auto& value:stations) {
+                            const auto st=value.toArray();
+                            if (st[2]!=-1) continue;
+                            bool distant=true;
+                            for (const auto& player:after["pilots"].toArray()) {
+                                const auto p=player.toArray();
+                                distant &= std::hypot(st[0].toDouble()-p[0].toDouble(),st[1].toDouble()-p[1].toDouble())>1.2;
+                            }
+                            seen |= distant;
+                        }
+                    }
+                    if (kind==3) seen=true;
+                    break;
+                }
+            }
+            QVERIFY2(seen,qPrintable(QString("Contract %1 never showed its distinct behavior").arg(kind)));
+        }
+    }
+
+    void blackoutContractsIncludeOptionalRewardsAndNewObjectives() {
+        QSet<int> kinds;
+        for (int seed=1;seed<=64;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto view=m.view();
+            const auto data=view["data"].toObject();
+            kinds.insert(data["contract"].toArray()[6].toInt());
+            const auto side=data["side"].toArray();
+            QCOMPARE(side.size(),4);
+            QVERIFY(side[2].toBool()); QVERIFY(side[3].toInt()>0);
+            QVERIFY(ChannelGame::validView(view));
+        }
+        for (int kind=0;kind<6;++kind) QVERIFY(kinds.contains(kind));
+    }
+
     void blackoutCampaignAdvertisesDurationsAndContract() {
         QCOMPARE(Arcade::durations("evac"),QJsonArray({600,1200,1800}));
         for (int seconds : {600,1200,1800}) {
@@ -2393,7 +2520,7 @@ private slots:
             QCOMPARE(contract[0],1);
             QCOMPARE(contract[1],seconds/120);
             QCOMPARE(contract[2],0);
-            QVERIFY(contract[6].toInt()>=0 && contract[6].toInt()<=2);
+            QVERIFY(contract[6].toInt()>=0 && contract[6].toInt()<=5);
             QVERIFY(ChannelGame::validView(view));
             auto invalid=view;
             auto changed=view["data"].toObject();
@@ -2415,7 +2542,7 @@ private slots:
             QVERIFY(m.act(0,"launch").accepted);
             QSet<int> kinds, phases;
             QSet<QString> layouts;
-            bool threatened=false, escorted=false;
+            bool threatened=false, escorted=false, transported=false;
             int previousSector=0, previousKind=-1;
             QSet<int> firstThree;
             for (int tick=0;tick<duration*10 && m.game.active();++tick) {
@@ -2430,7 +2557,8 @@ private slots:
                         QVERIFY(!data.contains("wards"));
                         for (const auto& value:data["pilots"].toArray()) {
                             const auto pilot=value.toArray();
-                            QCOMPARE(pilot[3],3); QCOMPARE(pilot[5],8);
+                            QCOMPARE(pilot[3],3);
+                            QVERIFY(pilot[5].toInt()>=0 && pilot[5].toInt()<=8);
                             QCOMPARE(pilot[8],0); QCOMPARE(pilot[9],0);
                         }
                     }
@@ -2439,6 +2567,10 @@ private slots:
                 }
                 if (tick%25==0) QVERIFY(ChannelGame::validView(m.view()));
                 if (contract[2].toInt()==2 && data["stations"].toArray()[0].toArray()[2].toInt()>0) threatened=true;
+                if (contract[6].toInt()==5 && contract[2].toInt()==4) transported=true;
+                if (contract[6].toInt()==5 && contract[2].toInt()==3) {
+                    QCOMPARE(contract[5],-1); QCOMPARE(contract[7],-1); QCOMPARE(contract[8],-1);
+                }
                 const int carrier=contract[5].toInt(-1);
                 if (carrier>=0) {
                     const auto pilot=data["pilots"].toArray()[carrier].toArray();
@@ -2457,11 +2589,12 @@ private slots:
             const auto data=view["data"].toObject();
             QVERIFY2(view["winner"]==owner,qPrintable(QString("seats %1, duration %2, contract %3")
                 .arg(seats).arg(duration).arg(QString::fromUtf8(QJsonDocument(data["contract"].toArray()).toJson(QJsonDocument::Compact)))));
-            QVERIFY(kinds.contains(0) && kinds.contains(1) && kinds.contains(2));
+            QCOMPARE(kinds.size(),std::min(6,duration/120));
             QCOMPARE(firstThree.size(),3);
             QVERIFY(phases.contains(0) && phases.contains(1) && phases.contains(2) && phases.contains(3));
             QVERIFY(layouts.size()>1);
             QVERIFY(threatened && escorted);
+            if (kinds.contains(5)) QVERIFY(transported);
             QVERIFY(ChannelGame::validView(view));
             qInfo("Blackout %d seats, %d second limit: %d seconds",seats,duration,duration-data["seconds"].toInt());
         }
@@ -2489,7 +2622,7 @@ private slots:
                         if (previousKind>=0) QVERIFY(kind!=previousKind);
                         previousKind=kind; sequence+=QString::number(kind);
                         if (sector<=3) firstThree.insert(kind);
-                        if (kind!=1) {
+                        if (kind==0 || kind==2 || kind==5) {
                             const double x=contract[7].toDouble(), y=contract[8].toDouble();
                             QCOMPARE(data["map"].toArray()[int(y)].toString().at(int(x)),QChar('.'));
                             for (const auto& value:data["stations"].toArray()) {
@@ -2533,15 +2666,18 @@ private slots:
             QVERIFY(m.act(0,"launch").accepted);
             if (m.view()["data"].toObject()["contract"].toArray()[6]!=0) continue;
             bool used=false;
+            int energyAtExit=-1;
             for (int tick=0;tick<6000 && m.game.active();++tick) {
                 const auto data=m.view()["data"].toObject();
                 const auto contract=data["contract"].toArray(), players=data["pilots"].toArray();
                 if (contract[0].toInt()==2) {
                     if (!used) break;
                     QVERIFY(data["ability"].toArray()[0].toInt()>0);
+                    QCOMPARE(players[0].toArray()[5],energyAtExit);
                     for (const auto& value:players) {
                         const auto p=value.toArray();
-                        QCOMPARE(p[3],3); QCOMPARE(p[5],8); QCOMPARE(p[8],0); QCOMPARE(p[9],0);
+                        QCOMPARE(p[3],3); QVERIFY(p[5].toInt()>=0 && p[5].toInt()<=8);
+                        QCOMPARE(p[8],0); QCOMPARE(p[9],0);
                     }
                     QVERIFY(!data.contains("wards")); QVERIFY(!data.contains("alarm"));
                     verified=true; break;
@@ -2553,7 +2689,16 @@ private slots:
                         const auto p=value.toArray();
                         near &= std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())<3.2;
                     }
-                    if (near) { QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted); used=true; }
+                    const auto pilot=players[0].toArray();
+                    for (const auto& value:data["supply"].toArray()) {
+                        const auto supply=value.toArray();
+                        near &= std::hypot(supply[0].toDouble()-pilot[0].toDouble(),supply[1].toDouble()-pilot[1].toDouble())>1.3;
+                    }
+                    if (near && !pilot[6].toInt() && pilot[5].toInt()>0) {
+                        QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",0}}).accepted);
+                        energyAtExit=pilot[5].toInt()-1;
+                        QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted); used=true;
+                    }
                 }
                 const auto p=players[0].toArray();
                 if (data["cargo"]==data["goal"] && std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())>1)
@@ -2630,7 +2775,7 @@ private slots:
             QVERIFY(m.act(0,"launch").accepted);
             const auto data=m.view()["data"].toObject();
             const auto contract=data["contract"].toArray();
-            if (contract[6].toInt()==1) continue;
+            if (contract[6].toInt()!=0 && contract[6].toInt()!=2 && contract[6].toInt()!=5) continue;
             const double x=contract[7].toDouble(), y=contract[8].toDouble();
             QCOMPARE(data["map"].toArray()[int(y)].toString().at(int(x)),QChar('.'));
             for (const auto& value:data["stations"].toArray()) {
@@ -3003,6 +3148,25 @@ private slots:
                 }
             }
         }
+    }
+
+    void blackoutSeedChangesTheAsymmetricSidePassages() {
+        QSet<QString> west, east;
+        for (int seed=1;seed<=32;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto rows=m.view()["data"].toObject()["map"].toArray();
+            const int n=rows.size(), wing=(n/2)/2;
+            QString left,right;
+            for (int y=wing+2;y<n-wing-2;++y) {
+                const auto row=rows[y].toString();
+                left+=row.mid(3,2); right+=row.mid(n-5,2);
+            }
+            west.insert(left); east.insert(right);
+        }
+        QVERIFY(west.size()>1); QVERIFY(east.size()>1);
     }
 
     void blackoutMaintenanceLoopConnectsEveryWingAndSheltersInsertion() {

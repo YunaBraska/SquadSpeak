@@ -152,7 +152,7 @@ a game in someone else's channel does not grant control of its radio.
 | Schatzschlaf | 2 to 10 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
 | Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score the most points before time runs out. The results highlight longest trail and fewest collisions. |
 | Neon Tag | 2 to 16 | Squads or free for all. Move with WASD or the touch pad, turn with the pointer and click to pulse. Collect cells and repair nearby allies. |
-| Blackout | 2 to 16 | One squad. Secure each sector, escort survivors or defend a position and extract together. |
+| Blackout | 2 to 16 | One squad. Follow the objective, use squad abilities, and reach extraction together. |
 | Elements | 2, 4 or 8 | The same fourteen pieces and hidden roles per player. Larger games use two teams. Eliminating a player removes their pieces. |
 | Reliktjagd | 2, 4, 6, 8 | Duel or play in pairs. Bring two relics to your team's camp. Extra steps and transformations cost mana. |
 | Wortrettung | 2 to 16 | Choose a word for another player to guess. Roles rotate each round. |
@@ -509,12 +509,26 @@ seats, the wider side halls also have a planter and switchgear for cover.
 Turbines and presses use the shared scene clock while visible. Their moving
 parts are local decorations. The host map defines cover and passage.
 The outer service loop lets scouts flank sentries or reach a fallen teammate
-without crossing the cargo ramp. Each sector starts with 4 to 11 cores. The squad then escorts
-a survivor, holds a position for 20 seconds against reinforcements, or
-does both. All three assignments occur in the first three sectors and
-consecutive assignments differ. Walk up to the survivor to carry them.
-If the carrier falls, a partner can pick the survivor up where they fell.
-The hold resumes with the previous progress when the squad returns.
+without crossing the cargo ramp. The outer contours, ramps, cover and side
+passages vary with the seed. Each sector has 4 to 11 stations. The host draws
+one assignment per sector, using each of six once before allowing repeats.
+After that, consecutive sectors still have different assignments.
+
+| Assignment | After disabling a sentry |
+| --- | --- |
+| Rescue | Collect the cores and carry a survivor to extraction. |
+| Defence | Collect the cores and hold a point against reinforcements for 20 seconds. |
+| Rescue and defence | Pick up the survivor, defend the point, then extract. |
+| Triangulation | Collect the cores in the order marked on the map. |
+| Sabotage | A destroyed or hacked sentry counts immediately. No pickup required. |
+| Delivery | Collect the cores and carry a parcel from the pickup to the marked drop zone. |
+
+Approach a survivor or parcel to pick it up. If the carrier falls, a partner
+can take over where they fell. The hold resumes with the previous progress
+when the squad returns. A separate gold cache is optional and awards ten
+points to its collector once per sector. Each scout can carry eight shots.
+Ammunition does not regenerate on a timer or when entering a new sector.
+Visit the cyan crates (seven seconds to replenish) or use a supplier.
 Everyone must be alive and within three cells of the exit with a clear line
 of sight before time runs out. The host sets the optional `atExit` flag
 for scouts who have reached the extraction point on their return route.
@@ -541,9 +555,11 @@ actions and bot actions. Only successful uses start a 15-second cooldown.
 | Saboteur | Interrupt and disable hostile sentries within six cells for eight seconds. |
 | Supplier | Refill energy and restore the repair action for visible partners and yourself within four cells. |
 
-Blackout requires `arcade.evac.3`. A client that only understands single-deck
-extraction cannot join. The contract tuple carries the current sector and count,
-phase, hold ticks and goal, carrier, assignment and survivor coordinates.
+Blackout requires `arcade.evac.4`. Other games keep their own revisions.
+The contract tuple carries the sector and count, phase, hold ticks and goal,
+carrier, assignment and survivor or parcel coordinates. The host sends
+`side` as [x, y, available, points] and `supply` as a list of [x, y, refill ticks].
+A zero refill time means that the crate can be used.
 Lobby selections and ability uses
 travel as game actions. The host sends the viewer's readiness and remaining
 cooldown, team scan, shield locations and sentry effects in game updates.

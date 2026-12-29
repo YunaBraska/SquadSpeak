@@ -908,7 +908,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
             ally.hp=2; ally.invul=neonProtectionTicks; ++me.saves; a.scores[s]+=3;
         } else if (role=="hacker") {
             auto& st=stations[targets.first()];
-            st.disabled=0; st.hacked=100; st.charge=0; st.target=-1;
+            st.disabled=0; st.hacked=100; st.charge=0; st.target=-1; st.operatorSeat=s;
         } else if (role=="scout") reveal=100;
         else if (role=="guard") barriers.append({me.p,100});
         else if (role=="saboteur") for (const int target:targets) {
@@ -961,6 +961,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         }
         if (target) {
             --target->armour;
+            target->operatorSeat=s;
             target->charge = 0;
             target->target = -1;
             ++me.hits;
@@ -1055,7 +1056,6 @@ bool Arcade::Neon::tick(Arcade& a) {
     for (int i = 0; i < a.capacity; ++i) {
         auto& p = pilots[i];
         if (!p.lives || !p.hp) continue;
-        if (!stations.isEmpty() && !p.reload && p.energy < 8 && a.clock%10 == 0) ++p.energy;
         if (a.bot(i) && !stations.isEmpty()) supportSquad(a, i);
         else if (a.bot(i)) {
             const auto bot = a.profile(i);
@@ -1402,9 +1402,14 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
         data.insert("stations", targets);
         data.insert("goal", int(stations.size()));
         const auto person=carrier>=0 ? pilots[carrier].p : survivor;
+        const bool marker=(contractKind==0 || contractKind==2 || contractKind==5) && !(contractKind==5 && contractPhase==3);
         data.insert("contract",QJsonArray{sector,sectorCount,contractPhase,contractProgress,
                     contractPhase==2 ? 200 : 0,carrier,contractKind,
-                    contractKind==1 ? -1. : precise(person.x()),contractKind==1 ? -1. : precise(person.y())});
+                    marker ? precise(person.x()) : -1.,marker ? precise(person.y()) : -1.});
+        data.insert("side",QJsonArray{side.x(),side.y(),sideAvailable,10});
+        QJsonArray supplies;
+        for (const auto& gem:gems) supplies.append(QJsonArray{gem.p.x(),gem.p.y(),gem.wait});
+        data.insert("supply",supplies);
         data.insert("cargo", cargo);
         data.insert("returned", progress);
         const int goal = destination(a, s);
@@ -1447,8 +1452,8 @@ QVector<int> Arcade::Neon::routeTo(QPointF target) const {
 void Arcade::Neon::deploySquad(Arcade& a) {
     const int n = map.size(), mid = n/2;
     sectorCount=a.duration/120;
-    contractKind=theme%3;
-    contractKindsSeen=1<<contractKind;
+    contractKind=0;
+    contractKindsSeen=0;
     // Recessed airlocks shelter the insertion bay. Offset the doors so the
     // team can split up without exposing the whole bay to a single sentry.
     const int radius=mid/3, wing=mid/2;
@@ -1476,6 +1481,7 @@ void Arcade::Neon::deploySquad(Arcade& a) {
                     const int start=x+int((y<wing/2)!=reverse);
                     map[y][start]=map[y][start+1]='1';
                 }
+                if (theme%2 && reverse) map[2][x-1]='1';
             } else {
                 const int head=reverse ? n-3 : n-wing+2;
                 for (int y=n-wing+2; y<=n-3; ++y) map[y][x]='1';
@@ -1488,12 +1494,13 @@ void Arcade::Neon::deploySquad(Arcade& a) {
         for (int y=wing+2; y<n-wing-2; ++y) {
             if (y==hatch || y==hatch+1) continue;
             if (side<0) {
-                if (y<=mid-2) map[y][4]='3';
-                if (y>=mid-2) map[y][3]='3';
+                const int step=mid+(theme%3-1)*2;
+                if (y<=step) map[y][4]='3';
+                if (y>=step) map[y][3]='3';
             } else {
-                const int distance=std::abs(y-mid);
-                if (distance<=2) map[y][n-4]='3';
-                if (distance>=2) map[y][n-5]='3';
+                const int distance=std::abs(y-mid), recess=1+theme%3;
+                if (distance<=recess) map[y][n-4]='3';
+                if (distance>=recess) map[y][n-5]='3';
             }
         }
     }
@@ -1548,6 +1555,29 @@ void Arcade::Neon::deploySquad(Arcade& a) {
     defence=stations.front().p;
     for (const auto& st:stations)
         if (length(st.p-survivor)>length(defence-survivor)) defence=st.p;
+    // Shared refill crates respawn after use. The hub crate is reachable from
+    // every wing; the others reduce detours without trapping an empty squad.
+    gems.append({hub,0});
+    for (const int cell:choices) {
+        const QPointF point(cell%n+.5,cell/n+.5);
+        bool spaced=length(point-hub)>5;
+        for (const auto& gem:gems) spaced &= length(point-gem.p)>7;
+        for (const auto& st:stations) spaced &= length(point-st.p)>1.5;
+        if (!spaced) continue;
+        gems.append({point,0});
+        if (gems.size()==3) break;
+    }
+    for (const auto& gem:gems) supplyRoutes.append(routeTo(gem.p));
+    side=choices.isEmpty() ? hub : QPointF(choices.front()%n+.5,choices.front()/n+.5);
+    for (const int cell:choices) {
+        const QPointF point(cell%n+.5,cell/n+.5);
+        bool spaced=length(point-survivor)>2 && length(point-extraction)>2;
+        for (const auto& gem:gems) spaced &= length(point-gem.p)>2;
+        for (const auto& st:stations) spaced &= length(point-st.p)>2;
+        if (spaced) { side=point; break; }
+    }
+    contractKind=a.roll(6);
+    contractKindsSeen=1<<contractKind;
     routes.resize(routes.size()+a.capacity);
     // Give each pair its own arc facing its first cache. Two cells of
     // clearance behind the bulkheads leave room for a full first step.
@@ -1610,6 +1640,7 @@ int Arcade::Neon::destination(const Arcade& a, int seat) const {
         if (closest) return count+1+j;
     }
     if (contractPhase>0) return count;
+    if (contractKind==3) return std::min(cargo,count-1);
     for (int j = 0; j < count; ++j) {
         const int k = (seat/2+j)%count;
         if (stations[k].armour >= 0) return k;
@@ -1646,7 +1677,25 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
         act(a, seat, {{"op","repair"}});
         if (assisting) return;
     }
-    if (home && contractPhase!=2 && length(target-p.p) < (contractPhase==1 ? .8 : 2.4) && clear(p.p,target)) return;
+    if (p.energy<=2 && goal<=stations.size()) {
+        int best=0;
+        for (int i=1;i<gems.size();++i)
+            if (length(gems[i].p-p.p)<length(gems[best].p-p.p)) best=i;
+        const auto supply=gems[best].p;
+        if (length(supply-p.p)<.65) return;
+        const int n=map.size(), cell=int(p.p.y())*n+int(p.p.x());
+        const int next=supplyRoutes[best][cell];
+        const QPointF waypoint(next%n+.5,next/n+.5);
+        p.angle=direction((clear(p.p,supply) ? supply : waypoint)-p.p);
+        p.move.setY(1.);
+        return;
+    }
+    if (sideAvailable && goal<=stations.size() && length(side-p.p)<4 && clear(p.p,side)) {
+        p.angle=direction(side-p.p);
+        p.move.setY(1.);
+        return;
+    }
+    if (home && contractPhase!=2 && length(target-p.p) < (contractPhase==1 || contractPhase==4 ? .8 : 2.4) && clear(p.p,target)) return;
     p.angle = routeHeading(p.p, goal);
     // Cover a partner even if the threat belongs to a different route.
     for (const auto& st : stations) {
@@ -1662,19 +1711,27 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
 }
 
 bool Arcade::Neon::secureCargo(Arcade& a) {
-    for (auto& st : stations) {
+    for (int stationIndex=0;stationIndex<stations.size();++stationIndex) {
+        auto& st=stations[stationIndex];
         if (st.armour < 0) continue;
+        const bool ordered=contractPhase!=0 || contractKind!=3 || stationIndex==cargo;
+        if (contractPhase==0 && contractKind==4 && (!st.armour || st.hacked)) {
+            st.armour=-1; st.disabled=0; st.hacked=0; ++cargo;
+            if (st.operatorSeat>=0) a.scores[st.operatorSeat]+=5;
+            continue;
+        }
         if (contractPhase==2 && !st.armour) { st.armour=-1; st.disabled=0; st.hacked=0; continue; }
         if (!st.armour) { st.disabled=0; st.hacked=0; }
         if (st.disabled) { --st.disabled; continue; }
         if (st.hacked) {
             --st.hacked;
-            for (int i=0;contractPhase!=2 && i<pilots.size();++i) if (pilots[i].hp && length(st.p-pilots[i].p)<.95 && clear(st.p,pilots[i].p)) {
+            for (int i=0;ordered && contractPhase!=2 && i<pilots.size();++i) if (pilots[i].hp && length(st.p-pilots[i].p)<.95 && clear(st.p,pilots[i].p)) {
                 st.armour=-1; st.hacked=0; ++cargo; ++pilots[i].cells; a.scores[i]+=5; break;
             }
             if (st.armour<0) continue;
             if (a.clock%10==0) for (auto& other:stations) {
                 if (&other==&st || other.armour<=0 || other.hacked || length(st.p-other.p)>10 || !clear(st.p,other.p)) continue;
+                other.operatorSeat=st.operatorSeat;
                 --other.armour; other.charge=0; other.target=-1; break;
             }
             continue;
@@ -1693,6 +1750,7 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
         if (target != st.target) { st.charge = 0; st.target = target; }
         auto& p = pilots[target];
         if (!st.armour) {
+            if (!ordered) continue;
             st.armour = -1;
             ++cargo;
             ++p.cells;
@@ -1711,6 +1769,10 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
                 routes[stations.size()+1+target] = routeTo(p.p);
             }
         }
+    }
+    if (sideAvailable) for (int i=0;i<pilots.size();++i) {
+        if (!pilots[i].hp || length(pilots[i].p-side)>=.95 || !clear(pilots[i].p,side)) continue;
+        sideAvailable=false; a.scores[i]+=10; break;
     }
     bool alive=false;
     for (const auto& p:pilots) alive |= p.hp>0;
@@ -1732,20 +1794,24 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
         routes[stations.size()]=routeTo(objective);
     }
     if (contractPhase==0 && cargo==stations.size()) {
-        contractPhase=contractKind==1 ? 2 : 1;
-        objective=contractPhase==1 ? survivor : defence;
+        contractPhase=contractKind==1 ? 2 : (contractKind==3 || contractKind==4) ? 3 : 1;
+        objective=contractPhase==1 ? survivor : contractPhase==2 ? defence : extraction;
         routes[stations.size()]=routeTo(objective);
     }
     if (contractPhase==1) {
         for (int i=0;i<pilots.size();++i) if (pilots[i].hp && length(pilots[i].p-survivor)<1.2 && clear(pilots[i].p,survivor)) {
             carrier=i;
-            contractPhase=resumePhase ? resumePhase : contractKind==0 ? 3 : 2;
+            contractPhase=resumePhase ? resumePhase : contractKind==0 ? 3 : contractKind==5 ? 4 : 2;
             contractProgress=contractPhase==2 ? heldProgress : 0;
             resumePhase=0; heldProgress=0;
-            objective=contractPhase==2 ? defence : extraction;
+            objective=(contractPhase==2 || contractPhase==4) ? defence : extraction;
             routes[stations.size()]=routeTo(objective);
             break;
         }
+    }
+    if (contractPhase==4 && carrier>=0 && length(pilots[carrier].p-defence)<1.2 && clear(pilots[carrier].p,defence)) {
+        carrier=-1; contractPhase=3; objective=extraction;
+        routes[stations.size()]=routeTo(objective);
     }
     if (contractPhase==2) {
         bool present=false;
@@ -1789,16 +1855,17 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             Neon next;
             next.setup(a);
             next.sector=nextSector; next.sectorCount=total;
-            if (nextSector==3) {
-                for (int kind=0;kind<3;++kind) if (!(seen & (1<<kind))) next.contractKind=kind;
-            } else next.contractKind=(previousKind+1+a.roll(2))%3;
+            QVector<int> available;
+            for (int kind=0;kind<6;++kind)
+                if (kind!=previousKind && (nextSector>6 || !(seen & (1<<kind)))) available.append(kind);
+            next.contractKind=available[a.roll(available.size())];
             next.contractKindsSeen=seen | (1<<next.contractKind);
             for (int i=0;i<previous.size();++i) {
                 auto& pilot=next.pilots[i];
                 pilot.hits=previous[i].hits; pilot.shots=previous[i].shots;
                 pilot.cells=previous[i].cells; pilot.saves=previous[i].saves;
                 pilot.ability=previous[i].ability; pilot.heal=previous[i].heal;
-                pilot.reload=previous[i].reload;
+                pilot.reload=previous[i].reload; pilot.energy=previous[i].energy;
             }
             *this=std::move(next);
         }

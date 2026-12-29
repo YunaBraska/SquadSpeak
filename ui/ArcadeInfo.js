@@ -164,6 +164,15 @@ function mark(c,id,x,y,size,ink) {
     case "hack":
         line(8,6,2,12,8,18); line(16,6,22,12,16,18); line(14,4,10,20)
         break
+    case "ammo":
+        for(const x of [3,10,17])line(x,20,x,8,x+2,4,x+4,8,x+4,20,x,20)
+        break
+    case "parcel":
+        line(2,7,12,2,22,7,22,17,12,22,2,17,2,7,12,12,22,7);line(12,12,12,22)
+        break
+    case "delivery":
+        line(2,13,2,21,22,21,22,13);line(12,2,12,16);line(6,10,12,16,18,10)
+        break
     case "supply":
         line(3,8,21,8,21,21,3,21,3,8,7,3,17,3,21,8)
         line(12,11,12,18); line(8.5,14.5,15.5,14.5)

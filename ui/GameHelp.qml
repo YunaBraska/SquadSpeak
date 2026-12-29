@@ -143,6 +143,10 @@ PanelDialog {
             ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2 s"],
             ["◆ → SOS", qsTranslate("EchoBoard","Rescue")+"  ·  "+qsTranslate("ArcadeInfo","Escort")],
             ["◷  20 s",qsTranslate("ArcadeInfo","Control point")],
+            ["① → ② → ③",qsTranslate("ArcadeInfo","Hold the core")],
+            ["▣ → ⇩",qsTranslate("ArcadeInfo","Escort")],
+            ["▥  8/8",qsTranslate("EchoBoard","Supplies")+" · 7 s"],
+            ["✦ +10",qsTranslate("ArcadePane","Points")],
             ["F  15 s",qsTranslate("ArcadePane","Specialist")],
             ["✚  SOS", qsTranslate("EchoBoard","Rescue")+repairKey],
             [Info.clock(duration), qsTranslate("EchoBoard","Evacuate survivors")+"  ⌂ "+capacity+"/"+capacity]]

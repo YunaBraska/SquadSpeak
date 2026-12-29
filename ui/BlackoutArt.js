@@ -406,13 +406,53 @@ function fallen(c,ink) {
 
 // A thermal suit, a barrier projector and a lifting chevron share the same
 // ground contact and are occluded by the existing depth buffer.
-function beacon(c,size,stage,held,ink) {
+function cacheMark(c,r) {
+    Art.polygon(c,"#221b19",[-r,-r*.55,0,-r*1.25,r,-r*.55,r,r*.55,0,r*1.25,-r,r*.55])
+    Art.polygon(c,"#ffbc51",[-r*.8,-r*.45,0,-r,r*.8,-r*.45,r*.8,r*.45,0,r,-r*.8,r*.45])
+    c.fillStyle="#37271a"
+    c.fillRect(-r*.53,-r*.15,r*1.06,r*.3);c.fillRect(-r*.15,-r*.55,r*.3,r*1.1)
+}
+
+// A low cyan magazine rack and an amber optional data capsule. Keep both
+// pinned to the projected floor and inside the existing wall clip.
+function cache(c,size,points) {
+    c.scale(size/40,size/40)
+    const ink=points ? "#ffbd56" : "#62ebfa"
+    c.fillStyle="#9f05121a";c.beginPath();c.ellipse(-31,-5,62,12);c.fill()
+    Art.polygon(c,"#13252e",[-23,-23,-13,-31,17,-31,23,-23,22,-4,17,0,-18,0,-23,-4])
+    Art.polygon(c,"#45626a",[-21,-23,-12,-30,15,-30,21,-23])
+    c.fillStyle=ink;c.fillRect(-21,-22,42,3)
+    c.fillStyle="#75929b";c.fillRect(-19,-16,4,13);c.fillRect(15,-16,4,13)
+    if(points) {
+        cacheMark(c,8)
+        c.fillStyle="#ffdc85";c.font="bold 18px sans-serif";c.textAlign="center"
+        c.fillText("+"+points,0,-35)
+    } else for(const x of [-10,-2,6]) {
+        c.fillStyle=ink;c.fillRect(x,-15,4,10);c.fillRect(x+1,-17,2,3)
+    }
+}
+
+function beacon(c,size,stage,held,ink,freight) {
     c.scale(size/46,size/46)
     c.fillStyle="#a1091520";c.beginPath();c.ellipse(-35,-8,70,17);c.fill()
     c.strokeStyle=ink;c.lineWidth=2;c.stroke()
     for(const side of [-1,1]) {
         c.fillStyle=ink;c.fillRect(side*27-2,-14,4,14)
         Art.glow(c,side*27,-14,10,7,ink,.56)
+    }
+    if(freight) {
+        if(stage===1) {
+            Art.polygon(c,"#63548b",[-20,-30,0,-39,20,-30,20,-9,0,0,-20,-9])
+            Art.polygon(c,"#ad9ae0",[-20,-30,0,-39,20,-30,0,-21])
+            Art.polygon(c,"#362951",[0,-21,20,-30,20,-9,0,0])
+            Art.polygon(c,"#e8dcff",[-13,-33,-8,-35,12,-26,12,-13,7,-11,7,-24])
+            c.fillStyle=ink;c.fillRect(-15,-19,8,4)
+        } else {
+            c.fillStyle="#7261ac";c.fillRect(-24,-12,48,9)
+            c.fillStyle=ink;c.fillRect(-20,-12,40,2)
+            for(const y of [-52,-38])Art.polygon(c,ink,[-16,y,0,y+9,16,y,16,y+7,0,y+17,-16,y+7])
+        }
+        return
     }
     if(stage===1) {
         Art.polygon(c,"#172635",[-20,-1,-17,-15,-10,-21,8,-20,17,-12,20,-1,7,-4,0,-12,-6,-5])
