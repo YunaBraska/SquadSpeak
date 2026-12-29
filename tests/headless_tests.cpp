@@ -27,6 +27,8 @@
 #include <QTcpServer>
 #include <qtkeychain/keychain.h>
 #include <future>
+#include <memory>
+#include <vector>
 #include <barrier>
 #include <cstdio>
 #ifdef Q_OS_MACOS
@@ -37,20 +39,23 @@
 #include <unistd.h>
 #endif
 
-namespace {
-quint16 configuredTestPort() {
-    // Do not release an OS-assigned ephemeral port and then hand it to a
-    // subprocess. Concurrent clients can claim it before that process binds.
-    // This range stays below the dynamic TCP ranges on our CI platforms.
-    QTcpServer reservation;
-    for (quint16 port = 20000; port < 21000; ++port)
-        if (reservation.listen(QHostAddress::Any, port)) return port;
-    return 0;
-}
-}
-
 class HeadlessTests final : public QObject {
     Q_OBJECT
+    std::vector<std::unique_ptr<QLockFile>> portLeases_;
+    quint16 configuredTestPort() {
+        // Stay below the ephemeral range. Keep a lease across the gap between
+        // probing the port and the child binding it, including process restarts.
+        for (quint16 port = 20000; port < 21000; ++port) {
+            auto lease = std::make_unique<QLockFile>(QDir::temp().filePath(QStringLiteral("squadspeak-headless-%1.lock").arg(port)));
+            lease->setStaleLockTime(0);
+            QTcpServer probe;
+            if (lease->tryLock(0) && probe.listen(QHostAddress::Any, port)) {
+                portLeases_.push_back(std::move(lease));
+                return port;
+            }
+        }
+        return 0;
+    }
     const QString executable_ = qEnvironmentVariable("SQUAD_TEST_APP", QStringLiteral(SQUAD_HEADLESS_APP));
     QTemporaryDir processHome_;
     QHash<QString, bool> temporaryIdentitySlots_;
@@ -85,6 +90,7 @@ private slots:
         QVERIFY2(path.startsWith(processHome_.path() + '/'), qPrintable(path));
 #endif
     }
+    void cleanup() { portLeases_.clear(); }
     void cleanupTestCase() {
         QStringList failures;
         for (const auto& [slot, created] : temporaryIdentitySlots_.asKeyValueRange()) {
