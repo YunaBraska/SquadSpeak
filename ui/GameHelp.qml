@@ -43,6 +43,7 @@ PanelDialog {
         }
     }
     function rules() {
+        const repairKey = Qt.platform.os==="ios" || Qt.platform.os==="android" ? "" : " · R"
         const opposition = () => qsTranslate("GameExample","Enemy")+"   "+capacity/2+" → 0"
         switch (gameId) {
         case "elements": return capacity>2 ? [["⚑",opposition()]] : []
@@ -118,7 +119,7 @@ PanelDialog {
             [Info.clock(duration), qsTr("Most points wins")]]
         case "neon": return [
             ["◎", qsTr("Move, aim and tap to tag")],
-            ["ϟ  +", qsTr("Collect energy and heal allies")],
+            ["ϟ  ✚", qsTr("Collect energy and heal allies")+repairKey],
             ["2 s", Info.neonProtection()],
             [Info.clock(duration), qsTr("Last team standing or most points among survivors")]]
         case "relic": return [
@@ -140,8 +141,8 @@ PanelDialog {
         case "evac": return [
             ["👣 ⇧", qsTranslate("ForestBoard","Speed")+" ×½  ·  "+qsTranslate("ForestBoard","Range")+" 8 → 3"],
             ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2.5 s"],
-            ["◆  →  ⌂", qsTranslate("EchoBoard","Bring supplies back to the bunker")],
-            ["✚  SOS", qsTranslate("EchoBoard","Rescue")],
+            ["◆", qsTranslate("EchoBoard","Supplies")+"   →   ⌂ "+capacity+"/"+capacity],
+            ["✚  SOS", qsTranslate("EchoBoard","Rescue")+repairKey],
             [Info.clock(duration), qsTranslate("EchoBoard","Evacuate survivors")]]
         case "echo": return [
             ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],

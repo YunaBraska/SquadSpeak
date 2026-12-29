@@ -320,7 +320,7 @@ ColumnLayout {
                         line([i*26,0,136+i*14,60,i*26,120],"#2e5056",1)
                         line([340-i*26,0,204-i*14,60,340-i*26,120],"#2e5056",1)
                     }
-                    Info.mark(c,"control",56,60,40,coral)
+                    Info.mark(c,"fire",56,60,40,coral)
                     arrow(90,60,130,paper)
                     Info.mark(c,"core",170,60,42,mint)
                     arrow(210,60,250,paper)

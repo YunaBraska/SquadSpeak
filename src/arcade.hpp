@@ -252,8 +252,10 @@ struct Arcade final {
         int cargo = 0;
         void deploySquad(Arcade&);
         QVector<int> routeTo(QPointF target) const;
-        int destination(int seat) const;
+        int destination(const Arcade& a, int seat) const;
         QPointF destinationPoint(int goal) const;
+        bool atExit(QPointF p) const;
+        double routeHeading(QPointF from, int goal) const;
         void supportSquad(Arcade&, int seat);
         bool secureCargo(Arcade&);
         struct Sighting {

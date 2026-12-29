@@ -12895,7 +12895,10 @@ TestCase {
         const ally=name=>visualChild(guest.contentItem,name)
         clickAfterLayout(hostControl("arcadeLaunch"))
         tryVerify(()=>hostControl("neonFire")?.visible && ally("neonFire")?.visible)
-        verify(hostControl("blackoutMission").visible)
+        const route=hostControl("blackoutMission")
+        verify(route.visible)
+        verify(route.Accessible.name.includes(hostControl("neonFire").Accessible.name),
+               "The first waypoint is an armed sentry. Show the action needed to disarm it.")
         tryVerify(()=>host.game.data.seconds<host.game.duration,2500)
         verify(waitForFrame(view.contentItem))
         function verifyLayout(label) {
@@ -13047,6 +13050,38 @@ TestCase {
             Math.floor((field.height*.51-layer.y)*ratio),1,1).data
         verify(lens[3]>200 && lens[0]>lens[2],"The live sentry must stay visible under the sight")
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/station-close.png"))
+    }
+    function test_blackoutPartnerFollowsTheDistressSignalAndRevivesTheScout() {
+        const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
+        const ally=name=>visualChild(guest.contentItem,name)
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("neonFire")?.visible && ally("neonFire")?.visible)
+        const lead=()=>host.game.data.pilots[0]
+        function follow(player,done) {
+            const deadline=Date.now()+32000
+            while(!done() && Date.now()<deadline) {
+                const d=player.game.data, p=d.pilots[player.localSeat]
+                if(Math.hypot(p[0]-d.objective[0],p[1]-d.objective[1])>.9)
+                    player.act("play",{input:{op:"walk",angle:d.heading/100,x:0,y:1}})
+                wait(110)
+            }
+            verify(done())
+        }
+        follow(host,()=>lead()[3]===0)
+        tryVerify(()=>guest.game.data.objective[2]===0)
+        const hint=ally("blackoutMission"), name=guest.game.players[0].name
+        tryVerify(()=>hint.Accessible.name.includes(name))
+        verify(!hostControl("neonFire").visible)
+        shot(controllerView,"blackout-distress")
+        follow(guest,()=>guest.game.data.repair===0)
+        clickAfterLayout(ally("neonRepair"))
+        tryVerify(()=>lead()[3]>0 && hostControl("neonFire").visible)
+        tryVerify(()=>!hint.Accessible.name.includes(name) && guest.game.data.objective[2]===-1)
+        const gained=hostControl("neonRecovery")
+        verify(gained?.opacity>0 && gained.text.endsWith("+"+lead()[3]),
+               "A revive must display the actual shield gained from zero")
+        shot(view,"blackout-revived")
+        leaveGame()
     }
     function test_blackoutAlertFollowsTheThreatenedScout() {
         const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
@@ -13927,6 +13962,8 @@ TestCase {
         tryVerify(()=>host.players.length===2 && guest.visible)
         mouseClick(hostControl("arcadeMode_control"))
         tryVerify(()=>guest.game.mode==="control" && host.game.mode==="control")
+        clickAfterLayout(hostControl("arcadeDuration_120"))
+        tryVerify(()=>host.game.duration===120 && guest.game.duration===120)
         shot(view,"neon-lobby")
         gameFeedback.target=host
         guestFeedback.target=guest
@@ -17951,13 +17988,17 @@ TestCase {
         const pad=visualChild(host.contentItem,"neonMovePad")
         enterNeonLane(host)
         const status=visualChild(host.contentItem,"neonMissionStatus")
-        verify(status?.visible && status.text.includes("3 s"))
+        verify(status?.visible && !status.text.includes(" s"),"A neutral point has no active scoring clock")
+        const bearing=visualChild(host.contentItem,"neonMissionBearing")
+        verify(bearing?.visible)
+        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-approach.png"))
         verify(waitForFrame(pad))
         const touch=touchEvent(pad), x=pad.width/2
         touch.press(0,pad,x,4).commit()
         try {
             tryVerify(()=>host.game.data.objective[2]===0,6500)
         } finally { touch.release(0,pad,x,4).commit() }
+        tryCompare(bearing,"visible",false)
         tryVerify(()=>status.text.includes("2 s"),2000)
         verify(!status.truncated)
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/neon-hold.png"))
@@ -18151,6 +18192,18 @@ TestCase {
         check("back")
         tapControl(item("Fire"))
         tryVerify(()=>pilot()[11]===shot+1)
+    }
+
+    function test_neonKeyboardRepairRestoresShieldsWithoutShooting() {
+        const host=startNeonDuel("control")
+        enterNeonLane(host)
+        const me=()=>host.game.data.pilots[0]
+        enemyPulse()
+        tryVerify(()=>me()[3]===2 && visualChild(host.contentItem,"neonRepair").enabled)
+        visualChild(host.contentItem,"board_neon").item.forceActiveFocus()
+        keyClick(Qt.Key_R)
+        tryVerify(()=>me()[3]===3 && me()[7]>0)
+        compare(me()[11],0)
     }
 
     function test_neonRepairOnlyActsOnDamageAndDoesNotFireThroughCooldown() {
@@ -18796,9 +18849,15 @@ TestCase {
                 }
             }
             if (presets) {
-                const index=["word","draw"].includes(data.game) || help.variant==="baton" ? 1 : firstPerson ? 3 : 2
-                const stamp=visualChild(picture.parent,"gameRuleMark_"+index)
-                compare(stamp.text,Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0"))
+                const clock=Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0")
+                verify(showsText(picture.parent,clock),"Show the selected time in the rules")
+                if(data.game==="evac")
+                    verify(showsText(picture.parent,qsTranslate("EchoBoard","Supplies")+"   →   ⌂ "+help.capacity+"/"+help.capacity),
+                           "The entire squad must reach the exit together")
+                if(firstPerson && Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+                    const action=data.game==="evac" ? qsTranslate("EchoBoard","Rescue") : qsTranslate("GameHelp","Collect energy and heal allies")
+                    verify(showsText(picture.parent,action+" · R"),"Teach the repair shortcut with the repair action")
+                }
             }
             const guide=findChild(help,"gameHelpScroll").contentItem
             verify(guide.contentWidth<=guide.width+1,"No sideways scrolling")

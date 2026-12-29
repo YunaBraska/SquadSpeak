@@ -500,6 +500,8 @@ ends in a draw.
 
 Blackout uses the same first-person movement and projection as Neon Tag.
 The host generates a separate deck 27 to 41 cells wide with staggered airlocks.
+Each pair starts on its own arc around the reactor, facing the route to its first cache.
+The first step is clear even with all 16 seats occupied.
 Colored thresholds around the reactor lead to the northern cold vaults,
 southern repair presses, western garden and eastern switchyard. The cold
 aisles bend and the presses have T-shaped footprints. Starting at four
@@ -509,7 +511,12 @@ parts are local decorations. The host map defines cover and passage.
 The outer service loop lets scouts flank sentries or reach a fallen teammate
 without crossing the cargo ramp. The squad must recover 4 to 11 cores.
 Everyone must be alive and within three cells of the exit with a clear line
-of sight before time runs out.
+of sight before time runs out. The host sets the optional `atExit` flag
+for scouts who have reached the extraction point on their return route.
+The waypoint shows the pulse tool until a sentry falls, then the core.
+A downed scout takes priority for nearby partners, the nearest rescuer
+and the nearest available bot. Follow the distress signal and press R or
+tap the repair control. Both games use the same repair action.
 
 Hold Shift, tap the footprints or move the stick no further than halfway to
 avoid detection from three to eight cells away. Inside three cells a sentry
@@ -538,10 +545,12 @@ when a squad reaches its score target. A classic one-on-one duel gives
 each pilot four, five or six lives for a two, three or four minute match.
 The respective targets are 16, 20 and 24. This leaves time to contest
 energy cells and try another route after a lost exchange. Larger classic
-matches retain two lives and four points per seat, with a minimum target
-of twelve. A hit scores one point, with one more for taking a life.
-Mission modes still start with two lives. The optional `maxLives` field
-keeps the HUD in sync on rejoin. Its absence means two lives.
+matches grant three, four or five lives respectively. The target is four
+points per seat, with a minimum of twelve. A hit scores one point, with
+one more for taking a life. In objective modes each duelist gets one
+life per minute of the chosen time limit. Larger objective matches start
+with two lives. The optional `maxLives` field keeps the HUD in sync on
+rejoin. Its absence means two lives.
 Tied leaders draw. Bots use the same weapon cooldown, cells and repairs as people.
 Starting positions face an open lane and have a reachable energy cell.
 The same line of sight and range of just under 25 cells apply to spotting
@@ -903,7 +912,9 @@ acknowledgement. Two sequences of the same length may have different ink.
   leaving the zone resets the hold. Only the escort earns three extra points
   for arrival. The control point moves every 18 seconds. A rescue marker
   pays one point plus one if it revives a teammate. Both moving markers must
-  choose a different site on their next placement.
+  choose a different walkable site on their next placement. For a neutral
+  control point the radar shows a flag, distance and bearing. The timer
+  starts when a squad holds it uncontested.
   A pilot with only one or two shots left can take a short, unobstructed
   detour to an energy cell. Close fights, carrying the core and defending
   a held zone or escort take priority over topping up.

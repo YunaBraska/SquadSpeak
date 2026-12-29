@@ -44,7 +44,7 @@ ArcadeBoard {
     property int previousShield: 0
     property var visiblePilots: []
     property int previousSaves:0
-    property int recovery:0
+    property int shieldGain:0
     property bool fireHeld:false
     property double lastPulse:0
     // Aim and firing stay immediate. Sample only translation between host updates.
@@ -144,6 +144,7 @@ ArcadeBoard {
         if(notify && wasMoving && alive)sendWalk()
     }
     function key(k,down) {
+        if(!alive)return false
         if(!(extraction && k===Qt.Key_Shift) && ![Qt.Key_W,Qt.Key_A,Qt.Key_S,Qt.Key_D,Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right,Qt.Key_Space].includes(k))return false
         if(!down && !pressed[k])return true
         const keys=Object.assign({},pressed)
@@ -163,6 +164,7 @@ ArcadeBoard {
         if(event.isAutoRepeat)return
         if(event.key===Qt.Key_Escape) { focus=false; event.accepted=true; return }
         if(event.key===Qt.Key_E && !alive){spectate();event.accepted=true}
+        else if(event.key===Qt.Key_R && repair.enabled){repair.click();event.accepted=true}
         else event.accepted=key(event.key,true)
     }
     Keys.onReleased: event=>{ if(!event.isAutoRepeat)event.accepted=key(event.key,false) }
@@ -211,7 +213,7 @@ ArcadeBoard {
             hurt.restart()
         }
         if(previousLives && p[4]===previousLives && (p[3]>previousShield || p[13]>previousSaves)) {
-            recovery=p[13]>previousSaves?2:1
+            shieldGain=Math.max(0,p[3]-previousShield)
             recovered.restart()
         }
         const helped=p[13]>previousSaves
@@ -247,31 +249,59 @@ ArcadeBoard {
             root.squadChevron(c,6)
         }
     }
+    component Bearing: Text {
+        required property real heading
+        text:"↑"; font.pixelSize:19; font.bold:true
+        rotation:visible ? (heading-root.angle)*180/Math.PI : 0
+        Accessible.ignored:true
+    }
     Rectangle {
         id:routeHint; objectName:"blackoutMission"
         visible:root.extraction; z:2
         anchors.horizontalCenter:parent.horizontalCenter
         readonly property bool inHeader:root.width*.5-width*.5>Math.max(vitals.width,radar.width)+14
+        readonly property bool arrived:root.homebound && !!root.d.atExit
+        readonly property bool armed:root.extraction && !root.rescue && !root.homebound &&
+            root.stations.some(s=>s[0]===root.objective[0] && s[1]===root.objective[1] && s[2]>0)
+        readonly property string partner:root.rescue && root.alive ? root.game.players?.[root.objective[2]]?.name||"" : ""
+        readonly property color ink:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":"#ffe1a1"
         y:inHeader ? 10 : Math.min(reticle.y-height-6,Math.max(vitals.height+16,radar.height+12))
-        width:hint.implicitWidth+20;height:30;radius:15
-        color:"#e1101b23";border.color:hint.color
+        width:route.width+18;height:30;radius:15
+        color:"#e1101b23";border.color:ink
         Accessible.role:Accessible.StaticText
-        Accessible.name:hint.text
-        Text {
-            id:hint;anchors.centerIn:parent;font.pixelSize:15;font.bold:true
-            color:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":"#ffe1a1"
-            text: !root.extraction ? "" : !root.alive ? "✚  SOS" : root.homebound && root.d.returned>0 &&
-                Math.hypot(root.me[0]-root.objective[0],root.me[1]-root.objective[1])<3 ?
-                "⌂  ✓  "+root.d.returned+"/"+root.pilots.length :
-                (root.rescue?"✚":root.homebound?"⌂":"◆")+"  "+Math.ceil(Math.hypot(root.me[0]-root.objective[0],root.me[1]-root.objective[1]))+"     "
-        }
-        Text {
-            visible:root.alive && !hint.text.includes("✓")
-            anchors.right:parent.right;anchors.rightMargin:8;anchors.verticalCenter:parent.verticalCenter
-            text:"↑";font.pixelSize:19;color:hint.color;font.bold:true
-            rotation:((root.d.heading||0)/100-root.angle)*180/Math.PI
+        Accessible.name:(root.rescue ? qsTranslate("EchoBoard","Rescue") : root.homebound ?
+            qsTranslate("EchoBoard","Evacuate survivors") : armed ? fire.Accessible.name : qsTranslate("EchoBoard","Supplies"))+" "+hint.text
+        Row {
+            id:route; anchors.centerIn:parent; spacing:5
+            SceneCanvas {
+                visible:root.extraction && !root.homebound
+                width:20;height:20;anchors.verticalCenter:parent.verticalCenter
+                readonly property string action:root.rescue ? "rescue" : routeHint.armed ? "fire" : "core"
+                onActionChanged:requestPaint()
+                onVisibleChanged:if(visible)requestPaint()
+                onPaint:{
+                    const c=getContext("2d");c.reset()
+                    Info.mark(c,action,10,10,19,routeHint.ink)
+                }
+            }
+            Text {
+                id:hint;anchors.verticalCenter:parent.verticalCenter;font.pixelSize:15;font.bold:true
+                color:routeHint.ink;textFormat:Text.PlainText
+                width:Math.min(implicitWidth,Math.max(53,Math.min(153,root.width*.41)))
+                elide:Text.ElideLeft
+                text: !root.extraction ? "" : !root.alive ? "SOS" : root.homebound ?
+                    "⌂  "+root.d.returned+"/"+root.pilots.length+(routeHint.arrived ? "  ✓" : " · "+root.distanceToGoal) :
+                    (routeHint.partner ? routeHint.partner+" · " : "")+root.distanceToGoal
+            }
+            Bearing {
+                visible:root.alive && !routeHint.arrived
+                anchors.verticalCenter:parent.verticalCenter
+                color:routeHint.ink; heading:(root.d.heading||0)/100
+            }
         }
     }
+    readonly property int distanceToGoal: objective.length && me.length ?
+        Math.ceil(Math.hypot(me[0]-objective[0],me[1]-objective[1])) : 0
     readonly property real objectiveHeight: objective.length ? 25 : 0
     Button {
         id: radar
@@ -303,21 +333,30 @@ ArcadeBoard {
             id: mission
             objectName: "neonMissionStatus"
             visible: root.objective.length>0
-            x: 21; y: radar.width; width: radar.width-x-2; height: 22; z: 1
+            readonly property bool approaching: visible && !root.extraction && root.alive && root.objective[0]>=0 &&
+                root.objective[2]<0 && root.objective[3]>=0 && root.game.mode!=="rescue"
+            x: 21; y: radar.width; width: radar.width-x-2-(guide.visible ? 16 : 0); height: 22; z: 1
             color: "#ecfbff"; font.pixelSize: 14; font.bold: true
             verticalAlignment: Text.AlignVCenter
             minimumPixelSize: 9; fontSizeMode: Text.Fit
             readonly property int hold: Info.neonHoldTicks(root.game.mode)
             text: {
                 if(!visible)return ""
-                if(root.extraction) return root.homebound ? "⌂  "+root.d.returned+"/"+root.pilots.length
-                    : root.d.cargo+"/"+root.d.goal
+                if(root.extraction)return root.d.cargo+"/"+root.d.goal
+                if(approaching)return String(root.distanceToGoal)
                 const [, ,owner,ticks]=root.objective
                 if(root.game.mode==="rescue")
                     return root.pilots.some((p,i)=>root.ally(i) && p[4]===0) ? "+2" : "+1"
                 const sign=owner<0 ? "" : root.ally(owner) ? "✓ " : "! "
                 return sign+Info.neonSeconds(ticks<0 ? -ticks : hold-ticks)
             }
+        }
+        Bearing {
+            id:guide; objectName:"neonMissionBearing"
+            visible:mission.visible && mission.approaching && radar.width>=54
+            x:radar.width-width-3; y:radar.width+(22-height)/2; z:1
+            color:radar.goalColor
+            heading:visible ? Math.atan2(root.objective[1]-root.me[1],root.objective[0]-root.me[0]) : 0
         }
         function refresh() {
             if (!motion.exposed) return
@@ -471,8 +510,11 @@ ArcadeBoard {
             }
         }
         SceneCanvas {
+            id:missionStrip
             visible: mission.visible
             width: radar.width; y: width; height: 25
+            readonly property bool locating:mission.approaching && root.game.mode==="control"
+            onLocatingChanged:if(visible)requestPaint()
             readonly property int progress: root.objective[3] || 0
             readonly property color team: radar.goalColor
             onProgressChanged: if (visible) requestPaint()
@@ -481,10 +523,14 @@ ArcadeBoard {
                 const c=getContext("2d")
                 c.reset()
                 c.fillStyle="#de061126";c.fillRect(0,0,width,height)
-                Info.mark(c,root.extraction?"core":root.game.mode,12,12,16,team)
+                if(!locating)Info.mark(c,root.extraction?"core":root.game.mode,12,12,16,team)
                 c.fillStyle=team
                 if(progress>0)c.fillRect(0,22,width*progress/mission.hold,3)
             }
+        }
+        Glyph {
+            visible:missionStrip.locating; symbol:"flag"; x:4; y:radar.width+4
+            width:16; height:16; color:radar.goalColor
         }
         Repeater {
             model: ["N","E","S","W"]
@@ -1506,7 +1552,8 @@ ArcadeBoard {
     }
     Text {
         anchors.centerIn:parent;anchors.verticalCenterOffset:48
-        text:root.recovery===2?"✚  ➜":"✚  +1"
+        objectName:"neonRecovery"
+        text:root.shieldGain>0 ? "✚  +"+root.shieldGain : "✚  ➜"
         color:"#a8ffc5";style:Text.Outline;styleColor:"#122436";font.pixelSize:20;font.bold:true
         opacity:0
         NumberAnimation on opacity {id:recovered;running:false;from:1;to:0;duration:940;easing.type:Easing.InQuad}

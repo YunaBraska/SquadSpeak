@@ -102,6 +102,22 @@ class ChannelGameTests final : public QObject {
         }
     }
 
+    static void markReachable(QByteArray& floor, int n, int start) {
+        QVERIFY(start>=0 && start<floor.size());
+        QCOMPARE(floor.at(start),'.');
+        QVector<int> pending{start};
+        floor[start]='x';
+        while (!pending.empty()) {
+            const int next=pending.takeLast();
+            for (const int cell : {next-1,next+1,next-n,next+n}) {
+                QVERIFY(cell>=0 && cell<floor.size());
+                if (floor[cell]!='.') continue;
+                floor[cell]='x';
+                pending.append(cell);
+            }
+        }
+    }
+
 private slots:
     void trailPickupsStartClearOfEachOtherAndThePlayers() {
         for(int seats=2;seats<=16;++seats) {
@@ -2486,6 +2502,22 @@ private slots:
                     QCOMPARE(floor[i*n+edge],'.');
                 }
             }
+            const auto data=m.view()["data"].toObject();
+            const auto scouts=data["pilots"].toArray();
+            QCOMPARE(scouts.at(0).toArray().at(2).toDouble(),data["heading"].toDouble()/100);
+            for (int i=0;i<scouts.size();++i) {
+                const auto p=scouts[i].toArray();
+                const double x=p[0].toDouble(), y=p[1].toDouble(), angle=p[2].toDouble();
+                // Each scout starts on open floor with a clear first step.
+                for (double step : {0.,1.})
+                    QCOMPARE(floor.at(int(y+step*std::sin(angle))*n+int(x+step*std::cos(angle))),'.');
+                for (int j=0;j<i;++j) {
+                    const auto other=scouts[j].toArray();
+                    const double gap=std::hypot(x-other[0].toDouble(),y-other[1].toDouble());
+                    QVERIFY(gap>=1.35);
+                    if (i%2 && j==i-1) QVERIFY(gap<3);
+                }
+            }
             // From the centre a squad can reach every bay, but no straight
             // line of fire runs all the way through the insertion chamber.
             const int start=mid*n+mid;
@@ -2494,17 +2526,7 @@ private slots:
                 while (distance<mid && floor[start+step*distance]=='.') ++distance;
                 QVERIFY(distance>=3 && distance<mid);
             }
-            QVector<int> pending{start};
-            floor[start]='x';
-            while (!pending.empty()) {
-                const int next=pending.takeLast();
-                for (const int cell : {next-1,next+1,next-n,next+n}) {
-                    QVERIFY(cell>=0 && cell<floor.size());
-                    if (floor[cell]!='.') continue;
-                    floor[cell]='x';
-                    pending.append(cell);
-                }
-            }
+            markReachable(floor,n,start);
             QVERIFY(!floor.contains('.'));
         }
     }
@@ -2616,6 +2638,15 @@ private slots:
             QVERIFY(m.game.advanceComputer(m.now++).accepted);
         }
         QVERIFY(down);
+        // The last scout starts back at insertion. A teammate outside the
+        // repair radius needs a route now, not only after finding them.
+        const auto sidekick = data(1);
+        const auto targetBeforeRescue = sidekick["objective"].toArray();
+        QCOMPARE(targetBeforeRescue[2],0);
+        const auto casualty = sidekick["pilots"].toArray().at(0).toArray();
+        // Pilots are rounded in the compact view.
+        for (int axis : {0,1})
+            QVERIFY(std::abs(targetBeforeRescue[axis].toDouble()-casualty[axis].toDouble())<.01);
         QVERIFY(!walk(0));
         QVERIFY(!m.act(0,"play",{{"op","repair"}}).accepted);
         QVERIFY(!m.act(1,"play",{{"op","repair"}},m.view(guest)["round"].toInt()).accepted);
@@ -2625,6 +2656,7 @@ private slots:
         }
         QCOMPARE(data(1)["repair"], 0);
         QVERIFY(m.act(1,"play",{{"op","repair"}},m.view(guest)["round"].toInt()).accepted);
+        QCOMPARE(data(1)["objective"].toArray().at(2),-1);
         QVERIFY(walk(0));
         const auto player = data(0)["pilots"].toArray().at(0).toArray();
         const auto target = data(0)["objective"].toArray();
@@ -2677,6 +2709,12 @@ private slots:
                          .arg(seed).arg(n).arg(d["cargo"].toInt()).arg(d["returned"].toInt())));
             QVERIFY(ChannelGame::validView(m.view()));
             QCOMPARE(d["returned"], n);
+            QVERIFY(d["atExit"].toBool());
+            auto invalid=m.view();
+            auto forged=d;
+            forged["atExit"]="false";
+            invalid["data"]=forged;
+            QVERIFY(!ChannelGame::validView(invalid));
             QCOMPARE(d["cargo"],d["goal"]);
         }
     }
@@ -3632,6 +3670,55 @@ private slots:
                 QVERIFY(!ChannelGame::validView(forged));
                 QCOMPARE(m.view(),original);
             }
+        }
+    }
+
+    void neonObjectiveDuelsHaveReservesForTheChosenDuration() {
+        for (const auto& mode : Arcade::modes("neon")) {
+            if (mode=="classic") continue;
+            for (const auto seconds : Arcade::durations("neon")) {
+                Match m(15);
+                QVERIFY(m.game.start(owner,"Host",0,500,{{"game","neon"},{"capacity",2},{"teams",2},
+                                                       {"mode",mode},{"duration",seconds}}));
+                m.id=m.view()["id"].toString();
+                QVERIFY(m.act(1,"join").accepted);
+                QVERIFY(m.act(0,"launch").accepted);
+                const auto data=m.view(guest)["data"].toObject();
+                const int lives=seconds.toInt()/60;
+                QCOMPARE(data["maxLives"].toInt(2),lives);
+                for (const auto& pilot : data["pilots"].toArray()) QCOMPARE(pilot.toArray()[4],lives);
+                QVERIFY(ChannelGame::validView(m.view(guest)));
+            }
+        }
+    }
+
+    void neonPickupsAndMovingObjectivesStayReachable() {
+        for (int seats=2; seats<=16; ++seats) for (int seed=1; seed<=8; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","neon"},{"capacity",seats},{"teams",Arcade::teamCount("neon",seats)}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"resize",{{"mode","control"}}).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto view=[&] { return m.view()["data"].toObject(); };
+            const auto data=view();
+            const auto rows=data["map"].toArray();
+            const int n=rows.size();
+            QByteArray floor;
+            for (const auto& row : rows) floor+=row.toString().toLatin1();
+            QCOMPARE(floor.size(),n*n);
+            const auto cell=[&](const QJsonArray& p) { return int(p[0].toDouble())+n*int(p[1].toDouble()); };
+            markReachable(floor,n,cell(data["pilots"].toArray().at(0).toArray()));
+            const auto check=[&](const QJsonArray& p) {
+                const int index=cell(p);
+                QVERIFY2(floor.at(index)=='x', qPrintable(QString("seats %1 seed %2 cell %3,%4")
+                     .arg(seats).arg(seed).arg(index%n).arg(index/n)));
+            };
+            for (const auto& g : data["gems"].toArray()) check(g.toArray());
+            check(data["objective"].toArray());
+            for (int i=0; i<180; ++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            const auto next=view()["objective"].toArray();
+            QVERIFY(cell(next)!=cell(data["objective"].toArray()));
+            check(next);
         }
     }
 

@@ -31,11 +31,11 @@ constexpr int neonProtectionTicks = 20;
 constexpr double neonTargetRadius = .35;
 constexpr double neonMinAngle = .038;
 
-// In classic, scale reserves with the time limit so an early knockout
-// does not leave a player watching most of a squad match.
 int neonLives(const Arcade& a) {
-    if (a.mode != "classic") return 2;
-    return (a.capacity == 2 ? 2 : 1) + std::clamp(a.duration / 60, 2, 4);
+    const int reserves = std::clamp(a.duration / 60, 2, 4);
+    // In a duel there is no partner to revive a scout or contest a point.
+    if (a.mode != "classic") return a.capacity == 2 ? reserves : 2;
+    return (a.capacity == 2 ? 2 : 1) + reserves;
 }
 
 int neonGoal(const Arcade& a) {
@@ -790,7 +790,7 @@ void Arcade::Neon::setup(Arcade& a) {
         do {
             x = 1 + a.roll(mid) * 2;
             y = 1 + a.roll(mid) * 2;
-        } while (occupied.contains(x + n * y));
+        } while (map[y][x]!='.' || occupied.contains(x + n * y));
         occupied.insert(x + n * y);
         gems.append({{x + .5, y + .5}, i % 2 == 0 ? 0 : i % 4 == 1 ? 1 : 2});
     }
@@ -1334,15 +1334,12 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
         data.insert("goal", int(stations.size()));
         data.insert("cargo", cargo);
         data.insert("returned", progress);
-        const int goal = destination(s);
+        const int goal = destination(a, s);
+        if (goal == stations.size() && atExit(pilots[s].p)) data.insert("atExit",true);
         const auto target = destinationPoint(goal);
         const int rescue = goal > stations.size() ? goal-int(stations.size())-1 : -1;
         data.insert("objective", QJsonArray{target.x(),target.y(),rescue,0});
-        const auto p = pilots[s].p;
-        const int n = map.size();
-        const int next = routes[goal][int(p.y())*n + int(p.x())];
-        const QPointF waypoint(next%n+.5, next/n+.5);
-        data.insert("heading", qRound(100*direction((clear(p,target) ? target : waypoint)-p)));
+        data.insert("heading", qRound(100*routeHeading(pilots[s].p, goal)));
     } else if (const int lives = neonLives(a); lives > 2) data.insert("maxLives", lives);
     if (const int who = repairTarget(a, s); who >= 0) data.insert("repair", who);
     if (!wards.isEmpty()) data.insert("wards", wards);
@@ -1436,12 +1433,7 @@ void Arcade::Neon::deploySquad(Arcade& a) {
         for (int i : {-1,1})
             map[n-1-y+i][east]=map[n-1-y+i][east-1]='3';
     }
-    for (int i = 0; i < a.capacity; ++i) {
-        Pilot p;
-        p.lives = 1;
-        p.p = objective + QPointF((i/2%2 ? -1 : 1)*(.5+i/8), (i%2 ? 1 : -1)*(.5+i/4%2));
-        pilots.append(p);
-    }
+    const QPointF hub = objective;
     radar.fill(QVector<Sighting>(a.capacity), 1);
     const auto home = routeTo(objective);
     QVector<int> choices;
@@ -1467,8 +1459,39 @@ void Arcade::Neon::deploySquad(Arcade& a) {
         }
     }
     routes.resize(routes.size()+a.capacity);
-    for (int i = 0; i < pilots.size(); ++i)
-        pilots[i].angle = direction(stations[destination(i)].p - pilots[i].p);
+    // Give each pair its own arc facing its first cache. Two cells of
+    // clearance behind the bulkheads leave room for a full first step.
+    const int arcs = std::max(4, (a.capacity+1)/2);
+    const double halfStep = std::numbers::pi/(arcs*2);
+    QVector<double> berths;
+    for (int i=0; i<arcs; ++i) berths.append(i*4*halfStep);
+    pilots.resize(a.capacity);
+    for (int i=0; i<a.capacity; i+=2) {
+        const int goal = destination(a,i);
+        const double aim = direction(stations[goal].p-hub);
+        const auto best = std::min_element(berths.begin(),berths.end(),[aim](double u, double v) {
+            return std::abs(delta(u-aim)) < std::abs(delta(v-aim));
+        });
+        for (int j=i; j<std::min(a.capacity,i+2); ++j) {
+            auto& scout = pilots[j];
+            scout.lives = 1;
+            scout.p = hub + unit(*best+(j==i ? -halfStep : halfStep))*(radius-2);
+            scout.angle = routeHeading(scout.p,goal);
+        }
+        berths.erase(best);
+    }
+}
+
+double Arcade::Neon::routeHeading(QPointF from, int goal) const {
+    const auto target = destinationPoint(goal);
+    if (clear(from,target)) return direction(target-from);
+    const int n = map.size();
+    const int next = routes[goal][int(from.y())*n + int(from.x())];
+    return direction(QPointF(next%n+.5,next/n+.5)-from);
+}
+
+bool Arcade::Neon::atExit(QPointF p) const {
+    return length(p-objective)<3 && clear(p,objective);
 }
 
 QPointF Arcade::Neon::destinationPoint(int goal) const {
@@ -1477,13 +1500,24 @@ QPointF Arcade::Neon::destinationPoint(int goal) const {
     return pilots[goal-stations.size()-1].p;
 }
 
-int Arcade::Neon::destination(int seat) const {
+int Arcade::Neon::destination(const Arcade& a, int seat) const {
     const int count = stations.size();
-    // Highlight nearby casualties before sending a pair on to the next core.
     if (!pilots[seat].hp) return count+1+seat;
+    // A stranded scout can be in another wing. Keep one rescue route
+    // across the station, while nearby partners can always help. The
+    // closest bot remains a backup even if a human misses the signal.
+    const bool automatic=a.bot(seat);
     for (int j = 0; j < pilots.size(); ++j) {
-        if (pilots[j].hp || length(pilots[seat].p-pilots[j].p) >= 6) continue;
-        return count+1+j;
+        if (pilots[j].hp) continue;
+        const double distance=length(pilots[seat].p-pilots[j].p);
+        if (!automatic && distance<6) return count+1+j;
+        bool closest=true;
+        for (int k = 0; k < pilots.size(); ++k) {
+            if (k==seat || !pilots[k].hp || (automatic && !a.bot(k))) continue;
+            const double other=length(pilots[k].p-pilots[j].p);
+            if (other<distance || (other==distance && k<seat)) { closest=false; break; }
+        }
+        if (closest) return count+1+j;
     }
     for (int j = 0; j < count; ++j) {
         const int k = (seat/2+j)%count;
@@ -1494,15 +1528,7 @@ int Arcade::Neon::destination(int seat) const {
 
 void Arcade::Neon::supportSquad(Arcade& a, int seat) {
     auto& p = pilots[seat];
-    int goal = destination(seat);
-    for (int j = 0; j < pilots.size(); ++j) {
-        if (pilots[j].hp) continue;
-        bool closest = true;
-        for (int k = 0; k < pilots.size(); ++k)
-            if (k != seat && a.bot(k) && pilots[k].hp &&
-                length(pilots[k].p-pilots[j].p) < length(p.p-pilots[j].p)) { closest = false; break; }
-        if (closest) { goal = int(stations.size())+1+j; break; }
-    }
+    const int goal = destination(a, seat);
     const bool home = goal == stations.size();
     const QPointF target = destinationPoint(goal);
     const auto profile = a.profile(seat);
@@ -1513,10 +1539,7 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat) {
         if (assisting) return;
     }
     if (home && length(target-p.p) < 2.4 && clear(p.p,target)) return;
-    const auto n = map.size();
-    const int next = routes[goal][int(p.p.y())*n + int(p.p.x())];
-    const QPointF waypoint(next%n+.5, next/n+.5);
-    p.angle = direction((clear(p.p,target) ? target : waypoint)-p.p);
+    p.angle = routeHeading(p.p, goal);
     // Cover a partner even if the threat belongs to a different route.
     for (const auto& st : stations) {
         if (st.armour <= 0 || length(st.p-p.p) > 10 || !clear(p.p,st.p)) continue;
@@ -1567,7 +1590,7 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
     for (const auto& p : pilots) {
         if (!p.hp) continue;
         alive = true;
-        if (length(p.p-objective) < 3 && clear(p.p,objective)) ++progress;
+        if (atExit(p.p)) ++progress;
     }
     const bool escaped = cargo == stations.size() && progress == pilots.size();
     if (escaped || !alive || a.clock >= a.duration*10) {
