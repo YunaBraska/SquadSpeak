@@ -1118,6 +1118,10 @@
             <translation>Hapus ruangan Anda?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Tindakan ini menghapus riwayat, gambar, dan izin ruang ini.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Tindakan ini menghapus riwayat, gambar, izin, dan pengaturan radio ruangan ini.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Masukan berakhir sebelum baris JSON lengkap.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID saluran (opsional). Jika tidak diisi, saluran utama akan digunakan.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

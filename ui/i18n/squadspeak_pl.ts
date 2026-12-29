@@ -1118,6 +1118,10 @@
             <translation>Usunąć własny pokój?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Spowoduje to usunięcie historii, obrazów i uprawnień tego pokoju.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Spowoduje to usunięcie historii, obrazów, uprawnień i ustawień radia tego pokoju.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Wejście zakończyło się przed ukończeniem wiersza JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Identyfikator kanału (opcjonalny). Domyślnie używany jest kanał główny.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

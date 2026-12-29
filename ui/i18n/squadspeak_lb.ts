@@ -1118,6 +1118,10 @@
             <translation>Ewechzehuelen eegene Raum?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Dëst läscht de Verlaf, d'Biller an d'Berechtegunge vun dësem Raum.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Dëst läscht d'Geschicht vun dësem Raum, Biller, Permissiounen a Radioastellungen.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>D'Agab ass virun enger kompletter JSON-Zeil eriwwer.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanal-ID (optional). Standardméisseg gëtt den Haaptkanal benotzt.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

@@ -1118,6 +1118,10 @@
             <translation>Eigen kamer verwijderen?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Hiermee verwijder je de geschiedenis, afbeeldingen en machtigingen van deze kamer.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Hiermee verwijder je de geschiedenis, afbeeldingen, toestemmingen en radio-instellingen van deze kamer.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Invoer eindigde voordat een volledige JSON-regel beschikbaar was.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanaal-ID (optioneel). Standaard wordt het hoofdkanaal gebruikt.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

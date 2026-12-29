@@ -1118,6 +1118,10 @@
             <translation>اپنا کمرہ ہٹا دیں؟</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>اس سے اس کمرے کی سرگزشت، تصاویر اور اجازتیں حذف ہو جائیں گی۔</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>اس سے اس کمرے کی تاریخ، تصاویر، اجازتیں اور ریڈیو کی ترتیبات حذف ہو جاتی ہیں۔</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>مکمل JSON سطر سے پہلے ان پٹ ختم ہوگئی.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>چینل کی شناخت (اختیاری)۔ اگر درج نہ کی جائے تو مرکزی چینل استعمال ہوگا۔</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

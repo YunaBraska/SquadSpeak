@@ -25,9 +25,9 @@ Host or join a voice channel with people you choose. Keep voice, text chat and a
 
 ## App review blockers
 
-- Resolve radio catalogue and retransmission rights before submission. Check the privacy declaration for voice, messaging, user-operated hosts and third-party connections.
+- Apple Store builds omit the radio catalogue, playback and station controls. Verify voice chat and shared screen audio still work. Check the privacy declaration for voice, messaging, user-operated hosts and third-party connections.
 
 - The current public product is still under development. Do not submit it for App Review until the voice-continuity and user-generated-content safety review is complete.
 - Use the [App Review explanation](../app-review.md) for host responsibility, blocking limits and the unresolved Guideline 1.2 question. The sandboxed package still needs its own microphone, network, image-helper, screen-sharing and restart checks. A successful direct-download test does not prove sandbox behavior.
 - Screenshots: `docs/app-store/screenshots/mac/en-US/audio-settings.png` is 1280×800 with no alpha channel. Add up to nine further real macOS screenshots in the same accepted format.
-- Add real iPhone and iPad screenshots for the mobile listing.
+- To refresh iPhone and iPad screenshots, run the PR workflow manually with `apple_screenshots=true`. Inspect the `apple-store-screenshots` artifact for native dimensions, legibility and personal data before attaching images in App Store Connect. This job does not sign, publish or upload to Apple.

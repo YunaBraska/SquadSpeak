@@ -30,8 +30,17 @@ def main(command):
     if not cases or len(set(cases)) != len(cases):
         sys.exit(f"Invalid Qt Quick test inventory:\n{listing.stdout}")
     workers = min(workers, len(cases))
+    # The lobby matrix takes about a quarter of the entire suite. Keep its
+    # data rows together without queuing a full shard of other tests behind it.
+    matrix = "DirectChannelControls::test_arcadeLobbyAndPlay"
+    groups = []
+    if workers >= 3 and matrix in cases:
+        cases.remove(matrix)
+        groups.append([matrix])
+    remaining = workers - len(groups)
+    groups.extend(cases[i::remaining] for i in range(remaining))
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = [pool.submit(run, root / f"channel-{i}", cases[i::workers]) for i in range(workers)]
+        results = [pool.submit(run, root / f"channel-{i}", group) for i, group in enumerate(groups)]
     return int(any(job.result() for job in results))
 
 
