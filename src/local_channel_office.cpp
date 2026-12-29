@@ -1381,7 +1381,7 @@ QVariantMap LocalChannel::office() const {
     const auto layout=extensions_["officeView"].toObject()[c->id].toObject();
     QVariantMap view{{"host",c->id},{"owner",c->deviceId==ownId() || c->management.value("owner").toBool()},
             {"manager",c->deviceId==ownId() || c->management.value("admin").toBool()},
-            {"radio",c->deviceId==ownId() || c->management.value("radio").toBool()},
+            {"radio",SQUADSPEAK_RADIO_ENABLED && (c->deviceId==ownId() || c->management.value("radio").toBool())},
             {"moderate",c->deviceId==ownId() || c->management.value("moderate").toBool()},
             {"south",c->south},{"sky",c->sky.toVariantList()},
             {"pictureCount",int(std::size(photoset))},

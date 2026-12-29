@@ -1118,6 +1118,10 @@
             <translation>Odstrániť vlastný miestnosť?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Vymaže sa história, obrázky a povolenia tejto miestnosti.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Týmto sa vymaže história tohto miestnosti, obrázky, povolenia a nastavenia rádia.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Vstup sa skončil pred dokončením riadku JSON.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>ID kanála (voliteľné). Predvolene sa použije hlavný kanál.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>

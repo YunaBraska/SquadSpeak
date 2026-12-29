@@ -18,6 +18,7 @@ class LocalChannel;
 // Decoded audio follows the same Opus transport as voice, without speech gates.
 class RadioPlayer final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(bool enabled READ enabled CONSTANT)
     Q_PROPERTY(QVariantList stations READ stations NOTIFY stationsChanged)
     Q_PROPERTY(QString selectedId READ selectedId NOTIFY changed)
     Q_PROPERTY(QString stationName READ stationName NOTIFY changed)
@@ -27,6 +28,7 @@ class RadioPlayer final : public QObject {
     Q_PROPERTY(bool checking READ checking NOTIFY changed)
     Q_PROPERTY(QVariantMap catalogInfo READ catalogInfo CONSTANT)
 public:
+    [[nodiscard]] bool enabled() const { return SQUADSPEAK_RADIO_ENABLED; }
     explicit RadioPlayer(QString storageFile, QObject* parent = nullptr);
     ~RadioPlayer() override;
     [[nodiscard]] QVariantList stations() const;

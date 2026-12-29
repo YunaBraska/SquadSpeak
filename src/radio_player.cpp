@@ -257,6 +257,8 @@ private:
 
 RadioPlayer::RadioPlayer(QString storageFile, QObject* parent)
     : QObject(parent), storageFile_(std::move(storageFile)), coordinator_(this) {
+    // Never restore a stream or overwrite a direct install's saved stations.
+    if (!enabled()) return;
     QFile file(storageFile_);
     if (file.exists()) {
         if (!file.open(QIODevice::ReadOnly) || file.size() > 384 * 1024)
@@ -359,6 +361,7 @@ void RadioPlayer::notifySlotChanged() {
 }
 
 bool RadioPlayer::bind(LocalChannel& channel) {
+    if (!enabled()) return true;
     if (channel_ && channel_ != &channel) return false;
     if (channel_ == &channel) { syncBoundAvailability(); syncBoundState(); return true; }
     channel_ = &channel;
@@ -480,6 +483,7 @@ QJsonObject RadioPlayer::selectedStation() const {
 QString RadioPlayer::stationName() const { return selectedStation().value("name").toString(); }
 
 const QJsonObject& RadioPlayer::catalog() {
+#if SQUADSPEAK_RADIO_ENABLED
     static const auto data = [] {
         Q_INIT_RESOURCE(radio_catalog);
         QFile file(":/radio/radio_catalog.json");
@@ -489,6 +493,9 @@ const QJsonObject& RadioPlayer::catalog() {
             throw std::runtime_error(tr("The radio catalog is invalid.").toStdString());
         return result;
     }();
+#else
+    static const QJsonObject data;
+#endif
     return data;
 }
 
@@ -530,6 +537,7 @@ QVariantMap RadioPlayer::searchStations(const QString& query, int offset, int li
 }
 
 bool RadioPlayer::persist(QJsonObject next) {
+    if (!enabled()) return false;
     QSaveFile file(storageFile_);
     const auto bytes = QJsonDocument(next).toJson(QJsonDocument::Compact);
     if (bytes.size() > 384 * 1024 || !file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
@@ -540,6 +548,7 @@ bool RadioPlayer::persist(QJsonObject next) {
 }
 
 bool RadioPlayer::saveStation(const QString& id, const QString& name, const QString& url) {
+    if (!enabled()) return false;
     if (checking()) { error_ = tr("A station is already being checked."); emit changed(); return false; }
     try {
         auto item = station(id.isEmpty() ? QUuid::createUuid().toString(QUuid::WithoutBraces) : id, name, url);
@@ -660,6 +669,7 @@ bool RadioPlayer::removeStation(const QString& id) {
 }
 
 bool RadioPlayer::play(const QString& id) {
+    if (!enabled()) return false;
     QJsonObject chosen;
     for (const auto entry : saved_.value("stations").toArray())
         if (entry.toObject().value("id").toString() == id) { chosen = entry.toObject(); break; }

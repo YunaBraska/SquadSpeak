@@ -1118,6 +1118,10 @@
             <translation>Kendi odanınız kaldırılsın mı?</translation>
         </message>
         <message>
+            <source>This deletes this room's history, images and permissions.</source>
+            <translation>Bu işlem odanın geçmişini, görüntülerini ve izinlerini siler.</translation>
+        </message>
+        <message>
             <source>This deletes this room's history, images, permissions and radio settings.</source>
             <translation>Bu işlem odanın geçmişini, görüntülerini, izinlerini ve radyo ayarlarını siler.</translation>
         </message>
@@ -1676,6 +1680,10 @@
         <message>
             <source>Input ended before a complete JSON line.</source>
             <translation>Girdi, tam bir JSON satırı tamamlanmadan sona erdi.</translation>
+        </message>
+        <message>
+            <source>Channel ID (optional). Defaults to the primary channel.</source>
+            <translation>Kanal kimliği (isteğe bağlı). Varsayılan olarak ana kanal kullanılır.</translation>
         </message>
         <message>
             <source>Optional own channel ID for status, configure, password, admission, history, chat and radio commands; defaults to the primary channel.</source>
