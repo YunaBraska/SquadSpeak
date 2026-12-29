@@ -520,6 +520,13 @@ the firebird south, the blossom trees west and the blue spires east.
 Both games project their landmarks from the host map. The scenery needs no
 extra network messages and occupies no additional walkable cells.
 
+The two games share a pilot rig and weapon timeline. Travel distance drives
+the stride. Only visible joints interpolate, while aiming and cover use the
+current game positions. Weapon recoil is local. Only a higher hit count from
+the host produces the hit marker and contact sound. An incoming hit uses the
+existing coarse bearing for stereo direction. These effects do not require
+new event messages or a game revision.
+
 In classic Neon Tag, squads start together and duelists have cover between
 their starting positions. The last surviving squad wins. Otherwise the team
 with the most points among surviving squads wins at the time limit or

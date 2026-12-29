@@ -129,7 +129,13 @@ Item {
         const now = Date.now(), id = game.game
         const failure = kind==="game-trap" || kind==="game-extinguish"
         // A click must not swallow a hit. Throttle repeated hits across a volley.
-        if (kind==="game-crystal") {
+        if (kind==="game-neon-shot" || kind==="game-evac-shot" || kind==="game-neon-hit") {
+            // The host already meters these by ammo, cooldown and hit count.
+            // A second wall-clock limiter drops quick confirmations and alternate shots.
+            lastCue = now
+        } else if (kind==="game-neon-damage" || kind==="game-neon-shield") {
+            lastWarning = lastCue = now
+        } else if (kind==="game-crystal") {
             // A breach is more important than a recent miss or any number of arrows.
             if (now-lastBreach<820) return
             lastBreach = lastWarning = lastCue = now

@@ -364,6 +364,9 @@ private slots:
         QVERIFY(sounds.contains("message.wav"));
         QVERIFY(sounds.contains("game-triumph.wav"));
         QVERIFY(sounds.contains("office-door.wav"));
+        for (const auto* cue : {"game-neon-shot", "game-evac-shot", "game-neon-hit",
+                                "game-neon-shield", "game-neon-damage"})
+            QVERIFY2(sounds.contains(QString::fromLatin1(cue) + ".wav"), cue);
         for (const auto& filename : sounds) {
             QFile file(directory.filePath(filename));
             const auto id = filename.chopped(4).toLatin1();

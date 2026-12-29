@@ -12,7 +12,7 @@ const materials = {
 }
 // Keep speech, UI and outcomes centred. Only localisable contacts have a
 // stereo pair. The middle third stays stable while the camera tracks a unit.
-const directional = new Set(["game-tower","game-ward","game-mist","game-trap","game-freeze","game-extinguish","game-melt","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
+const directional = new Set(["game-neon-damage","game-neon-shield","game-tower","game-ward","game-mist","game-trap","game-freeze","game-extinguish","game-melt","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
 // A parabolic arc adds up to four times its height to the vertical
 // tangent. Keep short throws moving toward their destination.
 function flightArc(start,end,peak,sideways) {

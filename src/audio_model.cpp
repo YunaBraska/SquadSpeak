@@ -455,9 +455,12 @@ bool AudioModel::playEvent(const QString& kind, const QString& text, const QStri
             // a card or volley, but still yields to damage warnings.
             const auto& current=notifications_.front().kind;
             if (notifications_.size()!=1 || !gameCue(current)) return false;
-            const auto warning = [](const QString& cue) { return cue == "game-crystal" || cue == "game-trap"; };
+            const auto warning = [](const QString& cue) {
+                if (cue == "game-crystal" || cue == "game-trap" || cue == "game-neon-damage") return 2;
+                return (cue == "game-neon-hit" || cue == "game-neon-shield") ? 1 : 0;
+            };
             if (!finale(kind) && kind != "game-start") {
-                if (finale(current) || warning(current)) return false;
+                if (finale(current) || (warning(current) && warning(kind) <= warning(current))) return false;
                 if (!warning(kind) && (kind != "game-freeze" || current == kind || current == "game-start")) return false;
             }
         }

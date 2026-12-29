@@ -48,7 +48,7 @@ function serviceDeck(panel,x,y,n,wing,roof) {
 }
 
 // One perspective-correct face. Skip fine fittings on distant walls.
-function bay(c,band,stripe,material,roof,far,shade,ink,face,rack) {
+function bay(c,band,stripe,material,roof,far,shade,ink,face,rack,finish) {
     const glass=material==="3", structural=material==="4"
     band(roof,.5,shade?"#12232b":"#33474a")
     band(roof,roof+.06,"#0a161c")
@@ -60,7 +60,7 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack) {
     band(.285,.31,steel)
     if(!rack) {
         stripe(.035,.95,roof+.15,.245,"#0a161a")
-        stripe(.062,.927,roof+.174,.214,shade?"#213439":"#455758")
+        stripe(.062,.927,roof+.174,.214,finish)
     }
     stripe(0,.044,roof,.42,"#0c191f")
     stripe(.048,.065,roof,.42,steel)
@@ -78,7 +78,7 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack) {
         stripe(.58,.615,-.59,.04,"#121c23")
     } else if(structural) {
         stripe(.105,.875,-.79,.138,"#101f24")
-        stripe(.14,.84,-.75,.112,steel)
+        stripe(.14,.84,-.75,.112,finish)
         stripe(.43,.48,-.75,.112,"#172226")
         stripe(.19,.35,-.65,-.42,"#112125")
         stripe(.64,.8,-.25,-.08,"#132225")
@@ -88,7 +88,7 @@ function bay(c,band,stripe,material,roof,far,shade,ink,face,rack) {
         stripe(.126,.864,-.26,.14,"#0f1d22")
         c.beginPath()
         for(let i=0;i<5;i++)stripe(.16,.83,i*.069-.224,i*.069-.194)
-        c.fillStyle=steel;c.fill()
+        c.fillStyle=finish;c.fill()
         stripe(.72,.76,-.28,.157,"#19282c")
     }
     if(rack)return
@@ -151,90 +151,74 @@ function machinery(poly, stripe, ink, cold, rotor) {
     }
 }
 
-// Independent articulated joints share the distance-based stride of Neon Tag.
-function scout(c,yaw,front,stride,fire,lit,guard) {
-    const dark="#091720", cloth="#384e53", armour="#b0beb4", stripe="#ffac46"
-    c.fillStyle="#88050d12";c.beginPath();c.ellipse(-31,41,62,11);c.fill()
+// The same chassis carries the live sentry and the exposed pickup.
+// The fins open on the host's twenty charge ticks and fold on interruption.
+function sentry(c,armour,charge,unit) {
+    const heat=charge/20, live=armour>0, detailed=unit>=39
+    const light=live ? heat>.65?"#ffbb57":"#ff7354" : "#6affde"
+    const face=(ink,points)=>Art.polygon(c,ink,points)
+    const iron="#091319"
+    Art.glow(c,0,0,24,22,light,live ? .33+heat*.45:.64)
+    if(!live) {
+        for(const side of [-1,1]) {
+            c.save();c.scale(side,1)
+            face(iron,[7,3,14,0,17,5,11,11,4,12])
+            face("#547677",[8,6,14,2,15,5,8,10])
+            c.restore()
+        }
+
+        return
+    }
+    if(charge) {
+        face("#43ff6944",[-3,0,3,0,13+heat*8,24,-13-heat*8,24])
+        c.strokeStyle=light;c.lineWidth=.5
+        c.beginPath();c.moveTo(0,0);c.lineTo(17*Math.sin(heat*6.28),24);c.stroke()
+        c.beginPath();c.arc(0,0,21,-Math.PI/2,Math.PI*(heat*2-.5));c.lineWidth=1.2;c.stroke()
+    }
     for(const side of [-1,1]) {
-        const swing=side*stride,x=side*10+swing*yaw*12,up=8*Math.max(0,swing)
-        c.strokeStyle=dark;c.lineWidth=13
-        c.beginPath();c.moveTo(side*8,6);c.lineTo(x+yaw*5,25-up);c.lineTo(x,42-up);c.stroke()
-        c.fillStyle=cloth;c.fillRect(x-5,16-up,10,16)
-        c.fillStyle=armour;c.fillRect(x-5,21-up,10,5)
-        c.fillStyle=dark;c.fillRect(x-7+yaw*3,40-up,15,7)
+        c.save();c.scale(side,1);c.rotate(-.49*heat)
+        face(iron,[2,-4,12,-10,18,-7,16,5,10,9,3,4])
+        face("#456276",[4,-3,12,-9,17,-6,15,1,7,5])
+        face("#c5d6cd",[6,-3,12,-9,17,-6,13,-6])
+        face("#a94320",[11,-4,17,-6,15,2,11,5])
+        face(light,[12,-4,17,-6,16,-3,12,-1])
+        if(detailed) {
+            face(iron,[7,-2,10,-4,12,4,10,6])
+            face("#ffbe6b",[13,1,16,-1,15,3,12,5])
+            face("#e9edd6",[9,8,14,5,12,8,9,10])
+        }
+        c.restore()
     }
-    c.translate(0,-Math.abs(stride)*2)
-    Art.polygon(c,dark,[-18,-20,-9,-26,10,-26,19,-18,14,12,-14,12])
-    Art.polygon(c,cloth,[-15,-16,10,-20,15,3,-11,5])
-    for(const side of [-1,1]){
-        const x=side*19
-        c.fillStyle=dark;c.fillRect(x-6,-16,13,25)
-        Art.polygon(c,armour,[x-7,-11,x-4,-18,x+3,-18,x+7,-13,x+6,-6,x-5,-6])
-        Art.polygon(c,"#687f80",[x+3,-18,x+7,-13,x+6,-6,x+1,-6])
-        c.fillStyle=lit;c.fillRect(x-6,-10,12,3)
-        Art.polygon(c,cloth,[x-5,-5,x+4,-5,x+6,3,x-3,6])
-        c.fillStyle=dark;c.fillRect(x-5,4,9,6)
-        c.fillStyle="#536461";c.fillRect(x-4,5,7,2)
+    face(iron,[-10,-4,-6,-10,5,-10,10,-4,8,6,3,10,-4,10,-8,6])
+    face("#8fa5a0",[-10,-4,-5,-10,4,-10,9,-4,5,-6,0,-8,-6,-6])
+    face("#41535a",[-9,0,-5,5,5,5,9,0,7,6,2,9,-3,9,-7,6])
+    c.save()
+    c.rotate(heat*1.6)
+    if(detailed)for(let i=0;i<6;i++){
+        c.rotate(Math.PI/3)
+        face(i%2?"#af502a":"#f0974a",[-4,-6,0,-7.7,3.8,-6,.8,-5,-2,-4])
     }
-    c.fillStyle="#151e21";c.fillRect(-16,6,32,6)
-    c.fillStyle="#707b6d"
-    for(const x of [-14,-6,6])c.fillRect(x,6,7,5)
-    if(!front) {
-        c.fillStyle=dark;c.fillRect(-13,-18,26,24)
-        Art.polygon(c,"#617572",[-10,-13,-6,-17,7,-17,10,-13,10,3,-10,3])
-        Art.polygon(c,"#374848",[-10,-5,10,-8,10,3,-10,3])
-        c.fillStyle="#091313";c.fillRect(-8,-13,16,6)
-        c.fillStyle="#75ffe0";c.fillRect(-6,-12,12,3)
-        c.fillStyle=stripe;c.fillRect(-7,-3,3,5);c.fillRect(-2,-3,3,5)
-        c.fillStyle=dark;c.fillRect(-14,-31,2,18)
-    } else {
-        c.fillStyle=lit;c.fillRect(-10,-13,9,3)
-        c.fillStyle=dark;c.fillRect(-15,-6,32,8)
-        c.fillStyle=armour;c.fillRect(-12,-5,8,7)
+    c.restore()
+    c.fillStyle=iron;c.beginPath();c.arc(0,0,5.55,0,Math.PI*2);c.fill()
+    const aperture=3.1+heat*1.9
+    c.fillStyle=light;c.beginPath();c.arc(0,0,aperture,0,Math.PI*2);c.fill()
+    c.fillStyle="#a32b18";c.beginPath();c.arc(.3,.4,aperture*.73,0,Math.PI*2);c.fill()
+    c.fillStyle="#fff5c3";c.fillRect(-2,-.75,4,1.5)
+    if(detailed) {
+        c.fillStyle="white";c.fillRect(-2,-2.7,1.35,1)
+        Art.glow(c,0,0,7+heat*4,7+heat*4,light,.4+heat*.4)
     }
-    const sign=yaw<0?-1:1, muzzle=sign*22+yaw*13
-    c.fillStyle=dark;c.fillRect(Math.min(0,muzzle),fire?-9:-6,Math.abs(muzzle),7)
-    c.fillStyle=fire?"#fff4bd":"#91a7a5";c.fillRect(muzzle-3,fire?-10:-7,7,5)
-    c.translate(yaw*5,fire?-2:0)
-    c.scale(.88,.96)
-    Art.polygon(c,dark,[-15,-35,-9,-45,6,-45,14,-38,15,-26,8,-19,-9,-19,-15,-25])
-    Art.polygon(c,armour,[-13,-34,-6,-43,6,-43,12,-36,10,-27,-10,-27])
-    Art.polygon(c,"#577273",[4,-43,12,-36,10,-27,3,-27])
-    Art.polygon(c,"#f2f1cc",[-12,-35,-6,-43,3,-43,-6,-39])
-    c.fillStyle=stripe;c.fillRect(-12,-36,24,4)
-    c.fillStyle="#0a151b";c.fillRect(-15,-33,4,9);c.fillRect(11,-33,4,9)
-    if(front || Math.abs(yaw)>.65) {
-        c.fillStyle="#0d222c";c.fillRect(-12+yaw*6,-34,24,9)
-        c.fillStyle=guard?"#e8ffff":"#71edd8";c.fillRect(-10+yaw*6,-33,17,3)
-        c.fillStyle="#316669";c.fillRect(-10+yaw*6,-30,13,3)
-        c.fillStyle="#647075";c.fillRect(-6+yaw*5,-26,12,7)
-    } else {
-        c.fillStyle="#28383e";c.fillRect(-7,-34,14,9)
-        c.fillStyle=lit;c.fillRect(-5,-32,10,2)
-    }
+    c.fillStyle="#112129";c.fillRect(-armour*2.7-1,-15,armour*5.4+2,3.6)
+    c.fillStyle="#ffedc8"
+    for(let i=0;i<armour;i++)c.fillRect(i*5.4-armour*2.7+.35,-14.3,4.7,2.1)
 }
 
-// Insulated pulse tool, with its sight line aligned to the central aim point.
-function tool(c,ink) {
-    Art.polygon(c,"#081318",[9,90,35,55,61,46,64,18,74,7,93,7,107,25,118,36,157,63,160,90])
-    Art.polygon(c,"#4c6061",[39,88,64,46,71,22,98,22,145,59,160,90])
-    Art.polygon(c,"#adbcad",[52,63,66,33,102,33,139,62,120,56,81,39,73,71])
-    Art.polygon(c,"#172c34",[82,32,114,42,156,79,156,90,73,90])
-    Art.polygon(c,"#c66a32",[95,48,116,54,151,87,135,90])
-    for(let i=0;i<4;i++) {
-        const x=94+i*9,y=56+i*8
-        Art.polygon(c,"#0d181b",[x,y,x+12,y+4,x+17,y+10,x+6,y+6])
-    }
-    c.fillStyle="#112028";c.fillRect(64,12,36,29)
-    c.fillStyle="#7b918c";c.fillRect(67,14,30,22)
-    c.fillStyle="#0b1c21";c.fillRect(69,16,25,17)
-    c.fillStyle=ink;c.fillRect(72,20,19,3);c.fillRect(80,19,2,10)
-    c.fillStyle="#11212b";c.fillRect(68,47,26,32)
-    c.fillStyle=ink
-    for(let j=0;j<4;j++)c.fillRect(72,51+j*6,18-j*3,3)
-    Art.polygon(c,"#7f573d",[0,90,16,66,36,52,54,53,67,76,59,90])
-    for(let i=0;i<3;i++) {
-        const x=21-i*7,y=65+i*7
-        Art.polygon(c,"#352c2a",[x,y,x+24,y+1,x+31,y+8,x-2,y+5])
-    }
+// The casualty stays in the room. Keep the rescue cross above the silhouette.
+function fallen(c,ink) {
+    c.fillStyle="#b5071016";c.beginPath();c.ellipse(-40,-4,80,16);c.fill()
+    Art.polygon(c,"#102329",[-34,-3,-28,-14,-8,-15,3,-10,19,-16,35,3,14,4,7,0,-4,6,-29,6])
+    Art.polygon(c,"#889c92",[-32,-11,-20,-16,-14,-9,-17,1,-29,2])
+    Art.polygon(c,ink,[-14,-9,-6,-13,4,-8,-4,-4,-13,-5])
+    c.fillStyle="#192431";c.beginPath();c.arc(0,-29,17,0,Math.PI*2);c.fill()
+    c.fillStyle="#ff927b";c.fillRect(-11,-33,22,8);c.fillRect(-4,-40,8,22)
 }

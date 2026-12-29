@@ -5,6 +5,7 @@ import "ArcadeInfo.js" as Info
 import "ArcadeScenery.js" as Scenery
 import "BlackoutArt.js" as Blackout
 import "ArenaArt.js" as Arena
+import "PulseArt.js" as Pulse
 
 ArcadeBoard {
     id: root
@@ -112,7 +113,7 @@ ArcadeBoard {
         if(!alive || me[6] || !me[5] || now-lastPulse<450)return
         if(play({op:"pulse",angle:angle})) {
             lastPulse=now
-            cue("piece-ice");flash.restart()
+            cue(extraction?"game-evac-shot":"game-neon-shot");flash.restart()
         }
     }
     readonly property bool quietStep: extraction && (sneak.checked || !!pressed[Qt.Key_Shift])
@@ -211,13 +212,13 @@ ArcadeBoard {
         if(p[4] && !previousLives) {watch=-1;angle=p[2];lastPulse=0}
         if(extraction && !p[3] && previousShield)releaseControls(false)
         if(previousLives && p[4]<previousLives) {
-            cue("game-trap",false,hasBearing ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
+            cue("game-neon-damage",false,hasBearing ? Math.sin(hitDirection) : 0);angle=p[2];lastPulse=0
             // The host already stopped movement. Cancel the gesture, not a tap
             // or a new direction at the next spawn.
             releaseControls(false)
         }
-        else if(previousShield>p[3])cue("game-mist",false,hasBearing ? Math.sin(hitDirection) : 0)
-        else if(p[10]>previousHits)cue("game-bolt")
+        else if(previousShield>p[3])cue(extraction && !p[3]?"game-neon-damage":"game-neon-shield",false,hasBearing ? Math.sin(hitDirection) : 0)
+        else if(previousLives && p[10]>previousHits)cue("game-neon-hit")
         else if(previousLives && ((!extraction && p[5]>previousCharge) || p[3]>previousShield || helped))cue("piece-core")
         previousShield=p[3]
         previousHits=p[10];previousLives=p[4];previousCharge=p[5]
@@ -735,9 +736,21 @@ ArcadeBoard {
                 const exposed=!bulkhead
                 function contact() {
                     if(far)return
-                    band(.5,.57,"#63030b16")
-                    if(!large || motion.busy)return
-                    band(.5,.672,"#41081820")
+                    if(!large || motion.busy) {
+                        band(.5,.57,"#63030b16")
+                        return
+                    }
+                    // Anchor the falloff at the face, not the viewport. The thin
+                    // contact shadow fades into a reflection from the base strip.
+                    const edge=(.5+lift)*(right-h0)/(x1-x0)
+                    const fade=.34*Math.min(h0,right)/(1+edge*edge)
+                    const baseY=horizon+(.5+lift)*h0
+                    const bounce=c.createLinearGradient(x0,baseY,x0-edge*fade,baseY+fade)
+                    bounce.addColorStop(0,"#b0030b16")
+                    bounce.addColorStop(.24,"#63051220")
+                    bounce.addColorStop(.53,"#14"+accent.slice(1))
+                    bounce.addColorStop(1,"#00081820")
+                    band(.5,.84,bounce)
                     if(exposed && (bay%3===1 || indoor && !middle)) {
                         const t=(.5-u0)/du
                         if(t<=0 || t>=1)return
@@ -746,10 +759,28 @@ ArcadeBoard {
                         Scenery.glow(c,sx0+x,horizon+(lift+.57)*h,Math.min(span,h*.61),h*.17,hue,.34)
                     }
                 }
+                // Metal catches the ceiling light in a narrow highlight, while
+                // the arena panels take a broad coloured reflection. Shade the
+                // base coat itself, leaving emissive strips at full contrast.
+                const paint=indoor ? (shaded?"#213439":"#455758") : (shaded?"#111d36":"#293461")
+                let finish=paint
+                if(large && span>64 && !motion.busy) {
+                    // Reference the centre of the physical face. Clipping a wall
+                    // at the viewport edge must not move its highlight.
+                    const t=(.5-u0)/du, denom=(1-t)*h1+t*h0
+                    const h=denom>0 ? Math.min(h0*h1/denom,height*4) : h0
+                    finish=c.createLinearGradient(0,horizon+(roof+lift)*h,0,horizon+(.5+lift)*h)
+                    finish.addColorStop(0,indoor?"#0c191f":"#0b1128")
+                    finish.addColorStop(.17,paint)
+                    finish.addColorStop(indoor ? .24:.42,indoor ? (shaded?"#436062":"#6c8481") :
+                                        (shaded?"#233a54":"#394c79"))
+                    finish.addColorStop(indoor ? .34:.69,paint)
+                    finish.addColorStop(1,indoor?"#091419":"#09112c")
+                }
                 if(indoor) {
                     const rotor=middle && bay===Math.floor(n/2) && (glazed || tileY<n/2)
                     const rack=large && exposed && (rotor || (middle ? bay%3===1 : bay%2===0))
-                    Blackout.bay(c,band,stripe,material,roof,far,shaded,accent,face,rack)
+                    Blackout.bay(c,band,stripe,material,roof,far,shaded,accent,face,rack,finish)
                     if(rack)Blackout.machinery(poly,stripe,accent,tileY<n/2,rotor)
                     contact()
                     // Project a lamp onto its actual mounting point. A clipped
@@ -766,7 +797,7 @@ ArcadeBoard {
                     }
                     return
                 }
-                band(roof,.5,shaded?"#111d36":"#293461")
+                band(roof,.5,finish)
                 band(roof,roof+.023,accent)
                 band(.441,.462,accent)
                 if(far)return
@@ -828,6 +859,10 @@ ArcadeBoard {
                     stripe(.105,.95,-.43,.028,"#385383")
                     stripe(.105,.95,-.17,.028,"#173059")
                     stripe(.16,.88,-.11,.028,"#091633")
+                    if(large && !motion.busy) {
+                        poly("#3382eaff",[.18,-.43,.34,-.43,.67,.028,.54,.028])
+                        poly("#20fcffff",[.38,-.43,.43,-.43,.76,.028,.71,.028])
+                    }
                     c.beginPath()
                     stripe(.08,.12,-.49,.11)
                     stripe(.44,.48,-.41,.03)
@@ -977,6 +1012,12 @@ ArcadeBoard {
         objectName:"neonContacts"
         // Only retain poses which passed the frustum and wall tests last paint.
         property var steps: []
+        property bool settling: false
+        Connections {
+            target:motion
+            enabled:cast.settling && motion.exposed
+            function onFrameTimeChanged() { cast.requestPaint() }
+        }
         width:root.width
         // A nearby pickup casts light farther below the horizon than a player.
         y:Math.max(0,Math.floor(root.height*.27)-24)
@@ -987,14 +1028,15 @@ ArcadeBoard {
         // by the host. A hidden contact becomes an empty slot immediately.
         readonly property string contactsKey: [
             root.pilots.map((v,i)=>i===root.viewer || v[0]<0 || !v[4] ? "" :
-                [v[0],v[1],v[2],v[3],!!v[5],v[6]>=4?2:v[6]?1:0,!!v[9],root.wards.includes(i)].join(",")).join(";"),
+                [v[0],v[1],v[2],v[3],!!v[5],v[6]===1 ? 2 : v[6],v[9],root.wards.includes(i)].join(",")).join(";"),
             (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";")
         ].join("/")
         onContactsKeyChanged:if(motion.exposed)requestPaint()
         onPaint: {
             const c=getContext("2d");c.reset()
-            if(!view){root.visiblePilots=[];steps=[];return}
-            const {p,a,cos,sin,step,depth,focal}=view
+            let advancing=false
+            if(!view){root.visiblePilots=[];steps=[];settling=false;return}
+            const {p,cos,sin,step,depth,focal}=view
             const horizon=root.height*.51-y
             const sprites=[], badges=[], nextSteps=[]
             function project(v,i) {
@@ -1011,11 +1053,14 @@ ArcadeBoard {
                         sprites.push({x,z,idx:i,v,size,offset})
                     return
                 }
-                // Keep the eye line on the silhouette at close range. The pilot
-                // size is capped, so cap the elevation shift with the same scale.
-                const size=Math.min(root.height*.48,focal/z*.69)
-                const shift=(view.elevation-root.elevation(v[1]))*size/.69
-                const offset=Math.max(-horizon+size*.55,Math.min(height-horizon-size*.49,shift))
+                // Project the same floor point for a pilot and a pickup. Only clamp
+                // at point blank range, where the head would leave the viewport.
+                const cell=focal/z
+                const size=Math.max(26,Math.min(root.height*.54,cell*1.03))
+                // Distant contacts are enlarged to a readable minimum. Keep the
+                // centre of this miniature on the sight line rather than lifting it.
+                const sole=(view.elevation-root.elevation(v[1]))*cell+Math.max(.5*cell,26*.445)
+                const offset=Math.max(-horizon+size*.50,Math.min(height-horizon-size*.49,sole-size*.445))
                 // A teammate may see an opponent beyond our own firing range.
                 const distant=!root.ally(i) && Math.hypot(dx,dy)>=root.shotRange
                 sprites.push({x,z,idx:i,v,size,offset,distant})
@@ -1031,7 +1076,6 @@ ArcadeBoard {
             for(let i=sprites.length-1;i>=0;--i) {
                 const t=sprites[i]
                 if(t.idx<0)continue
-                t.size=Math.max(26,t.size)
                 if(t.distant)continue
                 t.label=true
                 for(let j=i+1;j<sprites.length;++j) {
@@ -1067,31 +1111,8 @@ ArcadeBoard {
                         c.fillStyle="#9607101b";c.beginPath();c.ellipse(-unit*.76,-unit*.09,unit*1.52,unit*.31);c.fill()
                         c.translate(0,-.5*focal/t.z)
                         c.scale(unit/24,unit/24)
-                        const glow=c.createRadialGradient(0,0,1,0,0,26)
-                        glow.addColorStop(0,ink);glow.addColorStop(1,"transparent")
-                        c.globalAlpha=armour ? .28+charge*.02:.55;c.fillStyle=glow;c.fillRect(-26,-26,52,52);c.globalAlpha=1
-                        if(armour) {
-                            const opening=charge/20
-                            if(charge) {
-                                Scenery.polygon(c,"#42ff6944",[-3,0,3,0,14+opening*9,24,-14-opening*9,24])
-                                c.strokeStyle="#ff9570";c.lineWidth=.65
-                                c.beginPath();c.moveTo(0,0);c.lineTo(16*Math.sin(opening*6.28),24);c.stroke()
-                            }
-                            for(const side of [-1,1]) {
-                                c.save();c.scale(side,1);c.rotate(-opening*.48)
-                                Scenery.polygon(c,"#172831",[2,-5,18,-10,14,4,6,9,2,6])
-                                Scenery.polygon(c,"#72909a",[4,-5,18,-10,13,-4,4,0])
-                                c.fillStyle=ink;c.fillRect(10,-2,4,2);c.restore()
-                            }
-                            Scenery.polygon(c,"#0a161c",[-9,-4,0,-12,9,-4,7,6,0,11,-7,6])
-                            c.strokeStyle=ink;c.lineWidth=2;c.stroke()
-                            c.fillStyle=ink;c.beginPath();c.arc(0,0,3+charge*.12,0,Math.PI*2);c.fill()
-                            c.fillStyle="#ffedd0";c.fillRect(-2,-1,4,2)
-                            for(let j=0;j<armour;++j)c.fillRect(j*5-armour*2.5,-15,4,2)
-                            if(charge) {
-                                c.beginPath();c.arc(0,0,20,-Math.PI/2,Math.PI*(charge/10-.5));c.stroke()
-                            }
-                        } else Info.mark(c,"core",0,0,26,ink)
+                        Blackout.sentry(c,armour,charge,unit)
+                        if(!armour)Info.mark(c,"core",0,0,26,ink)
                         c.restore()
                         continue
                     }
@@ -1125,76 +1146,47 @@ ArcadeBoard {
                 }else {
                     const color=Info.color(root.game.sides[t.idx])
                     if(root.extraction && !t.v[3]) {
-                        c.translate(0,s*.27)
-                        c.fillStyle="#e2192431";c.beginPath();c.ellipse(-s*.36,-s*.13,s*.72,s*.26);c.fill()
-                        c.fillStyle="#ff927b";c.fillRect(-s*.13,-s*.044,s*.26,s*.088);c.fillRect(-s*.044,-s*.13,s*.088,s*.26)
+                        c.translate(0,s*.34)
+                        c.scale(s/100,s/100)
+                        Blackout.fallen(c,Info.playerColor(t.idx))
                         c.restore()
                         continue
                     }
-                    // A loaded opponent looking straight at the viewer. Use only visible poses.
                     if(t.distant)c.globalAlpha=.42
-                    else if (!root.ally(t.idx) && t.v[5] && !t.v[6]
-                            && Math.cos(t.v[2]-Math.atan2(p[1]-t.v[1],p[0]-t.v[0]))>.973) {
-                        c.strokeStyle="#ffab61"; c.lineWidth=2
-                        c.beginPath(); c.arc(0,0,s*.41,-.8,.8); c.stroke()
-                        c.beginPath(); c.arc(0,0,s*.41,Math.PI-.8,Math.PI+.8); c.stroke()
-                    }
-                    // Faceted visor, shoulder plates and directed thruster pods.
-                    // Pose comes from visible heading and reload, never hidden input.
-                    const turn=t.v[2]-a, front=Math.cos(turn)<0, yaw=Math.sin(turn)
-                    const lit=t.v[9]?"#fff6ca":root.extraction?Info.playerColor(t.idx):color, fire=t.v[6]>=4
                     c.save();c.scale(s/100,s/100)
-                    if(!root.extraction) {
-                        c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
-                    }
                     if(root.wards.includes(t.idx)) {
                         c.strokeStyle="#affaff";c.fillStyle="#365ce9ff";c.lineWidth=3
                         root.shieldPath(c,0,0,48);c.fill();c.stroke()
                     }
-                    // Distance, not x+y: a north-east run must still take steps.
-                    const last=steps[t.idx]
-                    const distance=last ? Math.hypot(t.v[0]-last.x,t.v[1]-last.y) : 0
+                    // Pose follows travelled distance. Interpolate the joints only.
+                    // Aim and occlusion always use the current authoritative position.
+                    const last=steps[t.idx], x=t.v[0], y=t.v[1]
+                    const distance=last ? Math.hypot(x-last.x,y-last.y) : 0
+                    const moved=distance>0 && distance<.8
                     const phase=last && distance<.8 ? last.phase+distance*6 : 0
-                    nextSteps[t.idx]={x:t.v[0],y:t.v[1],phase}
-                    const stride=Math.sin(phase)
-                    if(root.extraction) {
-                        Blackout.scout(c,yaw,front,stride,fire,lit,root.wards.includes(t.idx))
-                    } else {
-                        for(const side of [-1,1]) {
-                            const swing=side*stride
-                            const x=side*17, toe=x+swing*yaw*13, lift=9*Math.max(0,swing)
-                            c.strokeStyle="#131d39";c.lineWidth=13
-                            c.beginPath();c.moveTo(side*13,9);c.lineTo(x+yaw*6,22-lift*.7)
-                            c.lineTo(toe,37-lift);c.stroke()
-                            c.fillStyle=lit;c.fillRect(toe-7,27-lift,14,7)
-                            c.fillStyle="#ddffff";c.fillRect(toe-5,34-lift,10,3)
-                            const shoulder=x*1.6-swing*3
-                            c.fillStyle="#101329";c.fillRect(shoulder-9,-16+swing*3,18,29)
-                            c.fillStyle=lit;c.fillRect(shoulder-7,-14+swing*3,14,12)
-                        }
-                        c.fillStyle="#131831";c.beginPath();c.moveTo(-26,-14);c.lineTo(26,-14)
-                        c.lineTo(16,18);c.lineTo(0,24);c.lineTo(-16,18);c.closePath();c.fill()
-                        c.fillStyle=lit;c.beginPath();c.moveTo(-19,0);c.lineTo(0,6);c.lineTo(19,0)
-                        c.lineTo(11,11);c.lineTo(0,16);c.lineTo(-11,11);c.closePath();c.fill()
-                        c.translate(yaw*8,fire?-4:0)
-                        c.fillStyle=lit;c.strokeStyle="#141936";c.lineWidth=3
-                        c.beginPath();c.moveTo(-24,-27);c.lineTo(-15,-39);c.lineTo(12,-39)
-                        c.lineTo(24,-28);c.lineTo(21,-10);c.lineTo(0,-2);c.lineTo(-21,-10)
-                        c.closePath();c.fill();c.stroke()
-                        c.fillStyle="#ffffff";c.fillRect(-13,-36,23,3)
-                        c.fillStyle="#142241";c.fillRect(-19+yaw*5,-28,38,13)
-                        c.fillStyle=front?"#dbffff":"#536289"
-                        c.fillRect(-12+yaw*11,-25,front?22:14,6)
-                        if(front || Math.abs(yaw)>.42) {
-                            const hand=yaw<0?-1:1, muzzle=hand*19+yaw*(fire?9:15)
-                            c.fillStyle="#181e38";c.fillRect(muzzle-7,-5,14,16)
-                            c.fillStyle=fire?"#fff6ac":lit;c.fillRect(muzzle-5,-3,10,4)
-                            if(fire) {
-                                c.fillStyle="#ffefa4";c.beginPath();c.arc(muzzle,0,8,0,Math.PI*2);c.fill()
-                            }
+                    const smooth=s>=60 && !motion.busy
+                    const begin=moved && smooth ? motion.animateFor(95) : last?.begin
+                    const from=moved ? last.phase : last?.from
+                    const fraction=smooth && distance<.8 ? motion.fraction(begin,95) : 1
+                    if(fraction<1)advancing=true
+                    const stride=Math.sin(fraction<1 ? from+(phase-from)*fraction : phase)
+                    nextSteps[t.idx]={x,y,phase,begin,from}
+                    const lit=root.extraction ? Info.playerColor(t.idx) : color
+                    const damage=(t.v[9]||0)/5
+                    const bearing=Math.atan2(y-p[1],x-p[0])
+                    const rim=root.extraction ? (y>root.decks.n/2 ? "#ffc483":"#9dffe5") : root.tint[2]
+                    Pulse.pilot(c,root.extraction,t.v[2]-bearing,stride,t.v[6],damage,lit,s,rim)
+                    if(damage && !root.wards.includes(t.idx))Pulse.fracture(c,damage,s)
+                    c.restore()
+                    // Draw the two warning arcs last. A shoulder plate or
+                    // protection ring must never cover an incoming shot cue.
+                    if(!t.distant && !root.ally(t.idx) && t.v[5] && !t.v[6] &&
+                            Math.cos(t.v[2]-bearing)<-.973) {
+                        c.strokeStyle="#ffab61";c.lineWidth=2.5
+                        for(const start of [-.8,Math.PI-.8]) {
+                            c.beginPath();c.arc(0,0,s*.41,start,start+1.6);c.stroke()
                         }
                     }
-                    c.restore()
                     if(t.v[3]<3) {
                         const bar=Math.max(26,s*.6)
                         c.fillStyle="#14233c";c.fillRect(-bar*.5,-s*.46-3,bar,5)
@@ -1206,6 +1198,7 @@ ArcadeBoard {
                 c.restore()
             }
             steps=nextSteps
+            settling=advancing
             const prior=root.visiblePilots
             if(badges.length!==prior.length || badges.some((b,i)=>prior[i]?.[0]!==b[0] || prior[i]?.[1]!==b[1])
                 || prior.some((b,i)=>!badges[i])) root.visiblePilots=badges
@@ -1359,67 +1352,82 @@ ArcadeBoard {
             }
         }
     }
-    // Independent of the ray caster: the flash and kick do not redraw the world.
+    // Kick, slide and muzzle share a local timeline. No world pass for firing.
     Item {
-        id:weapon
+        id:weapon; objectName:"neonEmitter"
         visible:root.alive
-        width:Math.min(180,root.width*.34,root.height*.43);height:width*.56
-        // Move only the weapon, keeping the crosshair and projection stable.
+        width:Math.min(246,root.width*.43,root.height*.43)
+        height:width*128/240
         readonly property real pace:camera.moving && motion.activeScene ? camera.strideFrame*Math.PI/4 : 0
+        readonly property real kick:Math.min(1,discharge.time*6)*Math.pow(1-discharge.time,2)
+        readonly property string ink:!root.me[5]?"#ff7768":root.me[8]?"#ffbe61":root.tint[2]||"#5aeaff"
         x:(root.width-width)*.5+Math.sin(pace)*width*.029
-        y:root.height-height+(discharge.opacity*height*.11+Math.abs(Math.sin(pace))*height*.05)
+        y:root.height-height+height*(kick*(root.extraction ? .32 : .25)+Math.abs(Math.sin(pace))*.05)
+        rotation:kick*(root.extraction ? -4 : 1.8)
+        transformOrigin:Item.Bottom
         SceneCanvas {
             anchors.fill:parent
-            property color ink:!root.me[5]?"#ff7768":root.me[8]?"#ffbe61":root.tint[2]||"cyan"
-            onInkChanged:requestPaint()
+            property string light:weapon.ink
+            onLightChanged:requestPaint()
             onPaint:{
-                const c=getContext("2d"); c.reset();c.scale(width/160,height/90)
-                if(root.extraction) {Blackout.tool(c,ink);return}
-                c.fillStyle="#0d1225";c.beginPath();c.moveTo(6,90);c.lineTo(32,44);c.lineTo(51,32)
-                c.lineTo(64,5);c.lineTo(96,5);c.lineTo(109,32);c.lineTo(128,44);c.lineTo(154,90);c.closePath();c.fill()
-                for(let i=0;i<2;i++) {
-                    c.save();if(i){c.translate(160,0);c.scale(-1,1)}
-                    Scenery.polygon(c,"#727ebb",[9,89,32,46,49,38,19,89])
-                    Scenery.polygon(c,"#161a3c",[1,90,18,72,26,73,21,90])
-                    c.fillStyle="#454b75";c.beginPath();c.moveTo(17,89);c.lineTo(37,49);c.lineTo(51,40)
-                    c.lineTo(39,87);c.closePath();c.fill()
-                    c.fillStyle=ink;c.beginPath();c.moveTo(21,83);c.lineTo(39,48);c.lineTo(48,43)
-                    c.lineTo(30,83);c.fill()
-                    c.fillStyle="#212b49";c.fillRect(53,32,27,58)
-                    Scenery.polygon(c,"#8793bb",[45,89,52,36,55,33,51,89])
-                    Scenery.polygon(c,"#0a1427",[58,89,60,44,74,45,75,89])
-                    c.fillStyle="#7085a8";c.fillRect(61,23,19,12)
-                    c.fillStyle=ink;c.fillRect(65,13,15,6)
-                    for(let n=0;n<3;n++)c.fillRect(61,53+n*11,9,4)
-                    c.restore()
-                }
-                c.fillStyle="#121734";c.fillRect(72,38,16,52)
-                c.fillStyle=ink;c.fillRect(77,42,6,36)
-                c.fillStyle="white";c.fillRect(79,44,2,27)
+                const c=getContext("2d");c.reset();c.scale(width/240,height/128)
+                Pulse.tool(c,root.extraction,light)
+            }
+        }
+        // The capacitor recoils and reseats while the muzzle cools.
+        SceneCanvas {
+            width:parent.width*.225;height:parent.height*.21
+            x:(parent.width-width)/2
+            y:parent.height*(.30+weapon.kick*.24)
+            property string light:weapon.ink
+            onLightChanged:requestPaint()
+            onPaint:{
+                const c=getContext("2d");c.reset();c.scale(width/54,height/27)
+                Scenery.polygon(c,"#071321",[0,10,6,2,47,2,54,10,51,24,5,24])
+                Scenery.polygon(c,root.extraction?"#91a7a5":"#a6bde8",[0,10,6,2,47,2,54,10,46,7,9,7])
+                c.fillStyle=light
+                if(root.extraction)for(let i=0;i<4;i++)c.fillRect(10+i*9,13,6,4)
+                else Scenery.polygon(c,light,[6,10,27,15,48,10,42,16,27,21,12,16])
             }
         }
     }
     Item {
         id:discharge;objectName:"neonDischarge"
-        visible:opacity>0 && root.alive
-        opacity:0
+        property real time:1
+        visible:time<.7 && root.alive
+        opacity:Math.max(0,1-time*1.43)
         width:weapon.width
-        x:weapon.x; y:root.height*.51+12
-        height:Math.max(1,weapon.y-y+weapon.height*.14)
-        Rectangle {
-            anchors.centerIn:parent
-            width:9;height:parent.height;radius:5;color:"#6a56faff"
-            Rectangle {anchors.centerIn:parent;width:3;height:parent.height;color:"#e9ffff"}
+        x:(root.width-width)*.5; y:reticle.y+reticle.height/2+17
+        height:Math.max(1,weapon.y-y+weapon.height*.10)
+        SceneCanvas {
+            width:26;anchors.horizontalCenter:parent.horizontalCenter
+            height:128
+            transform:Scale { yScale:discharge.height/128 }
+            onPaint:{
+                const c=getContext("2d");c.reset()
+                const hue=root.extraction?"#ffba61":"#50eeff"
+                c.globalAlpha=.28
+                Scenery.polygon(c,hue,[13,0,26,128,0,128])
+                c.globalAlpha=1
+                Scenery.polygon(c,hue,[13,0,18,128,8,128])
+                if(root.extraction) {
+                    const path=[13,1,11,26,15,39,9,61,17,75,10,107,13,128]
+                    c.strokeStyle="#fff6d2";c.lineWidth=2;c.beginPath()
+                    for(let i=0;i<path.length;i+=2)c.lineTo(path[i],path[i+1])
+                    c.stroke()
+                } else Scenery.polygon(c,"#efffff",[13,0,15,128,11,128])
+            }
         }
-        Rectangle {
-            anchors.horizontalCenter:parent.horizontalCenter
-            y:parent.height-height*.5
-            width:weapon.width*.36;height:width
-            scale:.6+discharge.opacity*.55
-            radius:width*.5;color:"#7355fffe";border.color:"#ccaeffff";border.width:2
-            Rectangle {anchors.centerIn:parent;width:parent.width*.46;height:width;radius:width*.5;color:"white"}
+        SceneCanvas {
+            x:(parent.width-width)*.5;y:parent.height-height*.575
+            width:weapon.width*.85;height:width*.8
+            scale:.5+Math.min(1,discharge.time*5)*.8
+            onPaint:{
+                const c=getContext("2d");c.reset();c.scale(width/200,height/160)
+                Pulse.discharge(c,root.extraction)
+            }
         }
-        NumberAnimation on opacity {id:flash;running:false;from:1;to:0;duration:310;easing.type:Easing.OutQuad}
+        NumberAnimation on time { id:flash;running:false;from:0;to:1;duration:370 }
     }
     Text {
         anchors.centerIn:parent;anchors.verticalCenterOffset:48

@@ -12925,8 +12925,14 @@ TestCase {
         shot(view,"blackout-quiet")
         clickAfterLayout(stealth)
         verify(!stealth.checked)
-        clickAfterLayout(hostControl("neonFire"))
-        clickAfterLayout(ally("neonFire"))
+        gameFeedback.target=host
+        gameFeedback.clear()
+        try {
+            clickAfterLayout(hostControl("neonFire"))
+            clickAfterLayout(ally("neonFire"))
+            compare(gameFeedback.signalArguments.filter(a=>a[0]==="game-evac-shot").length,1,
+                    "The local scout hears their tool once, even when both scouts pulse")
+        } finally { gameFeedback.target=null }
         tryVerify(()=>host.game.data.pilots.every(p=>p[11]>0) && guest.game.data.pilots.every(p=>p[11]>0))
         const [x,y]=host.game.data.pilots[0]
         const pad=hostControl("neonMovePad")
@@ -13877,6 +13883,12 @@ TestCase {
                                "Keep the centre clear for the next shot")
                     }
                     verify(!hostControl("neonContactLoss_1"),"A shield hit must not cost a life")
+                    const feedback=gameFeedback.signalArguments.map(a=>a[0])
+                    compare(feedback.filter(k=>k==="game-neon-shot").length,1)
+                    compare(feedback.filter(k=>k==="game-neon-hit").length,1,
+                            "A locally fired pulse must not suppress its confirmed impact")
+                    tryVerify(()=>guestFeedback.signalArguments.some(a=>a[0]==="game-neon-shield"))
+                    verify(!guestFeedback.signalArguments.some(a=>a[0]==="game-neon-hit"))
                     shot(view,"neon-hit")
                     shot(controllerView,"neon-hit-received")
                 }
@@ -17402,6 +17414,32 @@ TestCase {
         compare(alpha(.18),0,"A pilot must not be drawn over the near side of a wall")
     }
 
+    function test_neonBootsMeetTheFloorBesideAPickup() {
+        resizeGameWindow(390,760)
+        const game=fixtures.neonConcourse(0)
+        const data=game.data, mid=Math.floor(data.map.length/2)
+        compare(data.map[mid].slice(mid-2,mid+3),".....")
+        data.gems=[[mid+2.5,mid+.94,1]]
+        data.wards=[]
+        data.pilots=data.pilots.map(p=>p.slice())
+        data.pilots[0].splice(0,3,mid-1.5,mid+.5,0)
+        data.pilots[1].splice(0,3,mid+2.5,mid+.5,Math.PI)
+        data.pilots.forEach((p,i)=>{if(i>1)p[0]=-1})
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>!!child("neonField")?.projection)
+        tryCompare(child("board_neon").item,"opacity",1)
+        verify(waitForFrame(pane.contentItem))
+        const layer=child("neonContacts"), field=child("neonField")
+        const scale=layer.Screen.devicePixelRatio, cell=field.projection.focal/4
+        const sole=field.height*.51-layer.y+.5*cell
+        const boots=layer.getContext("2d").getImageData(Math.floor((layer.width/2-cell*.23)*scale),
+                    Math.floor((sole-3)*scale),Math.floor(cell*.46*scale),Math.ceil(4*scale)).data
+        let solid=0
+        for(let i=3;i<boots.length;i+=4)if(boots[i]>200)++solid
+        verify(solid>cell*.15*scale,"The pilot must stand on the ground plane, not float above the pickup")
+    }
+
     function test_neonCellsStayOnTheFloorWhenApproaching() {
         if(view.touchControls)orientChat(false)
         else resizeGameWindow(390,760)
@@ -17448,6 +17486,13 @@ TestCase {
         const snap=live.game
         const replay=createTemporaryObject(matchSummary,view.contentItem,{game:snap,identity:snap.owner})
         tryVerify(()=>!!visualChild(replay.contentItem,"arcadeAvatar_1")?.visible)
+        // The last cooldown tick can be the only change in a stationary duel.
+        // The warning must return even if neither player moves or turns.
+        const cooling=snap.data.pilots.map(p=>p.slice())
+        cooling[1][6]=1
+        replay.game=Object.assign({},snap,{data:Object.assign({},snap.data,{theme:0,pilots:cooling})})
+        tryCompare(visualChild(replay.contentItem,"board_neon").item,"opacity",1)
+        verify(waitForFrame(view.contentItem))
         for(let i=0;i<4;i++){
             replay.game=Object.assign({},snap,{data:Object.assign({},snap.data,{theme:i})})
             const sight=visualChild(replay.contentItem,"neonReticle")
@@ -17722,6 +17767,30 @@ TestCase {
         const shots=pilot()[11]
         tryVerify(()=>!pilot()[6])
         compare(pilot()[11],shots)
+    }
+
+    function test_neonPulseCyclesTheEmitterWithoutMovingAimOrCreditingAMiss() {
+        resizeGameWindow(390,760)
+        const host=startNeonDuel("classic")
+        const item=id=>visualChild(host.contentItem,id)
+        const gun=item("neonEmitter"), sight=item("neonReticle")
+        tryVerify(()=>!!gun?.visible && !!sight?.visible)
+        verify(waitForFrame(view.contentItem))
+        const rest=gun.mapToItem(host.contentItem,0,0).y
+        const aim=sight.mapToItem(host.contentItem,0,0)
+        gameFeedback.target=host
+        gameFeedback.clear()
+        try {
+            mouseClick(item("neonFire"))
+            tryVerify(()=>gun.mapToItem(host.contentItem,0,0).y>rest+4)
+            compare(sight.mapToItem(host.contentItem,0,0),aim)
+            tryVerify(()=>Math.abs(gun.mapToItem(host.contentItem,0,0).y-rest)<.5)
+            compare(host.game.data.pilots[0][11],1)
+            compare(host.game.data.pilots[0][10],0)
+            compare(gameFeedback.signalArguments.filter(a=>a[0]==="game-neon-shot").length,1)
+            verify(!gameFeedback.signalArguments.some(a=>a[0]==="game-neon-hit"))
+            verify(!item("neonHit_0").visible)
+        } finally { gameFeedback.target=null }
     }
 
     function test_neonAReadyWeaponAcceptsTheNextTap() {

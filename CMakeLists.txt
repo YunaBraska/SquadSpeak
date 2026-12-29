@@ -100,6 +100,9 @@ qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
           ui/sounds/game-coins-left.wav ui/sounds/game-coins-right.wav
           ui/sounds/game-spark-left.wav ui/sounds/game-spark-right.wav
           ui/sounds/game-rigging-left.wav ui/sounds/game-rigging-right.wav
+          ui/sounds/game-neon-shot.wav ui/sounds/game-evac-shot.wav ui/sounds/game-neon-hit.wav
+          ui/sounds/game-neon-shield.wav ui/sounds/game-neon-shield-left.wav ui/sounds/game-neon-shield-right.wav
+          ui/sounds/game-neon-damage.wav ui/sounds/game-neon-damage-left.wav ui/sounds/game-neon-damage-right.wav
           ui/sounds/game-sprout.wav
           ui/sounds/game-mist.wav
           ui/sounds/game-reef.wav
