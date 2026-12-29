@@ -616,6 +616,10 @@ void Arcade::Neon::setup(Arcade& a) {
             if (!x || !y || x == n - 1 || y == n - 1) row[x] = '1';
         map.append(row);
     }
+    if (a.game == "evac") {
+        deploySquad(a);
+        return;
+    }
     // The upper wings and lower concourse form nine rooms. Mark the two
     // gallery thresholds with a distinct wall material. All clients navigate
     // the same open cells, including stairs, using the existing map.
@@ -665,10 +669,6 @@ void Arcade::Neon::setup(Arcade& a) {
         if (map[wing][x]!='.') continue;
         pair(x,wing-2,'.');
         pair(x,wing+2,'.');
-    }
-    if (a.game == "evac") {
-        deploySquad(a);
-        return;
     }
     // Keep the central pickup accessible, but break the direct firing
     // line between the two duel pads. The two flanks stay connected.
@@ -885,6 +885,8 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     const auto beam = unit(angle);
     double distance = shotRange;
     if (!stations.isEmpty()) {
+        // The tick decrements counters before sentries observe the shot.
+        me.exposed = 26;
         Station* target = nullptr;
         for (auto& station : stations) {
             const auto diff = station.p - me.p;
@@ -898,6 +900,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
         if (target) {
             --target->armour;
             target->charge = 0;
+            target->target = -1;
             ++me.hits;
             ++a.scores[s];
         }
@@ -982,7 +985,7 @@ bool Arcade::Neon::tick(Arcade& a) {
     for (auto& p : pilots) {
         if (p.flash) --p.flash;
         if (!p.lives) continue;
-        for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost})
+        for (auto counter : {&p.reload, &p.invul, &p.heal, &p.boost, &p.exposed})
             if (*counter) --*counter;
     }
     QSet<int> alive;
@@ -1310,7 +1313,15 @@ QJsonObject Arcade::Neon::view(const Arcade& a, int s) const {
             {"radar", known}};
     if (!stations.isEmpty()) {
         QJsonArray targets;
-        for (const auto& st : stations) targets.append(QJsonArray{st.p.x(), st.p.y(), st.armour, st.charge});
+        int urgent = 0;
+        for (const auto& st : stations) {
+            // Only the threatened scout gets a bearing. Prefer the earliest incoming shot.
+            if (st.target == s && st.armour > 0 && st.charge > urgent) {
+                data.insert("alarm", int(targets.size()));
+                urgent = st.charge;
+            }
+            targets.append(QJsonArray{st.p.x(), st.p.y(), st.armour, st.charge});
+        }
         data.remove("radar"); // All pilots are friendly and already carry their positions.
         data.insert("stations", targets);
         data.insert("goal", int(stations.size()));
@@ -1358,8 +1369,31 @@ QVector<int> Arcade::Neon::routeTo(QPointF target) const {
 
 void Arcade::Neon::deploySquad(Arcade& a) {
     const int n = map.size(), mid = n/2;
-    for (int y = mid-2; y <= mid+2; ++y)
-        for (int x = mid-2; x <= mid+2; ++x) map[y][x] = '.';
+    // Recessed airlocks shelter the insertion bay. Offset the doors so the
+    // team can split up without exposing the whole bay to a single sentry.
+    const int radius=mid/3, wing=mid/2;
+    for (int side : {-1,1}) {
+        const int bulkhead=mid+side*radius, gate=side*(1+a.roll(radius-3));
+        for (int i=-radius; i<=radius; ++i) {
+            if (i!=gate && i!=gate+side) map[bulkhead][mid+i]='2';
+            if (i!=-gate && i!=-gate-side) map[mid+i][bulkhead]='3';
+        }
+        // Cargo decks have a short exposed ramp and a longer service route
+        // down either side. Keep the outside circuit and ramp landings clear.
+        const int deck=side<0 ? wing : n-1-wing;
+        const int ramp=mid-3+a.roll(5);
+        for (int x=3; x<n-3; ++x)
+            if (x<ramp || x>=ramp+3) map[deck][x]='4';
+        for (int x=4; x<n-5; x+=5) {
+            const int rack=2+a.roll(2);
+            for (int y=rack; y<=wing-3; ++y)
+                map[side<0 ? y : n-1-y][x]=map[side<0 ? y : n-1-y][x+1]='1';
+        }
+        const int wall=side<0 ? 3 : n-4;
+        const int hatch=mid-2+a.roll(4);
+        for (int y=wing+2; y<n-wing-2; ++y)
+            if (y<hatch || y>=hatch+2) map[y][wall]='3';
+    }
     for (int i = 0; i < a.capacity; ++i) {
         Pilot p;
         p.lives = 1;
@@ -1461,11 +1495,13 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
         for (int i = 0; i < pilots.size(); ++i) {
             const auto& p = pilots[i];
             const double distance = length(st.p-p.p);
-            if (!p.hp || distance >= range || (p.invul && st.armour) || !clear(st.p,p.p)) continue;
+            if (!p.hp || distance >= range || (p.invul && st.armour) ||
+                (st.armour && distance >= 3. && !p.exposed && length(p.move) <= .5) || !clear(st.p,p.p)) continue;
             target = i;
             range = distance;
         }
-        if (target < 0) { st.charge = 0; continue; }
+        if (target < 0) { st.charge = 0; st.target = -1; continue; }
+        if (target != st.target) { st.charge = 0; st.target = target; }
         auto& p = pilots[target];
         if (!st.armour) {
             st.armour = -1;

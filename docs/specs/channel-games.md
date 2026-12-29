@@ -99,6 +99,7 @@ middle value is the default, and a rematch keeps the previous selection.
 | --- | ---: | ---: | ---: | --- |
 | Tangletrail | 1:30 | 2:30 | 4:00 | Whole game |
 | Neon Tag | 2:00 | 3:00 | 4:00 | Whole game, unless the match is decided earlier |
+| Blackout | 2:00 | 3:00 | 4:00 | Entire mission including extraction |
 | Word Rescue | 1:00 | 1:30 | 2:00 | Each guessing round |
 | Quick Sketch | 0:30 | 0:45 | 1:00 | Each drawing round |
 
@@ -151,6 +152,7 @@ a game in someone else's channel does not grant control of its radio.
 | Schatzschlaf | 2 to 10 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
 | Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score the most points before time runs out. The results highlight longest trail and fewest collisions. |
 | Neon Tag | 2 to 16 | Squads or free for all. Move with WASD or the touch pad, turn with the pointer and click to pulse. Collect cells and repair nearby allies. |
+| Blackout | 2 to 16 | One squad. Disarm sentries, recover cores, revive downed scouts and reach the exit together. |
 | Elements | 2, 4 or 8 | The same fourteen pieces and hidden roles per player. Larger games use two teams. Eliminating a player removes their pieces. |
 | Reliktjagd | 2, 4, 6, 8 | Duel or play in pairs. Bring two relics to your team's camp. Extra steps and transformations cost mana. |
 | Wortrettung | 2 to 16 | Choose a word for another player to guess. Roles rotate each round. |
@@ -495,6 +497,21 @@ finishes its advance there, including on the last tick of a wave.
 Hits vary with the match seed, tick and attacker. Repeating a formation
 does not end a match. A castle must fall. If both fall together, the game
 ends in a draw.
+
+Blackout uses the same first-person movement and projection as Neon Tag.
+The host generates a separate deck 27 to 41 cells wide with staggered airlocks.
+The outer service loop lets scouts flank sentries or reach a fallen teammate
+without crossing the cargo ramp. The squad must recover 4 to 11 cores.
+Everyone must be alive and within three cells of the exit with a clear line
+of sight before time runs out.
+
+Hold Shift, tap the footprints or move the stick no further than halfway to
+avoid detection from three to eight cells away. Inside three cells a sentry
+can still see a quiet scout. Firing exposes the shooter for 2.5 seconds.
+A direct hit interrupts the two-second charge. Breaking sight or switching
+targets resets it. Only the targeted scout receives the optional `alarm`
+station index in their view. If several sentries aim at one scout, the
+indicator shows the one closest to firing.
 
 In classic Neon Tag, squads start together and duelists have cover between
 their starting positions. The last surviving squad wins. Otherwise the team
@@ -992,7 +1009,7 @@ dimensions and length before constructing rows. An accompanying request
 receipt keeps the complete JSON object inside the same encrypted envelope.
 
 When the reliable socket backlog reaches 16 KiB, a newer unsent steering
-sample can replace a pending one in Neon Tag and Tangletrail. The host
+sample can replace a pending one in Neon Tag, Blackout and Tangletrail. The host
 keeps one pending match ID for that connection and recomputes its next
 delta from the last transmitted view. The office and games share a 40 ms
 retry timer. This leaves space for discrete actions, chat and results.
@@ -1000,10 +1017,10 @@ Queued TLS bytes still arrive in order.
 
 Discrete play actions queue locally up to 32 entries with one outstanding
 player serial. A rejection, phase change or disconnect clears stale work.
-Neon Tag and Tangletrail can send several inputs from the same view. The
+Neon Tag, Blackout and Tangletrail can send several inputs from the same view. The
 host accepts up to 16 serials of lag. On seat recovery it advances beyond
 that window so delayed input from before the disconnect cannot steer the
-player. Neon Tag also releases held movement until the next walk command.
+player. Neon Tag and Blackout also release movement until the next walk command.
 Elements uses its existing turn checks. Drawing previews include
 unacknowledged points until confirmation.
 The client combines adjacent unsent drawing samples into batches of up
@@ -1050,7 +1067,7 @@ Unicode CLDR short names. See [third-party notices](../third-party/README.txt).
 
 The public match UUID and scene name seed the scenery. The client draws the
 forest, sea, vault, castle grounds and drawing and word scenes at the current
-aspect ratio. Every arcade game except the first-person Neon Tag moves scenery
+aspect ratio. Outside Neon Tag and Blackout, games move scenery
 layers in response to the pointer or touch. Board positions, lanes, drawing
 strokes and input targets stay fixed.
 Android, iPhone and iPad can also use local tilt relative to the starting

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import "ArcadeInfo.js" as Info
 import "ArcadeScenery.js" as Scenery
+import "BlackoutArt.js" as Blackout
 
 ArcadeBoard {
     id: root
@@ -113,12 +114,15 @@ ArcadeBoard {
             cue("piece-ice");flash.restart()
         }
     }
+    readonly property bool quietStep: extraction && (sneak.checked || !!pressed[Qt.Key_Shift])
     function sendWalk() {
         if(!alive)return
         const k=pressed
         const x=strafe+(k[Qt.Key_D]||0)-(k[Qt.Key_A]||0)
         const y=forward+(k[Qt.Key_W]||k[Qt.Key_Up]||0)-(k[Qt.Key_S]||k[Qt.Key_Down]||0)
-        if(play({op:"walk",angle:angle,x:Math.max(-1,Math.min(1,x)),y:Math.max(-1,Math.min(1,y))})) {
+        // Preserve the inner stick's precision. Diagonal steps must stay quiet, too.
+        const factor=quietStep ? Math.min(1,.499/Math.max(.001,Math.hypot(x,y))) : 1
+        if(play({op:"walk",angle:angle,x:Math.max(-1,Math.min(1,x*factor)),y:Math.max(-1,Math.min(1,y*factor))})) {
             refreshMove=3;dirty=false
         }
     }
@@ -130,7 +134,7 @@ ArcadeBoard {
         if(notify && wasMoving && alive)sendWalk()
     }
     function key(k,down) {
-        if(![Qt.Key_W,Qt.Key_A,Qt.Key_S,Qt.Key_D,Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right,Qt.Key_Space].includes(k))return false
+        if(!(extraction && k===Qt.Key_Shift) && ![Qt.Key_W,Qt.Key_A,Qt.Key_S,Qt.Key_D,Qt.Key_Up,Qt.Key_Down,Qt.Key_Left,Qt.Key_Right,Qt.Key_Space].includes(k))return false
         if(!down && !pressed[k])return true
         const keys=Object.assign({},pressed)
         keys[k]=down?1:0;pressed=keys;dirty=true
@@ -234,10 +238,11 @@ ArcadeBoard {
         }
     }
     Rectangle {
-        objectName:"blackoutMission"
+        id:routeHint; objectName:"blackoutMission"
         visible:root.extraction; z:2
         anchors.horizontalCenter:parent.horizontalCenter
-        y:Math.min(root.height*.32,Math.max(vitals.height+16,radar.height+12))
+        readonly property bool inHeader:root.width*.5-width*.5>Math.max(vitals.width,radar.width)+14
+        y:inHeader ? 10 : Math.min(reticle.y-height-6,Math.max(vitals.height+16,radar.height+12))
         width:hint.implicitWidth+20;height:30;radius:15
         color:"#e1101b23";border.color:hint.color
         Accessible.role:Accessible.StaticText
@@ -274,7 +279,7 @@ ArcadeBoard {
         height: width+root.objectiveHeight; padding: 0
         Accessible.name: checked ? qsTranslate("GamePane","Fit to screen") : qsTranslate("GamePane","Zoom in")
         background: null
-        Accessible.description: mission.visible ? Info.variantName(root.game.mode,"neon")+" · "+mission.text : ""
+        Accessible.description: !mission.visible ? "" : root.extraction ? mission.text : Info.variantName(root.game.mode,"neon")+" · "+mission.text
         readonly property real radius: width/2
         readonly property real span: checked ? root.d.map?.length || 1 : 24
         readonly property real unit: width/span
@@ -328,11 +333,11 @@ ArcadeBoard {
                 if (!radar.checked) {
                     c.beginPath();c.arc(r,r,r,0,Math.PI*2);c.clip()
                 }
-                c.fillStyle="#e6091228";c.fillRect(0,0,width,height)
+                c.fillStyle=root.extraction?"#eb081c1d":"#e6091228";c.fillRect(0,0,width,height)
                 const wing=root.decks.wing
                 if(wing>=0) {
-                    c.fillStyle="#273c5a";c.fillRect(0,-top*unit,width,(wing+1)*unit)
-                    c.fillStyle="#422c47";c.fillRect(0,(rows.length-wing-1-top)*unit,width,(wing+1)*unit)
+                    c.fillStyle=root.extraction?"#214545":"#273c5a";c.fillRect(0,-top*unit,width,(wing+1)*unit)
+                    c.fillStyle=root.extraction?"#513829":"#422c47";c.fillRect(0,(rows.length-wing-1-top)*unit,width,(wing+1)*unit)
                     for(const gate of root.decks.gates) {
                         c.fillStyle=gate.sign>0?"#84eee5":"#ffbe74"
                         for(let i=0;i<3;i++)
@@ -340,7 +345,7 @@ ArcadeBoard {
                                        (gate.right-gate.left)*unit,Math.max(1,unit*.22))
                     }
                 }
-                c.fillStyle="#716f98"
+                c.fillStyle=root.extraction?"#83a098":"#716f98"
                 const bottom=Math.min(rows.length,Math.ceil(top+radar.span))
                 const right=Math.min(rows.length,Math.ceil(left+radar.span))
                 for(let y=Math.max(0,Math.floor(top));y<bottom;y++) {
@@ -525,35 +530,42 @@ ArcadeBoard {
             const a=root.alive?root.angle:p[2],cos=Math.cos(a),sin=Math.sin(a)
             const horizon=height*.51,focal=Math.min(width*.88,Math.max(height*.65,width*.62))
             const grad=c.createLinearGradient(0,0,0,height)
-            grad.addColorStop(0,root.tint[0]);grad.addColorStop(.48,root.tint[2]);grad.addColorStop(.51,"#14102c");grad.addColorStop(1,root.tint[1])
+            if(root.extraction) {
+                grad.addColorStop(0,"#0b171c");grad.addColorStop(.41,"#426061")
+                grad.addColorStop(.52,"#182c31");grad.addColorStop(.71,"#385053");grad.addColorStop(1,"#112028")
+            } else {
+                grad.addColorStop(0,root.tint[0]);grad.addColorStop(.48,root.tint[2]);grad.addColorStop(.51,"#14102c");grad.addColorStop(1,root.tint[1])
+            }
             c.fillStyle=grad;c.fillRect(0,0,width,height)
-            const sunX=width*(.5+.29*Math.sin(a)), sunY=height*.31, r=Math.min(width,height)*.13
-            Scenery.glow(c,sunX,sunY,r*2.7,r*2.7,"#ffca97",.56)
-            // Faceted ridges scroll more slowly than the buildings in front.
-            for(let k=0;k<11;k++) {
-                const x=width*((k/9-Math.sin(a)*.12+6)%1.21-.11)
-                const peak=height*(.237+(k*37%13)*.009)
-                Scenery.polygon(c,"#62524981",[x-width*.23,horizon,x,peak,x+width*.21,horizon])
-                Scenery.polygon(c,"#624a3159",[x,peak,x+.026*width,horizon,x+.21*width,horizon])
-            }
-            c.fillStyle="#fff4cf"
-            for(let y=-r;y<=r;y+=4) {
-                const b=Math.sqrt(Math.max(0,r*r-y*y))
-                c.fillRect(sunX-b,sunY+y,2*b,y>0?2:3.5)
-            }
-            c.fillStyle="#e0f9ff"
-            for(let k=0;k<62;++k)c.fillRect(((k*137+Math.round(Math.sin(a)*14)+width)%width),((k*89)%(height*.31)),1.6,1.6)
-            for(let k=0;k<38;++k) {
-                const left=((k*width/36-a*width/Math.PI/2+width*2)%width)-2
-                const h=height*(.075+.13*((k*41)%17)/17)
-                c.fillStyle=k%2?"#252542":"#191b36";c.fillRect(left,horizon-h,width*.033,h)
-                c.fillStyle="#363558";c.fillRect(left,horizon-h,width*.009,h)
-                c.fillStyle=root.tint[2]
-                if(k%3===0) {
-                    c.fillRect(left+width*.012,horizon-h-12,1.3,12)
-                    c.fillRect(left+width*.012-1,horizon-h-16,3,3)
+            if(!root.extraction) {
+                const sunX=width*(.5+.29*Math.sin(a)), sunY=height*.31, r=Math.min(width,height)*.13
+                Scenery.glow(c,sunX,sunY,r*2.7,r*2.7,"#ffca97",.56)
+                // Faceted ridges scroll more slowly than the buildings in front.
+                for(let k=0;k<11;k++) {
+                    const x=width*((k/9-Math.sin(a)*.12+6)%1.21-.11)
+                    const peak=height*(.237+(k*37%13)*.009)
+                    Scenery.polygon(c,"#62524981",[x-width*.23,horizon,x,peak,x+width*.21,horizon])
+                    Scenery.polygon(c,"#624a3159",[x,peak,x+.026*width,horizon,x+.21*width,horizon])
                 }
-                for(let row=0;row<5;row++) if((k+row)%3)c.fillRect(left+3,horizon-h+4+row*6,width*.013,2)
+                c.fillStyle="#fff4cf"
+                for(let y=-r;y<=r;y+=4) {
+                    const b=Math.sqrt(Math.max(0,r*r-y*y))
+                    c.fillRect(sunX-b,sunY+y,2*b,y>0?2:3.5)
+                }
+                c.fillStyle="#e0f9ff"
+                for(let k=0;k<62;++k)c.fillRect(((k*137+Math.round(Math.sin(a)*14)+width)%width),((k*89)%(height*.31)),1.6,1.6)
+                for(let k=0;k<38;++k) {
+                    const left=((k*width/36-a*width/Math.PI/2+width*2)%width)-2
+                    const h=height*(.075+.13*((k*41)%17)/17)
+                    c.fillStyle=k%2?"#252542":"#191b36";c.fillRect(left,horizon-h,width*.033,h)
+                    c.fillStyle="#363558";c.fillRect(left,horizon-h,width*.009,h)
+                    c.fillStyle=root.tint[2]
+                    if(k%3===0) {
+                        c.fillRect(left+width*.012,horizon-h-12,1.3,12)
+                        c.fillRect(left+width*.012-1,horizon-h-16,3,3)
+                    }
+                    for(let row=0;row<5;row++) if((k+row)%3)c.fillRect(left+3,horizon-h+4+row*6,width*.013,2)
+                }
             }
             // Project the paving, light strips and ceilings in world space. A
             // near-plane clip lets the pilot walk right across a panel edge.
@@ -589,7 +601,8 @@ ArcadeBoard {
                 c.closePath();c.fillStyle=ink;c.fill()
             }
             const wing=deck.wing, ceiling=1.68
-            if(wing>=0)for(const sign of [1,-1]) {
+            if(root.extraction) Blackout.serviceDeck(panel,p[0],p[1],n,ceiling)
+            else if(wing>=0)for(const sign of [1,-1]) {
                 const back=sign>0 ? 0 : n, edge=back+sign*(wing+.5)
                 if(!inFrustum(0,n,back,edge))continue
                 // A glass-roofed observatory and a warm maintenance hangar.
@@ -619,16 +632,18 @@ ArcadeBoard {
                 c.lineTo(half+(u0+t*(u1-u0))*b,horizon+(eye-base+t*(base-top))*b)
             }
             if(wing>=0) {
-                panel(lo,hi,0,wing+.5,.34,.34,"#a115375c")
-                panel(lo,hi,n-wing-.5,n,.34,.34,"#a13a213c")
+                panel(lo,hi,0,wing+.5,.34,.34,root.extraction?"#aa164849":"#a115375c")
+                panel(lo,hi,n-wing-.5,n,.34,.34,root.extraction?"#aa583326":"#a13a213c")
             }
             // Broken reflections disappear toward the viewer. Keep them
             // under the projected paving and walls, out of the pickup pass.
-            const neon=c.createLinearGradient(0,horizon,0,height)
-            neon.addColorStop(0,"#084067cd")
-            neon.addColorStop(.24,"#30637ce1")
-            neon.addColorStop(1,"#00092565")
-            Scenery.polygon(c,neon,[half*.84,horizon,half*1.16,horizon,width,height,0,height])
+            if(!root.extraction) {
+                const neon=c.createLinearGradient(0,horizon,0,height)
+                neon.addColorStop(0,"#084067cd")
+                neon.addColorStop(.24,"#30637ce1")
+                neon.addColorStop(1,"#00092565")
+                Scenery.polygon(c,neon,[half*.84,horizon,half*1.16,horizon,width,height,0,height])
+            }
             c.beginPath()
             for(let i=1;i<seams.length;++i) {
                 const y0=Math.max(near,seams[i-1]),y1=Math.min(far,seams[i])
@@ -640,7 +655,7 @@ ArcadeBoard {
                 const h=root.elevation(y)
                 seam(lo,y,h,hi,y,h)
             }
-            c.strokeStyle=root.extraction?"#45384f4d":"#526197ba";c.lineWidth=1;c.stroke()
+            c.strokeStyle=root.extraction?"#97051017":"#526197ba";c.lineWidth=1;c.stroke()
             // Flush guidance studs catch light along the world seams. They
             // remain on the same deck while the view turns or climbs a ramp.
             c.beginPath()
@@ -654,10 +669,10 @@ ArcadeBoard {
             for(const gate of deck.gates) {
                 const {left,right,top,sign}=gate
                 if(!inFrustum(left,right,top,top+sign*2))continue
-                const light=sign===1?"#55fff2":"#ffc269"
+                const light=root.extraction ? (sign===1?"#61e4cf":"#ff8e52") : sign===1?"#55fff2":"#ffc269"
                 for(let j=0;j<5;++j) {
                     const y=top+sign*.4*j, level=.34-j*.068
-                    panel(left,right,y,y+sign*.4,level,level-.068,j%2?"#263858":"#324569")
+                    panel(left,right,y,y+sign*.4,level,level-.068,root.extraction?"#28383b":j%2?"#263858":"#324569")
                     panel(left,right,y+sign*.34,y+sign*.4,level-.058,level-.068,"#090e28")
                     panel(left+.15,right-.15,y+sign*.29,y+sign*.32,level-.049,level-.054,light)
                 }
@@ -684,9 +699,26 @@ ArcadeBoard {
                     c.lineTo(x1,horizon+right*z);c.lineTo(x0,horizon+h0*z)
                     c.closePath();c.fillStyle=ink;c.fill()
                 }
+                const du=u1-u0
                 const bulkhead=material==="4", glazed=material==="3"
                 const roof=bulkhead ? eye-ceiling-lift : glazed ? -.76 : -.5
-                band(roof,.5,root.extraction ? (shaded?"#12272c":"#374b50") : (shaded?"#111d36":"#293461"))
+                if(root.extraction) {
+                    Blackout.bay(c,band,stripe,material,roof,far,shaded,accent,face)
+                    // Project a lamp onto its actual mounting point. A clipped
+                    // light stays fixed on its wall as the player turns.
+                    if(!far && span>32 && Math.abs(du)>.00001 && ((face>>1)%5)!==2) {
+                        const t=(.53-u0)/du
+                        if(t>0 && t<1) {
+                            const u=(prevX-sx0)*t*h0/((1-t)*h1+t*h0)
+                            const h=h0+slope*u
+                            const y=horizon+h*(roof+lift+.11)
+                            const light=((face>>1)%5)===0?"#ffa161":"#97fbea"
+                            Scenery.glow(c,sx0+u,y,h*.44,h*.285,light,.3)
+                        }
+                    }
+                    return
+                }
+                band(roof,.5,shaded?"#111d36":"#293461")
                 band(roof,roof+.023,accent)
                 band(.441,.462,accent)
                 if(far)return
@@ -696,11 +728,10 @@ ArcadeBoard {
                 band(.23,.395,"#85060823")
                 band(.37,.383,"#596399f5")
                 c.globalAlpha=.13;band(.51,.81,accent);c.globalAlpha=1
-                const du=u1-u0
-                if(Math.abs(du)<.00001)return
                 // Clip markings to the visible part of the panel. Perspective
                 // correct interpolation keeps stripes fixed while strafing.
                 function stripe(lo,hi,v,z,colour) {
+                    if(Math.abs(du)<.00001)return
                     v+=lift;z+=lift
                     const t0=Math.max(0,Math.min(1,(lo-u0)/du)),t1=Math.max(0,Math.min(1,(hi-u0)/du))
                     if(t0===t1)return
@@ -716,25 +747,7 @@ ArcadeBoard {
                 // Use the physical material as a landmark. Group identical
                 // lights into a single path, even on a face that fills the view.
                 stripe(0,.075,roof,.46,"#10132a")
-                if(root.extraction) {
-                    band(roof+.05,-.36,"#0c191f")
-                    stripe(.07,.93,-.33,.36,"#8211242c")
-                    stripe(.1,.9,-.31,.33,shaded?"#1a3033":"#3f5150")
-                    stripe(.15,.85,-.24,.15,"#0b1c22")
-                    c.beginPath()
-                    stripe(.12,.38,roof+.1,roof+.13)
-                    stripe(.62,.88,roof+.1,roof+.13)
-                    // Industrial shutters, vent grilles and paired warning lamps.
-                    if(glazed) {
-                        stripe(.16,.84,-.23,-.16)
-                        stripe(.46,.51,-.23,.15)
-                    } else if(bulkhead) {
-                        for(let i=0;i<5;i++)stripe(.16+i*.14,.23+i*.14,.21,.31)
-                        stripe(.45,.55,-.11,.02)
-                    } else {
-                        for(let i=0;i<4;i++)stripe(.21,.79,i*.074-.18,i*.074-.16)
-                    }
-                } else if(bulkhead) {
+                if(bulkhead) {
                     band(-.68,-.44,"#090e25")
                     stripe(.11,.9,-.35,.19,"#5011244c")
                     stripe(.19,.82,-.26,.17,"#b50c1335")
@@ -824,6 +837,16 @@ ArcadeBoard {
                         rays=0;haze=0
                     }
                 }
+            }
+            if(root.extraction) {
+                // A broad headlamp pool falls off before the border of the visor.
+                const size=Math.hypot(width,height)*.55
+                const visor=c.createRadialGradient(half,horizon,0,half,horizon,size)
+                visor.addColorStop(0,"#29f8f3c8")
+                visor.addColorStop(.31,"#0aa8e7d0")
+                visor.addColorStop(.68,"#49031116")
+                visor.addColorStop(1,"#d301070d")
+                c.fillStyle=visor;c.fillRect(0,0,width,height)
             }
             projection={p,a,cos,sin,step,depth,focal,elevation}
         }
@@ -950,7 +973,19 @@ ArcadeBoard {
             }
             for(const t of sprites){
                 const s=t.size
-                c.save();c.translate(t.x,horizon+t.offset);c.textAlign="center"
+                c.save()
+                // Reuse the wall pass. Centre visibility alone lets shoulders and drone
+                // lights bleed through cover. Clip only when a nearby face intersects.
+                const range=t.idx>=0 ? s*.55 : t.v[2]===4 ? Math.max(16,Math.min(focal*.47/t.z,root.height*.3)) : s*1.6
+                const first=Math.max(0,Math.floor((t.x-range)/step))
+                const last=Math.min(depth.length-1,Math.floor((t.x+range)/step))
+                let l=Math.floor(t.x/step),r=l
+                while(l>first && depth[l-1]>=t.z)--l
+                while(r<last && depth[r+1]>=t.z)++r
+                if(l>first || r<last) {
+                    c.beginPath();c.rect(l*step,0,(r-l+1)*step,height);c.clip()
+                }
+                c.translate(t.x,horizon+t.offset);c.textAlign="center"
                 if(t.idx<0){
                     if(t.v[2]===4) {
                         // Suspended sentry, charge arc and a recoverable core share one footprint.
@@ -963,8 +998,14 @@ ArcadeBoard {
                         glow.addColorStop(0,ink);glow.addColorStop(1,"transparent")
                         c.globalAlpha=armour ? .28+charge*.02:.55;c.fillStyle=glow;c.fillRect(-26,-26,52,52);c.globalAlpha=1
                         if(armour) {
+                            const opening=charge/20
+                            if(charge) {
+                                Scenery.polygon(c,"#42ff6944",[-3,0,3,0,14+opening*9,24,-14-opening*9,24])
+                                c.strokeStyle="#ff9570";c.lineWidth=.65
+                                c.beginPath();c.moveTo(0,0);c.lineTo(16*Math.sin(opening*6.28),24);c.stroke()
+                            }
                             for(const side of [-1,1]) {
-                                c.save();c.scale(side,1)
+                                c.save();c.scale(side,1);c.rotate(-opening*.48)
                                 Scenery.polygon(c,"#172831",[2,-5,18,-10,14,4,6,9,2,6])
                                 Scenery.polygon(c,"#72909a",[4,-5,18,-10,13,-4,4,0])
                                 c.fillStyle=ink;c.fillRect(10,-2,4,2);c.restore()
@@ -1028,9 +1069,11 @@ ArcadeBoard {
                     // Faceted visor, shoulder plates and directed thruster pods.
                     // Pose comes from visible heading and reload, never hidden input.
                     const turn=t.v[2]-a, front=Math.cos(turn)<0, yaw=Math.sin(turn)
-                    const lit=t.v[9]?"#fff6ca":color, fire=t.v[6]>=4
+                    const lit=t.v[9]?"#fff6ca":root.extraction?Info.playerColor(t.idx):color, fire=t.v[6]>=4
                     c.save();c.scale(s/100,s/100)
-                    c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
+                    if(!root.extraction) {
+                        c.fillStyle="#77061120";c.beginPath();c.ellipse(-31,36,62,12);c.fill()
+                    }
                     if(root.wards.includes(t.idx)) {
                         c.strokeStyle="#affaff";c.fillStyle="#365ce9ff";c.lineWidth=3
                         root.shieldPath(c,0,0,48);c.fill();c.stroke()
@@ -1041,37 +1084,41 @@ ArcadeBoard {
                     const phase=last && distance<.8 ? last.phase+distance*6 : 0
                     nextSteps[t.idx]={x:t.v[0],y:t.v[1],phase}
                     const stride=Math.sin(phase)
-                    for(const side of [-1,1]) {
-                        const swing=side*stride
-                        const x=side*17, toe=x+swing*yaw*13, lift=9*Math.max(0,swing)
-                        c.strokeStyle="#131d39";c.lineWidth=13
-                        c.beginPath();c.moveTo(side*13,9);c.lineTo(x+yaw*6,22-lift*.7)
-                        c.lineTo(toe,37-lift);c.stroke()
-                        c.fillStyle=lit;c.fillRect(toe-7,27-lift,14,7)
-                        c.fillStyle="#ddffff";c.fillRect(toe-5,34-lift,10,3)
-                        const shoulder=x*1.6-swing*3
-                        c.fillStyle="#101329";c.fillRect(shoulder-9,-16+swing*3,18,29)
-                        c.fillStyle=lit;c.fillRect(shoulder-7,-14+swing*3,14,12)
-                    }
-                    c.fillStyle="#131831";c.beginPath();c.moveTo(-26,-14);c.lineTo(26,-14)
-                    c.lineTo(16,18);c.lineTo(0,24);c.lineTo(-16,18);c.closePath();c.fill()
-                    c.fillStyle=lit;c.beginPath();c.moveTo(-19,0);c.lineTo(0,6);c.lineTo(19,0)
-                    c.lineTo(11,11);c.lineTo(0,16);c.lineTo(-11,11);c.closePath();c.fill()
-                    c.translate(yaw*8,fire?-4:0)
-                    c.fillStyle=lit;c.strokeStyle="#141936";c.lineWidth=3
-                    c.beginPath();c.moveTo(-24,-27);c.lineTo(-15,-39);c.lineTo(12,-39)
-                    c.lineTo(24,-28);c.lineTo(21,-10);c.lineTo(0,-2);c.lineTo(-21,-10)
-                    c.closePath();c.fill();c.stroke()
-                    c.fillStyle="#ffffff";c.fillRect(-13,-36,23,3)
-                    c.fillStyle="#142241";c.fillRect(-19+yaw*5,-28,38,13)
-                    c.fillStyle=front?"#dbffff":"#536289"
-                    c.fillRect(-12+yaw*11,-25,front?22:14,6)
-                    if(front || Math.abs(yaw)>.42) {
-                        const hand=yaw<0?-1:1, muzzle=hand*19+yaw*(fire?9:15)
-                        c.fillStyle="#181e38";c.fillRect(muzzle-7,-5,14,16)
-                        c.fillStyle=fire?"#fff6ac":lit;c.fillRect(muzzle-5,-3,10,4)
-                        if(fire) {
-                            c.fillStyle="#ffefa4";c.beginPath();c.arc(muzzle,0,8,0,Math.PI*2);c.fill()
+                    if(root.extraction) {
+                        Blackout.scout(c,yaw,front,stride,fire,lit,root.wards.includes(t.idx))
+                    } else {
+                        for(const side of [-1,1]) {
+                            const swing=side*stride
+                            const x=side*17, toe=x+swing*yaw*13, lift=9*Math.max(0,swing)
+                            c.strokeStyle="#131d39";c.lineWidth=13
+                            c.beginPath();c.moveTo(side*13,9);c.lineTo(x+yaw*6,22-lift*.7)
+                            c.lineTo(toe,37-lift);c.stroke()
+                            c.fillStyle=lit;c.fillRect(toe-7,27-lift,14,7)
+                            c.fillStyle="#ddffff";c.fillRect(toe-5,34-lift,10,3)
+                            const shoulder=x*1.6-swing*3
+                            c.fillStyle="#101329";c.fillRect(shoulder-9,-16+swing*3,18,29)
+                            c.fillStyle=lit;c.fillRect(shoulder-7,-14+swing*3,14,12)
+                        }
+                        c.fillStyle="#131831";c.beginPath();c.moveTo(-26,-14);c.lineTo(26,-14)
+                        c.lineTo(16,18);c.lineTo(0,24);c.lineTo(-16,18);c.closePath();c.fill()
+                        c.fillStyle=lit;c.beginPath();c.moveTo(-19,0);c.lineTo(0,6);c.lineTo(19,0)
+                        c.lineTo(11,11);c.lineTo(0,16);c.lineTo(-11,11);c.closePath();c.fill()
+                        c.translate(yaw*8,fire?-4:0)
+                        c.fillStyle=lit;c.strokeStyle="#141936";c.lineWidth=3
+                        c.beginPath();c.moveTo(-24,-27);c.lineTo(-15,-39);c.lineTo(12,-39)
+                        c.lineTo(24,-28);c.lineTo(21,-10);c.lineTo(0,-2);c.lineTo(-21,-10)
+                        c.closePath();c.fill();c.stroke()
+                        c.fillStyle="#ffffff";c.fillRect(-13,-36,23,3)
+                        c.fillStyle="#142241";c.fillRect(-19+yaw*5,-28,38,13)
+                        c.fillStyle=front?"#dbffff":"#536289"
+                        c.fillRect(-12+yaw*11,-25,front?22:14,6)
+                        if(front || Math.abs(yaw)>.42) {
+                            const hand=yaw<0?-1:1, muzzle=hand*19+yaw*(fire?9:15)
+                            c.fillStyle="#181e38";c.fillRect(muzzle-7,-5,14,16)
+                            c.fillStyle=fire?"#fff6ac":lit;c.fillRect(muzzle-5,-3,10,4)
+                            if(fire) {
+                                c.fillStyle="#ffefa4";c.beginPath();c.arc(muzzle,0,8,0,Math.PI*2);c.fill()
+                            }
                         }
                     }
                     c.restore()
@@ -1110,7 +1157,13 @@ ArcadeBoard {
                 c.strokeStyle=ink;c.lineWidth=2;c.stroke()
             }
             c.save();c.translate(width*.5,height*.5)
-            if (protectedAim) {
+            if(root.extraction && !empty) {
+                c.beginPath()
+                for(let i=0;i<4;i++) {
+                    c.moveTo(-6,-11);c.lineTo(-11,-11);c.lineTo(-11,-6);c.rotate(Math.PI*.5)
+                }
+                trace(ready?"#caffee":"#ffca78")
+            } else if (protectedAim) {
                 root.shieldPath(c,0,0,12)
                 trace("#77f6ff")
             } else {
@@ -1205,7 +1258,9 @@ ArcadeBoard {
                 lastLives=lives
             }
             pane: root.pane; seat: index
-            visible: !!badge && badge[1]>height && (root.pilots[index]?.[0]??-1)>=0
+            visible: !!badge && badge[1]>height && (root.pilots[index]?.[0]??-1)>=0 &&
+                     !(routeHint.visible && badge[0]>routeHint.x-44 && badge[0]<routeHint.x+routeHint.width+44 &&
+                       badge[1]+20>routeHint.y && badge[1]-height<routeHint.y+routeHint.height)
             x: (badge?.[0]||0)-width/2; y: (badge?.[1]||0)-height
             width: 25; height: width
             SquadMark { visible:root.ally(portrait.index) }
@@ -1226,7 +1281,7 @@ ArcadeBoard {
                 visible:width>=36
                 text:portrait.name; textFormat:Text.PlainText
                 elide:Text.ElideRight; horizontalAlignment:Text.AlignHCenter
-                color:Info.playerColor(portrait.index);font.pixelSize:13;font.bold:true
+                color:root.extraction ? "#dcfff6" : Info.playerColor(portrait.index);font.pixelSize:13;font.bold:true
                 style:Text.Outline;styleColor:"#14162e";Accessible.ignored:true
             }
         }
@@ -1246,6 +1301,7 @@ ArcadeBoard {
             onInkChanged:requestPaint()
             onPaint:{
                 const c=getContext("2d"); c.reset();c.scale(width/160,height/90)
+                if(root.extraction) {Blackout.tool(c,ink);return}
                 c.fillStyle="#0d1225";c.beginPath();c.moveTo(6,90);c.lineTo(32,44);c.lineTo(51,32)
                 c.lineTo(64,5);c.lineTo(96,5);c.lineTo(109,32);c.lineTo(128,44);c.lineTo(154,90);c.closePath();c.fill()
                 for(let i=0;i<2;i++) {
@@ -1330,6 +1386,25 @@ ArcadeBoard {
         }
     }
     Sector {
+        id:warning
+        objectName:"blackoutWarning"
+        readonly property var sentry:root.extraction ? root.stations[root.d.alarm] : null
+        visible:root.alive && !!sentry && sentry[3]>0
+        secondary:true
+        bearing:visible ? Math.atan2(sentry[1]-root.eye[1],sentry[0]-root.eye[0])-root.angle : 0
+        Row {
+            anchors.horizontalCenter:parent.horizontalCenter; y:-4; spacing:2
+            Repeater {
+                model:warning.visible ? 5 : 0
+                Rectangle {
+                    required property int index
+                    width:7; height:4
+                    color:index*4<(warning.sentry?.[3]||0) ? "#ffae50" : "#722e2a"
+                }
+            }
+        }
+    }
+    Sector {
         objectName:"neonCrossfire"
         visible:flankFade.running && root.alive && Math.cos(root.flankBearing-root.hitBearing)<.9
         bearing:root.flankBearing-root.angle
@@ -1382,7 +1457,7 @@ ArcadeBoard {
     Rectangle {
         id: vitals; objectName: "neonVitals"
         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
-        radius: 11; color: "#dc0f1026"; border.color: root.tint[2]||"white"
+        radius:root.extraction ? 4 : 11; color:root.extraction ? "#dc0b191b" : "#dc0f1026"; border.color: root.tint[2]||"white"
         width: Math.min(186,root.width*.51); height: 86
         // Absorb touches here before they reach the aim-and-fire surface.
         HudGuard {}
@@ -1433,7 +1508,7 @@ ArcadeBoard {
                             required property int index
                             width:Math.max(2,(meter.width-39)/meter.cells-3);height:11; y:4; radius:2
                             transform:Shear { xFactor:-.17 }
-                            color:index>=meter.count ? "#46445f" : meter.index ? "#ffda79" : "#61ecff"
+                            color:index>=meter.count ? "#46445f" : meter.index ? "#ffda79" : root.extraction ? "#79e9c5" : "#61ecff"
                             Rectangle {
                                 width:parent.width; height:2; radius:1
                                 color:"#55ffffff"; visible:index<meter.count
@@ -1456,7 +1531,7 @@ ArcadeBoard {
             model: root.game.capacity||0
             ArcadeAvatar {
                 required property int index
-                visible: root.ally(index) && index!==root.viewer && (!root.extraction || root.pilots.length<=4 || root.d.repair===index)
+                visible: root.ally(index) && index!==root.viewer && (!root.extraction || root.d.repair===index || !root.pilots[index]?.[3])
                 pane: root.pane; seat: index; width: Math.min(29,root.width*.09); height: width
                 opacity: root.pilots[index]?.[4] ? 1 : .45
                 HudGuard {}
@@ -1528,6 +1603,35 @@ ArcadeBoard {
             onUpdated: points=>movePad.steer(points[0].x,points[0].y,false)
             onReleased: movePad.stop()
             onCanceled: movePad.stop()
+        }
+    }
+    PadButton {
+        id:sneak
+        objectName:"blackoutSneak"
+        visible:root.extraction && root.alive
+        // In landscape leave the strip between map and movement stick free.
+        x:root.height<400 ? movePad.x+movePad.width+6 : movePad.x
+        y:root.height<400 ? root.height-height-10 : movePad.y-height-6
+        z:3;checkable:true
+        implicitWidth:44; implicitHeight:44
+        ink:root.quietStep?"#78ffcb":"#d4e2e0"
+        Accessible.name:qsTranslate("ForestBoard","Speed")+" ×½ (⇧)"
+        onClicked:{root.forceActiveFocus();root.sendWalk()}
+        contentItem:SceneCanvas {
+            readonly property bool slow:root.quietStep
+            onSlowChanged:requestPaint()
+            onPaint:{
+                const c=getContext("2d");c.reset()
+                c.save();c.translate(width/2,height/2)
+                if(slow){c.fillStyle="#174f42";c.beginPath();c.arc(0,0,20,0,Math.PI*2);c.fill()}
+                c.fillStyle=slow?"#8afed2":"#d4e2e0"
+                for(let i=0;i<2;++i){
+                    c.save();c.translate(i?5:-5,i?-3:3);c.rotate(i?.2:-.2)
+                    c.beginPath();c.ellipse(-3.5,-8,7,11);c.fill()
+                    c.fillRect(-2.5,4,5,4);c.restore()
+                }
+                c.restore()
+            }
         }
     }
     component PadButton: Button {

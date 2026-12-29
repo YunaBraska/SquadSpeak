@@ -419,7 +419,8 @@ bool Arcade::valid(const QJsonObject& state) {
             const int goal = 3 + n/2;
             if (data["goal"] != goal || !integer(data["cargo"], 0, goal) || !integer(data["returned"], 0, n) ||
                 !rows("stations", goal, goal, 4) || !list("objective", 4, 4) ||
-                !integer(data["heading"], -315, 315) || data.contains("radar")) return false;
+                !integer(data["heading"], -315, 315) || data.contains("radar") ||
+                (data.contains("alarm") && !integer(data["alarm"], 0, goal-1))) return false;
             const auto o = data["objective"].toArray();
             if (!integer(o[2],-1,n-1) || o[3] != 0) return false;
             for (int i : {0, 1})

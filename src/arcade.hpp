@@ -232,7 +232,7 @@ struct Arcade final {
             QPointF p, move;
             double angle = 0;
             int hp = 3, lives = 2, energy = 8, reload = 0, hits = 0, shots = 0, cells = 0, saves = 0, boost = 0,
-                invul = 0, heal = 0, flash = 0, incoming = 0, moveUntil = 0, aimTarget = -1, reaction = 0;
+                invul = 0, heal = 0, flash = 0, incoming = 0, moveUntil = 0, aimTarget = -1, reaction = 0, exposed = 0;
         };
         struct Gem {
             QPointF p;
@@ -243,7 +243,7 @@ struct Arcade final {
         QVector<Gem> gems;
         struct Station {
             QPointF p;
-            int armour = 3, charge = 0;
+            int armour = 3, charge = 0, target = -1;
         };
         // Flow fields belong to the host. A station stops attracting players
         // when they recover its cargo. The last field leads to the airlock.

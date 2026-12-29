@@ -138,7 +138,8 @@ PanelDialog {
                 [Info.clock(duration), qsTr("Guess early for more points")], goal]
         }
         case "evac": return [
-            ["◎  →  ◆", qsTr("Move, aim and tap to tag")],
+            ["👣 ⇧", qsTranslate("ForestBoard","Speed")+" ×½  ·  "+qsTranslate("ForestBoard","Range")+" 8 → 3"],
+            ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2.5 s"],
             ["◆  →  ⌂", qsTranslate("EchoBoard","Bring supplies back to the bunker")],
             ["✚  SOS", qsTranslate("EchoBoard","Rescue")],
             [Info.clock(duration), qsTranslate("EchoBoard","Evacuate survivors")]]

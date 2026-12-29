@@ -8887,6 +8887,35 @@ TestCase {
         } finally {restore()}
     }
 
+    function test_studioMinuteStepMovesShadowsOnceAndStormStillFades() {
+        const room=openFreshOffice()
+        const noon=720
+        // Keep the host sky stable between minutes, including across a weather period.
+        room.office=Object.assign({},room.office,{sky:[360,1080,0,false]})
+        room.stamp=noon*60000+1000
+        tryVerify(()=>Math.abs(room.sunX+room.solar.x)<.00001 && room.weather===0 && room.transmission===1,7200)
+        let moves=0,lightChanges=0
+        const shade=()=>visualChild(room,"studioShadow_0")
+        tryVerify(()=>!!shade())
+        function moved(){ ++moves }
+        function changed(){ ++lightChanges }
+        room.sunXChanged.connect(moved)
+        room.transmissionChanged.connect(changed)
+        try {
+            room.stamp+=60000
+            tryVerify(()=>moves>0)
+            verify(moves<=1 && Math.abs(room.sunX+room.solar.x)<.00001,"A minute of solar motion must not spin the renderer")
+            room.office=Object.assign({},room.office,{sky:[room.sunrise,room.sunset,4,false]})
+            tryVerify(()=>room.transmission<1 && room.transmission>.1,2300)
+            tryVerify(()=>room.transmission===.1,5600)
+            fuzzyCompare(shade().opacity,room.sunPower*.66,.002,"Furniture must not start a second fade")
+            verify(lightChanges>2 && lightChanges<=60,"Shadow updates must be bounded and preserve the fade")
+        } finally {
+            room.sunXChanged.disconnect(moved)
+            room.transmissionChanged.disconnect(changed)
+        }
+    }
+
     function test_studioWalkKeepsWindowSkyCachedUntilTheClockChanges() {
         let studio=openFreshOffice()
         const room=studio.rooms.length
@@ -8928,7 +8957,7 @@ TestCase {
         press("studioDone")
         attachTestRoom(studio,"Wintergarten",13,3,6,[1,2,0,0])
         tryCompare(studio,"tool","")
-        keyClick(Qt.Key_0,Qt.ControlModifier)
+        if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         const index=studio.room.items.findIndex(t=>t[2]===46)
         verify(index>=0)
@@ -8937,7 +8966,7 @@ TestCase {
         shot("glass")
         press("studioDoor_"+count)
         studio=activeOffice(count)
-        keyClick(Qt.Key_0,Qt.ControlModifier)
+        if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>!!child("studioPartition_0")?.visible)
         tryVerify(()=>!!child("studioExterior_"+count)?.visible)
         const other=studio.room.items.findIndex(t=>t[2]===46)
@@ -12869,7 +12898,33 @@ TestCase {
         verify(hostControl("blackoutMission").visible)
         tryVerify(()=>host.game.data.seconds<host.game.duration,2500)
         verify(waitForFrame(view.contentItem))
-        shot(view,"blackout-start")
+        function verifyLayout(label) {
+            verify(waitForPolish(view))
+            verify(waitForFrame(view.contentItem))
+            shot(view,"blackout-"+label)
+            const rect=c=>c.mapToItem(view.contentItem,Qt.rect(0,0,c.width,c.height))
+            const areas=["neonRadar","neonReticle","neonVitals","blackoutMission","blackoutSneak","neonMovePad","neonRepair","neonFire"]
+            const boxes=areas.map(name=>rect(hostControl(name)))
+            for(let i=0;i<areas.length;++i)
+                for(let j=0;j<i;++j)verify(separateTargets(boxes[i],boxes[j]),label+" "+areas[i]+" covers "+areas[j])
+        }
+        verifyLayout("start")
+        const stealth=hostControl("blackoutSneak")
+        verify(!!stealth && stealth.visible && !stealth.checked)
+        clickAfterLayout(stealth)
+        verify(stealth.checked)
+        verify(!ally("blackoutSneak").checked)
+        const stick=hostControl("neonMovePad")
+        mousePress(stick,stick.width/2,4)
+        try {
+            const pilot=()=>host.game.data.pilots[host.localSeat]
+            const [px,py]=pilot()
+            tryVerify(()=>Math.hypot(pilot()[0]-px,pilot()[1]-py)>.025)
+            verify(stealth.checked)
+        } finally {mouseRelease(stick,stick.width/2,4)}
+        shot(view,"blackout-quiet")
+        clickAfterLayout(stealth)
+        verify(!stealth.checked)
         clickAfterLayout(hostControl("neonFire"))
         clickAfterLayout(ally("neonFire"))
         tryVerify(()=>host.game.data.pilots.every(p=>p[11]>0) && guest.game.data.pilots.every(p=>p[11]>0))
@@ -12883,10 +12938,43 @@ TestCase {
             resizeGameWindow(1150,770)
             tryVerify(()=>hostControl("neonField").width>500)
             verify(waitForFrame(view.contentItem))
-            shot(view,"blackout-wide")
+            verifyLayout("wide")
+            resizeGameWindow(760,350)
+            clickAfterLayout(hostControl("neonRadar"))
+            verifyLayout("short")
+            resizeGameWindow(320,640)
+            verifyLayout("small")
         }
         leaveGame()
     }
+    function test_blackoutAlertFollowsTheThreatenedScout() {
+        const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        const data=()=>host.game.data
+        const field=()=>hostControl("neonField")
+        tryVerify(()=>!!field()?.projection && !!data().stations)
+        const move=(v,angle)=>host.act("play",{input:{op:"walk",angle,x:0,y:v}})
+        const limit=Date.now()+24000
+        while(data().alarm===undefined && Date.now()<limit) {
+            verify(move(1,data().heading/100))
+            wait(105)
+        }
+        tryVerify(()=>hostControl("blackoutWarning")?.visible)
+        verify(!visualChild(guest.contentItem,"blackoutWarning").visible)
+        const station=data().stations[data().alarm], pilot=data().pilots[0]
+        const aim=Math.atan2(station[1]-pilot[1],station[0]-pilot[0])
+        const delta=aim-field().projection.a
+        const dx=Math.round(Math.atan2(Math.sin(delta),Math.cos(delta))/.0053)
+        if(Math.abs(dx)>8)mouseDrag(field(),field().width/2,field().height/2,dx,0,Qt.LeftButton)
+        verify(waitForFrame(view.contentItem))
+        shot(view,"blackout-alert")
+        // A direct pulse breaks the pending charge, even at point blank range.
+        verify(host.act("play",{input:{op:"pulse",angle:aim}}))
+        tryVerify(()=>data().stations.some(v=>v[0]===station[0] && v[1]===station[1] && v[2]<station[2]))
+        verify(data().pilots[0][3]===pilot[3])
+        leaveGame()
+    }
+
     function test_returningGuestCanSteerAgain_data() {
         return [{tag:"neon"},{tag:"evac"},{tag:"trail"}]
     }
@@ -17246,6 +17334,41 @@ TestCase {
         snapshot("landing")
         walk(1,home)
         tryVerify(()=>field.projection.elevation===0)
+    }
+
+    function test_neonWallHidesTheFarShoulderAtACorner() {
+        resizeGameWindow(390,760)
+        const game=fixtures.neonConcourse(0)
+        // Replay two pilots near a real jamb. The line between their eyes is clear,
+        // but the wall half-way down the lane covers one shoulder.
+        const data=game.data, map=data.map
+        let x=-1,y=-1
+        for(let j=2;j<map.length-2 && x<0;++j) {
+            for(let i=1;i<map.length-5;++i) {
+                if(map[j].slice(i,i+5)==="....." && map[j+1][i+2]!=="." &&
+                   map[j+1][i]==="." && map[j+1][i+4]===".") {x=i;y=j;break}
+            }
+        }
+        verify(x>=0)
+        data.gems=[]
+        data.pilots=data.pilots.map(p=>p.slice())
+        data.pilots.forEach((p,i)=>{if(i>1)p[0]=-1})
+        data.pilots[0].splice(0,3,x+.5,y+.96,0)
+        data.pilots[1].splice(0,3,x+4.5,y+.96,Math.PI)
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>!!child("neonField")?.projection)
+        tryCompare(child("board_neon").item,"opacity",1)
+        verify(waitForFrame(pane.contentItem))
+        const layer=child("neonContacts"), field=child("neonField")
+        const ratio=layer.Screen.devicePixelRatio, h=field.projection.focal*.69/4
+        const yy=field.height*.51-layer.y-h*.27
+        function alpha(dx) {
+            return layer.getContext("2d").getImageData(Math.floor((layer.width/2+dx*h)*ratio),
+                                                        Math.floor(yy*ratio),1,1).data[3]
+        }
+        verify(alpha(-.18)>100,"The unobstructed half of the pilot is visible")
+        compare(alpha(.18),0,"A pilot must not be drawn over the near side of a wall")
     }
 
     function test_neonCellsStayOnTheFloorWhenApproaching() {

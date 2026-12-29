@@ -120,7 +120,8 @@ Rectangle {
         followPointer:!root.inspector && !root.tool && !root.historyVisible && !root.doorWalk && !root.overview
         petsWalking:animals.inMotion
     }
-    readonly property double ambientTick:motion.activeScene?Math.floor(portraitTime/125)*125:-1
+    readonly property double skyTime:Math.floor(portraitTime/125)*125
+    readonly property double ambientTick:motion.activeScene?skyTime:-1
     property double stamp: network.officeNow()
     readonly property int minutes: Math.floor(stamp/60000)%1440
     readonly property string clockText: String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0")
@@ -129,13 +130,32 @@ Rectangle {
     readonly property var dates:Scenery.calendar(stamp,!!climate[3])
     readonly property int season:dates.season
     property int weather:climate[2]
+    // Share the portrait clock. Even a very small difference in opacity changes
+    // every shadow, so never schedule a display-rate animation for cloud cover.
+    property int skyCondition:0
     property real rainOpacity:1
-    Behavior on weather {
-        enabled:root.entered && root.active
-        SequentialAnimation {
-            NumberAnimation {target:root;property:"rainOpacity";to:0;duration:750}
-            PropertyAction {}
-            NumberAnimation {target:root;property:"rainOpacity";to:1;duration:1450}
+    property real transmission:1
+    property var weatherFade:null
+    readonly property real skyTransmission:[1,.45,.16,.28,.1][weather]
+    function settleWeather() {
+        weatherFade=null
+        skyCondition=weather
+        rainOpacity=1
+        transmission=skyTransmission
+    }
+    onWeatherChanged: {
+        if(!entered || !active)settleWeather()
+        else weatherFade={start:skyTime,opacity:rainOpacity,light:transmission}
+    }
+    onSkyTimeChanged:if(weatherFade) {
+        const elapsed=skyTime-weatherFade.start
+        if(elapsed<0 || elapsed>=4950)settleWeather()
+        else if(elapsed<750)rainOpacity=weatherFade.opacity*(1-elapsed/750)
+        else {
+            skyCondition=weather
+            rainOpacity=Math.min(1,(elapsed-750)/1450)
+            const f=.5-.5*Math.cos(Math.PI*(elapsed-750)/4200)
+            transmission=weatherFade.light+(skyTransmission-weatherFade.light)*f
         }
     }
     // A movement update can replace the office snapshot without changing the sky.
@@ -143,12 +163,12 @@ Rectangle {
     readonly property int sunset:climate[1]
     readonly property var solar:Scenery.solar(minutes,sunrise,sunset)
     property real daylight:solar.light
-    Behavior on daylight {enabled:root.entered && root.active; NumberAnimation {duration:5800; easing.type:Easing.InOutSine}}
+    Behavior on daylight {enabled:root.entered && root.active && Math.abs(root.daylight-root.solar.light)>.02; NumberAnimation {duration:5800; easing.type:Easing.InOutSine}}
     readonly property bool dark:daylight<.5
     property real sunX:-solar.x
-    Behavior on sunX {enabled:root.entered && root.active; NumberAnimation {duration:4500; easing.type:Easing.InOutSine}}
-    property real transmission:[1,.45,.16,.28,.1][weather]
-    Behavior on transmission {enabled:root.entered && root.active; NumberAnimation {duration:4200; easing.type:Easing.InOutSine}}
+    // The usual minute step moves the tip of a shadow by less than a pixel.
+    // Keep the longer blend for a new host, a clock correction or a resumed app.
+    Behavior on sunX {enabled:root.entered && root.active && Math.abs(root.sunX+root.solar.x)>.01; NumberAnimation {duration:4500; easing.type:Easing.InOutSine}}
     readonly property real sunPower:daylight*transmission
     readonly property bool active: motion.exposed
     readonly property real drift: motion.drift.x*.7
@@ -190,6 +210,7 @@ Rectangle {
     onActiveChanged: {
         if(active)stamp=network.officeNow()
         else {
+            if(weatherFade)settleWeather()
             walkingTo=null
             if (settleView.running) settleView.complete()
             arrivalMark.stop()
@@ -694,7 +715,7 @@ Rectangle {
 
     Timer {id:arrivalMark;interval:730}
     onCameraTargetChanged:if(entered && active && !motion.travelActive && !build && !doorWalk)arrivalMark.restart()
-    Component.onCompleted:entered=true
+    Component.onCompleted:{settleWeather();entered=true}
     onSeatedChanged:if(entered && seated)cue("cloth")
     onMoodChanged:if(entered && mood===2)cue("coffee");else if(entered && (mood===25 || mood===28))cue("clap")
     property int roomTheme: 0
@@ -1423,7 +1444,7 @@ Rectangle {
         property bool inFrame:true
         readonly property var sun:picture ? Scenery.solar(360+720*(.14+(seed%71)*.01),360,1080) : root.solar
         readonly property int quarter:picture?seed%4:root.season
-        readonly property int condition:picture?0:root.weather
+        readonly property int condition:picture?0:root.skyCondition
         // Do not invalidate the entire sky and forest for a fractional
         // change smaller than one pixel in the software renderer.
         readonly property real shift:picture?0:outdoors && GraphicsInfo.api===GraphicsInfo.Software
@@ -1650,6 +1671,7 @@ Rectangle {
             Rectangle {
                 required property int index
                 readonly property var spec:root.room.items[index]||[0,0,0]
+                objectName:"studioShadow_"+index
                 readonly property var profile:Art.shadowProfile(spec[2])
                 visible:!spec[5] && root.sunPower>.02
                 width:profile[0]*(spec[4]%2?.68:1)
@@ -1662,8 +1684,8 @@ Rectangle {
                     GradientStop {position:.48;color:"#5023303d"}
                     GradientStop {position:1;color:"#0023303d"}
                 }
+                // All shadows already share the same light transition.
                 opacity:root.sunPower*.66
-                Behavior on opacity {NumberAnimation{duration:Theme.reducedMotion?0:1000}}
             }
         }
         Glazing {layout:root.facade;place:root.at;z:2}

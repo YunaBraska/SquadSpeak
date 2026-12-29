@@ -2405,6 +2405,133 @@ private slots:
         }
     }
 
+    void blackoutMaintenanceLoopConnectsEveryWingAndSheltersInsertion() {
+        for (int seats=2; seats<=16; ++seats) for (int seed=1; seed<=8; ++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto rows=m.view()["data"].toObject()["map"].toArray();
+            const int n=rows.size(), mid=n/2;
+            QByteArray floor;
+            for (const auto& row : rows) floor+=row.toString().toLatin1();
+            QCOMPARE(floor.size(),n*n);
+            for (int i=1;i<n-1;++i) {
+                for (int edge : {1,n-2}) {
+                    QCOMPARE(floor[edge*n+i],'.');
+                    QCOMPARE(floor[i*n+edge],'.');
+                }
+            }
+            // From the centre a squad can reach every bay, but no straight
+            // line of fire runs all the way through the insertion chamber.
+            const int start=mid*n+mid;
+            for (int step : {1,-1,n,-n}) {
+                int distance=1;
+                while (distance<mid && floor[start+step*distance]=='.') ++distance;
+                QVERIFY(distance>=3 && distance<mid);
+            }
+            QVector<int> pending{start};
+            floor[start]='x';
+            while (!pending.empty()) {
+                const int next=pending.takeLast();
+                for (const int cell : {next-1,next+1,next-n,next+n}) {
+                    QVERIFY(cell>=0 && cell<floor.size());
+                    if (floor[cell]!='.') continue;
+                    floor[cell]='x';
+                    pending.append(cell);
+                }
+            }
+            QVERIFY(!floor.contains('.'));
+        }
+    }
+
+    void blackoutQuietScoutBreaksSentryContactUntilFiring() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto data=[&] { return m.view()["data"].toObject(); };
+        int sentry=-1;
+        for (int tick=0;tick<200 && sentry<0;++tick) {
+            const auto d=data();
+            QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",d["heading"].toDouble()/100}}).accepted);
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            const auto next=data();
+            const auto pilot=next["pilots"].toArray()[0].toArray(), stations=next["stations"].toArray();
+            for (int i=0;i<stations.size();++i) {
+                const auto st=stations[i].toArray();
+                if(st[3].toInt()>0 && std::hypot(st[0].toDouble()-pilot[0].toDouble(),st[1].toDouble()-pilot[1].toDouble())>3.2) {sentry=i;break;}
+            }
+        }
+        QVERIFY2(sentry>=0,"A sprinting scout must draw a distant sentry warning");
+        QCOMPARE(data()["alarm"].toInt(-1),sentry);
+        QVERIFY(!m.view(guest)["data"].toObject().contains("alarm"));
+        auto invalid=m.view();
+        auto report=data();
+        report.insert("alarm",report["stations"].toArray().size());
+        invalid.insert("data",report);
+        QVERIFY(!ChannelGame::validView(invalid));
+        const auto hp=data()["pilots"].toArray()[0].toArray()[3].toInt();
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0},{"angle",0}}).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["stations"].toArray()[sentry].toArray()[3].toInt(),0);
+        QVERIFY(!data().contains("alarm"));
+        for(int i=0;i<22;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["pilots"].toArray()[0].toArray()[3].toInt(),hp);
+        const auto d=data();
+        const auto p=d["pilots"].toArray()[0].toArray(), st=d["stations"].toArray()[sentry].toArray();
+        const auto away=std::atan2(p[1].toDouble()-st[1].toDouble(),p[0].toDouble()-st[0].toDouble());
+        const auto toward=std::atan2(st[1].toDouble()-p[1].toDouble(),st[0].toDouble()-p[0].toDouble());
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0.5},{"angle",toward}}).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["stations"].toArray()[sentry].toArray()[3].toInt(),0);
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0.51},{"angle",toward}}).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["stations"].toArray()[sentry].toArray()[3].toInt(),1);
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0},{"angle",away}}).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["stations"].toArray()[sentry].toArray()[3].toInt(),0);
+        QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",away}}).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["stations"].toArray()[sentry].toArray()[3].toInt(),1);
+        QCOMPARE(data()["pilots"].toArray()[0].toArray()[3].toInt(),hp);
+        for(int i=0;i<19;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["pilots"].toArray()[0].toArray()[3].toInt(),hp-1);
+    }
+
+    void blackoutCloserPartnerGetsTheFullSentryWarning() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        // The lead scout stops just inside detection range. The second runs
+        // past them to draw the sentry and must not inherit its charge.
+        int station=-1, previous=0;
+        for (int tick=0; tick<200; ++tick) {
+            for (int i=0; i<2; ++i) {
+                if (i && tick<7) continue;
+                const auto view=m.view(i ? guest : owner);
+                const auto d=view["data"].toObject();
+                const auto p=d["pilots"].toArray()[i].toArray(), o=d["objective"].toArray();
+                const double distance=std::hypot(o[0].toDouble()-p[0].toDouble(),o[1].toDouble()-p[1].toDouble());
+                const int speed=(!i && distance<2.6) ? 0 : 1;
+                QVERIFY(m.act(i,"play",{{"op","walk"},{"x",0},{"y",speed},{"angle",d["heading"].toDouble()/100}},view["round"].toInt()).accepted);
+            }
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            const auto lead=m.view()["data"].toObject(), partner=m.view(guest)["data"].toObject();
+            if (previous>1 && partner["alarm"].toInt(-1)==station) {
+                QCOMPARE(partner["stations"].toArray()[station].toArray()[3].toInt(),1);
+                QVERIFY(lead["alarm"].toInt(-1)!=station);
+                return;
+            }
+            station=lead["alarm"].toInt(-1);
+            previous=station<0 ? 0 : lead["stations"].toArray()[station].toArray()[3].toInt();
+        }
+        QFAIL("The second scout never drew the first scout's sentry");
+    }
+
     void blackoutPartnerCanReviveAFallenScoutAndInterruptTheSentry() {
         Match m(73);
         QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game","evac"},{"capacity",2},{"teams",1}}));
