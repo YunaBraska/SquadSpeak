@@ -254,6 +254,10 @@ struct Arcade final {
         struct Barrier { QPointF p; int time; };
         QVector<Barrier> barriers;
         int cargo = 0, reveal = 0;
+        int sector = 1, sectorCount = 0, contractKind = 0, contractPhase = 0;
+        int contractProgress = 0, carrier = -1, contractKindsSeen = 0;
+        int resumePhase = 0, heldProgress = 0;
+        QPointF extraction, survivor, defence;
         void deploySquad(Arcade&);
         QVector<int> routeTo(QPointF target) const;
         int destination(const Arcade& a, int seat) const;

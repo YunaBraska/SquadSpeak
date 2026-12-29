@@ -11,7 +11,15 @@ ArcadeBoard {
     id: root
     readonly property bool extraction: game.game==="evac"
     readonly property bool rescue: extraction && objective[2]>=0
-    readonly property bool homebound: extraction && d.cargo===d.goal && !rescue
+    readonly property var contract: d.contract || []
+    readonly property int stage: contract[2] || 0
+    readonly property bool escort: extraction && stage===1 && !rescue
+    readonly property bool defend: extraction && stage===2 && !rescue
+    readonly property bool homebound: extraction && stage===3 && !rescue
+    readonly property int carrier: contract[5] ?? -1
+    readonly property real held: contract[4] ? contract[3]/contract[4] : 0
+    property int lastSector: 0
+    property int lastStage: -1
     readonly property var stations: d.stations || []
     readonly property string specialist: game.players?.[seat]?.role || ""
     readonly property var ability: d.ability || []
@@ -82,7 +90,7 @@ ArcadeBoard {
     readonly property int viewer: alive || watch<0?seat:watch
     readonly property var eye: pilots[viewer]||[]
     readonly property var tint: extraction ? ["#102a32","#101823","#fbc56c"] : [["#092342","#053742","#39f4d0"],["#37234d","#251133","#fa71eb"],["#266390","#173b60","#ffbc78"],["#311f29","#100e21","#ff8067"]][d.theme]||[]
-    // The radar and the first-person view share one layout per match. Earlier
+    // The radar and the first-person view share one layout per sector. Earlier
     // maps have no gallery walls and stay flat.
     readonly property string arena: (d.map||[]).join("/")
     readonly property var decks: {
@@ -201,6 +209,21 @@ ArcadeBoard {
     onDChanged: {
         const p=d.pilots?.[seat]
         if(!p)return
+        const assignment=d.contract
+        if(assignment) {
+            if(lastSector!==assignment[0]){
+                if(lastSector) {
+                    releaseControls(false)
+                    hurt.stop();flankFade.stop();confirmHit.stop()
+                    previousLives=0
+                }
+                lastSector=assignment[0]
+            }
+            if(lastStage!==assignment[2]) {
+                if(lastStage>=0)cue("piece-core")
+                lastStage=assignment[2]
+            }
+        }
         // Suppress duplicate presses only until the host acknowledges the shot.
         // Thereafter the five simulation ticks drive both the sight and input.
         if(p[6])lastPulse=0
@@ -270,22 +293,31 @@ ArcadeBoard {
         anchors.horizontalCenter:parent.horizontalCenter
         readonly property bool inHeader:root.width*.5-width*.5>Math.max(vitals.width,radar.width)+14
         readonly property bool arrived:root.homebound && !!root.d.atExit
-        readonly property bool armed:root.extraction && !root.rescue && !root.homebound &&
+        readonly property bool armed:root.extraction && !root.rescue && root.stage===0 &&
             root.stations.some(s=>s[0]===root.objective[0] && s[1]===root.objective[1] && s[2]>0)
         readonly property string partner:root.rescue && root.alive ? root.game.players?.[root.objective[2]]?.name||"" : ""
-        readonly property color ink:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":"#ffe1a1"
+        readonly property color ink:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":
+            root.defend?"#8aeaff":root.escort?"#ffce83":"#ffe1a1"
         y:inHeader ? 10 : Math.min(reticle.y-height-6,Math.max(vitals.height+16,radar.height+12))
         width:route.width+18;height:30;radius:15
         color:"#e1101b23";border.color:ink
         Accessible.role:Accessible.StaticText
-        Accessible.name:(root.rescue ? qsTranslate("EchoBoard","Rescue") : root.homebound ?
+        Accessible.name:(root.rescue || root.escort ? qsTranslate("EchoBoard","Rescue") :
+            root.defend ? qsTranslate("ArcadeInfo","Control point") : root.homebound ?
             qsTranslate("EchoBoard","Evacuate survivors") : armed ? fire.Accessible.name : qsTranslate("EchoBoard","Supplies"))+" "+hint.text
+        Rectangle {
+            visible:root.defend
+            x:10;y:parent.height-3;height:3;radius:1.5
+            width:(parent.width-20)*root.held
+            color:routeHint.ink
+        }
         Row {
             id:route; anchors.centerIn:parent; spacing:5
             SceneCanvas {
                 visible:root.extraction && !root.homebound
                 width:20;height:20;anchors.verticalCenter:parent.verticalCenter
-                readonly property string action:root.rescue ? "rescue" : routeHint.armed ? "fire" : "core"
+                readonly property string action:root.rescue || root.escort ? "rescue" :
+                    root.defend ? "defense" : routeHint.armed ? "fire" : "core"
                 onActionChanged:requestPaint()
                 onVisibleChanged:if(visible)requestPaint()
                 onPaint:{
@@ -300,7 +332,9 @@ ArcadeBoard {
                 elide:Text.ElideLeft
                 text: !root.extraction ? "" : !root.alive ? "SOS" : root.homebound ?
                     "⌂  "+root.d.returned+"/"+root.pilots.length+(routeHint.arrived ? "  ✓" : " · "+root.distanceToGoal) :
-                    (routeHint.partner ? routeHint.partner+" · " : "")+root.distanceToGoal
+                    root.defend ? (root.distanceToGoal>3 ? root.distanceToGoal+" · " : "")+
+                        Math.ceil((root.contract[4]-root.contract[3])/10)+" s" :
+                    (routeHint.partner ? routeHint.partner+" · " : root.escort ? "SOS · " : "")+root.distanceToGoal
             }
             Bearing {
                 visible:root.alive && !routeHint.arrived
@@ -351,7 +385,12 @@ ArcadeBoard {
             readonly property int hold: Info.neonHoldTicks(root.game.mode)
             text: {
                 if(!visible)return ""
-                if(root.extraction)return root.d.cargo+"/"+root.d.goal
+                if(root.extraction) {
+                    if(root.stage===1)return "SOS"
+                    if(root.stage===2)return Math.round(root.held*100)+"%"
+                    if(root.stage===3)return root.d.returned+"/"+root.pilots.length
+                    return root.d.cargo+"/"+root.d.goal
+                }
                 if(approaching)return String(root.distanceToGoal)
                 const [, ,owner,ticks]=root.objective
                 if(root.game.mode==="rescue")
@@ -438,7 +477,7 @@ ArcadeBoard {
             readonly property var pickups:radar.checked || root.eye[5]<=2 || root.eye[3]<3 ? root.d.gems||[] : []
             readonly property string contactsKey:[root.viewer,root.eye[3],root.eye[5],blips.join(";"),
                                                   pickups.join(";"),root.objective.join(","),root.stations.map(s=>s[2]).join(","),
-                                                  root.effectKey,(root.d.shields||[]).map(s=>s[0]+","+s[1]).join(";")].join("/")
+                                                  root.stage,root.carrier,root.effectKey,(root.d.shields||[]).map(s=>s[0]+","+s[1]).join(";")].join("/")
             onContactsKeyChanged:if(motion.exposed)requestPaint()
             onPaint: {
                 const c=getContext("2d"), r=radar.radius, markGoal=root.objective
@@ -495,7 +534,8 @@ ArcadeBoard {
                 if(markGoal.length) {
                     if(markGoal[0]>=0 && locate(markGoal,true)) {
                         c.lineWidth=2;c.strokeStyle=radar.goalColor;c.beginPath()
-                        c.arc(0,0,Math.max(5,radar.unit*1.4),0,Math.PI*2);c.stroke()
+                        c.arc(0,0,Math.max(5,radar.unit*(root.defend ? 3 : 1.4)),0,Math.PI*2);c.stroke()
+                        if(root.escort || root.defend)Info.mark(c,root.defend?"defense":"rescue",0,0,13,routeHint.ink)
                         c.restore()
                     }
                 }
@@ -529,6 +569,9 @@ ArcadeBoard {
             width: radar.width; y: width; height: 25
             readonly property bool locating:mission.approaching && root.game.mode==="control"
             onLocatingChanged:if(visible)requestPaint()
+            readonly property string missionIcon: root.extraction ?
+                ["core","rescue","defense","escort"][root.stage] : root.game.mode || ""
+            onMissionIconChanged: if(visible)requestPaint()
             readonly property int progress: root.objective[3] || 0
             readonly property color team: radar.goalColor
             onProgressChanged: if (visible) requestPaint()
@@ -537,7 +580,7 @@ ArcadeBoard {
                 const c=getContext("2d")
                 c.reset()
                 c.fillStyle="#de061126";c.fillRect(0,0,width,height)
-                if(!locating)Info.mark(c,root.extraction?"core":root.game.mode,12,12,16,team)
+                if(!locating)Info.mark(c,missionIcon,12,12,16,team)
                 c.fillStyle=team
                 if(progress>0)c.fillRect(0,22,width*progress/mission.hold,3)
             }
@@ -1161,7 +1204,7 @@ ArcadeBoard {
         readonly property string contactsKey: [
             root.pilots.map((v,i)=>i===root.viewer || v[0]<0 || !v[4] ? "" :
                 [v[0],v[1],v[2],v[3],!!v[5],v[6]===1 ? 2 : v[6],v[9],root.wards.includes(i)].join(",")).join(";"),
-            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";"),root.scanning,root.effectKey
+            (root.d.gems||[]).join(";"),root.objective.slice(0,2).join(","),root.stations.join(";"),root.scanning,root.effectKey,root.stage,root.carrier,Math.floor(root.held*20)
         ].join("/")
         onContactsKeyChanged:if(motion.exposed)requestPaint()
         onPaint: {
@@ -1204,7 +1247,8 @@ ArcadeBoard {
             const markGoal=root.objective
             for(const gem of root.d.gems||[])project(gem,-1)
             root.stations.forEach((st,i)=>{if(st[2]>=0)project([st[0],st[1],4,st[2],st[3],root.effectKey[i]],-1)})
-            if(markGoal[0]>=0 && (!root.extraction || root.homebound))project([markGoal[0],markGoal[1],3],-1)
+            if(markGoal[0]>=0 && (!root.extraction || root.homebound || root.escort || root.defend))
+                project([markGoal[0],markGoal[1],3],-1)
             sprites.sort((a,b)=>b.z-a.z)
             // Reserve nameplates from near to far. Portraits are QML items above
             // the canvas, so the painter's order alone cannot hide a distant one.
@@ -1259,6 +1303,11 @@ ArcadeBoard {
                         c.restore()
                         continue
                     }
+                    if(t.v[2]===3 && root.extraction) {
+                        Blackout.beacon(c,s,root.stage,root.held,String(routeHint.ink))
+                        c.restore()
+                        continue
+                    }
                     // Put pickups on the floor, outside the silhouette of a distant pilot.
                     const kind=t.v[2], ink=["#63f2ff","#88ff94","#ffba69","#ffdf7b"][kind]
                     const h=s, w=h*.78
@@ -1275,7 +1324,7 @@ ArcadeBoard {
                     c.fillStyle="#a0060c22"; c.beginPath(); c.ellipse(-w*.86,h*.31,1.72*w,h*.41); c.fill()
                     c.lineWidth=1.5; c.strokeStyle=ink; c.stroke()
                     c.fillStyle=ink; c.globalAlpha=.22; c.beginPath(); c.ellipse(-w*.6,h*.32,w*1.2,h*.26); c.fill(); c.globalAlpha=1
-                    if(kind===3) Info.mark(c,root.extraction?"control":root.game.mode,0,0,h,ink)
+                    if(kind===3) Info.mark(c,root.game.mode,0,0,h,ink)
                     else {
                         c.scale(w/24,h/30)
                         Scenery.polygon(c,ink,[-12,-8,0,-15,12,-8,12,8,0,15,-12,8])
@@ -1319,6 +1368,7 @@ ArcadeBoard {
                     const bearing=Math.atan2(y-p[1],x-p[0])
                     const rim=root.extraction ? (y>root.decks.n/2 ? "#ffc483":"#9dffe5") : root.tint[2]
                     Pulse.pilot(c,root.extraction,t.v[2]-bearing,stride,t.v[6],damage,lit,s,rim,root.game.players[t.idx]?.role)
+                    if(root.carrier===t.idx) Info.mark(c,"rescue",32,-21,28,"#ffdd87")
                     if(damage && !root.wards.includes(t.idx))Pulse.fracture(c,damage,s)
                     c.restore()
                     // Draw the two warning arcs last. A shoulder plate or
@@ -1692,6 +1742,12 @@ ArcadeBoard {
                 width: parent.width; spacing: 5
                 ArcadeAvatar { pane: root.pane; seat: root.viewer; width: 30; height: width }
                 Text { text: Info.clock(root.d.seconds||0); color: "white"; font.bold: true; y: 6; font.pixelSize: 14 }
+                Text {
+                    objectName:"blackoutSector"; visible:root.extraction
+                    text:visible ? root.contract[0]+"/"+root.contract[1] : ""
+                    color:root.tint[2]||"white";font.bold:true;font.pixelSize:13;y:7
+                    Accessible.name:qsTranslate("EchoBoard","Sector %1").arg(text)
+                }
                 LifeMeter {
                     objectName: "neonHearts"
                     visible: !root.extraction; y: 8; size: 14; remaining: Math.max(0,root.eye[4]||0)

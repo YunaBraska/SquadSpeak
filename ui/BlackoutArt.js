@@ -403,3 +403,36 @@ function fallen(c,ink) {
     c.fillStyle="#192431";c.beginPath();c.arc(0,-29,17,0,Math.PI*2);c.fill()
     c.fillStyle="#ff927b";c.fillRect(-11,-33,22,8);c.fillRect(-4,-40,8,22)
 }
+
+// A thermal suit, a barrier projector and a lifting chevron share the same
+// ground contact and are occluded by the existing depth buffer.
+function beacon(c,size,stage,held,ink) {
+    c.scale(size/46,size/46)
+    c.fillStyle="#a1091520";c.beginPath();c.ellipse(-35,-8,70,17);c.fill()
+    c.strokeStyle=ink;c.lineWidth=2;c.stroke()
+    for(const side of [-1,1]) {
+        c.fillStyle=ink;c.fillRect(side*27-2,-14,4,14)
+        Art.glow(c,side*27,-14,10,7,ink,.56)
+    }
+    if(stage===1) {
+        Art.polygon(c,"#172635",[-20,-1,-17,-15,-10,-21,8,-20,17,-12,20,-1,7,-4,0,-12,-6,-5])
+        Art.polygon(c,"#f1783b",[-18,-9,-20,-26,-9,-35,7,-34,15,-26,19,-9,10,-10,5,-21,-4,-15,-8,-8])
+        Art.polygon(c,"#ffd081",[-16,-26,-11,-33,2,-30,-7,-15,-14,-13])
+        c.fillStyle="#2b2228";c.beginPath();c.arc(-3,-36,12,0,Math.PI*2);c.fill()
+        c.fillStyle="#ffc063";c.beginPath();c.arc(-3,-37,10,0,Math.PI*2);c.fill()
+        c.fillStyle="#173645";c.fillRect(-10,-40,15,8)
+        c.fillStyle="#c7edff";c.fillRect(-9,-39,8,2)
+        c.fillStyle="#fffbe0";c.fillRect(-4,-63,4,14);c.fillRect(-9,-58,14,4)
+        return
+    }
+    c.lineWidth=3
+    if(stage===2) {
+        c.fillStyle="#142a37"
+        c.beginPath();c.arc(0,-29,18,0,Math.PI*2);c.fill()
+        c.strokeStyle="#496773";c.stroke()
+        c.strokeStyle=ink
+        c.beginPath();c.arc(0,-29,18,-Math.PI/2,Math.PI*(2*held-.5));c.stroke()
+        Art.polygon(c,ink,[-9,-34,0,-38,9,-34,7,-24,0,-18,-7,-24])
+    } else for(const y of [-20,-33,-46])
+        Art.polygon(c,ink,[-15,y,0,y-9,15,y,15,y+6,0,y-2,-15,y+6])
+}

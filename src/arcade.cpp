@@ -12,7 +12,7 @@ const QList<Arcade::Title>& Arcade::titles() {
         {"neon","Neon",1,{120,180,240},{"core","escort","control","rescue"}},
         {"elements","Elements"}, {"relic","Relic"},
         {"word","Party",1,{60,90,120},{"hints"}}, {"draw","Party",1,{30,45,60},{"relay","flip"}},
-        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",2,{120,180,240}}
+        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",3,{600,1200,1800}}
     };
     return all;
 }
@@ -427,6 +427,22 @@ bool Arcade::valid(const QJsonObject& state) {
                 !integer(data["heading"], -315, 315) || data.contains("radar") ||
                 (data.contains("atExit") && !data["atExit"].isBool()) ||
                 (data.contains("alarm") && !integer(data["alarm"], 0, goal-1))) return false;
+            const auto contract=data["contract"].toArray();
+            if (contract.size()!=9 || !integer(contract[0],1,state["duration"].toInt()/120) ||
+                contract[1]!=state["duration"].toInt()/120 || !integer(contract[2],0,3) ||
+                !integer(contract[3],0,200) || !integer(contract[4],0,200) ||
+                !integer(contract[5],-1,n-1) || !integer(contract[6],0,2)) return false;
+            const int phase=contract[2].toInt(), kind=contract[6].toInt(), carrier=contract[5].toInt();
+            if ((phase==1 && kind==1) || (phase==2 && kind==0) ||
+                (phase==2 ? contract[4]!=200 : contract[3]!=0 || contract[4]!=0) ||
+                ((phase<2 || kind==1) && carrier!=-1) ||
+                (phase>=2 && kind!=1 && carrier<0) ||
+                (phase!=3 && (data.contains("atExit") || data["returned"]!=0))) return false;
+            for (int axis : {7,8}) {
+                const auto position=contract[axis];
+                if (!position.isDouble() || (kind==1 ? position.toDouble()!=-1 :
+                    position.toDouble()<1 || position.toDouble()>=m.size()-1)) return false;
+            }
             const auto ability=data["ability"].toArray();
             if (ability.size()!=3 || !integer(ability[0],0,150) || ability[1]!=150 || !ability[2].isBool() ||
                 (ability[0].toInt()>0 && ability[2].toBool()) ||

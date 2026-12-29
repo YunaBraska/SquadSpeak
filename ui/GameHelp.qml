@@ -140,10 +140,12 @@ PanelDialog {
         }
         case "evac": return [
             ["👣 ⇧", qsTranslate("ForestBoard","Speed")+" ×½  ·  "+qsTranslate("ForestBoard","Range")+" 8 → 3"],
-            ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2.5 s"],
-            ["◆", qsTranslate("EchoBoard","Supplies")+"   →   ⌂ "+capacity+"/"+capacity],
+            ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2 s"],
+            ["◆ → SOS", qsTranslate("EchoBoard","Rescue")+"  ·  "+qsTranslate("ArcadeInfo","Escort")],
+            ["◷  20 s",qsTranslate("ArcadeInfo","Control point")],
+            ["F  15 s",qsTranslate("ArcadePane","Specialist")],
             ["✚  SOS", qsTranslate("EchoBoard","Rescue")+repairKey],
-            [Info.clock(duration), qsTranslate("EchoBoard","Evacuate survivors")]]
+            [Info.clock(duration), qsTranslate("EchoBoard","Evacuate survivors")+"  ⌂ "+capacity+"/"+capacity]]
         case "echo": return [
             ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],
             ["2 / 3", qsTr("Two clues reveal the answer")],

@@ -2380,6 +2380,266 @@ private slots:
         }
     }
 
+    void blackoutCampaignAdvertisesDurationsAndContract() {
+        QCOMPARE(Arcade::durations("evac"),QJsonArray({600,1200,1800}));
+        for (int seconds : {600,1200,1800}) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1},{"duration",seconds}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto view=m.view();
+            const auto contract=view["data"].toObject()["contract"].toArray();
+            QCOMPARE(contract.size(),9);
+            QCOMPARE(contract[0],1);
+            QCOMPARE(contract[1],seconds/120);
+            QCOMPARE(contract[2],0);
+            QVERIFY(contract[6].toInt()>=0 && contract[6].toInt()<=2);
+            QVERIFY(ChannelGame::validView(view));
+            auto invalid=view;
+            auto changed=view["data"].toObject();
+            auto corrupted=contract;
+            corrupted[0]=0; changed.insert("contract",corrupted); invalid.insert("data",changed);
+            QVERIFY(!ChannelGame::validView(invalid));
+            corrupted=contract; corrupted[3]=1; changed.insert("contract",corrupted); invalid.insert("data",changed);
+            QVERIFY(!ChannelGame::validView(invalid));
+            corrupted=contract; corrupted[5]=0; changed.insert("contract",corrupted); invalid.insert("data",changed);
+            QVERIFY(!ChannelGame::validView(invalid));
+        }
+    }
+
+    void blackoutCampaignCompletesVariedSectors() {
+        for (int seats : {2,16}) for (int duration : {600,1200,1800}) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1},{"duration",duration}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            QSet<int> kinds, phases;
+            QSet<QString> layouts;
+            bool threatened=false, escorted=false;
+            int previousSector=0, previousKind=-1;
+            QSet<int> firstThree;
+            for (int tick=0;tick<duration*10 && m.game.active();++tick) {
+                const auto data=m.view()["data"].toObject();
+                const auto contract=data["contract"].toArray();
+                kinds.insert(contract[6].toInt()); phases.insert(contract[2].toInt());
+                if (contract[0].toInt()!=previousSector) {
+                    const int kind=contract[6].toInt();
+                    if (previousSector) {
+                        QVERIFY(kind!=previousKind);
+                        QVERIFY(!data.contains("alarm"));
+                        QVERIFY(!data.contains("wards"));
+                        for (const auto& value:data["pilots"].toArray()) {
+                            const auto pilot=value.toArray();
+                            QCOMPARE(pilot[3],3); QCOMPARE(pilot[5],8);
+                            QCOMPARE(pilot[8],0); QCOMPARE(pilot[9],0);
+                        }
+                    }
+                    previousSector=contract[0].toInt(); previousKind=kind;
+                    if (previousSector<=3) firstThree.insert(kind);
+                }
+                if (tick%25==0) QVERIFY(ChannelGame::validView(m.view()));
+                if (contract[2].toInt()==2 && data["stations"].toArray()[0].toArray()[2].toInt()>0) threatened=true;
+                const int carrier=contract[5].toInt(-1);
+                if (carrier>=0) {
+                    const auto pilot=data["pilots"].toArray()[carrier].toArray();
+                    QCOMPARE(contract[7],pilot[0]); QCOMPARE(contract[8],pilot[1]);
+                    escorted=true;
+                }
+                layouts.insert(QString::fromUtf8(QJsonDocument(data["map"].toArray()).toJson(QJsonDocument::Compact)));
+                if (data["cargo"]==data["goal"]) {
+                    const auto p=data["pilots"].toArray()[0].toArray(), goal=data["objective"].toArray();
+                    if (std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())>1)
+                        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}}).accepted);
+                }
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            }
+            const auto view=m.view();
+            const auto data=view["data"].toObject();
+            QVERIFY2(view["winner"]==owner,qPrintable(QString("seats %1, duration %2, contract %3")
+                .arg(seats).arg(duration).arg(QString::fromUtf8(QJsonDocument(data["contract"].toArray()).toJson(QJsonDocument::Compact)))));
+            QVERIFY(kinds.contains(0) && kinds.contains(1) && kinds.contains(2));
+            QCOMPARE(firstThree.size(),3);
+            QVERIFY(phases.contains(0) && phases.contains(1) && phases.contains(2) && phases.contains(3));
+            QVERIFY(layouts.size()>1);
+            QVERIFY(threatened && escorted);
+            QVERIFY(ChannelGame::validView(view));
+            qInfo("Blackout %d seats, %d second limit: %d seconds",seats,duration,duration-data["seconds"].toInt());
+        }
+    }
+
+    void blackoutShortCampaignAllowsTimeForHumanDecisions() {
+        for (int seats : {2,16}) {
+            int minimum=600, maximum=0;
+            QSet<QString> sequences;
+            for (int seed=1;seed<=8;++seed) {
+                Match m(seed);
+                QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1},{"duration",600}}));
+                m.id=m.view()["id"].toString();
+                QVERIFY(m.act(0,"launch").accepted);
+                int sector=0, phase=-1, pause=0, previousKind=-1;
+                QSet<int> firstThree;
+                QString sequence;
+                for (int tick=0;tick<6000 && m.game.active();++tick) {
+                    const auto data=m.view()["data"].toObject();
+                    const auto contract=data["contract"].toArray(), p=data["pilots"].toArray()[0].toArray();
+                    const auto goal=data["objective"].toArray();
+                    if (sector!=contract[0].toInt()) {
+                        sector=contract[0].toInt();
+                        const int kind=contract[6].toInt();
+                        if (previousKind>=0) QVERIFY(kind!=previousKind);
+                        previousKind=kind; sequence+=QString::number(kind);
+                        if (sector<=3) firstThree.insert(kind);
+                        if (kind!=1) {
+                            const double x=contract[7].toDouble(), y=contract[8].toDouble();
+                            QCOMPARE(data["map"].toArray()[int(y)].toString().at(int(x)),QChar('.'));
+                            for (const auto& value:data["stations"].toArray()) {
+                                const auto station=value.toArray();
+                                QVERIFY(std::hypot(station[0].toDouble()-x,station[1].toDouble()-y)>=2);
+                            }
+                        }
+                        phase=-1;
+                    }
+                    if (phase!=contract[2].toInt()) {
+                        phase=contract[2].toInt(); pause=10;
+                        if (p[3].toInt()>0) QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0},{"angle",p[2]}}).accepted);
+                    }
+                    if (pause) --pause;
+                    else if (p[3].toInt()>0 && data["cargo"]==data["goal"] &&
+                             std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())>1)
+                        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}}).accepted);
+                    QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                }
+                const auto view=m.view();
+                const auto data=view["data"].toObject();
+                QVERIFY2(view["winner"]==owner,qPrintable(QString("seats %1, seed %2, contract %3")
+                    .arg(seats).arg(seed).arg(QString::fromUtf8(QJsonDocument(data["contract"].toArray()).toJson(QJsonDocument::Compact)))));
+                QCOMPARE(firstThree.size(),3);
+                sequences.insert(sequence);
+                const int elapsed=600-data["seconds"].toInt();
+                minimum=std::min(minimum,elapsed); maximum=std::max(maximum,elapsed);
+            }
+            QVERIFY(sequences.size()>1);
+            qInfo("Blackout %d seats, 600 second limit, eight seeds: %d–%d seconds",seats,minimum,maximum);
+        }
+    }
+
+    void blackoutSectorTransitionKeepsCooldownAndClearsCombatEffects() {
+        bool verified=false;
+        for (int seed=1;seed<=20 && !verified;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1},{"duration",600}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"role",{{"role","scout"}}).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            if (m.view()["data"].toObject()["contract"].toArray()[6]!=0) continue;
+            bool used=false;
+            for (int tick=0;tick<6000 && m.game.active();++tick) {
+                const auto data=m.view()["data"].toObject();
+                const auto contract=data["contract"].toArray(), players=data["pilots"].toArray();
+                if (contract[0].toInt()==2) {
+                    if (!used) break;
+                    QVERIFY(data["ability"].toArray()[0].toInt()>0);
+                    for (const auto& value:players) {
+                        const auto p=value.toArray();
+                        QCOMPARE(p[3],3); QCOMPARE(p[5],8); QCOMPARE(p[8],0); QCOMPARE(p[9],0);
+                    }
+                    QVERIFY(!data.contains("wards")); QVERIFY(!data.contains("alarm"));
+                    verified=true; break;
+                }
+                const auto goal=data["objective"].toArray();
+                if (contract[2].toInt()==3 && !used) {
+                    bool near=true;
+                    for (const auto& value:players) {
+                        const auto p=value.toArray();
+                        near &= std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())<3.2;
+                    }
+                    if (near) { QVERIFY(m.act(0,"play",{{"op","ability"}}).accepted); used=true; }
+                }
+                const auto p=players[0].toArray();
+                if (data["cargo"]==data["goal"] && std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())>1)
+                    QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}}).accepted);
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            }
+        }
+        QVERIFY2(verified,"Could not exercise a cooldown at a real sector transition");
+    }
+
+    void blackoutCarrierDownDuringDefenseResumesTheHold() {
+        bool verified=false;
+        for (int seed=1;seed<=30 && !verified;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1},{"duration",600}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(m.act(0,"role",{{"role","supplier"}}).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            if (m.view()["data"].toObject()["contract"].toArray()[6]!=2) continue;
+            int held=-1;
+            bool casualty=false;
+            for (int tick=0;tick<5500 && m.game.active();++tick) {
+                const auto own=m.view(), other=m.view(guest);
+                const auto data=own["data"].toObject();
+                const auto contract=data["contract"].toArray();
+                const auto pilot=data["pilots"].toArray()[0].toArray();
+                const int phase=contract[2].toInt();
+                if (casualty && phase==2) {
+                    QVERIFY(contract[3].toInt()>=held);
+                    QCOMPARE(data["cargo"],data["goal"]);
+                    verified=true; break;
+                }
+                if (!pilot[3].toInt()) {
+                    if (phase!=1 || held<0) break;
+                    casualty=true;
+                    QCOMPARE(data["cargo"],data["goal"]);
+                    QCOMPARE(data["stations"].toArray()[0].toArray()[2],-1);
+                    const auto od=other["data"].toObject();
+                    if (od.contains("repair")) m.act(1,"play",{{"op","repair"}},other["round"].toInt());
+                    else m.act(1,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",od["heading"].toDouble()/100}},other["round"].toInt());
+                } else if (phase==2 && contract[5]==0) {
+                    if (!contract[3].toInt()) {
+                        m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}},own["round"].toInt());
+                    } else {
+                        held=contract[3].toInt();
+                        const auto st=data["stations"].toArray()[0].toArray();
+                        const double angle=std::atan2(st[1].toDouble()-pilot[1].toDouble(),st[0].toDouble()-pilot[0].toDouble());
+                        const double d=std::hypot(st[0].toDouble()-pilot[0].toDouble(),st[1].toDouble()-pilot[1].toDouble());
+                        m.act(0,"play",{{"op","walk"},{"x",0},{"y",d>1.5 ? 1 : 0},{"angle",angle}},own["round"].toInt());
+                    }
+                } else {
+                    if (phase==0) {
+                        if (data.contains("repair")) m.act(0,"play",{{"op","repair"}},own["round"].toInt());
+                        if (data["ability"].toArray()[2].toBool()) m.act(0,"play",{{"op","ability"}});
+                        const auto goal=data["objective"].toArray();
+                        const double angle=std::atan2(goal[1].toDouble()-pilot[1].toDouble(),goal[0].toDouble()-pilot[0].toDouble());
+                        if (!pilot[6].toInt() && pilot[5].toInt()) m.act(0,"play",{{"op","pulse"},{"angle",angle}});
+                    }
+                    const auto current=m.view();
+                    m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",current["data"].toObject()["heading"].toDouble()/100}},current["round"].toInt());
+                }
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            }
+        }
+        QVERIFY2(verified,"Could not exercise a carrier downed during a real defense");
+    }
+
+    void blackoutSurvivorStartsOnClearGroundAwayFromCores() {
+        for (int seats=2;seats<=16;++seats) for (int seed=1;seed<=8;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto data=m.view()["data"].toObject();
+            const auto contract=data["contract"].toArray();
+            if (contract[6].toInt()==1) continue;
+            const double x=contract[7].toDouble(), y=contract[8].toDouble();
+            QCOMPARE(data["map"].toArray()[int(y)].toString().at(int(x)),QChar('.'));
+            for (const auto& value:data["stations"].toArray()) {
+                const auto station=value.toArray();
+                QVERIFY(std::hypot(station[0].toDouble()-x,station[1].toDouble()-y)>=2);
+            }
+        }
+    }
+
     void blackoutLobbyRolesDefaultAndAllowConcurrentChoices() {
         Match m(73);
         QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",2},{"teams",1}}));
@@ -2966,8 +3226,11 @@ private slots:
                 .arg(seed).arg(n).arg(m.view()["data"].toObject()["cargo"].toInt())));
             const auto d = m.view()["data"].toObject();
             QVERIFY2(m.view()["winner"] == owner,
-                     qPrintable(QString("seed %1, squad %2, cargo %3, returned %4")
-                         .arg(seed).arg(n).arg(d["cargo"].toInt()).arg(d["returned"].toInt())));
+                     qPrintable(QString("seed %1, squad %2, cargo %3, returned %4, contract %5, pilots %6, remaining %7")
+                         .arg(seed).arg(n).arg(d["cargo"].toInt()).arg(d["returned"].toInt())
+                         .arg(QString::fromUtf8(QJsonDocument(d["contract"].toArray()).toJson(QJsonDocument::Compact)))
+                         .arg(QString::fromUtf8(QJsonDocument(d["pilots"].toArray()).toJson(QJsonDocument::Compact)))
+                         .arg(d["seconds"].toInt())));
             QVERIFY(ChannelGame::validView(m.view()));
             QCOMPARE(d["returned"], n);
             QVERIFY(d["atExit"].toBool());

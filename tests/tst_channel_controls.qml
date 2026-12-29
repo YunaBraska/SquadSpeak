@@ -12949,6 +12949,11 @@ TestCase {
         tryVerify(()=>hostControl("neonFire")?.visible && ally("neonFire")?.visible)
         const route=hostControl("blackoutMission")
         verify(route.visible)
+        compare(host.game.duration,1200)
+        const sector=hostControl("blackoutSector")
+        verify(!!sector && sector.visible,"Show sector progress independently of recovered cores")
+        compare(sector.text,"1/"+host.game.data.contract[1])
+        compare(ally("blackoutSector").text,sector.text)
         verify(route.Accessible.name.includes(hostControl("neonFire").Accessible.name),
                "The first waypoint is an armed sentry. Show the action needed to disarm it.")
         tryVerify(()=>host.game.data.seconds<host.game.duration,2500)
@@ -13009,6 +13014,49 @@ TestCase {
         }
         leaveGame()
     }
+    function test_blackoutObjectiveChangesBothTheSightAndRadar() {
+        resizeGameWindow(390,760)
+        const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")
+        clickAfterLayout(hostControl("arcadeLaunch"))
+        tryVerify(()=>hostControl("neonFire")?.visible)
+        const snapshot=host.game
+        leaveGame()
+        // Project all three waypoints onto the same clear floor. Changes to
+        // radar text alone must not pass for an in-world rescue or hold marker.
+        const frames=[]
+        for (const [phase,expected] of [[1,"SOS"],[2,"50%"],[3,"0/2"]]) {
+            const game=JSON.parse(JSON.stringify(snapshot))
+            const d=game.data, mid=d.map.length/2
+            d.pilots[0].splice(0,3,mid-1,mid,0)
+            d.pilots[1][0]=-1
+            d.cargo=d.goal
+            for(const st of d.stations)st[2]=-1
+            d.contract=[1,10,phase,phase===2?100:0,phase===2?200:0,phase===1?-1:0,2,
+                        phase===1?mid+2:mid-1,mid]
+            d.objective=[mid+2,mid,-1,0]
+            d.heading=0
+            const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+            const child=id=>visualChild(pane.contentItem,id)
+            tryVerify(()=>!!child("neonField")?.projection)
+            tryCompare(child("board_evac").item,"opacity",1)
+            verify(waitForFrame(view.contentItem))
+            compare(child("neonMissionStatus").text,expected)
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/waypoint-"+phase+".png"))
+            const layer=child("neonContacts"), ratio=layer.Screen.devicePixelRatio
+            const w=Math.floor(layer.width*ratio), h=Math.floor(layer.height*ratio)
+            const frame=layer.getContext("2d").getImageData(Math.floor(.36*w),Math.floor(.25*h),
+                                                            Math.floor(w*.28),Math.floor(h*.5)).data
+            for(const previous of frames) {
+                let changed=0
+                for(let i=0;i<frame.length;i+=8)
+                    if(Math.abs(frame[i]-previous[i])+Math.abs(frame[i+1]-previous[i+1])>75)++changed
+                verify(changed>50,"Each objective needs its own visible marker")
+            }
+            frames.push(frame)
+            pane.destroy()
+        }
+    }
+
     function test_blackoutWingsHaveDistinctLandmarks() {
         resizeGameWindow(390,760)
         const {host,hostControl,leaveGame}=joinDuelFromGarden("evac")

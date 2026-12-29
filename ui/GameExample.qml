@@ -320,11 +320,14 @@ ColumnLayout {
                         line([i*26,0,136+i*14,60,i*26,120],"#2e5056",1)
                         line([340-i*26,0,204-i*14,60,340-i*26,120],"#2e5056",1)
                     }
-                    Info.mark(c,"fire",56,60,40,coral)
-                    arrow(90,60,130,paper)
-                    Info.mark(c,"core",170,60,42,mint)
-                    arrow(210,60,250,paper)
-                    line([266,62,286,42,306,62,306,80,266,80,266,62],mint,4)
+                    Info.mark(c,"fire",32,60,35,coral)
+                    arrow(56,60,82,paper)
+                    Info.mark(c,"core",112,60,38,mint)
+                    arrow(140,60,166,paper)
+                    Info.mark(c,"rescue",202,32,34,gold)
+                    line([189,69,202,65,215,69,214,85,202,96,190,85,189,69],mint,3)
+                    arrow(232,60,258,paper)
+                    line([274,62,294,42,314,62,314,80,274,80,274,62],mint,4)
                     break
                 case "echo":
                     box(0,0,340,120,"#14313b")

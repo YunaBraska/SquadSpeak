@@ -99,7 +99,7 @@ middle value is the default, and a rematch keeps the previous selection.
 | --- | ---: | ---: | ---: | --- |
 | Tangletrail | 1:30 | 2:30 | 4:00 | Whole game |
 | Neon Tag | 2:00 | 3:00 | 4:00 | Whole game, unless the match is decided earlier |
-| Blackout | 2:00 | 3:00 | 4:00 | Entire mission including extraction |
+| Blackout | 10:00 | 20:00 | 30:00 | Whole operation, including all 5, 10 or 15 extractions |
 | Word Rescue | 1:00 | 1:30 | 2:00 | Each guessing round |
 | Quick Sketch | 0:30 | 0:45 | 1:00 | Each drawing round |
 
@@ -152,7 +152,7 @@ a game in someone else's channel does not grant control of its radio.
 | Schatzschlaf | 2 to 10 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
 | Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score the most points before time runs out. The results highlight longest trail and fewest collisions. |
 | Neon Tag | 2 to 16 | Squads or free for all. Move with WASD or the touch pad, turn with the pointer and click to pulse. Collect cells and repair nearby allies. |
-| Blackout | 2 to 16 | One squad. Disarm sentries, recover cores, revive downed scouts and reach the exit together. |
+| Blackout | 2 to 16 | One squad. Secure each sector, escort survivors or defend a position and extract together. |
 | Elements | 2, 4 or 8 | The same fourteen pieces and hidden roles per player. Larger games use two teams. Eliminating a player removes their pieces. |
 | Reliktjagd | 2, 4, 6, 8 | Duel or play in pairs. Bring two relics to your team's camp. Extra steps and transformations cost mana. |
 | Wortrettung | 2 to 16 | Choose a word for another player to guess. Roles rotate each round. |
@@ -509,11 +509,18 @@ seats, the wider side halls also have a planter and switchgear for cover.
 Turbines and presses use the shared scene clock while visible. Their moving
 parts are local decorations. The host map defines cover and passage.
 The outer service loop lets scouts flank sentries or reach a fallen teammate
-without crossing the cargo ramp. The squad must recover 4 to 11 cores.
+without crossing the cargo ramp. Each sector starts with 4 to 11 cores. The squad then escorts
+a survivor, holds a position for 20 seconds against reinforcements, or
+does both. All three assignments occur in the first three sectors and
+consecutive assignments differ. Walk up to the survivor to carry them.
+If the carrier falls, a partner can pick the survivor up where they fell.
+The hold resumes with the previous progress when the squad returns.
 Everyone must be alive and within three cells of the exit with a clear line
 of sight before time runs out. The host sets the optional `atExit` flag
 for scouts who have reached the extraction point on their return route.
-The waypoint shows the pulse tool until a sentry falls, then the core.
+The waypoint leads to the current objective. The last extraction wins.
+Earlier extractions generate a new deck from the match seed. The mission
+clock, specialist selection, cooldowns and scores carry over.
 A downed scout takes priority for nearby partners, the nearest rescuer
 and the nearest available bot. Follow the distress signal and press R or
 tap the repair control. Both games use the same repair action.
@@ -534,7 +541,10 @@ actions and bot actions. Only successful uses start a 15-second cooldown.
 | Saboteur | Interrupt and disable hostile sentries within six cells for eight seconds. |
 | Supplier | Refill energy and restore the repair action for visible partners and yourself within four cells. |
 
-Only Blackout requires `arcade.evac.2`. Lobby selections and ability uses
+Blackout requires `arcade.evac.3`. A client that only understands single-deck
+extraction cannot join. The contract tuple carries the current sector and count,
+phase, hold ticks and goal, carrier, assignment and survivor coordinates.
+Lobby selections and ability uses
 travel as game actions. The host sends the viewer's readiness and remaining
 cooldown, team scan, shield locations and sentry effects in game updates.
 The original repair action remains available to every specialist.
