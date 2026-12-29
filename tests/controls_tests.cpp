@@ -1,4 +1,7 @@
 #include <QOperatingSystemVersion>
+#ifdef Q_OS_IOS
+#include "ios_accessibility.hpp"
+#endif
 #include "audio_processor.hpp"
 #include "audio_model.hpp"
 #include "app_feedback.hpp"
@@ -24,7 +27,7 @@
 #include <QtQuickTest/quicktest.h>
 #include <QQmlEngine>
 #include <QQmlContext>
-#include <QQmlPropertyMap>
+#include "system_appearance.hpp"
 #include <QDir>
 #include <QQuickWindow>
 #include <QQuickStyle>
@@ -144,7 +147,7 @@ class AudioFixtures final : public QObject {
     std::array<VideoCodec, 4> videoEncoders_;
     QTranslator translation_;
     QString appliedLanguage_ = "en";
-    QQmlPropertyMap systemAppearance_;
+    SystemAppearance systemAppearance_;
 public slots:
     bool bindFeedback() {
         if (feedback_) return false;
@@ -1298,6 +1301,9 @@ int main(int argc, char** argv) {
     QTEST_SET_MAIN_SOURCE_PATH
     QQuickStyle::setStyle("Basic");
     QGuiApplication app(argc, argv);
+#ifdef Q_OS_IOS
+    connectIosAccessibility();
+#endif
     previousMessageHandler = qInstallMessageHandler(failOnQuickTestStartupWarning);
     // Audio and network fixtures must be destroyed before Qt's application services.
     AudioFixtures setup;

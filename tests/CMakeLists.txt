@@ -7,6 +7,7 @@ qt_add_executable(controls_tests controls_tests.cpp ../src/scene_batch.cpp
     ../src/audio_engine.cpp ../src/audio_engine.hpp ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp
     ../src/desktop_notifications.cpp ../src/desktop_notifications.hpp)
 if(IOS)
+    target_link_libraries(controls_tests PRIVATE squad_ios_accessibility)
     set_source_files_properties(controls_tests.cpp PROPERTIES LANGUAGE OBJCXX)
 endif()
 if(APPLE)

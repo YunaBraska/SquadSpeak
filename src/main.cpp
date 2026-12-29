@@ -19,9 +19,7 @@
 #ifdef SQUADSPEAK_UPDATES
 #include "app_updates.hpp"
 #endif
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
 #include "system_appearance.hpp"
-#endif
 
 #include <QAccessibilityHints>
 #include <QApplication>
@@ -40,13 +38,13 @@
 #include <QSystemTrayIcon>
 #endif
 #ifdef Q_OS_IOS
+#include "ios_accessibility.hpp"
 #include <QImageReader>
 #endif
 #include <QPainter>
 #include <QPainterPath>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQmlPropertyMap>
 #include <QScopeGuard>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -111,6 +109,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     RoomLinks roomLinks(app);
 #ifdef Q_OS_IOS
+    connectIosAccessibility();
     QImageReader::setAllocationLimit(128);
 #endif
     app.setApplicationName("SquadSpeak");
@@ -220,7 +219,7 @@ int main(int argc, char** argv) {
 #ifdef SQUADSPEAK_UPDATES
         AppUpdates updates(!arguments.isSet("smoke-test"));
 #endif
-        QQmlPropertyMap systemAppearance;
+        SystemAppearance systemAppearance;
 #if defined(Q_OS_MACOS) || defined(Q_OS_IOS) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
         observeSystemAppearance(systemAppearance, !arguments.isSet("smoke-test"));
 #else

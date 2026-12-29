@@ -188,8 +188,10 @@ TestCase {
         if (audio.outputAvailable) verify(audio.setNotificationVolume(0))
         // Show application windows only after the test harness is exposed.
         // A transient child can otherwise cover its still-hidden parent.
-        if (Qt.platform.os === "ios")
+        if (Qt.platform.os === "ios") {
             tryCompare(Qt.application, "state", Qt.ApplicationActive, 30000)
+            failOnWarning(/Could not create a11y element|invalid accessible interface/)
+        }
         scene.active = true
         compare(scene.status, Loader.Ready)
         // Windows otherwise clamps large test windows to the CI desktop's dimensions.
@@ -206,6 +208,8 @@ TestCase {
     }
 
     function init() {
+        if (Qt.platform.os === "ios")
+            failOnWarning(/Could not create a11y element|invalid accessible interface/)
         fixtures.resetDesktopNotifications()
         if(session.showAddresses)verify(session.setShowAddresses(false))
         session.setTextScale(100)
@@ -8155,17 +8159,19 @@ TestCase {
     }
 
     function test_studioBusyOfficeConvergesWithEightMovingResidents() {
-        if (!supporterLicense.directDistribution) skip("Requires a supporter host")
         view.width=1280
         view.height=840
         openFreshOffice()
+        const roomLimit=channel.office.roomLimit
+        compare(roomLimit,supporterLicense.directDistribution ? 32 : 3)
+        compare(channel.office.petSupport,supporterLicense.directDistribution)
         const host=channel.ownId
         const guests=fixtures.officeGuests(7)
         compare(guests.length,7)
         try {
-            for (let i=1;i<32;++i) verify(channel.addOwnedChannel("Atrium "+i).length>0)
+            for (let i=1;i<roomLimit;++i) verify(channel.addOwnedChannel("Atrium "+i).length>0)
             // Creating rooms can recreate the selected office in the loader.
-            tryVerify(()=>visualChild(view.contentItem,"studio")?.rooms?.length===32,9000)
+            tryVerify(()=>visualChild(view.contentItem,"studio")?.rooms?.length===roomLimit,9000)
             activeOffice(0)
             for (const guest of guests) {
                 verify(channel.decide(guest.ownId,true))
@@ -8174,7 +8180,8 @@ TestCase {
             }
             const clients=[channel,...guests]
             tryVerify(()=>clients.every(c=>Object.keys(c.office.people||{}).length===8),9000)
-            for (let first=0;first<8;first+=4) {
+            const petsToAdd=channel.office.petSupport ? 8 : 0
+            for (let first=0;first<petsToAdd;first+=4) {
                 // Start the next one-second edit window after the host has
                 // acknowledged the previous batch, not after queueing sends.
                 if (first) wait(1100)

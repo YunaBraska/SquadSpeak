@@ -325,6 +325,12 @@ if(ANDROID)
     configure_file(ui/android/res/drawable/notification.xml
         "${squad_android_package}/res/drawable/notification.xml" COPYONLY)
 endif()
+if(SQUADSPEAK_IOS)
+    # Keep Qt's native accessibility bridge isolated from the portable UI.
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+    add_library(squad_ios_accessibility STATIC src/ios_accessibility.cpp)
+    target_link_libraries(squad_ios_accessibility PRIVATE Qt6::GuiPrivate)
+endif()
 add_subdirectory(ui)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")

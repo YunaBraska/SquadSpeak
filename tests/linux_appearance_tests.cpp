@@ -6,7 +6,6 @@
 #include <QDBusMessage>
 #include <QDBusVariant>
 #include <QGuiApplication>
-#include <QQmlPropertyMap>
 #include <QStyleHints>
 #include <QtTest>
 
@@ -61,7 +60,7 @@ private slots:
     }
     void readsAndTracksPortalPreference() {
         portal.value = quint32(1);
-        QQmlPropertyMap appearance;
+        SystemAppearance appearance;
         observeSystemAppearance(appearance, true);
         QTRY_COMPARE_WITH_TIMEOUT(portal.reads, 1, 2000);
         QTRY_VERIFY_WITH_TIMEOUT(appearance.value("reducedMotion").toBool(), 2000);
@@ -73,7 +72,7 @@ private slots:
     }
     void missingOrInvalidSettingUsesNativePreference() {
         portal.denied = true;
-        QQmlPropertyMap appearance;
+        SystemAppearance appearance;
         observeSystemAppearance(appearance, true);
         QTRY_COMPARE_WITH_TIMEOUT(portal.reads, 1, 2000);
         QCOMPARE(appearance.value("reducedMotion").toBool(), nativeReducedMotion());
@@ -85,7 +84,7 @@ private slots:
     }
     void liveChangeWinsOverDelayedInitialValue() {
         portal.delay = true;
-        QQmlPropertyMap appearance;
+        SystemAppearance appearance;
         observeSystemAppearance(appearance, true);
         QTRY_COMPARE_WITH_TIMEOUT(portal.reads, 1, 2000);
         emit portal.SettingChanged("org.freedesktop.appearance", "reduced-motion", QDBusVariant(quint32(1)));
@@ -99,7 +98,7 @@ private slots:
     }
     void smokeSceneDoesNotReadPortal() {
         portal.value = quint32(1);
-        QQmlPropertyMap appearance;
+        SystemAppearance appearance;
         observeSystemAppearance(appearance, false);
         QCOMPARE(appearance.value("reducedMotion"), QVariant(false));
         QCOMPARE(appearance.value("textScale").toDouble(), 1.0);

@@ -4995,7 +4995,7 @@ private slots:
         QVERIFY(store.open(QIODevice::WriteOnly | QIODevice::Append));
         const QByteArray padding(16 * 1024 * 1024 + 1 - store.size(), ' ');
         QCOMPARE(store.write(padding), padding.size()); store.close();
-        QVERIFY_EXCEPTION_THROWN(Device(path, "Host"), std::runtime_error);
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, Device(path, "Host"));
     }
 
     void privateContactsRecoverAfterAdmissionStorageFailure() {
@@ -12902,6 +12902,12 @@ private slots:
         QCOMPARE(failure, expected);
         if (scenario == "missing" || scenario == "parent") QVERIFY(!QFile::exists(path));
         QCOMPARE(TlsIdentity::open(TlsIdentity::seal("still usable", key, "context"), key, "context"), QByteArray("still usable"));
+    }
+    void identityRequiresPeerCertificatesOnTheActiveBackend() {
+        QTest::failOnWarning(QRegularExpression("Handling a missing certificate as a fatal error"));
+        const auto config = TlsIdentity::create().configuration();
+        QCOMPARE(config.peerVerifyMode(), QSslSocket::VerifyPeer);
+        QCOMPARE(config.missingCertificateIsFatal(), QSslSocket::activeBackend() == "openssl");
     }
     void identityRoundTripAndInvalidSecrets() {
         const auto first = TlsIdentity::create();

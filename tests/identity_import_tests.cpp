@@ -57,7 +57,7 @@ private slots:
         QCOMPARE(decoded.value("key").toString().toLatin1(), QByteArray(32, '\1').toBase64());
         QCOMPARE(decoded.value("counter").toInteger(), 17);
         QCOMPARE(decoded.value("max_counter").toInteger(), 17);
-        QVERIFY_EXCEPTION_THROWN(TlsIdentity::open(QByteArray::fromBase64(encrypted.toLatin1()), TlsIdentity::create().deriveKey(context, "identity"), context), std::exception);
+        QVERIFY_THROWS_EXCEPTION(std::exception, (void)TlsIdentity::open(QByteArray::fromBase64(encrypted.toLatin1()), TlsIdentity::create().deriveKey(context, "identity"), context));
         QCOMPARE(readFile(path), data);
         VoiceSession session(directory.filePath("session"));
         LocalChannel restored(session, store, localIdentity);

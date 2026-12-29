@@ -275,7 +275,7 @@ private slots:
         auto invalid = QJsonDocument::fromJson(file.readAll()).object();
         invalid.insert("showInDock", "yes");
         file.resize(0); file.write(QJsonDocument(invalid).toJson()); file.close();
-        QVERIFY_EXCEPTION_THROWN(VoiceSession{path}, std::runtime_error);
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, VoiceSession{path});
     }
     void textSizePersistsAndRejectsInvalidValuesWithoutChangingVoice() {
         QTemporaryDir dir;
@@ -490,7 +490,7 @@ private slots:
         const auto original = QJsonDocument(QJsonObject{{"version", 1}, {"userName", "Reader"}, {"muted", true}, {key, value}}).toJson();
         QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));
         QCOMPARE(file.write(original), original.size()); file.close();
-        QVERIFY_EXCEPTION_THROWN(VoiceSession{path}, std::runtime_error);
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, VoiceSession{path});
         QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original);
     }
 
@@ -668,24 +668,24 @@ private slots:
         QCOMPARE(bob.openFrom(envelope, alice.configuration().localCertificate(), context), plain);
         QCOMPARE(alice.openFrom(envelope, alice.configuration().localCertificate(), context), plain);
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            relay.openFrom(envelope, alice.configuration().localCertificate(), context));
+            (void)relay.openFrom(envelope, alice.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, relay.configuration().localCertificate(), context));
+            (void)bob.openFrom(envelope, relay.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, alice.configuration().localCertificate(), "wrong-context"));
+            (void)bob.openFrom(envelope, alice.configuration().localCertificate(), "wrong-context"));
 
         auto tampered = envelope;
         tampered[tampered.size() / 2] = char(tampered.at(tampered.size() / 2) ^ 0x01);
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(tampered, alice.configuration().localCertificate(), context));
+            (void)bob.openFrom(tampered, alice.configuration().localCertificate(), context));
         auto trailing = envelope;
         trailing.append('\0');
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(trailing, alice.configuration().localCertificate(), context));
+            (void)bob.openFrom(trailing, alice.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            alice.sealFor(QByteArray(24 * 1024 + 1, 'x'), bob.configuration().localCertificate(), context));
+            (void)alice.sealFor(QByteArray(24 * 1024 + 1, 'x'), bob.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, alice.configuration().localCertificate(), QByteArray(4097, 'x')));
+            (void)bob.openFrom(envelope, alice.configuration().localCertificate(), QByteArray(4097, 'x')));
 
         const auto restored = TlsIdentity::fromPem(bob.pem());
         QCOMPARE(restored.openFrom(envelope, alice.configuration().localCertificate(), context), plain);
@@ -745,7 +745,7 @@ private slots:
         const auto envelope = forged.sealFor(plain, bob.configuration().localCertificate(), context);
 
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, alice.configuration().localCertificate(), context));
+            (void)bob.openFrom(envelope, alice.configuration().localCertificate(), context));
         QCOMPARE(bob.openFrom(envelope, forged.configuration().localCertificate(), context), plain);
     }
 };

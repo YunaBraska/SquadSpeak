@@ -953,6 +953,15 @@ Keep the channel/chat layout, themes, portraits and shared QML controls. Adapt t
 
 iPhone and iPad require iOS or iPadOS 18 or later. Qt 6.12.1 provides separate kits for devices (`ios_device`) and simulators (`ios_simulator_arm64` on Apple silicon). Install the matching macOS host tools, Qt Multimedia and Qt Image Formats. The two paths use distinct markers and reject a dependency prefix from the other SDK. A successful arm64 device build does not certify device/runtime behavior. The [Qt platform table](https://doc.qt.io/qt-6.12/supported-platforms.html) describes the supported SDK and device configurations.
 
+The iOS app and its UI tests use the same accessibility bridge. Qt Quick can
+send changes before a native window exists and as delegates are destroyed.
+Only live elements with a native view can receive UIKit focus and value
+updates. This bridge uses the static kit's private Qt GUI interface. When
+changing Qt, rebuild the bridge with the matching kit and rerun compact game
+launches, movement and firing through accessibility actions, and the office
+test. Check the simulator log for invalid interfaces. These tests do not
+establish how a physical device sounds with VoiceOver.
+
 Ninja embeds the established direct-distribution identifier in each Simulator executable for keychain access. This uses the Simulator's entitlement section, not a development certificate. The signed Store adapters override it with the registered `berlin.yuna.squadspeak` identifier, so macOS, iPhone and iPad share one Store app while direct macOS installations retain their existing data namespace. `native_identity_contract` verifies creation, reload and cleanup in the real simulated keychain. Simulators share the Mac's network, so concurrent app instances need distinct host ports.
 
 Build the target dependencies into a clean prefix. The prefix must match the SDK, architecture and deployment target. Do not point an iOS build at host macOS libraries:
