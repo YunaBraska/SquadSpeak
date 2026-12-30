@@ -139,16 +139,19 @@ pick a dot to move or the crossed swords to attack. Choose Water, Fire or Ice
 to try each matchup. Arrow keys move focus and Enter selects a square.
 These examples stay on the device. The match clock keeps running.
 
-The channel owner can also open Radio from the game header. Closing it returns
+In builds with radio the room owner can open Radio from the game header. Closing it returns
 to the same match. Stars are stored locally per hosted channel and put matching
 stations first in the browser, playback order and desktop shortcuts. Creating
 a game in someone else's channel does not grant control of its radio.
+
+Seats count humans and bots. One human can start alone when bots fill the remaining
+places. The picker shows the minimum and maximum. The lobby offers valid team sizes.
 
 | Game | Seats | Rules |
 | --- | --- | --- |
 | Wolkenwacht | 2 to 16, even | Two teams, one castle and two lanes each. Deploy four units privately. The fourth placement locks the formation. Combat then resolves automatically. Each wave starts with four new choices. The first castle to fall loses. Simultaneous falls are a draw. |
 | Inselreiche | 2 to 8 | Tap a source and a destination to set an automatic route. Tap the route to remove it. Win by holding every island with no enemy ships left. |
-| Dämmerwald | 1 to 12 | One to four teams. One star, separate lives. Survivors visit each active team once, clockwise. A successful tower earns gold for its team. Cooperative play continues until the crystal falls. |
+| Dämmerwald | 2 to 12 | One to four teams. One star, separate lives. Survivors visit each active team once, clockwise. A successful tower earns gold for its team. Cooperative play continues until the crystal falls. |
 | Schatzschlaf | 2 to 10 | Choose three of six cards over the table. Tap a selection again to undo it. The third pick deals the hand automatically. Hide a trap and open chests. Cards persist across rounds. The last survivor wins. |
 | Tangletrail | 2 to 16 | Steer with a pointer or arrow keys or WASD. Score the most points before time runs out. The results highlight longest trail and fewest collisions. |
 | Neon Tag | 2 to 16 | Squads or free for all. Move with WASD or the touch pad, turn with the pointer and click to pulse. Collect cells and repair nearby allies. |
@@ -158,9 +161,9 @@ a game in someone else's channel does not grant control of its radio.
 | Wortrettung | 2 to 16 | Choose a word for another player to guess. Roles rotate each round. |
 | Kritzelblitz | 2 to 16 | Draw while the other players guess. Hints gradually lower the score. |
 | Sturmbrücke | 2 to 12, even | Two equal teams. Drag a unit onto one of three bridges or select it and tap the bridge. Hold any of the three middle islands to score. The golden bridge counts double and changes every 15 seconds. First team to 60 wins. |
-| Nachhall | 1 to 4 | Complete the expedition objective, bank three clues, solve a panel and decide where to send the last power. Everyone shares the outcome. |
+| Nachhall | 2 to 4 | Complete the expedition objective, bank three clues, solve a panel and decide where to send the last power. Everyone shares the outcome. |
 | Grenzlande | 2 to 12, even | Two equal teams. Protect your castle and destroy every opposing castle. Each player owns one village. Team members share vision. |
-| Funkenhain | 1 to 8 | Connect routes, enclose land and reclaim guards. Highest score wins. |
+| Funkenhain | 2 to 8 | Connect routes, enclose land and reclaim guards. Highest score wins. |
 | Nebelkonvoi | 2 to 12, even | Two equal teams plot simultaneous orders. Sink the opposing fleet. A mutual sinking is a draw. |
 
 **Nebelkonvoi** uses one chart with two banks and a strait. Each captain
@@ -1093,10 +1096,11 @@ pairs without renegotiating support or replacing the invitation.
 Use `Arcade::titles()` for menu order, board, modes, time presets and
 the single supported revision of each game. Change only that game's
 revision when a **released** client cannot interpret the new state or play
-by the same rules. All titles stay at revision 1 until their first release.
+by the same rules. New games start at revision 1. Keep that ID through development.
 Compatible bot, graphics and tuning changes keep their identifiers.
 Use matching builds for pre-release tests. Intermediate development
-formats do not have their own revisions or decoders.
+formats need no additional decoders. Blackout already used revisions 1-3 in
+testing. Keep its existing revision 4 so incompatible builds cannot match.
 
 The picker, invitations, remote controls and host admission use the same
 negotiated set. Clients ignore unknown identifiers. A join with a known
@@ -1476,18 +1480,3 @@ An iPhone Simulator run in portrait and landscape is sufficient for the mobile
 game-interface acceptance. A physical iPhone is not required for this journey.
 Use native orientation and touch input, including opening chat during play, computer
 confirmation, setup, moves, scrollable help and cancelled/confirmed departure.
-
-## Later candidates
-
-These use original SquadSpeak artwork and styling, not copied game assets:
-
-- Light trails: steer a trail and avoid walls and other trails.
-- Four in a row: a compact two-player turn-based game.
-- Reversi: two players capture pieces by enclosing them.
-- Dots and boxes: take turns completing little squares.
-- Memory pairs: a shared board with alternating turns.
-- Reaction duel: react to a signal, with early presses counting as a miss.
-
-Real-time games need latency, input timing and capacity qualification. Reference examples
-include [Board Game Arena's Connect Four](https://en.boardgamearena.com/gamepanel?game=connectfour)
-and [AirConsole's group games](https://www.airconsole.com/games/games-for-groups).

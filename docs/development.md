@@ -463,17 +463,16 @@ short test. Audio uses 64 clients and four simultaneous senders by default.
 `SQUAD_SOAK_SPEAKERS` accepts 2 up to the selected client count to measure greater overlap.
 `SQUAD_SOAK_CLIENTS` accepts 8-256. Eight clients provide a smaller control
 for distinguishing simultaneous-speaker load from distribution to many listeners.
-The hosted macOS workflows use 32 clients and two simultaneous senders with
-`SQUAD_SOAK_PACING=delivery`. They wait for every listener and at least 20 ms of
-source time before sending the next frame. They require every packet, including
-the final frame, within five seconds.
-All source-to-receiver bindings, mono/stereo rows and delayed callbacks remain
-checked. This mode proves complete delivery and decoding, not realtime capacity.
-This fixture setting does not restrict the application or certify greater overlap.
-The Linux matrix executes the full >64-client admission and 64-viewer video
-contracts. Hosted macOS runners execute the native codec, delivery, bundle and
-package contracts but exclude those two scale cases because their virtualized
-TLS and VideoToolbox capacity varies independently of the application.
+Use `SQUAD_SOAK_PACING=delivery` to check complete delivery independently
+of real-time capacity. The source waits for every listener and at least 20 ms
+between frames. Each wait, including the final drain, has a 30-second deadline.
+The test requires every packet, checks the source bindings and decodes audio.
+
+Hosted macOS runners exclude the multi-process audio fanout, admission beyond
+64 clients and 64-viewer video tests. The environment defaults in
+[verify.yml](../.github/workflows/verify.yml) do not run excluded tests.
+The Linux matrix runs these scale tests. On macOS, run the commands above
+locally when evaluating fanout.
 Set `QTEST_FUNCTION_TIMEOUT` above the requested duration plus setup
 and teardown; Qt Test otherwise stops each function after 300 seconds.
 Video extends the first 4K phase to 30 frames per requested second,
@@ -484,16 +483,16 @@ sender and receivers in one process. Audio runs its host in a separate process
 so simulated clients do not share the host's global sender. Neither fixture
 measures acoustic latency.
 
-The 64-client audio test keeps its 90% real-time playout threshold in
+The audio test checks delivery per listener (at least 95%) and 90% real-time playout in
 uninstrumented builds with the default `SQUAD_SOAK_PACING=realtime`, both with
 normal scheduling and 45 ms delays to capture
 and playback callbacks. Network processing continues during those delays.
 Its source follows elapsed sample time. Its simulated output matches the app's
 80 ms sink and 10 ms refill cadence, with underruns counted rather than hidden.
 AddressSanitizer builds send the same packet count from the same speakers, but
-wait for each frame's fanout before sending the next. A five-second delivery
-deadline bounds each frame. They still require at least 95% packet delivery at
-every listener and audible output, without claiming realtime capacity.
+wait for each frame's fanout before sending the next. The same 30-second wait
+limit applies. Each listener must receive at least 95% of packets and produce
+non-silent output. These runs do not establish real-time capacity.
 The 64-viewer test checks 1080p frame delivery and decoding, then isolates a
 delayed connection at the lowest video tier on every build. This permits the
 shared runner to adapt honestly when its own CPU cannot sustain 30 fps.
@@ -806,6 +805,10 @@ Application names and package rules stay in the calling workflow.
 The `yuna-release: true` marker lets the central weekly dispatcher invoke
 `release.yml` when product sources changed. Manual dispatch uses the same path.
 Homebrew and automatic update checks follow stable releases only.
+Automatic distribution requires a published, stable release by
+`nanonative-release-publisher[bot]`. Manual retries use `main` and a stable tag.
+The Microsoft Store build runs separately from [direct package delivery](../.github/workflows/delivery.yml).
+A successful direct release does not establish a successful Store build.
 
 For update verification, run `release.yml` manually on the default branch with
 `force=false` and `macos_preflight=true`. It uses the normal Developer ID,
@@ -841,7 +844,7 @@ release, add the generated `squadspeak.rb` there. Its release/asset markers let
 the existing tap updater open its normal maintenance PR for later releases.
 
 For manual branch verification, use `gh workflow run build-pr.yml --ref <branch>`.
-PR updates cancel obsolete checks. Each merged commit has its own snapshot.
+PR updates cancel obsolete checks.
 Stable releases run one at a time. Builds have read-only repository access.
 Only the publication job can write tags and releases.
 
@@ -853,8 +856,8 @@ from the executable's public QtTest function list and run four at a time, keepin
 all data rows. Realtime load checks run first and alone. Capture checks run alone.
 Fixed-port discovery and desktop tests use resource locks. No failed test is automatically retried.
 
-Dependabot checks GitHub Actions and the Linux Docker base every Sunday at 00:00
-UTC, with one grouped PR per ecosystem. Ubuntu stays on 26.04 and receives digest
+Dependabot checks GitHub Actions, the Linux Docker base and the TeamSpeak Rust
+bridge (Cargo) every Sunday at 00:00 UTC, with one grouped PR per ecosystem. Ubuntu stays on 26.04 and receives digest
 updates. Changing the supported distribution is a separate decision. Custom
 dependency pins in CMake and packaging scripts still require coordinated source
 manifest updates. The central maintenance workflow handles eligible green
