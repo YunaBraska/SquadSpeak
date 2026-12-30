@@ -6108,7 +6108,7 @@ TestCase {
                 verify(client.join(host,"127.0.0.1",channel.servicePort))
                 tryVerify(()=>client.chatReady && client.joined)
             }
-            tryVerify(()=>Object.keys(channel.office.people).length===25,9000)
+            tryVerify(()=>remoteChannel.office.host===host && Object.keys(channel.office.people).length===25,9000)
             verify(channel.officeAction(host,{op:"move",room:0,x:6,y:5}))
             verify(remoteChannel.officeAction(host,{op:"move",room:0,x:7,y:5}))
             studio=activeOffice(0)
@@ -7663,7 +7663,7 @@ TestCase {
             verify(badge(8)?.visible,"A whiteboard beside the cabinets has a different action and must keep its cue")
             verify(channel.decide(remoteChannel.ownId,true))
             verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
-            tryVerify(()=>remoteChannel.chatReady && !!studio.people[remoteChannel.ownId])
+            tryVerify(()=>remoteChannel.office.host===host && !!studio.people[remoteChannel.ownId])
             verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:5}))
             tryVerify(()=>studio.people[remoteChannel.ownId]?.x===5 && studio.people[remoteChannel.ownId]?.y===5)
             tryCompare(child("studioActor_"+remoteChannel.ownId),"x",330)
@@ -9399,7 +9399,7 @@ TestCase {
         verify(channel.decide(remoteChannel.ownId,true))
         verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
         try {
-            tryVerify(()=>remoteChannel.chatReady && !!studio.people[remoteChannel.ownId])
+            tryVerify(()=>remoteChannel.office.host===host && !!studio.people[remoteChannel.ownId])
             verify(channel.officeAction(host,{op:"place",room:0,item:[4,3,0,2,0]}))
             tryVerify(()=>has(4,3,0,0))
             pick(4,3)
@@ -9535,7 +9535,7 @@ TestCase {
         const actor=()=>studio.people[guest]
         officeDenied.clear()
         try {
-            tryVerify(()=>remoteChannel.chatReady && !!actor())
+            tryVerify(()=>remoteChannel.office.host===host && !!actor())
             verify(move(6))
             tryVerify(()=>actor().x===6 && actor().y===5)
             verify(wall(1,2))
@@ -29197,7 +29197,7 @@ TestCase {
         verify(channel.decide(guest,true))
         verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
         try {
-            tryVerify(()=>remoteChannel.chatReady && !!plate())
+            tryVerify(()=>remoteChannel.office.host===host && !!plate())
             verify(channel.officeAction(host,{op:"move",room:0,x:6,y:5}))
             verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:5}))
             verify(remoteSession.setMuted(true))
@@ -29270,7 +29270,7 @@ TestCase {
         verify(channel.decide(remoteChannel.ownId,true))
         verify(remoteChannel.join(host,"127.0.0.1",channel.servicePort))
         try {
-            tryVerify(()=>remoteChannel.chatReady && !!visualChild(office,"studioActor_"+remoteChannel.ownId))
+            tryVerify(()=>remoteChannel.office.host===host && !!visualChild(office,"studioActor_"+remoteChannel.ownId))
             verify(channel.officeAction(host,{op:"move",room:0,x:6,y:5}))
             verify(remoteChannel.officeAction(host,{op:"move",room:0,x:5,y:5}))
             tryCompare(visualChild(office,"studioActor_"+host),"x",390)
