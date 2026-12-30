@@ -88,7 +88,7 @@ AudioModel::AudioModel(const QString& settingsFile, QObject* parent) try
     });
     connect(engine_, &AudioEngine::packetsReady, this, [this] {
         for (const auto& packet : engine_->takePackets()) {
-            if (packet.transmission == transmission_ && voiceActive_ && transmitEnabled_ &&
+            if (packet.transmission == transmission_ && voiceActive_ && microphone_ == squad::MicrophoneMode::Send &&
                     !testingOutput_ && engine_->now() - packet.time <= 120)
                 emit audioPacket(packet.bytes);
         }
@@ -158,7 +158,7 @@ AudioModel::~AudioModel() {
 #ifdef QT_TESTLIB_LIB
 void AudioModel::useTestDevice(std::function<void(std::span<float>)> input,
         std::function<void(std::span<const float>)> output, std::function<void(const QByteArray&)> encoded) {
-    testDevice_ = true;
+    testDevice_ = bool(input);
     QMetaObject::invokeMethod(engine_, [engine=engine_,input,output,encoded] {
         engine->inputDevice = input;
         engine->outputDevice = output;
@@ -196,7 +196,7 @@ void AudioModel::syncEngine(bool newRoute) {
     if (newRoute || !capturing_) activity_.threshold = activation.automatic && activation.minimumEnabled ?
         std::max(activation.thresholdDb,activation.minimumDb) : activation.thresholdDb;
     const AudioEngine::State state{input_,output_,profile_,activation,echoSuppression_,noiseSuppression_,
-        outputVolume_,notificationVolume_,voiceActive_,transmitEnabled_,wantsCapture_,permitted_,deafened_,packetLimit_,route_,transmission_};
+        outputVolume_,notificationVolume_,voiceActive_,microphone_,wantsCapture_,permitted_,deafened_,packetLimit_,route_,transmission_};
     QMetaObject::invokeMethod(engine_,[engine=engine_,state] { engine->configure(state); },Qt::QueuedConnection);
 }
 
@@ -289,7 +289,7 @@ void AudioModel::refreshDevices() {
     }
     if (inputChanged || outputChanged) syncEngine(true);
     if (outputChanged) setAppLanguage(botLanguage_);
-    if (inputChanged && (wantsCapture_ || (voiceActive_ && transmitEnabled_))) {
+    if (inputChanged && needsInput()) {
         if (input_.isNull()) setStatus(tr("Microphone disconnected. Recording paused until the device returns."));
         else ensureCapture();
     }
@@ -648,7 +648,7 @@ bool AudioModel::readBotMessage(const QString& text) {
 }
 
 bool AudioModel::ensureCapture() {
-    if (!wantsCapture_ && !(voiceActive_ && transmitEnabled_)) {
+    if (!needsInput()) {
         permitted_ = false;
         syncEngine();
         return true;
@@ -668,7 +668,7 @@ bool AudioModel::ensureCapture() {
             if (granted.status() != Qt::PermissionStatus::Granted) {
                 wantsCapture_ = false; emit runningChanged(); setStatus(tr("Microphone access was denied."));
                 emit microphoneAccessDenied();
-            } else if (wantsCapture_ || (voiceActive_ && transmitEnabled_)) ensureCapture();
+            } else if (needsInput()) ensureCapture();
         });
         return true;
     case Qt::PermissionStatus::Denied:
@@ -696,7 +696,7 @@ bool AudioModel::retryEchoReference() {
 }
 
 QString AudioModel::echoReference() const {
-    if (!capturing_ || !echoCancellation()) return {};
+    if (!capturing_ || !echoCancellation() || (!wantsCapture_ && microphone_ == squad::MicrophoneMode::LocalLevel)) return {};
     return activity_.deviceReference ? tr("Speaker audio") : tr("App audio only");
 }
 
@@ -744,22 +744,25 @@ bool AudioModel::testOutput() {
     return true;
 }
 
-bool AudioModel::setVoiceState(bool joined, bool transmit, bool pushToTalk, int packetLimit) {
+bool AudioModel::setVoiceState(bool joined, squad::MicrophoneMode microphone, bool pushToTalk, int packetLimit) {
     if (packetLimit < 1 || packetLimit > 4000) return false;
 #ifdef QT_TESTLIB_LIB
     if (!deviceAudioEnabled && joined && !testDevice_) return false;
 #endif
-    if (voiceActive_ == joined && transmitEnabled_ == transmit && pushToTalk_ == pushToTalk &&
+    if (!joined) microphone = squad::MicrophoneMode::Off;
+    if (voiceActive_ == joined && microphone_ == microphone && pushToTalk_ == pushToTalk &&
         packetLimit_ == packetLimit) return true;
     ++transmission_;
     if (voiceActive_ != joined) { ++route_; activity_ = {}; }
     voiceActive_ = joined;
-    transmitEnabled_ = transmit;
+    microphone_ = microphone;
+    activity_.local = activity_.transmit = 0;
+    activity_.sending = false;
     packetLimit_ = packetLimit;
     pushToTalk_ = pushToTalk;
     language_.suspend(!joined || deafened_ || testActive());
     emit activityChanged();
-    if (joined && transmit && !capturing_ && !permitted_) syncEngine();
+    if (needsInput() && !capturing_ && !permitted_) syncEngine();
     return ensureCapture();
 }
 

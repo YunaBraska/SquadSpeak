@@ -5631,8 +5631,9 @@ TestCase {
         verify(fixtures.startHost())
         verify(channel.initialize())
         tryCompare(channel,"chatReady",true)
-        const office=visualChild(view.contentItem,"studio")
-        tryVerify(()=>office?.visible && !!office.me)
+        const currentOffice=()=>visualChild(view.contentItem,"studio")
+        tryVerify(()=>currentOffice()?.visible && !!currentOffice().me)
+        const office=currentOffice()
         verify(!channel.joined)
         const pick=name=>visualChild(office,name)
         const mic=findChild(view,"mute"), speaker=findChild(view,"deafen")
@@ -5705,8 +5706,12 @@ TestCase {
         }
         const restore=preserveTiles(office,[[5,4,0],[9,4,0]])
         const before=session.deafened, mic=session.muted
+        const avatar=()=>pick("studioActor_"+channel.ownId)
+        fixtures.useOfficeMicrophone(true)
         try {
+            verify(fixtures.bindAudioToChannel())
             verify(session.setMuted(false))
+            tryVerify(()=>avatar()?.talking)
             verify(session.setDeafened(false))
             const bed=install(5,89)
             mouseClick(bed)
@@ -5721,11 +5726,12 @@ TestCase {
                 verify(waitForFrame(view.contentItem))
                 verify(fixtures.saveWindow(view,imageDirectory+"/bett.png"))
             }
-            tryVerify(()=>session.muted && session.deafened)
+            tryVerify(()=>session.muted && session.deafened && !avatar().talking)
+            compare(audio.localVoiceLevel,0)
             verify(!pick("studioRestQuiet")?.visible)
             mouseClick(bed,bed.width-8,bed.height-9)
             tryVerify(()=>!office.me.sit)
-            tryVerify(()=>!session.muted && !session.deafened)
+            tryVerify(()=>!session.muted && !session.deafened && avatar().talking)
             verify(session.setMuted(true))
             mouseClick(bed)
             tryVerify(()=>session.muted && session.deafened && office.me.sit)
@@ -5741,7 +5747,11 @@ TestCase {
             const plant=install(9,2)
             verify(!plant.enabled)
             compare(plant.cursorShape,Qt.ArrowCursor)
-        } finally {session.setMuted(mic);session.setDeafened(before);restore()}
+        } finally {
+            fixtures.unbindAudioFromChannel()
+            fixtures.useOfficeMicrophone(false)
+            session.setMuted(mic);session.setDeafened(before);restore()
+        }
     }
     function test_studioBuilderKeepsPeopleAndShowsTheSelectedLayers_data() {
         return [{tag:"desktop",w:1280,h:850},{tag:"phone",w:390,h:760},{tag:"compact",w:320,h:568}]
@@ -6113,8 +6123,57 @@ TestCase {
         }
     }
 
+    function test_studioSoloSpeechMovesOwnPortraitWithoutTransmitting() {
+        const studio=openFreshOffice(), id=channel.ownId
+        const face=()=>visualChild(studio,"studioFigure_"+id)
+        for(let i=0;i<6;i++) verify(fixtures.advanceTime())
+        tryVerify(()=>!!face()?.sleeping)
+        const packets=createTemporaryObject(audioPacketSpy,test)
+        fixtures.useOfficeMicrophone(true)
+        try {
+            verify(fixtures.bindAudioToChannel())
+            verify(session.setMuted(false))
+            tryVerify(()=>face().speaking && !face().sleeping)
+            verify(!audio.voiceSending && audio.transmitLevel===0)
+            if(imageDirectory.length) {
+                verify(waitForFrame(view.contentItem))
+                verify(fixtures.saveWindow(view,imageDirectory+"/studio-solo-speaking.png"))
+            }
+            verify(session.setMuted(true))
+            tryVerify(()=>!face().speaking)
+            verify(!face().sleeping,"Taking a breath or muting must not restore the old idle badge")
+            verify(session.setPushToTalk(true))
+            verify(session.setMuted(false))
+            wait(350)
+            verify(!face().speaking && !audio.voiceSending)
+            verify(session.setPushToTalk(false))
+            tryVerify(()=>face().speaking)
+            verify(!audio.voiceSending && audio.transmitLevel===0)
+            compare(packets.count,0)
+        } finally {
+            fixtures.unbindAudioFromChannel()
+            fixtures.useOfficeMicrophone(false)
+        }
+    }
+    function test_studioWalkingWakesAnIdleResident() {
+        const studio=openFreshOffice(), id=channel.ownId
+        const person=()=>channel.participants.find(p=>p.id===id)
+        const actor=visualChild(studio,"studioActor_"+id)
+        const rest=visualChild(studio,"studioRest_"+id)
+        for(let i=0;i<6;i++) verify(fixtures.advanceTime())
+        tryVerify(()=>person()?.sleeping && rest.visible)
+        const x=studio.me.x===3 ? 8 : 3
+        verify(channel.officeAction(studio.office.host,{op:"move",room:0,x,y:5}))
+        tryVerify(()=>actor.walking)
+        verify(!rest.visible,"A moving resident is awake")
+        if(imageDirectory.length) {
+            verify(waitForFrame(view.contentItem))
+            verify(fixtures.saveWindow(view,imageDirectory+"/studio-wake.png"))
+        }
+        tryVerify(()=>!actor.walking && !person()?.sleeping && !rest.visible)
+    }
     function test_studioAudioUsesTheGameSpeakerStrip() {
-        if (!deviceAudioTests) skip("Requires device audio")
+        if (!deviceAudioTests) fixtures.useOfficeMicrophone(true)
         const previousVolume=audio.outputVolume, previousMuted=remoteSession.muted
         try {
             if(audio.outputAvailable)verify(audio.setOutputVolume(0))
@@ -6217,6 +6276,7 @@ TestCase {
         } finally {
             arcadeSpeech.stop()
             fixtures.unbindShowcaseAudioFromChannel();fixtures.unbindAudioFromChannel()
+            if (!deviceAudioTests) fixtures.useOfficeMicrophone(false)
             remoteSession.setMuted(previousMuted)
             if(audio.outputAvailable)audio.setOutputVolume(previousVolume)
         }

@@ -65,7 +65,7 @@ public slots:
         audio_.cancelNotifications();
         quitting_ = true;
         channel_.leave();
-        audio_.setVoiceState(false, false);
+        audio_.setVoiceState(false, squad::MicrophoneMode::Off);
         audio_.stop();
         const QStringList goodbyes{tr("Catch you later."), tr("Over and out."), tr("See you next time.")};
         if (session_.eventSounds() && audio_.playEvent("quit", goodbyes.at(QRandomGenerator::global()->bounded(int(goodbyes.size()))))) deadline_.start();

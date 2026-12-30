@@ -292,7 +292,7 @@ int main(int argc, char** argv) {
         updateReadiness();
         const auto updateVoice = [&audio, &channel, &session] {
             audio.setVoiceState(channel.joined() || !channel.audioSources().isEmpty(),
-                channel.needsVoiceCapture(), session.pushToTalk(), channel.audioPacketLimit());
+                channel.microphoneMode(), session.pushToTalk(), channel.audioPacketLimit());
             audio.setDeafened(session.deafened());
         };
         QObject::connect(&channel, &LocalChannel::stateChanged, &audio, updateVoice);

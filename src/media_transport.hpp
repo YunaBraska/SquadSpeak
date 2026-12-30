@@ -10,6 +10,8 @@
 #include <mutex>
 
 namespace squad {
+enum class MicrophoneMode { Off, LocalLevel, Send };
+
 // A binding only posts bounded work. Detach under the same lock before either
 // endpoint stops so neither worker ever dereferences a destroyed receiver.
 struct VoicePort final {

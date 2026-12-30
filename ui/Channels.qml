@@ -885,7 +885,7 @@ PanelWindow {
         const name = entry.name || ""
         return entry.protocol === "teamspeak" ? name.replace(/^\[[*clr]?spacer[^\]]*\]/i, "").replace(/^[_-]{3,}$/, "─") : name
     }
-    readonly property var voiceLevels: remote ? network.remoteLevels : Object.assign({}, audio.playbackLevels, {[network.ownId]: audio.transmitLevel})
+    readonly property var voiceLevels: remote ? network.remoteLevels : Object.assign({}, audio.playbackLevels, {[network.ownId]: audio.localVoiceLevel})
     property var speakers: []
     property var speakerExpiry: ({})
     property double nextSpeakerExpiry: 0

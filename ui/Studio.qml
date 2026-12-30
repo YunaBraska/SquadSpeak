@@ -123,6 +123,9 @@ Rectangle {
     readonly property double skyTime:Math.floor(portraitTime/125)*125
     readonly property double ambientTick:motion.activeScene?skyTime:-1
     property double stamp: network.officeNow()
+    // Solo speech never reaches the host. Keep its idle badge suppressed
+    // through pauses using the existing room clock, without a presence ping.
+    property double localAwakeUntil: 0
     readonly property int minutes: Math.floor(stamp/60000)%1440
     readonly property string clockText: String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0")
     readonly property var sky: office.sky || []
@@ -2569,7 +2572,10 @@ Rectangle {
                 readonly property bool resting:seated && onBed
                 readonly property bool onBed:(self || seated) &&
                     root.room.items.some(v=>!v[5] && (v[2]===10 || v[2]===89) && v[0]===person.x && v[1]===person.y)
-                readonly property bool idle:(resting || !!member.sleeping) && !talking
+                onTalkingChanged: if(self && !talking && !root.network.remoteMode)
+                    root.localAwakeUntil=root.network.officeNow()+60*60*1000
+                readonly property bool idle:!walking && !talking && (resting || (!!member.sleeping &&
+                    (!self || root.network.remoteMode || root.stamp>=root.localAwakeUntil)))
                 // Show the occupant without intercepting edits on the selected seat.
                 visible:self || root.nearViewport(x-150,y-220,300,340)
                 enabled:!root.build

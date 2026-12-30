@@ -705,8 +705,16 @@ dialog with the same permissions.
 An identity determines two independent defaults. The initial voice portrait
 comes from the free set. Each client derives the office outfit locally
 until the person chooses a custom look. The portrait beside the name uses
-the existing voice level, animation preference and sleep status. A sleeping
-portrait indicates one hour without speech. It says nothing about typing.
+the existing voice level, animation preference and sleep status. The host
+marks a person idle after one hour without speech or movement. Walking and
+speaking hide the sleep badge immediately. A bed pauses the microphone and
+speaker on entry and restores each unchanged setting on exit.
+
+With voice joined and the microphone open, the last person in a native
+room sees their own speaking animation from local input energy. No speech
+filtering or encoding runs for that indicator. The radio is not a listener.
+Mute, released push-to-talk and leaving voice stop this input. Browsing
+the home office without joining voice does not open the microphone.
 Reduce motion controls portraits and scenery together. Select System, On or Off
 in Settings. Tap a fountain to switch motion on or off locally. Walking stays
 continuous. A speaking border remains visible when the portrait is still.

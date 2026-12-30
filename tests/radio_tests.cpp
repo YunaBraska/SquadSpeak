@@ -924,7 +924,7 @@ private slots:
         QVERIFY(restored.bind(host));
         QVERIFY(host.initialize());
         QTRY_VERIFY_WITH_TIMEOUT(audio.size() >= 8, 15000);
-        QVERIFY(!host.joined() && !host.needsVoiceCapture());
+        QVERIFY(!host.joined() && host.microphoneMode()==squad::MicrophoneMode::Off);
         QCOMPARE(host.audioSources().size(),1);
         squad::VoiceMixer decoder(2);
         double energy=0;

@@ -574,7 +574,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
             }
             peer = peers_.find(socket);
             if (peer == peers_.end()) continue;
-            if (peer->joined && !peer->controller && !peer->sleeping && clock_() - peer->lastSpoke >= 3600000) {
+            if (peer->joined && !peer->controller && !peer->sleeping && clock_() - peer->lastActive >= 3600000) {
                 peer->sleeping = true; broadcastRoster();
             }
         }
@@ -838,16 +838,18 @@ bool LocalChannel::joined() const {
     return c && c->voice && c->accepted;
 }
 
-bool LocalChannel::needsVoiceCapture() const {
-    if (remoteMode() || !joined() || !session_.transmissionAllowed()) return false;
+squad::MicrophoneMode LocalChannel::microphoneMode() const {
+    using Mode = squad::MicrophoneMode;
+    if (remoteMode() || !joined() || !session_.transmissionAllowed()) return Mode::Off;
     const auto c = clients_.value(joinedHostId_);
     // Provider rosters may omit listeners. Native rosters include self and the radio.
-    if (c->external()) return true;
+    if (c->external()) return Mode::Send;
     const auto self = ownId();
-    return std::any_of(c->members.cbegin(), c->members.cend(), [&](const QVariant& entry) {
+    const bool listeners = std::any_of(c->members.cbegin(), c->members.cend(), [&](const QVariant& entry) {
         const auto member = entry.toMap();
         return !member.value("music").toBool() && member.value("id") != self;
     });
+    return listeners ? Mode::Send : Mode::LocalLevel;
 }
 
 int LocalChannel::receiveAudioBitrate() const {
@@ -2379,7 +2381,7 @@ void LocalChannel::acceptPeer(RoomSocket* socket) {
     if (!controller) lastVisits_.remove(id);
     peers_[socket].joined = true;
     peers_[socket].pending = false;
-    peers_[socket].lastSpoke = clock_();
+    peers_[socket].lastActive = clock_();
     if (controller) {
         const auto allowed = control_.value("controllers").toObject().value(peers_[socket].id).toObject().value("remote").toBool()
             && (!peers_[socket].capabilitiesAdvertised || peers_[socket].capabilities.contains("remote-control"));
@@ -2672,8 +2674,7 @@ void LocalChannel::startMedia(RoomSocket* socket) {
     connect(media.get(),&squad::MediaTransport::spoke,this,[this,guard,expected] {
         auto it=peers_.find(guard);
         if (!guard || it==peers_.end() || it->media.get()!=expected) return;
-        it->lastSpoke=clock_();
-        if (it->sleeping) { it->sleeping=false; broadcastRoster(); }
+        markActive(*it);
     });
     media->setRoute([network=voiceNetwork_.get(),link=media.get(),speaker=peer.id,
                      relay=std::shared_ptr<Relay>{},last=QElapsedTimer{}]
@@ -2734,6 +2735,13 @@ void LocalChannel::startMedia(Client& client) {
     refreshListeners();
 }
 
+void LocalChannel::markActive(Peer& peer) {
+    peer.lastActive = clock_();
+    if (!peer.sleeping) return;
+    peer.sleeping = false;
+    broadcastRoster();
+}
+
 void LocalChannel::hostAudio(RoomSocket* socket, const QByteArray& packet, int missing, bool reliable) {
     if (!peers_.contains(socket) || !peers_.value(socket).joined) return;
     auto& peer = peers_[socket];
@@ -2742,8 +2750,7 @@ void LocalChannel::hostAudio(RoomSocket* socket, const QByteArray& packet, int m
         socket->abort(); return;
     }
     if (peer.muted || !peer.available) return;
-    peer.lastSpoke = clock_();
-    if (peer.sleeping) { peer.sleeping = false; broadcastRoster(); }
+    markActive(peer);
     relayAudio(socket, packet, false, missing, reliable);
 }
 

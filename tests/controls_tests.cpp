@@ -187,11 +187,17 @@ public slots:
         if (file.write(data) != data.size()) return {};
         return QUrl::fromLocalFile(path);
     }
+    void useOfficeMicrophone(bool on) {
+        if (!on) { audio_->useTestDevice({}, {}, {}); return; }
+        audio_->useTestDevice([](std::span<float> pcm) {
+            for (size_t i=0; i<pcm.size(); ++i) pcm[i]=(i%192<96) ? .125f : -.125f;
+        }, [](std::span<const float>) {}, {});
+    }
     bool bindAudioToChannel() {
         if (!audio_ || !channel_ || !audioChannelConnections_.isEmpty()) return false;
         const auto updateVoice = [this] {
             audio_->setVoiceState(channel_->joined() || !channel_->audioSources().isEmpty(),
-                channel_->needsVoiceCapture(), session_->pushToTalk(), channel_->audioPacketLimit());
+                channel_->microphoneMode(), session_->pushToTalk(), channel_->audioPacketLimit());
             audio_->setDeafened(session_->deafened());
         };
         audioChannelConnections_.append(connect(channel_.get(), &LocalChannel::stateChanged, audio_.get(), updateVoice));
@@ -204,7 +210,7 @@ public slots:
         for (const auto& connection : audioChannelConnections_) disconnect(connection);
         audioChannelConnections_.clear();
         if (audio_) {
-            audio_->setVoiceState(false, false);
+            audio_->setVoiceState(false, squad::MicrophoneMode::Off);
             audio_->setParticipants({});
         }
         audioTestParticipantReady_ = false;
@@ -458,7 +464,7 @@ public slots:
         return {{"accepted", accepted}, {"testing", testing}, {"capturing", audio_->running()}};
     }
     bool setAudioVoiceState(bool joined, bool transmit) {
-        return audio_->setVoiceState(joined, transmit, true);
+        return audio_->setVoiceState(joined, transmit ? squad::MicrophoneMode::Send : squad::MicrophoneMode::Off, true);
     }
     bool cuesThroughSharedAudioOutput() {
         QTemporaryDir dir;
@@ -471,7 +477,7 @@ public slots:
         // must use the same output as voice, even between conversations.
         if (!model.previewOutput(.55,false) || !heard.tryAcquire(2,700)) return false;
         if (!QTest::qWaitFor([&]{return !model.notificationsActive();},2200)) return false;
-        if (!model.setVoiceState(true,false)) return false;
+        if (!model.setVoiceState(true, squad::MicrophoneMode::Off)) return false;
         heard.tryAcquire(heard.available());
         if (!model.playEvent("game-tower",{},"game-tower-left") || !heard.tryAcquire(2,700)) return false;
         model.cancelNotifications();
@@ -488,7 +494,7 @@ public slots:
                 audible.release();
         }, {});
         const QVariantList sources{QVariantMap{{"id","radio"},{"available",true},{"music",true}}};
-        if (!model.setParticipants(sources) || !model.setVoiceState(true,false)) return false;
+        if (!model.setParticipants(sources) || !model.setVoiceState(true, squad::MicrophoneMode::Off)) return false;
         Guest host(dir.filePath("host")), listener(dir.filePath("visitor"));
         if (remote) {
             if (!listenTestChannel(host.channel) || !radio.bind(host.channel) ||
@@ -577,11 +583,11 @@ public slots:
         input.bindTransport(source.channel);
         output.bindTransport(listener.channel);
         if (!output.setParticipants(listener.channel.audioSources(),listener.channel.joinedHostId()) ||
-            !output.setVoiceState(true,false)) return false;
+            !output.setVoiceState(true, squad::MicrophoneMode::Off)) return false;
         // Let membership settle before the first capture. There is no
         // microphone SSRC yet and the UI cannot negotiate it for us.
         if (firstWord) QTest::qWait(250);
-        if (!input.setVoiceState(true,true,true)) return false;
+        if (!input.setVoiceState(true, squad::MicrophoneMode::Send, true)) return false;
         // Allow both local ICE links to warm up. All three windows share the
         // blocked dispatcher. No timer or buffered tail can fake a conversation.
         if (!firstWord && !QTest::qWaitFor([&]{return heard.available()>=65;},7000)) {
@@ -612,7 +618,7 @@ public slots:
             if (!p.isEmpty()) captures.release();
         });
         const QVariantList peers{QVariantMap{{"id", "peer"}, {"available", true}}};
-        if (!model.setParticipants(peers) || !model.setVoiceState(true, true, true)) return false;
+        if (!model.setParticipants(peers) || !model.setVoiceState(true, squad::MicrophoneMode::Send, true)) return false;
         squad::VoiceMixer sender(2);
         std::array<float, 1920> data{};
         for (size_t i=0; i<data.size(); ++i) data[i] = i%96 < 48 ? .12f : -.12f;
@@ -628,12 +634,12 @@ public slots:
         QCoreApplication::sendPostedEvents(&model, QEvent::MetaCall);
         if (sent.isEmpty() || sent.size()>6) return false;
         sent.clear();
-        if (!captures.tryAcquire(3, 500) || !model.setVoiceState(true, false, true)) return false;
+        if (!captures.tryAcquire(3, 500) || !model.setVoiceState(true, squad::MicrophoneMode::Off, true)) return false;
         QCoreApplication::sendPostedEvents(&model, QEvent::MetaCall);
         if (!sent.isEmpty()) return false;
         if (!model.setDeafened(true) || model.receiveAudio("peer", sender.encode(data,48000).first())) return false;
-        if (!model.setVoiceState(false, false) || !model.setDeafened(false)) return false;
-        if (!model.setVoiceState(true, true, true)) return false;
+        if (!model.setVoiceState(false, squad::MicrophoneMode::Off) || !model.setDeafened(false)) return false;
+        if (!model.setVoiceState(true, squad::MicrophoneMode::Send, true)) return false;
         writes.tryAcquire(writes.available());
         captures.tryAcquire(captures.available());
         return feed() && writes.tryAcquire(4, 800) && captures.tryAcquire(3, 500);
@@ -660,11 +666,11 @@ public slots:
     }
     bool acceptsBotMessage(const QString& text, bool joined, bool deafened) {
         const auto previous = audio_->deafened();
-        audio_->setVoiceState(joined, false);
+        audio_->setVoiceState(joined, squad::MicrophoneMode::Off);
         audio_->setDeafened(deafened);
         const bool accepted = audio_->readBotMessage(text);
         audio_->cancelNotifications();
-        audio_->setVoiceState(false, false);
+        audio_->setVoiceState(false, squad::MicrophoneMode::Off);
         audio_->setDeafened(previous);
         return accepted;
     }

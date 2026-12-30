@@ -28,7 +28,12 @@ public:
         squad::VoiceActivation activation;
         std::optional<double> echo;
         double noise = 0, volume = .5, notification = .5;
-        bool joined = false, transmit = false, preview = false, permitted = false, deafened = false;
+        bool joined = false;
+        squad::MicrophoneMode microphone = squad::MicrophoneMode::Off;
+        bool preview = false, permitted = false, deafened = false;
+        bool recording() const { return joined && microphone != squad::MicrophoneMode::Off; }
+        bool sending() const { return joined && microphone == squad::MicrophoneMode::Send; }
+        bool metering() const { return !preview && microphone == squad::MicrophoneMode::LocalLevel; }
         int packetLimit = 4000;
         quint64 route = 0, transmission = 0;
     };
@@ -40,7 +45,7 @@ public:
     struct Activity {
         bool operator==(const Activity&) const = default;
         QVariantMap levels;
-        double transmit = 0, threshold = -45, input = -96;
+        double transmit = 0, local = 0, threshold = -45, input = -96;
         bool speaking = false, sending = false, deviceReference = false, retry = false;
     };
     struct Notice { QString kind, sound, text; double volume, speechVolume; };
@@ -91,7 +96,7 @@ private:
     bool talking() const;
     bool voiceSending() const;
     void setStatus(const QString& message, bool input = true);
-    bool echoCancellation() const { return state_.profile.echoEnabled && state_.echo.value_or(.5) > 0; }
+    bool echoCancellation() const { return !state_.metering() && state_.profile.echoEnabled && state_.echo.value_or(.5) > 0; }
     State state_;
     QHash<QString,Peer> peers_;
     QElapsedTimer clock_;
@@ -108,6 +113,7 @@ private:
     squad::EchoCanceller echo_{2};
     OutputMonitor outputMonitor_;
     squad::AudioStreamRecovery inputRecovery_, outputRecovery_;
+    double localPeak_ = 0;
     qint64 outputReferenceAt_ = -1, lastPacketAt_ = -1, activityPublishedAt_ = -50;
     bool deviceReference_ = false, testingOutput_ = false, inputFailed_ = false, outputFailed_ = false;
     std::atomic_bool publishing_{false};

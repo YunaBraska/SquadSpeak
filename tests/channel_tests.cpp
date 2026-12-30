@@ -1897,7 +1897,7 @@ private slots:
         QVERIFY(guest.session.setMuted(true));
         QVERIFY(source.joinAndWait(source.channel));
         QVERIFY(guest.joinAndWait(source.channel));
-        QTRY_VERIFY(source.channel.needsVoiceCapture());
+        QTRY_COMPARE(source.channel.microphoneMode(), squad::MicrophoneMode::Send);
         squad::VoiceMixer capture(2), playback(2,40);
         capture.setNoiseSuppression(0.5).setPacketLimit(source.channel.audioPacketLimit());
         QElapsedTimer elapsed;
@@ -1933,7 +1933,8 @@ private slots:
                <<100000.0*(std::clock()-start)/CLOCKS_PER_SEC/elapsed.elapsed();
         QVERIFY(peak>0.01);
     }
-    void microphoneFollowsListenersIncludingMutedGuests() {
+    void microphoneStaysLocalUntilAListenerJoins() {
+        using Mode = squad::MicrophoneMode;
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest");
         QVERIFY(host.listenWithUdp());
@@ -1942,16 +1943,18 @@ private slots:
         QVERIFY(guest.session.setMuted(true));
         QVERIFY(host.joinAndWait(host.channel));
         QTRY_COMPARE(host.channel.participants().size(), 1);
-        QVERIFY(!host.channel.needsVoiceCapture());
+        QCOMPARE(host.channel.microphoneMode(), Mode::LocalLevel);
         QVERIFY(guest.joinAndWait(host.channel));
-        QTRY_VERIFY(host.channel.needsVoiceCapture());
-        QVERIFY(!guest.channel.needsVoiceCapture());
+        QTRY_COMPARE(host.channel.microphoneMode(), Mode::Send);
+        QCOMPARE(guest.channel.microphoneMode(), Mode::Off);
         QVERIFY(host.session.setMuted(true));
-        QVERIFY(!host.channel.needsVoiceCapture());
+        QCOMPARE(host.channel.microphoneMode(), Mode::Off);
         QVERIFY(host.session.setMuted(false));
-        QVERIFY(host.channel.needsVoiceCapture());
+        QCOMPARE(host.channel.microphoneMode(), Mode::Send);
         QVERIFY(guest.channel.leave());
-        QTRY_VERIFY(!host.channel.needsVoiceCapture());
+        QTRY_COMPARE(host.channel.microphoneMode(), Mode::LocalLevel);
+        QVERIFY(host.channel.leave());
+        QCOMPARE(host.channel.microphoneMode(), Mode::Off);
     }
     void officeReactionIsLiveAndLeavesStatusIntact() {
         QTemporaryDir dir;
@@ -6275,7 +6278,7 @@ private slots:
         QVERIFY(host.channel.initialize());
         QTRY_VERIFY(host.channel.chatReady() && !host.channel.office().isEmpty());
         QVERIFY(!host.channel.joined());
-        QVERIFY(!host.channel.needsVoiceCapture());
+        QCOMPARE(host.channel.microphoneMode(), squad::MicrophoneMode::Off);
         QSignalSpy packets(&host.channel,&LocalChannel::audioReceived);
         const auto packet=voicePacket(220);
         QVERIFY(host.channel.sendMusic(packet));

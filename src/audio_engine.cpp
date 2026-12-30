@@ -34,7 +34,7 @@ AudioEngine::AudioEngine() {
 #ifdef QT_TESTLIB_LIB
         if (inputDevice && (state_.joined || phase_ != Phase::Idle) && clock_.elapsed() >= nextTestFrame_) {
             nextTestFrame_ = clock_.elapsed() + 20;
-            if (state_.transmit) {
+            if (state_.recording()) {
                 std::array<float,1920> pcm{};
                 inputDevice(pcm);
                 process(pcm);
@@ -46,7 +46,7 @@ AudioEngine::AudioEngine() {
         advanceNotifications();
         playVoice();
         const auto now = clock_.elapsed();
-        if (state_.joined && state_.transmit && inputRecovery_.due(now)) {
+        if (state_.recording() && inputRecovery_.due(now)) {
             if (capture_ && capture_->bytesAvailable() > 0) consume();
             if (inputRecovery_.due(now)) {
                 stopCapture();
@@ -58,7 +58,7 @@ AudioEngine::AudioEngine() {
             closePlayback();
             beginPlayback();
         }
-        if ((!state_.joined || (state_.deafened && !state_.transmit)) && !state_.preview && phase_ == Phase::Idle && !voiceSink_) playbackTimer_.stop();
+        if ((!state_.joined || (state_.deafened && !state_.recording())) && !state_.preview && phase_ == Phase::Idle && !voiceSink_) playbackTimer_.stop();
         if (now - activityPublishedAt_ >= 50) publish();
     });
 }
@@ -78,8 +78,8 @@ void AudioEngine::configure(const State& next) try {
     const bool output = changed(next.output,state_.output);
     const bool route = next.route != state_.route;
     const bool loop = next.joined && !next.deafened;
-    const bool record = next.permitted && (next.preview || (next.joined && next.transmit));
-    const bool echo = input || output || next.echo != state_.echo || next.profile.echoEnabled != state_.profile.echoEnabled;
+    const bool record = next.permitted && (next.preview || next.recording());
+    const bool echo = input || output || next.metering() != state_.metering() || next.echo != state_.echo || next.profile.echoEnabled != state_.profile.echoEnabled;
     if (input || !record) {
         inputRecovery_.reset();
         if (source_) stopCapture();
@@ -105,6 +105,7 @@ void AudioEngine::configure(const State& next) try {
     if (echo) echo_.setSuppression(next.profile.echoEnabled ? next.echo : std::optional(0.));
     if (route || echo || next.transmission != state_.transmission) {
         mixer_.resetCapture();
+        localPeak_ = 0;
         lastPacketAt_ = -1;
     }
     if (next.activation != state_.activation) mixer_.setVoiceActivation(next.activation);
@@ -128,7 +129,7 @@ void AudioEngine::configure(const State& next) try {
 } catch (const std::exception& error) {
     // Never let an exception escape the event dispatcher or keep recording
     // with an earlier session's transmit permission.
-    state_.transmit = false;
+    state_.microphone = squad::MicrophoneMode::Off;
     stopCapture();
     setStatus(QCoreApplication::translate("AudioModel", error.what()));
 }
@@ -161,7 +162,7 @@ void AudioEngine::setStatus(const QString& message, bool input) {
 }
 
 bool AudioEngine::voiceSending() const {
-    return state_.joined && state_.transmit && !testingOutput_ && (mixer_.voiceActive() || mixer_.capturePending());
+    return state_.sending() && !testingOutput_ && (mixer_.voiceActive() || mixer_.capturePending());
 }
 
 bool AudioEngine::talking() const {
@@ -181,6 +182,9 @@ void AudioEngine::publish() {
     if (values.sending && lastPacketAt_ >= 0 && activityPublishedAt_ - lastPacketAt_ <= 120)
         values.transmit = mixer_.transmitLevel();
     values.threshold = mixer_.activationThresholdDb();
+    if (state_.metering() && !testingOutput_ && localPeak_ > 0 &&
+            20 * std::log10(localPeak_) >= values.threshold) values.local = localPeak_;
+    localPeak_ = 0;
     values.input = mixer_.activationLevelDb();
     values.speaking = mixer_.voiceActive();
     values.deviceReference = deviceReference_;
@@ -194,7 +198,7 @@ void AudioEngine::publish() {
 }
 
 void AudioEngine::beginCapture() {
-    if (state_.input.isNull() || source_ || (!state_.preview && !(state_.joined && state_.transmit))) return;
+    if (state_.input.isNull() || source_ || (!state_.preview && !state_.recording())) return;
     try {
         format_ = preferredFormat(state_.input);
         if (!format_.isValid()) throw std::runtime_error(QT_TRANSLATE_NOOP("AudioModel", "The microphone has no supported audio format"));
@@ -262,6 +266,15 @@ void AudioEngine::consume() {
 }
 
 void AudioEngine::process(std::span<const float> processed) {
+    // A lone speaker only needs a local envelope. Never enqueue their samples
+    // for filtering, echo cancellation or encoding, even for a future listener.
+    if (state_.metering()) {
+        if (processed.empty() || testingOutput_) return;
+        double energy = 0;
+        for (const float v : processed) energy += double(v) * v;
+        localPeak_ = std::max(localPeak_, std::sqrt(energy / processed.size()));
+        return;
+    }
     try {
         auto reference = outputMonitor_.take();
         const auto now = clock_.elapsed();
@@ -275,7 +288,7 @@ void AudioEngine::process(std::span<const float> processed) {
         // Qt provides no capture timestamp. The callback size is not a
         // hardware latency measurement; AEC estimates the remaining delay.
         const bool wasSending = voiceSending();
-        const auto packets = mixer_.encode(processed, format_.sampleRate(), state_.joined && state_.transmit && !testingOutput_,
+        const auto packets = mixer_.encode(processed, format_.sampleRate(), state_.sending() && !testingOutput_,
             [this, now](std::span<float> frame) {
                 const auto clean = echo_.capture(frame, 48000, now, 0);
                 for (size_t i = 0; i < frame.size(); i += 2) {
@@ -306,7 +319,7 @@ void AudioEngine::process(std::span<const float> processed) {
 }
 
 void AudioEngine::sendCapture(QList<QByteArray> packets) {
-    if (!state_.joined || !state_.transmit || testingOutput_) return;
+    if (!state_.sending() || testingOutput_) return;
     const auto now = clock_.elapsed();
     for (const auto& packet : mixer_.pace(std::move(packets), now)) {
         lastPacketAt_ = now;
@@ -354,6 +367,7 @@ void AudioEngine::stopCapture() {
     outputReferenceAt_ = -1; deviceReference_ = false;
     echo_.reset();
     capture_ = nullptr;
+    localPeak_ = 0;
     if (source_) {
         source_->disconnect(this);
         source_->stop();
@@ -619,6 +633,7 @@ void AudioEngine::playVoice() {
             setStatus(QCoreApplication::translate("AudioModel", "Voice playback could not play the audio block completely."), false);
         } else {
             outputRecovery_.progress(clock_.elapsed());
+            if (!source_ || !echoCancellation() || deviceReference_) return;
             // Read back quantized PCM, then apply the same linear volume as
             // QAudioSink. Unplayed/partial blocks never become a reference.
             for (size_t frame = 0; frame < samples.size() / 2; ++frame)
@@ -626,8 +641,7 @@ void AudioEngine::playVoice() {
                     samples[frame * 2 + channel] = playbackFormat_.normalizedSampleValue(data.constData()
                         + frame * playbackFormat_.bytesPerFrame()
                         + (playbackFormat_.channelCount() == 1 ? 0 : channel) * playbackFormat_.bytesPerSample());
-            if (source_ && !deviceReference_) echo_.render(samples, playbackFormat_.sampleRate(), clock_.elapsed(), queuedMs, 2);
-            else if (!source_) echo_.reset();
+            echo_.render(samples, playbackFormat_.sampleRate(), clock_.elapsed(), queuedMs, 2);
         }
     } catch (const std::exception& error) {
         echo_.reset();

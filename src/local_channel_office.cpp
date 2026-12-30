@@ -2267,9 +2267,11 @@ bool LocalChannel::editOffice(RoomSocket* socket,const QJsonObject& a) {
                 if(!other.observer && other.id!=p.id && other.office["room"]==at && other.office["x"]==a["x"]
                    && other.office["y"]==a["y"] && other.office["sit"]==true) return false;
         }
+        const bool moved=p.office["x"]!=a["x"] || p.office["y"]!=a["y"] || sit!=p.office["sit"].toBool();
         const bool changedSeat=sit || p.office["sit"].toBool();
         p.office.insert("x",a["x"]); p.office.insert("y",a["y"]);
         if(sit) p.office.insert("sit",true); else p.office.remove("sit");
+        if(moved) markActive(p);
         if(p.observer) return writeMessage(socket,{{"type","office"},{"id",p.id},{"person",p.office}});
         p.officeMoved=true;
         if(changedSeat)sendOfficePositions();

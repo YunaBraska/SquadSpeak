@@ -134,7 +134,7 @@ public:
     [[nodiscard]] bool hosting() const { return hosting_; }
     [[nodiscard]] bool directBusy() const { return !direct_.isNull(); }
     [[nodiscard]] bool joined() const;
-    [[nodiscard]] bool needsVoiceCapture() const;
+    [[nodiscard]] squad::MicrophoneMode microphoneMode() const;
     [[nodiscard]] int receiveAudioBitrate() const;
     [[nodiscard]] bool requestsAllowed() const { return hostOnly_ || requestsAllowed_; }
     [[nodiscard]] QString ownId() const { return identity_ ? identity_->id() : QString{}; }
@@ -630,7 +630,7 @@ private:
         bool deafened = false;
         bool sleeping = false;
         QString avatar = QStringLiteral("mossling");
-        qint64 lastSpoke = 0;
+        qint64 lastActive = 0;
         qint64 gameWindow = 0;
         int gameRequests = 0, arcadeInputs = 0;
         QSet<QString> gameInvitations;
@@ -815,6 +815,7 @@ private:
     void sampleAudioLink(RoomSocket* socket, int condition);
     void startMedia(RoomSocket* socket);
     void startMedia(Client& client);
+    void markActive(Peer& peer);
     void hostAudio(RoomSocket* socket, const QByteArray& packet, int missing = 0, bool reliable = false);
     void relayAudio(RoomSocket* socket, const QByteArray& packet, bool screenAudio = false, int missing = 0, bool reliable = false);
     void clientMessage(Client& client, const QJsonObject& message, const QByteArray& sealed = {});

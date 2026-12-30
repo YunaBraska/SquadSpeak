@@ -50,6 +50,7 @@ class AudioModel final : public QObject {
     Q_PROPERTY(bool activationOpen READ activationOpen NOTIFY activityChanged)
     Q_PROPERTY(bool voiceSending READ voiceSending NOTIFY activityChanged)
     Q_PROPERTY(QVariantMap playbackLevels READ playbackLevels NOTIFY activityChanged)
+    Q_PROPERTY(double localVoiceLevel READ localVoiceLevel NOTIFY activityChanged)
     Q_PROPERTY(double transmitLevel READ transmitLevel NOTIFY activityChanged)
     Q_PROPERTY(double musicVolume READ musicVolume NOTIFY profileChanged)
     Q_PROPERTY(double outputVolume READ outputVolume NOTIFY profileChanged)
@@ -140,9 +141,12 @@ public:
     [[nodiscard]] double activationThresholdDb() const { return activity_.threshold; }
     [[nodiscard]] double activationLevelDb() const { return activity_.input; }
     [[nodiscard]] bool activationOpen() const { return activity_.speaking; }
-    [[nodiscard]] bool voiceSending() const { return voiceActive_ && transmitEnabled_ && !testActive() && activity_.sending; }
+    [[nodiscard]] bool voiceSending() const { return voiceActive_ && microphone_ == squad::MicrophoneMode::Send && !testActive() && activity_.sending; }
     [[nodiscard]] QVariantMap playbackLevels() const;
     [[nodiscard]] double transmitLevel() const;
+    [[nodiscard]] double localVoiceLevel() const {
+        return microphone_ == squad::MicrophoneMode::LocalLevel && !testActive() ? activity_.local : transmitLevel();
+    }
     [[nodiscard]] double musicVolume() const { return musicVolume_; }
     Q_INVOKABLE bool setMusicVolume(double value);
     Q_INVOKABLE double channelMusicVolume(const QString& source);
@@ -204,7 +208,7 @@ public:
     Q_INVOKABLE bool participantAutomatic(const QString& peer);
     Q_INVOKABLE bool setParticipantAutomatic(const QString& peer, bool enabled);
     Q_INVOKABLE bool setParticipantVolume(const QString& peer, double value);
-    bool setVoiceState(bool joined, bool transmit, bool pushToTalk = false, int packetLimit = 4000);
+    bool setVoiceState(bool joined, squad::MicrophoneMode microphone, bool pushToTalk = false, int packetLimit = 4000);
     bool setParticipants(const QVariantList& participants, const QString& channel = {});
     // The local decoder is stopped before its audio engine. The empty ID
     // returns playback to the regular authorized channel stream.
@@ -282,7 +286,9 @@ private:
     QElapsedTimer clock_;
     QVariantList participants_;
     QHash<QString,double> participantVolumes_;
-    bool wantsCapture_ = false, voiceActive_ = false, transmitEnabled_ = false;
+    bool wantsCapture_ = false, voiceActive_ = false;
+    squad::MicrophoneMode microphone_ = squad::MicrophoneMode::Off;
+    bool needsInput() const { return wantsCapture_ || microphone_ != squad::MicrophoneMode::Off; }
     bool pushToTalk_ = false, testingOutput_ = false, permitted_ = false;
     int packetLimit_ = 4000;
 #ifdef QT_TESTLIB_LIB
