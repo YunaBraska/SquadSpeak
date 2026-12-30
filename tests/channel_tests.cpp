@@ -2890,13 +2890,12 @@ private slots:
         QVERIFY(target.channel.decide(root,true));
         QVERIFY(target.channel.decide(guest,true));
         QVERIFY(source.join(target.channel));
-        QTRY_COMPARE(source.channel.joinedHostId(),dest);
-        QTRY_VERIFY(!source.channel.office().isEmpty());
+        QTRY_COMPARE(source.channel.office().value("host").toString(),dest);
         QVERIFY(source.join(source.channel));
-        QTRY_VERIFY(!source.channel.office().isEmpty());
+        QTRY_COMPARE(source.channel.office().value("host").toString(),root);
         // Configure a door in the actual origin room.
         QVERIFY(source.channel.officeAction(root,{{"op","jump"},{"room",0},{"to",1},{"x",4},{"y",3}}));
-        QTRY_COMPARE(source.channel.joinedHostId(),child);
+        QTRY_COMPARE(source.channel.office().value("host").toString(),child);
         const auto address=QString("127.0.0.1:%1").arg(target.channel.port());
         QVERIFY(source.channel.officeAction(child,{{"op","portal"},{"room",1},{"side",0},{"x",4},
             {"to",dest},{"shareAddress",true},{"address",address}}));
@@ -2907,17 +2906,18 @@ private slots:
         const auto key=door();
         const auto invitation=source.channel.channelInvitation(child,QString("127.0.0.1:%1").arg(source.channel.port()))["code"].toString();
         QVERIFY(visitor.channel.joinAddress(invitation));
-        QTRY_VERIFY(!visitor.channel.office().isEmpty());
+        QTRY_COMPARE(visitor.channel.office().value("host").toString(),child);
         QVERIFY(visitor.channel.officeAction(child,{{"op","move"},{"room",1},{"x",4},{"y",0}}));
         QTRY_COMPARE(visitor.channel.office()["people"].toMap()[guest].toMap()["x"].toInt(),4);
         QVERIFY(visitor.channel.officeAction(child,{{"op","cross"},{"to",dest},{"doorId",key},{"address",address}}));
-        QTRY_COMPARE(visitor.channel.joinedHostId(),dest);
+        QTRY_COMPARE(visitor.channel.office().value("host").toString(),dest);
+        QTRY_VERIFY(visitor.channel.office()["canReturn"].toBool());
         QVERIFY(source.channel.removeOwnedChannel(child));
         QVERIFY(visitor.channel.officeAction(dest,{{"op","return"}}));
         QTRY_VERIFY(visitor.channel.office()["canReturnLobby"].toBool());
         QCOMPARE(visitor.channel.joinedHostId(),dest);
         QVERIFY(visitor.channel.officeAction(dest,{{"op","returnLobby"}}));
-        QTRY_COMPARE(visitor.channel.joinedHostId(),root);
+        QTRY_COMPARE(visitor.channel.office().value("host").toString(),root);
         QTRY_VERIFY(!visitor.channel.office()["canReturn"].toBool());
 #endif
     }
