@@ -5856,6 +5856,13 @@ TestCase {
         verify(waitForPolish(view))
         return studio()
     }
+    function waitForStudioArrival(studio) {
+        // The channel and destination can change before the last step and camera pan.
+        const scene=visualChild(studio,"studioScene")
+        const actor=visualChild(studio,"studioActor_"+channel.ownId)
+        tryVerify(()=>!studio.doorWalk && !scene.arriving && scene.slideX===0 && scene.slideY===0 &&
+                  !actor.walking && actor.x===(studio.me.x+.5)*60 && actor.y===(studio.me.y+.5)*48+72)
+    }
     function openFreshOffice(guests) {
         verify(fixtures.startHost())
         const host=channel.ownId
@@ -7605,6 +7612,7 @@ TestCase {
         studio=activeOffice(0)
         compare(studio.me.x,14)
         compare(studio.me.y,4)
+        waitForStudioArrival(studio)
     }
 
     function test_studioSharedFrameKeepsFinishWhenCyclingPictures() {
@@ -7654,18 +7662,17 @@ TestCase {
             const item=studio.room.items.find(v=>v[2]===kind)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-            // The camera zoom finishes before the arriving avatar and its clickable label.
-            const actor=child("studioActor_"+channel.ownId)
-            tryVerify(()=>Math.abs(actor.x-(studio.me.x+.5)*60)<1 && Math.abs(actor.y-(studio.me.y+.5)*48-72)<1)
+            waitForStudioArrival(studio)
             mouseClick(child("studioFloor"),item[0]*60+30,item[1]*48+24)
             tryVerify(()=>studio.me.x===item[0] && studio.me.y===item[1])
             if(kind===89)tryVerify(()=>studio.me.sit===true)
-            tryVerify(()=>Math.abs(child("studioActor_"+channel.ownId).x-item[0]*60-30)<1)
+            waitForStudioArrival(studio)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
             shot("room-"+theme)
             openStudioRooms();press("studioGo_0")
             studio=activeOffice(0)
+            waitForStudioArrival(studio)
             if(kind===89) {
                 keyClick(Qt.Key_0,Qt.ControlModifier)
                 tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
@@ -11061,15 +11068,22 @@ TestCase {
         const vacancy=()=>visualChild(host.contentItem,"arcadeSlot_2")
         tryVerify(()=>!!vacancy()?.enabled)
         const side=host.game.sides[2]
-        verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]!==side)
-        for(const pane of [host,guest]) {
-            const flag=visualChild(pane.contentItem,"arcadeLobbyTeam_"+side)
-            compare(flag.label,Info.teamName(pane.game.id,side)+"  1/1")
+        function checkTeams(destination) {
+            for(const pane of [host,guest]) {
+                tryVerify(()=>pane.game.sides[2]===destination)
+                for(const team of [0,1]) {
+                    const size=destination===side ? 2 : team===side ? 1 : 3
+                    const label=Info.teamName(pane.game.id,team)+"  1/"+size
+                    tryVerify(()=>visualChild(pane.contentItem,"arcadeLobbyTeam_"+team)?.label===label,
+                              5000,"Both clients must display "+label)
+                }
+            }
         }
+        verify(fixtures.pressAccessible(vacancy()))
+        checkTeams(1-side)
         verify(!visualChild(guest.contentItem,"arcadeSlot_2"))
         verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]===side)
+        checkTeams(side)
     }
 
     function test_relayKeepsTeammatesInViewOnNarrowScreens() {
@@ -16285,17 +16299,12 @@ TestCase {
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(channel.setBlocked(remoteChannel.ownId, true))
         try {
-            view.selectedHost = channel.ownId
-            const menu = findChild(view, "channelInfoDialog")
-            menu.open(); tryCompare(menu, "opened", true)
-            mouseClick(findChild(menu,"roomAccess"))
-            const blocked = visualChild(menu.contentItem, "accessFilter_blocked")
-            verify(blocked !== null && blocked.visible, "Blocked devices must be reachable from the channel menu")
+            const info = openOwnChannelInfo()
             view.requestActivate(); tryCompare(view, "active", true)
-            view.update(); verify(waitForRendering(blocked))
-            mouseClick(blocked)
-            const info = findChild(view, "channelInfoDialog")
-            tryCompare(info, "opened", true)
+            clickAfterLayout(findChild(info,"roomAccess"))
+            tryCompare(info, "accessFilter", "all")
+            const blocked = visualChild(info.contentItem, "accessFilter_blocked")
+            clickAfterLayout(blocked)
             info.addresses = ["100.80.0.186:48764", "192.168.64.1:48764", "[fd6d:e9ed:ff65:3e44:104d:1e05:1885:d90d]:48764"]
             view.update(); verify(waitForRendering(info.contentItem))
             const unblock = visualChild(info.contentItem, "unblock_" + remoteChannel.ownId)
@@ -16308,9 +16317,10 @@ TestCase {
             if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/blocked-devices-" + data.tag + ".png"))
             mouseClick(unblock)
             compare(channel.blockedClients.length, 0)
-            tryVerify(()=>visualChild(menu.contentItem,"accessFilter_blocked")?.total===0)
-            info.close(); menu.open(); tryCompare(menu, "opened", true)
-            menu.close()
+            tryVerify(()=>visualChild(info.contentItem,"accessFilter_blocked")?.total===0)
+            info.close(); tryCompare(info, "visible", false)
+            info.open(); tryCompare(info, "opened", true)
+            info.close()
         } finally { channel.setBlocked(remoteChannel.ownId, false) }
     }
 
