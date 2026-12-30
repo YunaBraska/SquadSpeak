@@ -9713,13 +9713,18 @@ private slots:
             QVERIFY(ready());
             heard.append(packet);
         });
+        // The simulated 200 ms roster delay must not include Opus setup or
+        // accumulate timer overshoot. Stale frames expire after 320 ms.
+        for (int i = 0; i < 10; ++i) sent.append(voicePacket(600 + 30*i));
         link.holdUpstream = delaySender;
         link.holdReliable = !delaySender;
         QVERIFY(source.session.setMuted(false));
-        for (int i = 0; i < 10; ++i) {
-            sent.append(voicePacket(600 + 30*i));
-            QVERIFY(source.channel.sendAudio(sent.last()));
-            QTestEventLoop().enterLoopMSecs(20);
+        QElapsedTimer cadence;
+        cadence.start();
+        for (int i = 0; i < sent.size(); ++i) {
+            QVERIFY(source.channel.sendAudio(sent.at(i)));
+            const auto remaining = (i + 1) * 20 - cadence.elapsed();
+            if (remaining > 0) QTestEventLoop().enterLoopMSecs(int(remaining));
         }
         if (expired) QTestEventLoop().enterLoopMSecs(450);
         QVERIFY(heard.isEmpty());
