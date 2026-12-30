@@ -518,9 +518,9 @@ so they cannot block the sight. Opponents remain visible at the same range.
 The renderer keeps wall materials and lighting stable under frame pressure.
 
 Blackout starts each sector with the squad in the insertion bay. Bots
-wait for a player to leave the bay or hit a sentry. A team consisting
-entirely of substitutes can advance on its own. Once the squad moves
-out, alternating sentries approach the hub along the walkable paths.
+wait for a player to leave the bay or hit a sentry. Losing the last
+connection pauses the match as in other Arcade games. Once the squad
+moves out, alternating sentries approach the hub along the walkable paths.
 They stop short of the bay. The others guard the outer objectives.
 The host generates a separate deck 27 to 41 cells wide with staggered airlocks.
 Each pair starts on its own arc around the reactor, facing the route to its first cache.
