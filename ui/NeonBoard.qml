@@ -10,17 +10,6 @@ import "PulseArt.js" as Pulse
 ArcadeBoard {
     id: root
     readonly property bool extraction: game.game==="evac"
-    // In landscape, keep the opening cue between the map and status panel.
-    // Use their actual edges so a mirrored HUD has the same clearance.
-    readonly property var briefingSlot: {
-        if (height>320) return null
-        const first=radar.x<vitals.x ? radar : vitals
-        const last=first===radar ? vitals : radar
-        const left=first.x+first.width+6, space=last.x-left-6
-        if (space<150) return null
-        const top=routeHint.visible && routeHint.inHeader ? routeHint.y+routeHint.height : 0
-        return Qt.rect(left,top,space,Math.max(0,reticle.y-top))
-    }
     readonly property bool rescue: extraction && objective[2]>=0
     readonly property var contract: d.contract || []
     readonly property int stage: contract[2] || 0
@@ -337,15 +326,32 @@ ArcadeBoard {
         id: briefing
         z: 2
         active: sectorBanner.running && root.visible && root.game.phase==="playing" && !root.game.reconnecting
-        readonly property var slot: active ? root.briefingSlot : null
+        readonly property real headerBottom: Math.max(radar.y+radar.height,vitals.y+vitals.height,
+            routeHint.visible ? routeHint.y+routeHint.height : 0)+6
+        readonly property var slot: {
+            if (!active) return null
+            if (root.height<=320) {
+                // In landscape use the actual edges for a mirrored HUD too.
+                const first=radar.x<vitals.x ? radar : vitals
+                const last=first===radar ? vitals : radar
+                const left=first.x+first.width+6, space=last.x-left-6
+                if (space<150) return null
+                const top=routeHint.visible && routeHint.inHeader ? routeHint.y+routeHint.height : 0
+                return Qt.rect(left,top,space,Math.max(0,reticle.y-top))
+            }
+            // Reserve two lines above the sight, otherwise use the gap between thumbs.
+            if (reticle.y-headerBottom>=20+3*Theme.fontSize(root.width<480 ? 15 : 18)) return null
+            const top=reticle.y+reticle.height+6
+            const inset=actions.columns===1 ? actions.width+16 : 12
+            const bottom=Math.min(movePad.y,actions.columns===1 ? root.height : actions.y,
+                                  sneak.visible && root.height<400 ? sneak.y : root.height)
+            return Qt.rect(inset,top,Math.max(0,root.width-2*inset),Math.max(0,bottom-top-4))
+        }
         width: Math.min(460,slot ? slot.width : Math.max(0,root.width-24))
         x: slot ? slot.x+(slot.width-width)/2 : (root.width-width)/2
-        // An expanded map or a wrapped instruction can occupy the entire
-        // space above the sight. Keep the live objective readable first.
-        readonly property real topEdge: slot ? slot.y : Math.max(radar.y+radar.height,
-            vitals.y+vitals.height,routeHint.visible ? routeHint.y+routeHint.height : 0)+6
+        readonly property real topEdge: slot ? slot.y : headerBottom
         y: slot ? slot.y+(slot.height-height)/2 : Math.max(topEdge,root.height*.43-height)
-        visible: active && y>=topEdge && y+height<=reticle.y
+        visible: active && y>=topEdge && y+height<=(slot ? slot.y+slot.height : reticle.y)
         sourceComponent: Item {
             id: note
             implicitHeight: message.implicitHeight+(briefing.slot ? 12 : 20)

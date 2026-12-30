@@ -15995,14 +15995,30 @@ TestCase {
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/"+row.game+"-"+name+".png"))
         }
         shot("waiting")
+        controllerView.height=540
+        verifyLayout(controllerView)
         pressArcadeControl(host,"arcadeLaunch")
         const brief=pane=>at(pane,"roundBriefing")
-        tryVerify(()=>!!brief(host)?.visible && !!brief(guest)?.visible)
-        verify(brief(host).text.length>6 && !brief(host).truncated)
+        for(const pane of [host,guest]) {
+            const who=pane===host ? "Host" : "Guest"
+            tryVerify(()=>!!brief(pane)?.visible,5000,who+" sees the opening objective")
+            const message=brief(pane)
+            verify(message.text.length>6 && !message.truncated)
+            const rect=item=>item.mapToItem(pane.contentItem,Qt.rect(0,0,item.width,item.height))
+            for(const name of ["neonReticle","neonMovePad","blackoutSneak","neonRepair","blackoutAbility","neonFire","blackoutMission"]) {
+                const control=at(pane,name)
+                if(control?.visible)verify(separateTargets(rect(message.parent),rect(control)),who+" keeps "+name+" clear")
+            }
+        }
         compare(guest.game.duration,host.game.duration)
         compare(guest.game.mode,host.game.mode)
         tryVerify(()=>brief(host).parent.opacity>.99)
         shot("opening")
+        if(imageDirectory.length)verify(fixtures.saveWindow(controllerView,imageDirectory+"/"+row.game+"-guest.png"))
+        controllerView.height=650
+        verifyLayout(controllerView)
+        verify(waitForFrame(controllerView.contentItem))
+        verify(brief(guest)?.visible,"The objective survives a taller guest viewport")
         if (row.game==="evac") {
             resizeGameWindow(320,640)
             clickAfterLayout(hostControl("neonRadar"))
