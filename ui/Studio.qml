@@ -1683,6 +1683,12 @@ Rectangle {
             id:camera
             onCxChanged:scene.focusX=scene.follow(scene.focusX,cx,scene.safeX)
             onCyChanged: {
+                // Before the first layout there is no space to clamp to.
+                // Keep the arrival point until the toolbar and floor fit.
+                if (scene.bottomLimit <= scene.topLimit) {
+                    scene.focusY = cy
+                    return
+                }
                 // Camera easing must not carry the feet under the toolbar.
                 const eased=scene.follow(scene.focusY,cy,scene.safeY)
                 const scale=Math.max(.005,scene.scale)
