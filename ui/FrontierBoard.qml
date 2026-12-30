@@ -789,25 +789,6 @@ ArcadeBoard {
                     if(transition===PointerDevice.UngrabExclusive && root.mode==="wall")root.placeWall()
                 }
             }
-            ArcadeBoard.GridCursor {
-                id:cursor
-                objectName:"frontierCursor"
-                home:root.home;columns:root.cols;rows:root.rows;zoom:viewport.zoom
-                z:6
-                width:root.tile;height:root.rowHeight
-                x:root.px(at)-width/2;y:root.py(at)-height/2
-                enabled:root.alive
-                Accessible.name:Info.title("frontier")
-                Accessible.description:{
-                    if(!activeFocus)return coordinates
-                    const building=root.sites.find(b=>b[0]===at && b[1]===root.seat)
-                    return building ? root.buildings[building[2]]+" · "+coordinates : coordinates
-                }
-                onReveal:viewport.revealControl(cursor)
-                onChoose:root.pick(at)
-                canCancel:root.mode!=="main"
-                onCancel:root.reset()
-            }
             TapHandler {
                 gesturePolicy:TapHandler.DragThreshold
                 // Remember the fighter under the finger at press time. Resolve the
@@ -1275,6 +1256,27 @@ ArcadeBoard {
     ArcadeLandscape {
         id:scenery; scene:"frontier"; match:root.game.id || ""; created:root.game.created || 0
         anchors.fill:viewport
+        // Keep keyboard focus above clouds and night tint, clipped to the battlefield.
+        ArcadeBoard.GridCursor {
+            id:cursor
+            objectName:"frontierCursor"
+            home:root.home;columns:root.cols;rows:root.rows
+            zoom:1
+            width:root.tile*viewport.zoom;height:root.rowHeight*viewport.zoom
+            x:viewport.insetX+column*width-viewport.contentX
+            y:viewport.insetY+row*height-viewport.contentY
+            enabled:root.alive
+            Accessible.name:Info.title("frontier")
+            Accessible.description:{
+                if(!activeFocus)return coordinates
+                const building=root.sites.find(b=>b[0]===at && b[1]===root.seat)
+                return building ? root.buildings[building[2]]+" · "+coordinates : coordinates
+            }
+            onReveal:viewport.revealControl(cursor)
+            onChoose:root.pick(at)
+            canCancel:root.mode!=="main"
+            onCancel:root.reset()
+        }
         onExposedChanged: {
             // Resume at the live positions, without replaying unseen travel or damage.
             if(exposed) {

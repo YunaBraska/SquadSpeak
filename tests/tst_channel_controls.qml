@@ -3327,10 +3327,11 @@ TestCase {
         tryVerify(()=>{
             const pixel=contentPixels()
             const top=marker.mapToItem(view.contentItem,marker.width/2,0)
-            // Fractional device scaling can split the stroke across pixels.
+            // The centre of the gold stroke must keep its colour even under
+            // night and storm clouds. Fractional scaling can split its edges.
             return [1,2,3].some(y=>{
                 const edge=pixel(top.x,top.y+y)
-                return edge.r>.72 && edge.g>.66 && edge.r-edge.b>.2
+                return edge.r>.96 && edge.g>.86 && edge.r-edge.b>.35
             })
         },750,"Keep the focus outline visible when zoomed into fog")
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/frontier-cursor.png"))
