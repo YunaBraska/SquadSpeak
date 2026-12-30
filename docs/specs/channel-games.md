@@ -600,7 +600,11 @@ least five cells from every standing scout. Each new high-water mark
 unlocks a wave of one drone for 2–7 players, two for 8–15 or three for 16.
 Defeated drones count against this sector budget.
 Surviving hunters follow the last audible incident using one shared route
-field. They still need a clear shot and use the same warning as sentries.
+field. On arrival they check branches of that field for two cells in the
+first sector and up to three later on, then return to the last sound and
+stop. Fresh noise redirects the search. An amber scanner shows patrol
+movement. A lock on the local scout adds a charge arc to the radar.
+Hunters still need a clear shot and use the same warning as sentries.
 EMP interrupts pursuit. Hacking turns a drone against other machines for
 ten seconds, then shuts it down. Hunters never count as mission cores.
 

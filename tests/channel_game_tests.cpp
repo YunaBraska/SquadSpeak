@@ -3299,6 +3299,48 @@ private slots:
         QVERIFY(firing());
     }
 
+    void blackoutDronesSweepAroundTheLastShotThenStandDown() {
+        // The second cache is in an empty wing. The partner stays in the hub.
+        Match m(72);
+        QVERIFY(m.assembleBlackoutSquad(2));
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto data=[&] { return m.view()["data"].toObject(); };
+        const auto point=[](QJsonArray v) { return QPointF(v[0].toDouble(),v[1].toDouble()); };
+        const auto start=point(data()["pilots"].toArray()[0].toArray());
+        const auto cache=point(data()["supply"].toArray()[1].toArray());
+        QVERIFY(walkBlackoutTo(m,cache));
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0},{"angle",0}}).accepted);
+        const auto at=point(data()["pilots"].toArray()[0].toArray());
+        const QPointF heard(int(at.x())+.5,int(at.y())+.5);
+        for(int shot=0;shot<3;++shot) {
+            QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",0}}).accepted);
+            for(int i=0;i<5;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QVERIFY(walkBlackoutTo(m,start));
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0},{"angle",0}}).accepted);
+        bool arrived=false, searched=false;
+        for(int tick=0;tick<200;++tick) {
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            const auto drone=data()["drones"].toArray().at(0).toArray();
+            QVERIFY(!drone.isEmpty());
+            const auto pos=point(drone);
+            const auto distance=std::hypot(pos.x()-heard.x(),pos.y()-heard.y());
+            if(distance<.08) arrived=true;
+            if(arrived && distance>1.5) searched=true;
+            if(arrived) QVERIFY(distance<=3.01);
+            if(tick>180) QVERIFY(distance<.08);
+        }
+        QVERIFY(arrived);
+        QVERIFY(searched);
+        // Even a single new shot redirects a surviving hunter. It does not
+        // need to cross another wave threshold or spawn a second drone.
+        QVERIFY(m.act(0,"play",{{"op","pulse"},{"angle",0}}).accepted);
+        for(int i=0;i<9;++i) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        const auto hunters=data()["drones"].toArray();
+        QCOMPARE(hunters.size(),1);
+        const auto offset=point(hunters[0].toArray())-heard;
+        QVERIFY(std::hypot(offset.x(),offset.y())>.8);
+    }
     void blackoutGunfireDrawsAResponseToTheLastHeardPosition() {
         Match m(73);
         QVERIFY(m.assembleBlackoutSquad(2));

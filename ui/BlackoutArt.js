@@ -341,9 +341,10 @@ function wings(c,x,y,r,ink) {
     Art.polygon(c,"#211925",[-4,-1,4,-1,0,3])
     c.restore()
 }
-function sentry(c,armour,charge,unit,mode,drone) {
+function sentry(c,armour,charge,unit,mode,drone,position) {
     const heat=charge/20, live=armour>0, detailed=unit>=39
-    const light=mode==="H"?"#89eeff":mode==="E"?"#d898ff":live ? heat>.65?"#ffbb57":"#ff7354" : "#6affde"
+    const scanning=drone && live && !charge && mode==="-"
+    const light=mode==="H"?"#89eeff":mode==="E"?"#d898ff":scanning?"#ffcb70":live ? heat>.65?"#ffbb57":"#ff7354" : "#6affde"
     const face=(ink,points)=>Art.polygon(c,ink,points)
     const iron="#091319"
     Art.glow(c,0,0,24,22,light,live ? .33+heat*.45:.64)
@@ -356,6 +357,13 @@ function sentry(c,armour,charge,unit,mode,drone) {
         }
 
         return
+    }
+    // Tie the scanner to the existing movement snapshots. No idle redraw.
+    if(scanning && unit>=13) {
+        const x=12*Math.sin(position*1.6)
+        face("#39ffca69",[-2,1,2,1,x+8,26,x-8,26])
+        c.strokeStyle="#edffda8b";c.lineWidth=1.2
+        c.beginPath();c.moveTo(x-7,26);c.lineTo(x+7,26);c.stroke()
     }
     if(charge) {
         face("#43ff6944",[-3,0,3,0,13+heat*8,24,-13-heat*8,24])

@@ -600,7 +600,13 @@ ArcadeBoard {
                     const st=root.stations[i], effect=root.effects[i]||[], drone=i>=root.d.goal
                     if(st[2]<0 || !locate(st,false))continue
                     if(!drone && root.assignment===3 && i!==root.d.cargo)c.globalAlpha=.4
-                    if(drone && !effect[0] && !effect[1])Blackout.wings(c,0,0,7,"#ff795f")
+                    if(drone && !effect[0] && !effect[1]) {
+                        Blackout.wings(c,0,0,7,st[3]?"#ff795f":"#ffcb70")
+                        if(st[3]) {
+                            c.strokeStyle="#ff795f";c.lineWidth=2
+                            c.beginPath();c.arc(0,0,9,-Math.PI/2,Math.PI*(st[3]/10-.5));c.stroke()
+                        }
+                    }
                     else Info.mark(c,effect[1]>0?"hack":effect[0]>0?"impact":"core",0,0,11,effect[1]>0?"#a7f5ff":effect[0]>0?"#d898ff":st[2]?"#ff8466":"#66ffcd")
                     c.restore()
                 }
@@ -1441,7 +1447,7 @@ ArcadeBoard {
                         c.translate(0,-.5*focal/t.z)
                         c.scale(unit/24,unit/24)
                         const mode=t.v[5]
-                        Blackout.sentry(c,armour,charge,unit,mode,t.v[6])
+                        Blackout.sentry(c,armour,charge,unit,mode,t.v[6],t.v[0]+t.v[1])
                         if(armour && (mode==="H" || mode==="E"))
                             Info.mark(c,mode==="H"?"hack":"impact",0,-21,16,mode==="H"?"#a7f5ff":"#d898ff")
                         if(!armour)Info.mark(c,"core",0,0,26,ink)

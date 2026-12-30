@@ -1796,6 +1796,8 @@ void Arcade::Neon::alertSecurity(const Arcade& a, QPointF source, int intensity)
     const int incident=int(source.y())*n+int(source.x());
     if (searchRoute.isEmpty() || searchRoute[incident]!=incident)
         searchRoute=routeTo(source);
+    // Finish the current cell before changing course, even at a corner.
+    for (int i=sites;i<stations.size();++i) stations[i].sweep=0;
     if (wave==previous/32) return;
 
     // Prefer a blind corner about eight cells away. Never materialise on
@@ -1892,7 +1894,24 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
                         return pilot.hp && length(st.p-pilot.p)<8 && clear(st.p,pilot.p);
                     }))) continue;
                 const int cell=int(st.p.y())*n+int(st.p.x());
-                if (st.waypoint<0) st.waypoint=drone ? searchRoute[cell] : supplyRoutes.front()[cell];
+                if (st.waypoint<0 && drone) {
+                    const int back=searchRoute[cell];
+                    if (back==cell) {
+                        if (st.sweep<0) continue;
+                        st.sweep=sector==1 ? 2 : 3;
+                    }
+                    st.waypoint=back;
+                    if (st.sweep>0) {
+                        // Walk the flow field backwards. Stagger the first
+                        // direction so hunters can split up at junctions.
+                        int exits[4], count=0;
+                        for (const int next : {cell+1,cell+n,cell-1,cell-n})
+                            if (searchRoute[next]==cell) exits[count++]=next;
+                        if (count) st.waypoint=exits[(stationIndex-sites)%count];
+                        --st.sweep;
+                        if (!count || !st.sweep) st.sweep=-1;
+                    }
+                } else if (st.waypoint<0) st.waypoint=supplyRoutes.front()[cell];
                 if (st.waypoint<0) continue;
                 const QPointF next(st.waypoint%n+.5,st.waypoint/n+.5);
                 const auto diff=next-st.p;

@@ -247,6 +247,7 @@ struct Arcade final {
         struct Station {
             QPointF p;
             int armour = 3, charge = 0, target = -1, disabled = 0, hacked = 0, operatorSeat = -1, waypoint = -1;
+            int sweep = 0; // 0 approaching sound, positive steps left, -1 returning
         };
         // Flow fields belong to the host. A station stops attracting players
         // when they recover its cargo. The last field leads to the airlock.
