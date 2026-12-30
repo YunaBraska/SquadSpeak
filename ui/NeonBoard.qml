@@ -28,6 +28,7 @@ ArcadeBoard {
     readonly property bool freight: assignment===5 && (stage===1 || stage===4) && !rescue
     readonly property bool escort: extraction && stage===1 && !rescue && !freight
     readonly property var bonus: d.side || []
+    readonly property bool breach: extraction && d.keySite!==undefined && !rescue && alive
     readonly property string missionIcon: rescue || escort ? "rescue" : homebound ? "escort" :
         defend ? "defense" : freight ? (stage===1 ? "parcel" : "delivery") :
         assignment===3 ? "sonar" : assignment===4 ? "impact" : "core"
@@ -246,7 +247,8 @@ ArcadeBoard {
     Component.onCompleted: {
         angle=me[2]||0
         // Joining a round already in progress must not repeat the opening.
-        if (game.phase==="playing" && !game.reconnecting && d.seconds>=game.duration-3)
+        if (game.phase==="playing" && !game.reconnecting && (!extraction || contract[0]===1) &&
+                d.seconds>=game.duration-3)
             sectorBanner.start()
     }
     onDChanged: {
@@ -338,7 +340,12 @@ ArcadeBoard {
         readonly property var slot: active ? root.briefingSlot : null
         width: Math.min(460,slot ? slot.width : Math.max(0,root.width-24))
         x: slot ? slot.x+(slot.width-width)/2 : (root.width-width)/2
-        y: slot ? slot.y+(slot.height-height)/2 : Math.max(12,root.height*.43-height)
+        // An expanded map or a wrapped instruction can occupy the entire
+        // space above the sight. Keep the live objective readable first.
+        readonly property real topEdge: slot ? slot.y : Math.max(radar.y+radar.height,
+            vitals.y+vitals.height,routeHint.visible ? routeHint.y+routeHint.height : 0)+6
+        y: slot ? slot.y+(slot.height-height)/2 : Math.max(topEdge,root.height*.43-height)
+        visible: active && y>=topEdge && y+height<=reticle.y
         sourceComponent: Item {
             id: note
             implicitHeight: message.implicitHeight+(briefing.slot ? 12 : 20)
@@ -361,7 +368,8 @@ ArcadeBoard {
                 horizontalAlignment:Text.AlignHCenter; wrapMode:Text.WordWrap
                 font.pixelSize:Theme.fontSize(briefing.slot ? 14 : root.width<480 ? 15 : 18); font.bold:true
                 color:"white"; textFormat:Text.PlainText
-                text: Info.briefing(root.game.game,root.game.mode,root.assignment,root.d.goal,!!briefing.slot)
+                text: root.breach && !objectiveLabel.visible ? routeHint.instruction :
+                      Info.briefing(root.game.game,root.game.mode,root.assignment,root.d.goal,!!briefing.slot)
                 Accessible.role:Accessible.StaticText; Accessible.name:text
             }
             SequentialAnimation on opacity {
@@ -387,9 +395,10 @@ ArcadeBoard {
         readonly property color ink:!root.alive || root.rescue?"#ff8975":root.homebound?"#62ffcb":
             root.defend?"#8aeaff":root.freight?"#b6adff":root.escort?"#ffce83":"#ffe1a1"
         y:inHeader ? 10 : Math.min(reticle.y-height-6,Math.max(vitals.height+16,radar.height+12))
-        readonly property bool explainStealth: armed && root.contract[0]===1 && !root.d.cargo &&
-            (root.quietStep || root.d.noise>0)
+        readonly property bool explainStealth: armed && ((root.breach && !root.me[5]) ||
+            (root.contract[0]===1 && !root.d.cargo && (root.quietStep || root.d.noise>0)))
         readonly property string instruction: !root.alive ? "SOS" :
+            root.breach ? qsTranslate("GameHelp","Disable the marked sentry") :
             root.rescue || root.escort ? qsTranslate("EchoBoard","Rescue") :
             root.freight ? (root.stage===1 ? qsTranslate("EchoBoard","Supplies") : qsTranslate("ArcadeInfo","Escort")) :
             root.defend ? qsTranslate("ArcadeInfo","Control point") : root.homebound ?
@@ -409,7 +418,7 @@ ArcadeBoard {
             width:parent.width-18
             y:5; color:"#fffbec"; font.pixelSize:13; font.bold:true
             horizontalAlignment:Text.AlignHCenter; textFormat:Text.PlainText
-            wrapMode:routeHint.explainStealth ? Text.WordWrap : Text.NoWrap
+            wrapMode:routeHint.explainStealth || root.breach ? Text.WordWrap : Text.NoWrap
             maximumLineCount:2
             elide:Text.ElideRight
             text:sectorBanner.running && root.lastSector>1 ?
@@ -427,7 +436,8 @@ ArcadeBoard {
             SceneCanvas {
                 visible:root.extraction && !root.homebound
                 width:20;height:20;anchors.verticalCenter:parent.verticalCenter
-                readonly property string action:routeHint.armed ? "fire" : root.missionIcon
+                objectName:"blackoutBearingIcon"
+                readonly property string action:root.breach ? "key" : routeHint.armed ? "fire" : root.missionIcon
                 onActionChanged:requestPaint()
                 onVisibleChanged:if(visible)requestPaint()
                 onPaint:{
@@ -589,7 +599,7 @@ ArcadeBoard {
             readonly property var blips:root.extraction ? root.pilots.map(p=>[p[0],p[1],0,!p[3]]) : root.d.radar||[]
             readonly property var pickups:radar.checked || root.eye[5]<=2 || root.eye[3]<3 ? root.d.gems||[] : []
             readonly property string supplyKey:radar.checked ? (root.d.supply||[]).map(p=>Math.ceil(p[2]/10)).join(",") : ""
-            readonly property string contactsKey:[root.viewer,root.missionIcon,root.bonus.join(","),supplyKey,root.eye[3],root.eye[5],blips.join(";"),
+            readonly property string contactsKey:[root.viewer,root.missionIcon,root.d.keySite,root.bonus.join(","),supplyKey,root.eye[3],root.eye[5],blips.join(";"),
                                                   pickups.join(";"),root.objective.join(","),root.stations.map((s,i)=>s[2]<0 ? "-" : s[0]+","+s[1]+","+s[2]+","+root.lockCharge(i,s)).join(";"),
                                                   root.stage,root.carrier,root.effectKey,(root.d.shields||[]).map(s=>s[0]+","+s[1]).join(";")].join("/")
             onContactsKeyChanged:if(motion.exposed)requestPaint()
@@ -661,7 +671,10 @@ ArcadeBoard {
                     const st=root.stations[i], effect=root.effects[i]||[], drone=root.mobileEnemy(i)
                     if(st[2]<0 || !locate(st,false))continue
                     if(!drone && root.assignment===3 && i!==root.d.cargo)c.globalAlpha=.4
-                    if(drone && !effect[0] && !effect[1]) {
+                    if(i===root.d.keySite) {
+                        c.fillStyle="#151d2b";c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill()
+                        Info.mark(c,"key",0,0,15,"#ffdb79")
+                    } else if(drone && !effect[0] && !effect[1]) {
                         const charge=root.lockCharge(i,st)
                         Blackout.wings(c,0,0,7,charge?"#ff795f":"#ffcb70")
                         if(charge) {
@@ -1417,7 +1430,7 @@ ArcadeBoard {
             for(const gem of root.d.gems||[])add(gem)
             if(root.bonus[2])add([root.bonus[0],root.bonus[1],5])
             root.stations.forEach((s,i)=>{
-                if(s[2]>=0)add([s[0],s[1],4,s[2],s[3],root.effectKey[i],root.mobileEnemy(i)],root.scanning)
+                if(s[2]>=0)add([s[0],s[1],4,s[2],s[3],root.effectKey[i],root.mobileEnemy(i),i===root.d.keySite],root.scanning)
             })
             const goal=root.objective
             if(goal[0]>=0 && (!root.extraction || root.homebound || root.escort || root.freight || root.defend))
@@ -1510,7 +1523,10 @@ ArcadeBoard {
                         c.scale(unit/24,unit/24)
                         const mode=t.v[5]
                         Blackout.sentry(c,armour,charge,unit,mode,t.v[6],t.v[0]+t.v[1])
-                        if(armour && (mode==="H" || mode==="E"))
+                        if(t.v[7]) {
+                            c.fillStyle="#171b29";c.beginPath();c.arc(0,-29,11,0,Math.PI*2);c.fill()
+                            Info.mark(c,"key",0,-29,17,"#ffdb79")
+                        } else if(armour && (mode==="H" || mode==="E"))
                             Info.mark(c,mode==="H"?"hack":"impact",0,-21,16,mode==="H"?"#a7f5ff":"#d898ff")
                         if(!armour)Info.mark(c,"core",0,0,26,ink)
                         c.restore()

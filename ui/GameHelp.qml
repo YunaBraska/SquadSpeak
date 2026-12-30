@@ -141,7 +141,7 @@ PanelDialog {
                 [Info.clock(duration), qsTr("Guess early for more points")], goal]
         }
         case "evac": return [
-            ["◎  →  ◆", qsTranslate("ArcadePane","Pulses")+"  ·  ⚠ 2 s"],
+            ["🔑  →  ◆", qsTr("Disable the marked sentry")],
             [keyboard ? "👣 ⇧" : "👣", qsTr("Sneak up to disarm. Gunfire draws drones.")],
             ["✚  SOS", qsTranslate("EchoBoard","Rescue")+repairKey],
             [keyboard ? "F  15 s" : "✦  15 s",qsTranslate("ArcadePane","Specialist")],

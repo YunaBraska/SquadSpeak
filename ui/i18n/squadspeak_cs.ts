@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Vyřaď označenou věž</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Připliž se a vyřaď stráž. Střelba láká drony.</translation>
         </message>

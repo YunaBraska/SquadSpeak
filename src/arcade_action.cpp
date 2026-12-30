@@ -872,6 +872,7 @@ QVector<int> Arcade::Neon::abilityTargets(const Arcade& a, int seat) const {
         int chosen=-1; double distance=8;
         for (int i=0;i<stations.size();++i) {
             const auto& st=stations[i];
+            if (a.bot(seat) && &st==keyStation()) continue;
             const double d=length(st.p-me.p);
             if (st.armour<=0 || st.hacked || d>=distance || !clear(me.p,st.p)) continue;
             chosen=i; distance=d;
@@ -881,6 +882,7 @@ QVector<int> Arcade::Neon::abilityTargets(const Arcade& a, int seat) const {
     else if (role=="saboteur") {
         for (int i=0;i<stations.size();++i) {
             const auto& st=stations[i];
+            if (a.bot(seat) && &st==keyStation()) continue;
             if (st.armour>0 && !st.hacked && !st.disabled && length(st.p-me.p)<6) targets.append(i);
         }
     } else if (role=="supplier") {
@@ -969,7 +971,8 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
             target = &station;
             distance = range;
         }
-        if (target) {
+        // A stray supporting shot must not finish the squad's breach.
+        if (target && !(a.bot(s) && target==keyStation())) {
             --target->armour;
             target->operatorSeat=s;
             // A glancing hit must not permanently stun a charging sentry.
@@ -1440,6 +1443,7 @@ QJsonObject Arcade::Neon::teamView(const Arcade& a, int sideIndex) const {
         if (noise) data.insert("noise",noise);
         data.insert("effects",effects);
         data.insert("stations", targets);
+        if (keyStation()) data.insert("keySite",0);
         data.insert("goal", sites);
         const auto person=carrier>=0 ? pilots[carrier].p : survivor;
         const bool marker=(contractKind==0 || contractKind==2 || contractKind==5) && !(contractKind==5 && contractPhase==3);
@@ -1722,12 +1726,13 @@ int Arcade::Neon::destination(const Arcade& a, int seat) const {
         if (closest) return count+1+j;
     }
     if (contractPhase>0) return count;
+    if (!automatic && keyStation()) return 0;
     if (contractKind==3) return std::min(cargo,count-1);
     for (int j = 0; j < count; ++j) {
         const int k = (seat/2+j)%count;
-        if (stations[k].armour >= 0) return k;
+        if (stations[k].armour>=0 && (!automatic || &stations[k]!=keyStation())) return k;
     }
-    return count;
+    return keyStation() ? 0 : count;
 }
 
 void Arcade::Neon::supportSquad(Arcade& a, int seat, bool quiet) {
@@ -1778,6 +1783,7 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat, bool quiet) {
     for (int i=0;i<stations.size();++i) {
         const auto& st=stations[i];
         if (st.armour<=0 || st.hacked || length(st.p-p.p)>=8 || !clear(p.p,st.p)) continue;
+        if (&st==keyStation()) continue;
         if (threat<0 || st.charge>stations[threat].charge) threat=i;
     }
     if (p.aimTarget!=threat) {
@@ -1824,6 +1830,9 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat, bool quiet) {
         p.move.setY(1.);
         return;
     }
+    // Stop short of the key's firing lane while covering the approach.
+    // A fallen pilot still takes priority over this guard position.
+    if (goal==0 && keyStation() && length(target-p.p)<9) return;
     if (home && contractPhase!=2 && length(target-p.p) < (contractPhase==1 || contractPhase==4 ? .8 : 2.4) && clear(p.p,target)) return;
     p.angle = routeHeading(p.p, goal);
     // Cover the most urgent threat in range. Reuse the same acquisition
@@ -1937,6 +1946,7 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             if (st.armour<0) continue;
             if (a.clock%10==0) for (auto& other:stations) {
                 if (&other==&st || other.armour<=0 || other.hacked || length(st.p-other.p)>10 || !clear(st.p,other.p)) continue;
+                if (&other==keyStation()) continue;
                 other.operatorSeat=st.operatorSeat;
                 --other.armour; other.charge=0; other.target=-1; break;
             }

@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Schalt dat markéiert Geschütz aus</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Schläich dech un an entschäerf. Schëss lackelen Dronen un.</translation>
         </message>

@@ -130,6 +130,9 @@ function mark(c,id,x,y,size,ink) {
         line(4,21,21,4,21,3,17,4,14,7)
         line(4,14,10,20)
         break
+    case "key":
+        ring(7,8,5); line(11,11,21,21,23,19); line(16,16,19,13)
+        break
     case "fire":
         ring(12,12,8); line(12,1,12,7); line(12,17,12,23); line(1,12,7,12); line(17,12,23,12)
         break

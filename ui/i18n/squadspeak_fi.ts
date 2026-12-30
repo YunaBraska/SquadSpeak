@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Poista merkitty tykki käytöstä</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Hiivi lähelle ja pura aseistus. Laukaukset houkuttelevat drooneja.</translation>
         </message>

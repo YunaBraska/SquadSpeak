@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Iktasd ki a jelölt lövegtornyot</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Lopakodva hatástalaníts. A lövések drónokat vonzanak.</translation>
         </message>

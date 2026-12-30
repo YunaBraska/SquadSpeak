@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Disable di gun wey get mark</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Sneak go near make you disarm am. Gunshot dey draw drones.</translation>
         </message>

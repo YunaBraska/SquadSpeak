@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Kashe igwar da aka yi wa alama</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Lallaɓa ka kashe na’urar. Harbi yana jawo jirage marasa matuƙa.</translation>
         </message>

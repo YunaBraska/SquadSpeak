@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Sett det merkede tårnet ut av spill</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Snik deg inn og avvæpn. Skudd tiltrekker droner.</translation>
         </message>

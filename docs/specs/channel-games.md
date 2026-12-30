@@ -595,6 +595,16 @@ travel as game actions. The host sends the viewer's readiness and remaining
 cooldown, team scan, shield locations and sentry effects in game updates.
 The original repair action remains available to every specialist.
 
+Every sector starts with one marked sentry on the newly generated map.
+A player must sneak up to it, shoot it down or hack it and collect the core
+before control expires. EMP buys time for a quiet approach. The optional
+`keySite` points to the first station while it is armed and hostile. The
+ordinary objective and bearing guide clients without the marker as well.
+Computer teammates can cover other approaches and rescue casualties.
+They cannot clear the marked sentry, even through a hacked turret. A
+disconnected seat follows the same restriction until the player returns.
+An active rescue takes precedence over the route to the marked sentry.
+
 Hold Shift, tap the footprints or move the stick no further than halfway to
 avoid detection from three to eight cells away. Inside three cells a sentry
 can still see a quiet scout. Firing exposes the shooter for 2.5 seconds.

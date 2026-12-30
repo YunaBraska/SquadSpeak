@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Desactiva la torreta marcada</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Acosta-t’hi d’amagat per desactivar-lo. Els trets atreuen drons.</translation>
         </message>

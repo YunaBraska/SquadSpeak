@@ -274,6 +274,12 @@ struct Arcade final {
         QPointF extraction, survivor, defence, side;
         bool sideAvailable = true;
         QVector<QVector<int>> supplyRoutes;
+        // The first generated site changes position every sector. A later
+        // defence reuses its slot for drones, which are ordinary targets.
+        const Station* keyStation() const {
+            return sites && !contractPhase && stations.front().armour>0 && !stations.front().hacked
+                       ? &stations.front() : nullptr;
+        }
         void deploySquad(Arcade&);
         QVector<int> routeTo(QPointF target) const;
         int destination(const Arcade& a, int seat) const;

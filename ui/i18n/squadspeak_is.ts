@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Gerðu merktu fallbyssuna óvirka</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Læðstu nær og afvopnaðu. Skot laða að dróna.</translation>
         </message>

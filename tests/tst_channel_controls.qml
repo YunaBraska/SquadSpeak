@@ -13152,6 +13152,9 @@ TestCase {
         const task=hostControl("blackoutTask")
         tryVerify(()=>task?.visible && task.text.length>0 && !task.truncated)
         compare(ally("blackoutTask").text,task.text)
+        compare(hostControl("blackoutBearingIcon").action,"key")
+        compare(ally("blackoutBearingIcon").action,"key")
+        compare(task.text,qsTranslate("GameHelp","Disable the marked sentry"))
         verify(route.Accessible.name.includes(hostControl("neonFire").Accessible.name),
                "The first waypoint is an armed sentry. Show the action needed to disarm it.")
         tryVerify(()=>host.game.data.seconds<host.game.duration,2500)
@@ -15980,6 +15983,17 @@ TestCase {
         compare(guest.game.mode,host.game.mode)
         tryVerify(()=>brief(host).parent.opacity>.99)
         shot("opening")
+        if (row.game==="evac") {
+            resizeGameWindow(320,640)
+            clickAfterLayout(hostControl("neonRadar"))
+            verify(waitForFrame(view.contentItem))
+            const message=brief(host), task=hostControl("blackoutMission")
+            verify(task.visible)
+            if (message?.visible) {
+                const top=message.parent.mapToItem(task,0,0).y
+                verify(top>=task.height,"A large map must not push the mission over the briefing")
+            }
+        }
         tryVerify(()=>!brief(host)?.visible && !brief(guest)?.visible,7000)
         verify(at(host,"neonFire").enabled)
         leaveGame()

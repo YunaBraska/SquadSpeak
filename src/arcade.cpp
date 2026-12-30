@@ -493,6 +493,9 @@ bool Arcade::valid(const QJsonObject& state) {
                 if (!integer(effect[0],0,80) || !integer(effect[1],0,100) || (effect[0].toInt() && effect[1].toInt())) return false;
             }
             const auto o = data["objective"].toArray();
+            if (data.contains("keySite") && (data["keySite"]!=0 || phase!=0 ||
+                data["stations"].toArray().at(0).toArray().at(2).toInt()<=0 ||
+                data["effects"].toArray().at(0).toArray().at(1)!=0)) return false;
             if (!integer(o[2],-1,n-1) || o[3] != 0) return false;
             for (int i : {0, 1})
                 if (o[i].toDouble(-1) < 1 || o[i].toDouble() >= m.size()-1) return false;

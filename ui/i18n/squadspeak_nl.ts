@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Schakel de gemarkeerde geschutskoepel uit</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Sluip dichterbij en ontwapen. Schoten lokken drones.</translation>
         </message>

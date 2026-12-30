@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Atslēdz iezīmēto lielgabalu</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Pielavies un atbruņo. Šāvieni pievilina dronus.</translation>
         </message>

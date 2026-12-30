@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>గుర్తించిన ఫిరంగిని నిర్వీర్యం చేయండి</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>నిశ్శబ్దంగా దగ్గరికి వెళ్లి నిర్వీర్యం చేయండి. కాల్పులు డ్రోన్లను ఆకర్షిస్తాయి.</translation>
         </message>

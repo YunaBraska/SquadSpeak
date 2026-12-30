@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Çaktivizo topin e shënuar</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Afrohu në heshtje për ta çarmatosur. Të shtënat tërheqin dronë.</translation>
         </message>

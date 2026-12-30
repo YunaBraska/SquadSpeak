@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>გათიშე მონიშნული ქვემეხი</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>ჩუმად მიუახლოვდი და განაიარაღე. სროლა დრონებს იზიდავს.</translation>
         </message>

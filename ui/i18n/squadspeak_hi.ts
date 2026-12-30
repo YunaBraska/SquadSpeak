@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>चिह्नित तोप को निष्क्रिय करें</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>दबे पाँव जाकर निष्क्रिय करो। गोली चलाने से ड्रोन आते हैं।</translation>
         </message>

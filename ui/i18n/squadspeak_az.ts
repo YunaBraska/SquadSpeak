@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>İşarələnmiş topu sıradan çıxar</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Gizlicə yaxınlaşıb söndür. Atəş dronları çəkir.</translation>
         </message>

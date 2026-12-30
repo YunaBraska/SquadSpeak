@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Zima mzinga uliowekwa alama</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Nyata karibu na uzime silaha. Milio ya risasi huvutia droni.</translation>
         </message>

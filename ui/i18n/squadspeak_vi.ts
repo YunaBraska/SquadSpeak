@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Vô hiệu hóa ụ súng được đánh dấu</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Lẻn tới để vô hiệu hóa. Tiếng súng thu hút máy bay không người lái.</translation>
         </message>

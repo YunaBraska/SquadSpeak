@@ -4519,6 +4519,10 @@
     <context>
         <name>GameHelp</name>
         <message>
+            <source>Disable the marked sentry</source>
+            <translation>Απενεργοποίησε τον σημαδεμένο πυργίσκο</translation>
+        </message>
+        <message>
             <source>Sneak up to disarm. Gunfire draws drones.</source>
             <translation>Πλησίασε αθόρυβα για αφόπλιση. Τα πυρά φέρνουν ντρόουν.</translation>
         </message>
