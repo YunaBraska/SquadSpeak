@@ -21026,6 +21026,7 @@ TestCase {
                        wave.mobs.length+wave.total-wave.remaining>=pane.game.teams
             },5000,"The first group has entered and at least one attacker is visible")
             const ice=visualChild(pane.contentItem,"forestIce")
+            verifyClickTarget(ice)
             verify(ice.width>=44 && ice.height>=44,"The emergency skill needs a full touch target")
             const reachBefore=ice.mapToItem(view.contentItem,0,0,ice.width,ice.height)
             press(ice)

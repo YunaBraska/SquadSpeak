@@ -1501,6 +1501,7 @@ ArcadeBoard {
             }
             for(const t of sprites){
                 const s=t.size
+                let incoming=false
                 c.save()
                 if (t.hidden && t.v[2]===4 && t.v[3]>0) {
                     c.globalAlpha=.85
@@ -1611,15 +1612,8 @@ ArcadeBoard {
                     if(root.carrier===t.idx) Info.mark(c,"rescue",32,-21,28,"#ffdd87")
                     if(damage && !root.wards.includes(t.idx))Pulse.fracture(c,damage,s)
                     c.restore()
-                    // Draw the two warning arcs last. A shoulder plate or
-                    // protection ring must never cover an incoming shot cue.
-                    if(!t.distant && !root.ally(t.idx) && t.v[5] && !t.v[6] &&
-                            Math.cos(t.v[2]-bearing)<-.973) {
-                        c.strokeStyle="#ffab61";c.lineWidth=2.5
-                        for(const start of [-.8,Math.PI-.8]) {
-                            c.beginPath();c.arc(0,0,Math.max(11,s*.41),start,start+1.6);c.stroke()
-                        }
-                    }
+                    incoming=!t.distant && !root.ally(t.idx) && t.v[5] && !t.v[6] &&
+                             Math.cos(t.v[2]-bearing)<-.973
                     if(t.v[3]<3) {
                         const bar=Math.max(26,s*.6)
                         c.fillStyle="#14233c";c.fillRect(-bar*.5,-s*.46-3,bar,5)
@@ -1629,6 +1623,16 @@ ArcadeBoard {
                         badges[t.idx]=[Math.round(t.x),Math.round(root.height*.51+t.offset-s*.46-27)]
                 }
                 c.restore()
+                // The pilot is clipped to the corridor. The warning belongs
+                // to the HUD, but only for a visible, armed pilot in range.
+                if(incoming) {
+                    c.strokeStyle="#ffab61";c.lineWidth=2.5
+                    for(const start of [-.8,Math.PI-.8]) {
+                        c.beginPath()
+                        c.arc(t.x,horizon+t.offset,Math.max(11,s*.41),start,start+1.6)
+                        c.stroke()
+                    }
+                }
             }
             steps=nextSteps
             settling=advancing
