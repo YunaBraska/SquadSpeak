@@ -27232,6 +27232,9 @@ TestCase {
             history.scrollTo(history.contentHeight - history.height)
             tryVerify(()=>history.atYEnd && history.contentY>100 && !panel.updating)
             const outer = findChild(view, "channelsScroll").contentItem
+            // Qt Quick Test gives touch and mouse independent clocks. Focus
+            // this shared history with the mouse before its first wheel event.
+            mouseClick(history,history.width/2,history.height/2)
             const outerY = outer.contentY, bottom = history.contentY
             mouseWheel(history, history.width / 2, history.height / 2, 0, 120)
             tryVerify(function() { return history.contentY < bottom - 1 })
