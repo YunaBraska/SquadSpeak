@@ -12,10 +12,6 @@
             <translation>Audio kon niet worden verwerkt voor echo-onderdrukking</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Microfoonweergave is uitgeschakeld.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>De uitvoer levert geen bruikbaar audioformaat.</translation>
         </message>

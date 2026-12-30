@@ -12,10 +12,6 @@
             <translation>Die Echounterdrückung konnte den Ton nicht verarbeiten</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofonanzeige ist aus.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Der Ausgang bietet kein nutzbares Audioformat.</translation>
         </message>

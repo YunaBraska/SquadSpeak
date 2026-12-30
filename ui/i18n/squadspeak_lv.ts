@@ -12,10 +12,6 @@
             <translation>Neizdevās apstrādāt audio atbalss slāpēšanai</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>mikrofona displejs ir izslēgts.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>izvade nenodrošina izmantojamu audio formātu.</translation>
         </message>

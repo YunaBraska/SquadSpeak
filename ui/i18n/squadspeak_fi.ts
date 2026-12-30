@@ -12,10 +12,6 @@
             <translation>Ääntä ei voitu käsitellä kaiunpoistoa varten</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofonin näyttö on pois päältä.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Lähtö ei tarjoa käyttökelpoista äänimuotoa.</translation>
         </message>

@@ -12,10 +12,6 @@
             <translation>Չհաջողվեց մշակել ձայնը արձագանքի չեղարկման համար</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>խոսափողի էկրանն անջատված է:</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Արդյունքը չի ապահովում օգտագործելի աուդիո ձևաչափ:</translation>
         </message>

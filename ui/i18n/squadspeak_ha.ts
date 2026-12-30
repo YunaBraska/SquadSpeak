@@ -12,10 +12,6 @@
             <translation>An kasa sarrafa sauti don cire amon murya</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Nunin makirufo a kashe yake.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Abin fitarwa bai samar da tsarin sauti mai amfani ba.</translation>
         </message>

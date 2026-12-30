@@ -12,10 +12,6 @@
             <translation>Звукот не можеше да се обработи за поништување ехо</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Екранот на микрофонот е исклучен.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Излезот не обезбедува употреблив аудио формат.</translation>
         </message>

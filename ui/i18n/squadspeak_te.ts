@@ -12,10 +12,6 @@
             <translation>ప్రతిధ్వని తొలగింపు కోసం ఆడియోను ప్రాసెస్ చేయలేకపోయింది</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>మైక్రోఫోన్ ప్రదర్శన నిలిపివేయబడింది.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>ఈ అవుట్‌పుట్‌లో ఉపయోగించగల ఆడియో ఫార్మాట్ ఏదీ లేదు.</translation>
         </message>

@@ -12,10 +12,6 @@
             <translation>Не ўдалося апрацаваць гук для падаўлення рэха</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Дысплей мікрафона выключаны.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>выхад не забяспечвае прыдатны аўдыяфармат.</translation>
         </message>

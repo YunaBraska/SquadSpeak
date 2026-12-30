@@ -51,7 +51,12 @@ public:
             markDirty(DirtyMatrix);
         }
         // Motion changes geometry much more often than the atlas frame.
-        if (node->sourceRect()!=tile) node->setSourceRect(tile);
+        if (node->sourceRect()!=tile) {
+            node->setSourceRect(tile);
+            // Qt's software image node stores the new source rect without
+            // invalidating a stationary figure. Redraw only on a pose change.
+            node->markDirty(QSGNode::DirtyMaterial);
+        }
         if (node->rect()!=area) node->setRect(area);
     }
     void trim() {

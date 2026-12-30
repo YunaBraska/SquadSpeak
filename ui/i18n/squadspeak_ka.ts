@@ -12,10 +12,6 @@
             <translation>ექოს გაუქმებისთვის აუდიოს დამუშავება ვერ მოხერხდა</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>მიკროფონის ჩვენება გამორთულია.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>გამომავალი არ იძლევა გამოსაყენებელ აუდიო ფორმატს.</translation>
         </message>

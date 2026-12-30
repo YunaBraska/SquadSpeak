@@ -1037,7 +1037,8 @@ QPair<QString, int> LocalChannel::channelEndpoint(const QString& id) const {
     const auto entry = savedChannels_.value(id).toObject();
     const auto address = entry.value("address").toString();
     const auto discovered = discovery_.hosts.constFind(id);
-    if ((!address.isEmpty() && QHostAddress(address).isNull()) || discovered == discovery_.hosts.cend())
+    const QHostAddress endpoint(address);
+    if (discovered == discovery_.hosts.cend() || (!address.isEmpty() && (endpoint.isNull() || endpoint.isLoopback())))
         return {address, entry.value("port").toInt()};
     return {discovered->address, discovered->port};
 }

@@ -12,10 +12,6 @@
             <translation>Não foi possível processar o áudio para o cancelamento de eco</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>A visualização do microfone está desligada.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>A saída não fornece um formato de áudio utilizável.</translation>
         </message>

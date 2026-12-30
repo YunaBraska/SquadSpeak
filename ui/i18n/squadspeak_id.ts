@@ -12,10 +12,6 @@
             <translation>Audio tidak dapat diproses untuk pembatalan gema</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Tampilan mikrofon mati.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Output tidak menyediakan format audio yang dapat digunakan.</translation>
         </message>

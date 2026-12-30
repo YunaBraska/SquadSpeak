@@ -12,10 +12,6 @@
             <translation>Yankı giderme için ses işlenemedi</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofon göstergesi kapalı.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Çıkış aygıtı kullanılabilir bir ses biçimi sunmuyor.</translation>
         </message>

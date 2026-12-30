@@ -12,10 +12,6 @@
             <translation>Əks-səda emalı səsi işləyə bilmədi</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofon displeyi söndürülüb.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Çıxış istifadə edilə bilən audio formatını təmin etmir.</translation>
         </message>

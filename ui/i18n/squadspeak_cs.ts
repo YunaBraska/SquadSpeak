@@ -12,10 +12,6 @@
             <translation>Zvuk pro potlačení ozvěny se nepodařilo zpracovat</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Zobrazení mikrofonu je vypnuto.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Výstup neposkytuje žádný použitelný audio formát.</translation>
         </message>

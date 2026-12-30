@@ -373,7 +373,11 @@ and a fixed-size numeric address or length-prefixed ASCII name. There is one
 record per address family and reachability class. A two-byte qChecksum covers
 the payload for typing errors. Anyone receiving the link can decode it.
 
-Prefer fresh discovery for the pinned host, then directly connected subnets,
+A loopback-only listener does not advertise its rooms on the LAN.
+LAN announcements cannot replace an explicit DNS name or loopback address
+when reconnecting or reopening a saved room.
+
+For invitation links, prefer fresh discovery for the pinned host, then directly connected subnets,
 public routes and finally other private routes. Only transport failures permit
 trying another route. Abort on identity mismatch or denial. A valid meeting
 token replaces the password until revoked. New devices still need approval.

@@ -12,10 +12,6 @@
             <translation>Heli ei saanud kaja eemaldamiseks töödelda</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofoni näit on välja lülitatud.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Väljund ei paku kasutatavat helivormingut.</translation>
         </message>

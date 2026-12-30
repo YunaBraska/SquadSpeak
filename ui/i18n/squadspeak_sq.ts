@@ -12,10 +12,6 @@
             <translation>Audio nuk mund të përpunohej për anulimin e jehonës</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Ekrani i mikrofonit është i fikur.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Dalja nuk siguron format audio të përdorshëm.</translation>
         </message>

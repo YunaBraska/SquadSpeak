@@ -12,10 +12,6 @@
             <translation>Impossible de traiter l'audio pour l'annulation d'écho</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>L'affichage du microphone est désactivé.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>La sortie ne fournit aucun format audio utilisable.</translation>
         </message>

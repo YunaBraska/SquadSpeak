@@ -12,10 +12,6 @@
             <translation>Impossibile elaborare l'audio per la cancellazione dell'eco</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Il display del microfono è disattivato.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>L'uscita non fornisce un formato audio utilizzabile.</translation>
         </message>

@@ -12,10 +12,6 @@
             <translation>Звукът не можа да бъде обработен за потискане на ехото</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Индикаторът за микрофона е изключен.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Изходът не предоставя поддържан аудио формат.</translation>
         </message>

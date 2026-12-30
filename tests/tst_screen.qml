@@ -24,7 +24,7 @@ TestCase {
     SignalSpy { id: screenChanges; target: channel; signalName: "screenChanged" }
     function initTestCase() {
         session.setMuted(true)
-        session.setAvatarAnimation("off")
+        session.setMotionMode("on")
     }
     function cleanupTestCase() {
         view.close()

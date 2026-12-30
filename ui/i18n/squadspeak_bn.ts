@@ -12,10 +12,6 @@
             <translation>প্রতিধ্বনি বাতিলের জন্য অডিও প্রক্রিয়া করা যায়নি</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>মাইক্রোফোন প্রদর্শন বন্ধ আছে।</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>আউটপুট কোন ব্যবহারযোগ্য অডিও বিন্যাস প্রদান করে না।</translation>
         </message>

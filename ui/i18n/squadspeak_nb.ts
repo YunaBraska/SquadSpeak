@@ -12,10 +12,6 @@
             <translation>Lyden kunne ikke behandles for ekkokansellering</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofonskjermen er av.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Utgangen gir ikke noe brukbart lydformat.</translation>
         </message>

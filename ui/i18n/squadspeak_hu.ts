@@ -12,10 +12,6 @@
             <translation>A visszhangszűrés nem tudta feldolgozni a hangot</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>A mikrofon kijelzése ki van kapcsolva.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>A kimenet nem biztosít használható hangformátumot.</translation>
         </message>

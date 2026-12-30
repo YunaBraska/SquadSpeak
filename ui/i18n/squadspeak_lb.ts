@@ -12,10 +12,6 @@
             <translation>Den Toun konnt net fir d'Echoënnerdréckung verschafft ginn</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofon Display ass aus.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>D'Output gëtt keen benotzbaren Audioformat.</translation>
         </message>

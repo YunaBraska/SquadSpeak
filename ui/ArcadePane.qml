@@ -314,7 +314,10 @@ Item {
                 Layout.fillWidth: true; Layout.preferredWidth: 1
                 // Let the options yield to the roster and Start. Crop the art
                 // before making any interactive settings scroll.
-                readonly property real artHeight: lobby.compact ? 0 : Math.min(170,root.height*.22)
+                // Keep all team headers in view before spending the remaining space on artwork.
+                readonly property real artHeight: lobby.compact ? 0 :
+                    slots.groups>slots.columns && root.grouped ? Math.min(126,root.height*.12) :
+                    Math.min(170,root.height*.22)
                 Layout.fillHeight: true
                 Layout.preferredHeight: settings.implicitHeight + (artHeight ? artHeight+lobby.rowSpacing : 0)
                 Layout.maximumHeight: lobby.split ? Number.POSITIVE_INFINITY : Layout.preferredHeight

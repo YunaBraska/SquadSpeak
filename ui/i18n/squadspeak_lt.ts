@@ -12,10 +12,6 @@
             <translation>Nepavyko apdoroti garso aidui slopinti</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>mikrofono ekranas išjungtas.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Išvestis nesuteikia tinkamo garso formato.</translation>
         </message>

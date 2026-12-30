@@ -12,10 +12,6 @@
             <translation>Datele audio nu au putut fi procesate pentru anularea ecoului</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Afișajul microfonului este oprit.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Ieșirea nu oferă niciun format audio utilizabil.</translation>
         </message>

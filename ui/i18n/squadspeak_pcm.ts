@@ -12,10 +12,6 @@
             <translation>Echo removal no fit process the audio</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Microphone display dey off.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Output no get any audio format wey fit work.</translation>
         </message>

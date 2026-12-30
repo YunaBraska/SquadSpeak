@@ -641,6 +641,7 @@ private slots:
         const QString map = forest ? "paths" : "map";
         QTRY_COMPARE(data()[map].toList().size(), forest ? 2 * teams : 41);
         const auto initial = data()[map];
+        const int seconds = data()["seconds"].toInt();
         if (forest) {
             const auto hostView = [&] { return host.channel.currentGame()["data"].toMap(); };
             QCOMPARE(initial, hostView()[map]);
@@ -674,7 +675,8 @@ private slots:
         if (forest) {
             QVERIFY(!data()["mobs"].toList().isEmpty());
         } else {
-            QVERIFY(data()["seconds"].toInt() < 180);
+            QVERIFY(seconds > 0);
+            QTRY_VERIFY(data()["seconds"].toInt() > 0 && data()["seconds"].toInt() < seconds);
             QCOMPARE(data()["pilots"].toList().size(), 16);
         }
         QVERIFY(perUpdate < 2900);
@@ -8305,12 +8307,19 @@ private slots:
         QVERIFY(viewer.channel.chatReady());
     }
 
-    void savedDnsNameSurvivesDiscoveryAndExplicitRejoins() {
+    void savedEndpointSurvivesDiscoveryAndExplicitRejoins_data() {
+        QTest::addColumn<QString>("address");
+        QTest::newRow("dns") << QString("localhost");
+        QTest::newRow("loopback") << QString("127.0.0.1");
+    }
+
+    void savedEndpointSurvivesDiscoveryAndExplicitRejoins() {
+        QFETCH(QString, address);
         QTemporaryDir dir;
         Device host(dir.filePath("host"), "Host"), client(dir.filePath("client"), "Client");
         QVERIFY(host.channel.listen(QHostAddress::AnyIPv4));
         QVERIFY(host.channel.decide(client.channel.ownId(), true));
-        QVERIFY(client.channel.openAddress("localhost:" + QString::number(host.channel.port())));
+        QVERIFY(client.channel.openAddress(address + ":" + QString::number(host.channel.port())));
         QTRY_VERIFY(client.channel.chatReady());
         QVERIFY(client.channel.startDiscovery());
         QUdpSocket publisher;
@@ -8326,18 +8335,20 @@ private slots:
         const auto discovered = [&] {
             for (const auto& value : client.channel.hosts()) {
                 const auto entry = value.toMap();
-                if (entry.value("id").toString() == host.channel.ownId())
-                    return !QHostAddress(entry.value("address").toString()).isNull();
+                if (entry.value("id").toString() == host.channel.ownId()) {
+                    const QHostAddress endpoint(entry.value("address").toString());
+                    return !endpoint.isNull() && !endpoint.isLoopback();
+                }
             }
             return false;
         };
         QTRY_VERIFY(discovered());
         QVERIFY(joinSavedVoice(client.channel, host.channel.ownId()));
-        QCOMPARE(client.channel.savedChannels().first().toMap().value("address").toString(), QString("localhost"));
+        QCOMPARE(client.channel.savedChannels().first().toMap().value("address").toString(), address);
         QVERIFY(client.channel.closeChat(host.channel.ownId()));
         QVERIFY(client.channel.openSavedChat(host.channel.ownId()));
         QTRY_VERIFY(client.channel.chatReady());
-        QCOMPARE(client.channel.savedChannels().first().toMap().value("address").toString(), QString("localhost"));
+        QCOMPARE(client.channel.savedChannels().first().toMap().value("address").toString(), address);
     }
 
     void hostOnlyIgnoresSavedVoiceAndRemoteIntent() {
@@ -9055,6 +9066,8 @@ private slots:
         QVERIFY(second.channel.controlRequests().isEmpty());
         QVERIFY(first.joinAndWait(first.channel));
         QVERIFY(client.joinAndWait(client.channel));
+        QTRY_COMPARE(client.channel.chatHostId(), client.channel.ownId());
+        QTRY_VERIFY(client.channel.chatReady());
         QVERIFY(client.channel.sendChat("Personal history")); QTRY_VERIFY(!client.channel.chatPending());
         QVERIFY(!client.channel.messages().isEmpty());
         QVERIFY(client.channel.chooseRemoteOffer(first.channel.ownId()));

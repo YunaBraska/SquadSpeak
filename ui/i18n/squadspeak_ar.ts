@@ -12,10 +12,6 @@
             <translation>تعذر معالجة الصوت لإلغاء الصدى</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>عرض الميكروفون متوقف.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>لا يوفر الخرج تنسيق صوت قابلًا للاستخدام.</translation>
         </message>

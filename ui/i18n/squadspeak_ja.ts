@@ -12,10 +12,6 @@
             <translation>エコー除去で音声を処理できませんでした</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>マイク表示がオフです.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>出力に使用可能なオーディオ形式がありません.</translation>
         </message>

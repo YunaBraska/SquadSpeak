@@ -12,10 +12,6 @@
             <translation>Жаңғырықты басу үшін дыбысты өңдеу мүмкін болмады</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>микрофон дисплейі өшірулі.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>шығыс ешбір қолдануға болатын аудио пішімін қамтамасыз етпейді.</translation>
         </message>

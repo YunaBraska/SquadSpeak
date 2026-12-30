@@ -12,10 +12,6 @@
             <translation>Ljudet kunde inte bearbetas för ekoreducering</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofonvisningen är avstängd.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Utgången saknar ett användbart ljudformat.</translation>
         </message>

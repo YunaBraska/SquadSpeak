@@ -12,10 +12,6 @@
             <translation>Не вдалося обробити звук для приглушення відлуння</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>дисплей мікрофона вимкнено.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Вихід не забезпечує придатний аудіоформат.</translation>
         </message>

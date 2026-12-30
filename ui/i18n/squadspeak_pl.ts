@@ -12,10 +12,6 @@
             <translation>Nie udało się przetworzyć dźwięku w celu usunięcia echa</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Wyświetlanie mikrofonu jest wyłączone.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Wyjście nie udostępnia użytecznego formatu audio.</translation>
         </message>

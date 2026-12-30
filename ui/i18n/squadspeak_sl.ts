@@ -12,10 +12,6 @@
             <translation>Zvoka ni bilo mogoče obdelati za odpravljanje odmeva</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Prikaz mikrofona je izklopljen.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Izhod ne zagotavlja uporabne zvočne oblike.</translation>
         </message>

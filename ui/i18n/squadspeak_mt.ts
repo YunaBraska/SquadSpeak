@@ -12,10 +12,6 @@
             <translation>Ma setax jiġi pproċessat l-awdjo għat-tneħħija tal-eku</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Id-displej tal-mikrofonu huwa mitfi.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>L-output ma jipprovdi l-ebda format tal-awdjo li jista' jintuża.</translation>
         </message>

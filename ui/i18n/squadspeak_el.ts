@@ -12,10 +12,6 @@
             <translation>Δεν ήταν δυνατή η επεξεργασία ήχου για ακύρωση ηχούς</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Η οθόνη μικροφώνου είναι απενεργοποιημένη.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Η έξοδος δεν παρέχει χρησιμοποιήσιμη μορφή ήχου.</translation>
         </message>

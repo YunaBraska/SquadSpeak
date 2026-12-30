@@ -12,10 +12,6 @@
             <translation>Lyden kunne ikke behandles til ekkoreduktion</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofonvisningen er slået fra.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Outputtet har intet brugbart lydformat.</translation>
         </message>

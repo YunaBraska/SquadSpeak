@@ -12,10 +12,6 @@
             <translation>L'audio na po betg vegnir elavurà per la suppressiun d'eco</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>L'indicaziun dal microfon è deactivada.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>La sortida na porscha nagin format audio utilisabel.</translation>
         </message>

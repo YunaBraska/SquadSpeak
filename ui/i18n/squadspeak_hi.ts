@@ -12,10 +12,6 @@
             <translation>प्रतिध्वनि रद्द करने के लिए ऑडियो संसाधित नहीं हो सका</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>माइक्रोफोन प्रदर्शन बंद है.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>आउटपुट कोई उपयोगी ऑडियो प्रारूप उपलब्ध नहीं कराता.</translation>
         </message>

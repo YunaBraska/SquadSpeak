@@ -12,10 +12,6 @@
             <translation>Níorbh fhéidir an fhuaim a phróiseáil don chealú macalla</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Tá taispeáint micreafón múchta.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Ní sholáthraíonn an t-aschur aon fhormáid fuaime inúsáidte.</translation>
         </message>

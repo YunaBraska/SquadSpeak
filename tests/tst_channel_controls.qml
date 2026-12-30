@@ -7118,7 +7118,7 @@ TestCase {
             mouseWheel(office,office.width/2,office.height/2,0,-2400)
             tryVerify(()=>Math.abs(child("studioScene").scale-office.fit)<.01)
             verifyClickTarget(child("studioFloor"))
-            mouseClick(child("studioFloor"),14*60+55,4*48+24)
+            mouseClick(child("studioFloor"),office.room.w*60-5,4*48+24)
             verify(waitForFrame(view.contentItem))
             tryVerify(()=>child("studioBuildDoor")?.visible)
             tap("studioBuildDoor")
@@ -8253,28 +8253,29 @@ TestCase {
         const child=name=>visualChild(view.contentItem,name)
         let studio=openFreshOffice()
         const send=a=>verify(channel.officeAction(studio.office.host,a))
+        // Use adjacent furniture on the same side of the arcade partition.
+        const restore=preserveTiles(studio,[[4,4,0],[5,4,0]])
+        send({op:"place",room:0,item:[5,4,1,4,0,0]})
         send({op:"place",room:0,item:[4,4,100,4,0,0]})
         send({op:"pet",room:0,slot:0,kind:1,before:0})
         tryVerify(()=>!!child("studioPet_0")?.visible)
         const cat=child("studioPet_0")
         compare(cat.cell,164)
-        send({op:"move",room:0,x:4,y:3,sit:true})
+        send({op:"move",room:0,x:5,y:4,sit:true})
         tryVerify(()=>studio.me.sit)
         const start=channel.officeNow()
-        tryVerify(()=>cat.walking || cat.cell===124,12500)
+        tryVerify(()=>cat.walking || cat.cell===165,12500)
         verify(channel.officeNow()-start>=3000)
-        tryVerify(()=>cat.cell===124 && cat.snoozing && cat.onLap)
+        tryVerify(()=>cat.cell===165 && cat.snoozing && cat.onLap)
         if(imageDirectory.length) {
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/studio-lap.png"))
         }
         send({op:"move",room:0,x:6,y:4})
         tryVerify(()=>!studio.me.sit && !cat.onLap)
-        compare(cat.cell,124)
+        compare(cat.cell,165)
         verify(cat.snoozing)
-        // Do not leave a second equally attractive bed for another animal.
-        send({op:"erase",room:0,x:4,y:4})
-        tryVerify(()=>!studio.room.items.some(v=>v[0]===4 && v[1]===4 && v[2]===100))
+        restore()
     }
 
     function test_studioBusyOfficeConvergesWithEightMovingResidents() {
@@ -9133,7 +9134,7 @@ TestCase {
         compare(studio.room.style.slice(0,2).join(","),"2,5")
         verify(studio.room.items.some(it=>it[2]===103))
         verify(!studio.room.items.some(it=>[1,3,7,8,11,14,46,48].includes(it[2])))
-        keyClick(Qt.Key_0,Qt.ControlModifier)
+        if (!studio.overview) keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         const bench=studio.room.items.findIndex(it=>it[2]===102)
         verify(bench>=0)
@@ -9219,7 +9220,7 @@ TestCase {
         press("studioApply")
         tryVerify(()=>has(5,8,98,3) && has(6,8,98,3))
         press("studioDone")
-        keyClick(Qt.Key_0,Qt.ControlModifier)
+        if (!studio.overview) keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         const use=(x,y,k)=>press("studioUse_"+studio.room.items.findIndex(v=>v[0]===x && v[1]===y && v[2]===k))
         use(5,2,97)
@@ -9936,7 +9937,7 @@ TestCase {
         press("studioFinish")
         tryVerify(()=>has(3,0,12,1))
         press("studioDone")
-        keyClick(Qt.Key_0,Qt.ControlModifier)
+        if (!studio.overview) keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         const frame=()=>studio.room.items.find(v=>v[2]===12 && v[0]===3)
         press("studioUse_"+studio.room.items.findIndex(v=>v[2]===12 && v[0]===3))
@@ -9964,7 +9965,7 @@ TestCase {
         let {studio,child,press,shot,pick}=openStudioBuilder()
         const plans=[[2,0,14,82,"Bad"],[7,10,15,89,"Schlafzimmer"],[0,4,16,90,"Atrium"]]
         for(const [x,y,theme,kind,label] of plans.slice(0,supporterLicense.directDistribution?3:2)) {
-            if(studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+            if (studio.overview && !studio.build) keyClick(Qt.Key_0,Qt.ControlModifier)
             if(!studio.build)press("studio_build")
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
             const count=studio.rooms.length
@@ -9974,26 +9975,26 @@ TestCase {
             studio=activeOffice(count)
             tryVerify(()=>studio.room.items.some(v=>v[2]===kind))
             const item=studio.room.items.find(v=>v[2]===kind)
-            keyClick(Qt.Key_0,Qt.ControlModifier)
+            if (!studio.overview) keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
             waitForStudioArrival(studio)
             mouseClick(child("studioFloor"),item[0]*60+30,item[1]*48+24)
             tryVerify(()=>studio.me.x===item[0] && studio.me.y===item[1])
             if(kind===89)tryVerify(()=>studio.me.sit===true)
             waitForStudioArrival(studio)
-            keyClick(Qt.Key_0,Qt.ControlModifier)
-            tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+            if (studio.overview) keyClick(Qt.Key_0,Qt.ControlModifier)
+            tryVerify(()=>!studio.overview && Math.abs(child("studioScene").scale-studio.zoom)<.01)
             shot("room-"+theme)
             openStudioRooms();press("studioGo_0")
             studio=activeOffice(0)
             waitForStudioArrival(studio)
             if(kind===89) {
-                keyClick(Qt.Key_0,Qt.ControlModifier)
+                if (!studio.overview) keyClick(Qt.Key_0,Qt.ControlModifier)
                 tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
                 tryVerify(()=>!!child("studioAdjacentPicture_"+count)?.visible)
             }
         }
-        if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+        if (!studio.overview) keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         shot("house")
     }
@@ -14624,8 +14625,9 @@ TestCase {
         verify(waitForFrame(controllerView.contentItem))
         if(!fits()) {
             const latest=findChild(controllerView,"latestMessages")
-            tryVerify(()=>latest?.visible && latest.enabled,1500,"Jump from the first unread message to the rematch")
-            clickAfterLayout(latest)
+            tryVerify(()=>fits() || (latest?.visible && latest.enabled),1500,"Jump from the first unread message to the rematch")
+            verifyLayout(controllerView)
+            if (!fits()) mouseClick(latest)
         }
         tryVerify(fits,1500,"A visible invitation must include the complete Join button")
         return {panel,records,join,chatTab}
@@ -17187,7 +17189,11 @@ TestCase {
             const remote=visualChild(guest.contentItem,"playerRing_"+i)
             verify(local && remote && local.visible && remote.visible)
             compare(local.border.color,remote.border.color)
-            compare(visualChild(guest.contentItem,"snakeName_"+i).color,remote.border.color)
+            const label=visualChild(guest.contentItem,"snakeName_"+i)
+            if (i===guest.localSeat) {
+                verify(label.color.hslLightness<.25 && label.parent.color.hslLightness>.6,
+                       "My name must stay legible on the light local marker")
+            } else compare(label.color,remote.border.color)
             colors.add(String(remote.border.color))
         }
         compare(colors.size,6)
@@ -17653,6 +17659,7 @@ TestCase {
             verify(waitForFrame(surface))
             return grabImage(surface)
         }
+        verify(waitForFrame(surface))
         const first=sample(115)
         verify(!first.equals(sample(345)),"Arms, legs or wings must change even at the same body angle")
         verify(first.equals(sample(1035)),"A complete cycle returns to the same pose")
@@ -21666,10 +21673,11 @@ TestCase {
         mouseClick(chatButton)
         tryVerify(()=>board.visible && !chat.visible && !draft.visible)
         save("game-phone-full-"+row.tag)
-        const leaveRoom=findChild(view,"leaveViewedChannel")
-        verify(!leaveRoom.visible && visualChild(board,"gameLeave").visible)
+        const leaveRoom=()=>findChild(view,"leaveViewedChannel")?.visible
+        verify(!leaveRoom() && visualChild(board,"gameLeave").visible)
         mouseClick(hostButton)
-        tryVerify(()=>hosts.visible && !chat.visible && board.visible && leaveRoom.visible)
+        tryVerify(()=>hosts.visible && !chat.visible && board.visible && !leaveRoom() &&
+                      visualChild(board,"gameLeave").visible && findChild(view,"addChannel")?.visible)
         verify(waitForPolish(view))
         verify(findChild(view,"historyGrip").width>=44,"The host list must leave enough room for the drag handle")
         save("game-hosts-"+row.tag)
@@ -21831,7 +21839,8 @@ TestCase {
         // An authenticated connection is reachability evidence. The retained
         // endpoint is not proof that the host remains available after expiry.
         remoteChannel.stopHost()
-        tryCompare(row(remoteChannel.ownId).parent.parent, "groupDisconnected", true, 9000)
+        fixtures.advanceTime()
+        tryVerify(()=>row(remoteChannel.ownId)?.parent.parent.groupDisconnected,9000)
         const section = visualChild(view.contentItem, "disconnectedHosts_" + remoteChannel.ownId)
         verify(section && section.visible)
         compare(section.text, "Status unknown")
@@ -23911,7 +23920,7 @@ TestCase {
         verify(showsText(panel, "The selected audio device is no longer available."), "Stopping input must not hide an output error")
         view.settingsPage = 1
         verify(audio.stop())
-        verify(showsText(panel, "Microphone preview is off."))
+        tryVerify(()=>showsText(panel, "Microphone preview is off."))
         verify(!showsText(panel, "The selected audio device is no longer available."))
         view.settingsPage = 2
         const muted = session.deafened
@@ -27180,8 +27189,10 @@ TestCase {
             tryCompare(history.rows, "count", 2)
             tryCompare(panel, "updating", false)
             tryVerify(function() { return history.contentHeight > history.height + 100 })
+            tryVerify(()=>history.visible && history.height>0 && history.width>0 && panel.readable)
+            verifyClickTarget(history)
             history.scrollTo(history.contentHeight - history.height)
-            waitForRendering(history)
+            tryVerify(()=>history.atYEnd && history.contentY>100 && !panel.updating)
             const outer = findChild(view, "channelsScroll").contentItem
             const outerY = outer.contentY, bottom = history.contentY
             mouseWheel(history, history.width / 2, history.height / 2, 0, 120)
@@ -27616,13 +27627,13 @@ TestCase {
         const pane = findChild(view, "discoverDialog")
         const field = findChild(pane, "directAddress")
         const add = findChild(pane, "joinAddress")
+        // The first office snapshot moves the action from the footer to the host list.
+        tryVerify(()=>view.splitChat && view.studioSelected)
         function openAddRoom() {
             const addRoom = findChild(view, "addChannel")
-            if (!addRoom.visible) mouseClick(findChild(view, "panelHosts"))
+            if (view.splitChat && !view.sidebarHosts) clickAfterLayout(findChild(view, "panelHosts"))
             tryCompare(addRoom, "visible", true)
-            verify(waitForPolish(view))
-            verify(waitForFrame(addRoom))
-            mouseClick(addRoom)
+            clickAfterLayout(addRoom)
             tryCompare(pane, "opened", true)
         }
         openAddRoom()
@@ -28000,7 +28011,8 @@ TestCase {
         verify(cinema.length>0 && workshop.length>0)
         if(supporterLicense.directDistribution)verify(fixtures.setSupporter(false))
         tryVerify(()=>studio.rooms.length===3 && !studio.canAddRoom)
-        pick(14,4)
+        const east=studio.room.w-1
+        pick(east,4)
         press("studioBuildWalls")
         press("studioBuildDoor")
         press("studioUnlinkedDoor_1_4")
@@ -28008,7 +28020,7 @@ TestCase {
         verify(!child("studioInvite").visible)
         shot("channel")
         press("studioLink_"+cinema)
-        tryVerify(()=>studio.doors.some(d=>d.x===14 && d.y===4 && d.name==="Kino"))
+        tryVerify(()=>studio.doors.some(d=>d.x===east && d.y===4 && d.name==="Kino"))
         compare(channel.ownedChannels.length,3)
         openStudioRooms()
         press("studioGo_1")
@@ -28168,7 +28180,7 @@ TestCase {
         verify(channel.leave())
         tryCompare(channel,"joined",false)
         verify(fixtures.joinSavedVoice(channel.ownId))
-        const studio=visualChild(view.contentItem,"studio"), before=look.join(",")
+        const studio=activeOffice(0), before=look.join(",")
         try {
             tryVerify(()=>studio?.visible && studio.office.host===channel.ownId)
             compare(studio.outfit.join(","),before)
@@ -28485,8 +28497,14 @@ TestCase {
             keyClick(Qt.Key_Right)
         }
         clickAfterLayout(get("studioSave"))
-        tryVerify(()=>studio.room.w===w+1 && studio.room.h===h+1)
-        compare(studio.rooms.length,1)
+        try {
+            tryVerify(()=>studio.room.w===w+1 && studio.room.h===h+1)
+            compare(studio.rooms.length,1)
+        } finally {
+            // The home survives disconnects. Restore both walls for subsequent visits.
+            verify(channel.officeAction(studio.room.id,{op:"resize",room:0,w,h,name:studio.room.name,theme:studio.room.theme}))
+            tryVerify(()=>studio.room.w===w && studio.room.h===h)
+        }
     }
     function test_studioDoorCreatesANativeChannelWithOwnChat() {
         verify(session.setLanguage("de"))

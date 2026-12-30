@@ -12,10 +12,6 @@
             <translation>Не удалось обработать звук для подавления эха</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Отображение микрофона выключено.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Выход не предоставляет подходящий аудиоформат.</translation>
         </message>

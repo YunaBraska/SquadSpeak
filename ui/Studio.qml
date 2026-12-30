@@ -166,12 +166,20 @@ Rectangle {
     readonly property int sunset:climate[1]
     readonly property var solar:Scenery.solar(minutes,sunrise,sunset)
     property real daylight:solar.light
-    Behavior on daylight {enabled:root.entered && root.active && Math.abs(root.daylight-root.solar.light)>.02; NumberAnimation {duration:5800; easing.type:Easing.InOutSine}}
+    Behavior on daylight {
+        id: lightChange
+        enabled:root.entered && root.active && Math.abs(root.daylight-lightChange.targetValue)>.02
+        NumberAnimation {duration:5800; easing.type:Easing.InOutSine}
+    }
     readonly property bool dark:daylight<.5
     property real sunX:-solar.x
     // The usual minute step moves the tip of a shadow by less than a pixel.
     // Keep the longer blend for a new host, a clock correction or a resumed app.
-    Behavior on sunX {enabled:root.entered && root.active && Math.abs(root.sunX+root.solar.x)>.01; NumberAnimation {duration:4500; easing.type:Easing.InOutSine}}
+    Behavior on sunX {
+        id: shadowChange
+        enabled:root.entered && root.active && Math.abs(root.sunX-shadowChange.targetValue)>.01
+        NumberAnimation {duration:4500; easing.type:Easing.InOutSine}
+    }
     readonly property real sunPower:daylight*transmission
     readonly property bool active: motion.exposed
     readonly property real drift: motion.drift.x*.7

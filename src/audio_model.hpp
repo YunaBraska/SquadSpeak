@@ -281,7 +281,7 @@ private:
     bool deafened_ = false;
     squad::AudioLevels levels_;
     double effectiveGain_ = 0, effectiveHighPass_ = 0;
-    QString inputStatus_ = tr("Microphone display is off.");
+    QString inputStatus_ = tr("Microphone preview is off.");
     QString outputStatus_;
     QElapsedTimer clock_;
     QVariantList participants_;

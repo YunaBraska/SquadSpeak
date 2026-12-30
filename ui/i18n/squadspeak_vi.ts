@@ -12,10 +12,6 @@
             <translation>Không thể xử lý âm thanh để khử tiếng vọng</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Hiển thị mic đã tắt.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Đầu ra không cung cấp định dạng âm thanh dùng được.</translation>
         </message>

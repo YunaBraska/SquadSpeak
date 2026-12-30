@@ -243,7 +243,7 @@ void LocalChannel::Discovery::announce() {
             changed |= previous == hosts.cend() || previous->name != name || previous->port != owner_.port();
             hosts.insert(id, {name, "127.0.0.1", owner_.port(), now, false, false, owner_.ownId()});
         }
-        if (socket_.state() == QAbstractSocket::BoundState) {
+        if (socket_.state() == QAbstractSocket::BoundState && !owner_.server_.serverAddress().isLoopback()) {
             auto announcement = owner_.directoryAdvertisement();
             announcement.insert("protocol", "squadspeak/1"); announcement.insert("id", owner_.ownId());
             announcement.insert("name", owner_.channelName_); announcement.insert("port", owner_.port());
@@ -281,8 +281,9 @@ void LocalChannel::Discovery::receive() {
         auto directory = object; directory.insert("channel", object.value("name"));
         if (!owner_.receiveDirectory(id, directory, datagram.senderAddress().toString(), quint16(port), false, hosts.value(id).scanned)) continue;
         for (const auto& c : owner_.clients_) if (c->deviceId == id && c->reconnectWanted && hosts.contains(c->id)) {
-            // Preserve explicit DNS names across endpoint changes on every channel.
-            if (!QHostAddress(c->address).isNull()) {
+            // LAN announcements may follow a moving peer, never redirect a local connection or a DNS name.
+            const QHostAddress endpoint(c->address);
+            if (!endpoint.isNull() && !endpoint.isLoopback()) {
                 c->address = datagram.senderAddress().toString(); c->port = port;
             }
         }

@@ -12,10 +12,6 @@
             <translation>گونج ختم کرنے کے لیے آڈیو پر کارروائی نہیں ہو سکی</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>مائیکروفون ڈسپلے آف ہے۔</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>آؤٹ پٹ کوئی قابل استعمال آڈیو فارمیٹ فراہم نہیں کرتا ہے۔</translation>
         </message>

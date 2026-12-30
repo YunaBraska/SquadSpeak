@@ -12,10 +12,6 @@
             <translation>Ekki tókst að vinna úr hljóði fyrir bergmálsdeyfingu</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Slökkt er á hljóðnemaskjánum.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Úttakið veitir ekkert nothæft hljóðsnið.</translation>
         </message>

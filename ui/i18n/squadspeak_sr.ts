@@ -12,10 +12,6 @@
             <translation>Звук није могуће обрадити за поништавање одјека</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Дисплеј микрофона је искључен.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Излаз не даје употребљив аудио формат.</translation>
         </message>

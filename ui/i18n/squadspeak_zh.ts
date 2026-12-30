@@ -12,10 +12,6 @@
             <translation>回声消除无法处理音频</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>麦克风显示已关闭.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>输出不提供可用的音频格式.</translation>
         </message>

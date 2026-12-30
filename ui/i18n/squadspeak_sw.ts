@@ -12,10 +12,6 @@
             <translation>Sauti haikuweza kuchakatwa kwa kuondoa mwangwi</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Onyesho la kipaza sauti limezimwa.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Tokeo halitoi umbizo la sauti linaloweza kutumika.</translation>
         </message>
