@@ -91,20 +91,28 @@ Closing an invitation hides its office banner for that guest. A compact entry in
 keeps **Join** available until the lobby fills or closes. If someone else takes the last seat,
 the guest sees the occupancy. A free seat makes the invitation actionable again.
 Other guests are unaffected. A new lobby gets a fresh banner.
-Only the creator changes seat count, team options, mode, time or deck language in the lobby.
-The three times are directly selectable. Guests see the selected time. The
-middle value is the default, and a rematch keeps the previous selection.
+Only the creator changes seat count, team format, selectable variants or deck language.
+The game shelf shows a typical time. No one needs to choose a clock. The host fixes
+the actual limit at launch, after the last seat change and the objective draw.
+Neon Tag and Blackout give each participant a brief objective without blocking input.
+In Blackout it changes with each sector. Boards with their own opening prompt
+keep it unobstructed. There is no ready button.
 
-| Game | Short | Standard | Long | Clock applies to |
-| --- | ---: | ---: | ---: | --- |
-| Tangletrail | 1:30 | 2:30 | 4:00 | Whole game |
-| Neon Tag | 2:00 | 3:00 | 4:00 | Whole game, unless the match is decided earlier |
-| Blackout | 10:00 | 20:00 | 30:00 | Whole operation, including all 5, 10 or 15 extractions |
-| Word Rescue | 1:00 | 1:30 | 2:00 | Each guessing round |
-| Quick Sketch | 0:30 | 0:45 | 1:00 | Each drawing round |
+| Game | Standard | Larger or multi-step | Clock applies to |
+| --- | ---: | ---: | --- |
+| Tangletrail | 2:30 | 4:00 | Whole game |
+| Neon Tag | 3:00 | 4:00 | Whole game, unless the match is decided earlier |
+| Blackout | 20:00 | 30:00 | Whole operation of 10 or 15 sectors |
+| Word Rescue | 1:30 | 2:00 | Each guessing round |
+| Quick Sketch | 0:45 | 1:00 | Each drawing round |
 
-The host validates the time on creation and on changes. Once play starts,
-the choice is fixed. Other games keep their own victory conditions.
+More than eight seats or a non-classic variant gets the longer clock.
+Neon Tag draws its variant from the eligible pool once per match. Rescue
+requires at least two players on every side. A new draw may repeat a mode.
+In Blackout the host draws a sequence of objectives, not a single variant.
+Earlier clients can still create an invitation with a supported explicit
+duration or variant. A lobby cannot change the duration or the Neon Tag
+objective. Other games keep their own victory conditions.
 Reducing capacity cannot remove people. In Neon Tag the selected format
 survives a resize, including a temporary reduction to two seats. When the
 lobby grows, both players see the original choice of squads or free for all.
@@ -605,7 +613,12 @@ zero-length walk. Bots cover a quiet approach outside the detection radius
 until they need to interrupt a lock or rescue a teammate.
 
 Each tick with gunfire adds 12 to squad noise, including missed shots.
-Incoming fire takes precedence and adds 18 instead. The optional `noise`
+Incoming fire takes precedence and adds 18 instead. The second and last thirds
+of the operation add 25% and 50% respectively, rounded down. Securing the
+optional cache removes up to 32 noise immediately and halves subsequent
+noise for the whole squad in this sector. Hunters already in pursuit stay
+active. When hunters are present, an armed support bot can move up to
+cover a revived partner before the shield drops. The optional `noise`
 meter caps at 100 and falls by two per tick after 2.5 seconds of silence.
 Crossing 32, 64 or 96 calls in hunters if there is a blind approach at
 least five cells from every standing scout. Each new high-water mark
@@ -643,11 +656,11 @@ when a squad reaches its score target. A classic one-on-one duel gives
 each pilot four, five or six lives for a two, three or four minute match.
 The respective targets are 16, 20 and 24. This leaves time to contest
 energy cells and try another route after a lost exchange. Larger classic
-matches grant three, four or five lives respectively. The target is four
-points per seat, with a minimum of twelve. A hit scores one point, with
-one more for taking a life. In objective modes each duelist gets one
-life per minute of the chosen time limit. Larger objective matches start
-with two lives. The optional `maxLives` field keeps the HUD in sync on
+matches grant the same lives per pilot. The target is six points per seat
+up to a maximum of 64. A hit scores one point, with
+one more for taking a life. In objective modes with at most two pilots
+per team on average, everyone gets one life per minute of the time limit.
+Larger squads start with two lives per pilot. The optional `maxLives` field keeps the HUD in sync on
 rejoin. Its absence means two lives.
 Tied leaders draw. Bots use the same weapon cooldown, cells and repairs as people.
 Starting positions face an open lane and have a reachable energy cell.
@@ -1029,7 +1042,8 @@ acknowledgement. Two sequences of the same length may have different ink.
   moves in. At a control point the squad defends inside the capture radius.
   Last sightings expire once per team after five seconds.
 
-**Play again** lets the same creator open a new lobby with the last settings.
+**Play again** keeps seats, team format, language and selectable variants.
+It draws fresh objectives for Neon Tag and Blackout and recalculates the clock.
 A guest may opt in before or after this happens. Only a waiting invitation
 from that creator in the same channel for the same title and previous match
 ID can fulfill the request. Closing the results cancels a pending opt-in.
@@ -1456,7 +1470,7 @@ For each registered game, open help at 568 × 320 and verify that the example
 and first action are visible together. Select the last piece in Elements and
 the last card in Sleeping Treasure. Keep the selection and its explanation
 in view. Run `test_shortGameHelpShowsTheFirstActionBesideTheExample` and
-`test_arcadeLobbyAndPlay`. Check the selected time, mode and team format
+`test_arcadeLobbyAndPlay`. Check the automatic time, opening cue, mode and team format
 against the host state with platform accessibility enabled.
 
 For Blackout, check the last standing player with 15 rescue portraits at

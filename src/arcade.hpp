@@ -75,6 +75,7 @@ struct Arcade final {
     // Each title has one wire identifier across all lobby sizes and modes.
     static const QMap<QString, QString>& protocols();
     // Short, standard, long in seconds. Untimed games have no presets.
+    int roundSeconds() const;
     static QJsonArray durations(const QString& game);
     static bool supportsLanguage(const QString& code);
     static int teamCount(const QString& game, int seats, int previous = 2, bool solo = false);

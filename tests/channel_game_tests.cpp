@@ -2581,7 +2581,7 @@ private slots:
         for (int kind=0;kind<6;++kind) QVERIFY(kinds.contains(kind));
     }
 
-    void blackoutCampaignAdvertisesDurationsAndContract() {
+    void blackoutAcceptsPublishedMissionLengthsAndValidatesSectorProgress() {
         QCOMPARE(Arcade::durations("evac"),QJsonArray({600,1200,1800}));
         for (int seconds : {600,1200,1800}) {
             Match m(73);
@@ -2720,8 +2720,9 @@ private slots:
                 }
                 const auto view=m.view();
                 const auto data=view["data"].toObject();
-                QVERIFY2(view["winner"]==owner,qPrintable(QString("seats %1, seed %2, contract %3")
-                    .arg(seats).arg(seed).arg(QString::fromUtf8(QJsonDocument(data["contract"].toArray()).toJson(QJsonDocument::Compact)))));
+                QVERIFY2(view["winner"]==owner,qPrintable(QString("seats %1, seed %2, seconds left %3, contract %4")
+                    .arg(seats).arg(seed).arg(data["seconds"].toInt())
+                    .arg(QString::fromUtf8(QJsonDocument(data["contract"].toArray()).toJson(QJsonDocument::Compact)))));
                 QCOMPARE(firstThree.size(),3);
                 sequences.insert(sequence);
                 const int elapsed=600-data["seconds"].toInt();
@@ -3316,6 +3317,54 @@ private slots:
             QVERIFY(m.game.advanceComputer(m.now++).accepted);
         }
         QFAIL("Guest movement did not start the squad");
+    }
+
+    void blackoutSideCacheDampensGunfireForTheWholeSquad() {
+        Match m(73);
+        QVERIFY(m.assembleBlackoutSquad(2));
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto data=[&] { return m.view(guest)["data"].toObject(); };
+        const auto cache=data()["side"].toArray();
+        QVERIFY(cache[2].toBool());
+        QVERIFY(walkBlackoutTo(m,{cache[0].toDouble(),cache[1].toDouble()}));
+        QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",0},{"angle",0}}).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(!data()["side"].toArray()[2].toBool());
+        const int before=data()["noise"].toInt();
+        const double away=data()["pilots"].toArray()[1].toArray()[2].toDouble()-std::numbers::pi;
+        QVERIFY(m.act(1,"play",{{"op","pulse"},{"angle",away}},m.view(guest)["round"].toInt()).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(data()["noise"].toInt(),before+6);
+        QCOMPARE(m.view()["data"].toObject()["noise"],data()["noise"]);
+    }
+
+    void neonRoundsGiveBothTeamsTimeForACounterattack() {
+        QStringList tooShort;
+        for (const int seats : {2,4,16}) for (const auto& mode : Arcade::modes("neon")) {
+            if (mode=="rescue" && seats==2) continue;
+            QList<int> times;
+            for (int seed=1;seed<=12;++seed) {
+                Arcade a;
+                a.game="neon"; a.mode=mode;
+                QVERIFY(a.arrangeSeats(seats,Arcade::teamCount(a.game,seats)));
+                a.duration=a.roundSeconds();
+                a.launch(0,seed);
+                for (int i=0;i<a.duration*10 && !a.finished;++i) a.tick();
+                QVERIFY(a.finished);
+                times.append(a.clock/10);
+                if (a.clock<300) {
+                    QVector<int> points(a.teams);
+                    for (int i=0;i<seats;++i) points[a.sides[i]]+=a.scores[i];
+                    tooShort<<QString("%1 seats, %2, seed %3: %4 seconds, high score %5")
+                               .arg(seats).arg(mode).arg(seed).arg(times.last())
+                               .arg(*std::max_element(points.begin(),points.end()));
+                }
+            }
+            std::sort(times.begin(),times.end());
+            const double median=(times[5]+times[6])/2.;
+            qInfo()<<"Neon Tag seconds, seats / mode / min / median / max"<<seats<<mode<<times.first()<<median<<times.last();
+        }
+        QVERIFY2(tooShort.isEmpty(),qPrintable(tooShort.join(", ")));
     }
 
     void blackoutNoiseEscalatesInThreeWavesUntilAmmoRunsOut() {
@@ -4651,6 +4700,73 @@ private slots:
         }
     }
 
+    void soloPilotsNeverDrawARescueWithoutTeammates() {
+        for (const int seats:{2,4,16}) for (int seed=1;seed<=32;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","neon"},{"capacity",seats},{"teams",seats}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(0,"launch").accepted);
+            QVERIFY(m.view()["mode"]!="rescue");
+        }
+    }
+
+    void squadsReceiveTheSameAutomaticCampaignAtBothEndsOfTheLobbyRange() {
+        for (const int seats:{2,16}) {
+            Match m(73);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(!m.act(0,"resize",{{"duration",600}}).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto view=m.view(), other=m.view(guest);
+            const auto contract=other["data"].toObject()["contract"].toArray();
+            QCOMPARE(contract,view["data"].toObject()["contract"].toArray());
+            QCOMPARE(contract[1],seats==2 ? 10 : 15);
+            QCOMPARE(other["duration"],seats==2 ? 1200 : 1800);
+        }
+    }
+
+    void cancelledLobbyStillGivesGuestsAValidReplaySource() {
+        Match m(73);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","word"},{"capacity",2},{"teams",2}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.game.end("cancelled"));
+        const auto cancelled=m.view(guest);
+        QCOMPARE(cancelled["phase"],"cancelled");
+        QVERIFY(ChannelGame::validView(cancelled));
+    }
+
+    void roundSetupChoosesTheSameObjectiveAndClockForEveryone() {
+        QSet<QString> seen;
+        for (int seed=1;seed<=64;++seed) {
+            Match m(seed);
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","neon"},{"capacity",4},{"teams",2}}));
+            m.id=m.view()["id"].toString();
+            QVERIFY(m.act(1,"join").accepted);
+            QVERIFY(!m.view().contains("durations"));
+            QVERIFY(!m.act(0,"resize",{{"duration",120}}).accepted);
+            QVERIFY(!m.act(0,"resize",{{"mode","control"}}).accepted);
+            QVERIFY(m.act(0,"launch").accepted);
+            const auto view=m.view(), other=m.view(guest);
+            const auto mode=view["mode"].toString("classic");
+            QCOMPARE(other["mode"],view["mode"]);
+            QCOMPARE(view["duration"].toInt(),mode=="classic" ? 180 : 240);
+            QCOMPARE(other["data"].toObject()["seconds"],view["duration"]);
+            QVERIFY(ChannelGame::validView(other));
+            if (seen.contains(mode)) continue;
+            seen.insert(mode);
+            if (mode!="classic") QCOMPARE(other["data"].toObject()["objective"].toArray().size(),4);
+            for (int tick=0;tick<2400 && m.game.active();++tick) {
+                QVERIFY(m.game.advanceComputer(m.now++).accepted);
+                if (tick<250 || tick%100==0) QVERIFY(ChannelGame::validView(m.view(guest)));
+            }
+            QCOMPARE(m.view()["phase"],"finished");
+            QVERIFY(ChannelGame::validView(m.view(guest)));
+        }
+        QCOMPARE(seen,QSet<QString>({"classic","core","control","rescue","escort"}));
+    }
+
     void lobbyTimeLimitsMatchTheGameClock_data() {
         QTest::addColumn<QString>("title");
         QTest::addColumn<QJsonArray>("choices");
@@ -4664,15 +4780,15 @@ private slots:
         QFETCH(QJsonArray, choices);
         for (const auto& limit : choices) {
             Match m(73);
-            QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game",title},{"teams",2},{"capacity",2}}));
+            QVERIFY(m.game.start(owner, "Host", 0, 500, {{"game",title},{"teams",2},{"capacity",2},{"duration",limit},{"mode","classic"}}));
             m.id = m.view()["id"].toString();
-            QCOMPARE(m.view()["duration"], choices[1]);
-            QCOMPARE(m.view()["durations"].toArray(), choices);
+            QCOMPARE(m.view()["duration"],limit);
+            QVERIFY(!m.view().contains("durations"));
             QVERIFY(m.act(1,"join").accepted);
-            QVERIFY(!m.act(1,"resize",{{"duration",limit}}).accepted);
-            const int revision = m.view()["round"].toInt();
-            QVERIFY(m.act(0,"resize",{{"duration",limit}}).accepted);
-            QVERIFY(!m.act(0,"resize",{{"duration",choices[0]}},revision).accepted);
+            for (const auto& candidate:choices) {
+                QVERIFY(!m.act(1,"resize",{{"duration",candidate}}).accepted);
+                QVERIFY(!m.act(0,"resize",{{"duration",candidate}}).accepted);
+            }
             QCOMPARE(m.view(guest)["duration"], limit);
             QVERIFY(!m.view(guest).contains("durations"));
             QVERIFY(m.act(0,"launch").accepted);
@@ -4757,9 +4873,9 @@ private slots:
     void neonPickupsAndMovingObjectivesStayReachable() {
         for (int seats=2; seats<=16; ++seats) for (int seed=1; seed<=8; ++seed) {
             Match m(seed);
-            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","neon"},{"capacity",seats},{"teams",Arcade::teamCount("neon",seats)}}));
+            QVERIFY(m.game.start(owner,"Host",0,500,{{"game","neon"},{"capacity",seats},{"teams",Arcade::teamCount("neon",seats)},{"mode","control"}}));
             m.id=m.view()["id"].toString();
-            QVERIFY(m.act(0,"resize",{{"mode","control"}}).accepted);
+            QVERIFY(!m.act(0,"resize",{{"mode","core"}}).accepted);
             QVERIFY(m.act(0,"launch").accepted);
             const auto view=[&] { return m.view()["data"].toObject(); };
             const auto data=view();
@@ -4787,8 +4903,6 @@ private slots:
     void hostSelectsObjectivesAndGuestsCannotChangeThem_data() {
         QTest::addColumn<QString>("title");
         QTest::addColumn<QString>("mode");
-        for (auto mode : {"core", "escort", "control", "rescue"})
-            QTest::newRow(mode) << QString("neon") << QString(mode);
         for (auto mode : {"relay", "flip"})
             QTest::newRow(mode) << QString("draw") << QString(mode);
         QTest::newRow("hints") << QString("word") << QString("hints");
@@ -4808,19 +4922,7 @@ private slots:
         QVERIFY(m.act(0,"launch").accepted);
         auto state = [&] { return m.view(guest)["data"].toObject(); };
         QVERIFY(ChannelGame::validView(m.view(guest)));
-        if (title == "neon") {
-            for (int i=0; i<250 && m.game.active(); ++i) {
-                QVERIFY(m.game.advanceComputer(m.now++).accepted);
-                QVERIFY(ChannelGame::validView(m.view(guest)));
-            }
-            QCOMPARE(state()["objective"].toArray().size(), 4);
-            for (int tick = 0; tick < 1900 && m.game.active(); ++tick) {
-                QVERIFY(m.game.advanceComputer(m.now++).accepted);
-                if (tick % 100 == 0) QVERIFY(ChannelGame::validView(m.view(guest)));
-            }
-            QCOMPARE(m.view()["phase"].toString(), QString("finished"));
-            QVERIFY(ChannelGame::validView(m.view(guest)));
-        } else if (title == "draw") {
+        if (title == "draw") {
             QVERIFY(m.act(0,"play",{{"op","select"},{"index",0}}).accepted);
             QVERIFY(m.act(0,"play",{{"op","ink"},{"points",QJsonArray{-1,5001}}}).accepted);
             if (mode == "flip") {
@@ -4914,7 +5016,9 @@ private slots:
                 QVERIFY(m.game.act(m.id,m.view(ids[i])["round"].toInt(),ids[i],"Guest","play",
                                    {{"op","hint"},{"text","Yellow"}},m.now++).accepted);
             }
-            for (int t=0;t<20;++t) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            // At three seconds of the two-minute hint round only a unique
+            // clue has given the replacement time to make a guess.
+            for (int t=0;t<30;++t) QVERIFY(m.game.advanceComputer(m.now++).accepted);
             auto view=m.view(guest)["data"].toObject();
             QVERIFY(view["hints"].toArray().isEmpty());
             QCOMPARE(view["attempts"].toArray()[0].toInt(),duplicate?0:1);
@@ -5572,7 +5676,8 @@ private slots:
         } else if (mode == "word")
             QVERIFY(m.view()["data"].toObject()["choices"].toArray().isEmpty());
         QVERIFY(ChannelGame::validView(m.view()));
-        for (int i = 0; i < 2000 && m.game.computerPending(); ++i) {
+        const int ticks = mode=="trail" || mode=="neon" ? 2400 : 2000;
+        for (int i = 0; i < ticks && m.game.computerPending(); ++i) {
             QVERIFY(m.game.advanceComputer(m.now++).accepted);
             if (i % 20 == 0) QVERIFY(ChannelGame::validView(m.view()));
         }

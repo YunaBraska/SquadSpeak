@@ -101,8 +101,7 @@ Item {
         if (owner) {
             const config={id:"",round:0,game:game.game,capacity:game.capacity,teams:game.teams,
                           language:game.language,rematchOf:game.id}
-            if (game.duration) config.duration=game.duration
-            if (game.mode) config.mode=game.mode
+            if (game.mode && game.game!=="neon") config.mode=game.mode
             pane.act("start",config)
         } else replayRequested=!replayRequested
     }
@@ -251,18 +250,33 @@ Item {
     component LobbyButton: ActionButton {
         onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
         hints:false
-        background: ArcadeKey {
-            control: parent
-            surface: root.palette.button
-            ink: root.palette.highlight
-            filled: parent.primary
+        id: key
+        background: Rectangle {
+            radius: Theme.controlRadius
+            color: key.primary ? root.palette.highlight :
+                    Qt.alpha(root.palette.highlight,key.down ? .21 : key.hovered ? .12 : 0)
+            border.width: key.visualFocus ? 2 : 0
+            border.color: root.palette.windowText
         }
         Layout.minimumHeight: Theme.touchTarget
     }
     component LobbyChoice: LobbyButton {
         id: choice
         Layout.fillWidth: true; Layout.preferredWidth: 1
-        flat: !primary
+        flat: true
+        font.bold: primary
+        palette.highlightedText: root.palette.highlight
+        background: Rectangle {
+            color: Qt.alpha(root.palette.highlight,choice.down ? .17 : choice.hovered ? .08 : 0)
+            radius: Theme.controlRadius
+            border.width: choice.visualFocus ? 2 : 0
+            border.color: root.palette.highlight
+            Rectangle {
+                anchors.bottom:parent.bottom; anchors.horizontalCenter:parent.horizontalCenter
+                width:parent.width; height:choice.primary ? 3 : 1; radius:1
+                color:choice.primary ? root.palette.highlight : Qt.alpha(root.palette.windowText,.2)
+            }
+        }
         checkable: true
         autoExclusive: true
         checked: primary
@@ -425,56 +439,10 @@ Item {
                             Accessible.name: qsTranslate("Channels","Language")
                         }
                     }
-                    // On short screens the mode list can grow past the fold.
-                    // Keep the time control with the other fixed-size settings.
-                    GridLayout {
-                        id: times
-                        objectName: "arcadeTimeLimit"
-                        visible: !!root.game.duration
-                        Layout.fillWidth: true
-                        columnSpacing: 5
-                        readonly property int choices: root.owner ? (root.game.durations?.length || 0) : 1
-                        TextMetrics { id: timeFont; font: timeLabel.font; text:"0:00" }
-                        readonly property real buttonWidth: Math.max(52,Math.ceil(timeFont.advanceWidth)+14)
-                        readonly property bool stacked: choices>1 &&
-                            Math.ceil(timeLabel.implicitWidth)+choices*(buttonWidth+columnSpacing)>settings.width
-                        columns: choices+(stacked ? 0 : 1)
-                        Label {
-                            id: timeLabel
-                            Layout.columnSpan: times.stacked ? times.columns : 1
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: times.choices>1 && !times.stacked ? implicitWidth : 0
-                            text: root.party ? qsTr("Time per round") : qsTr("Game time")
-                            color: root.palette.windowText
-                            wrapMode: Text.Wrap
-                        }
-                        Repeater {
-                            model: root.owner ? (root.game.durations?.length || 0) : 0
-                            LobbyChoice {
-                                required property int index
-                                readonly property int seconds: root.game.durations?.[index] || 0
-                                objectName: "arcadeDuration_"+seconds
-                                Layout.fillWidth: times.stacked
-                                Layout.preferredWidth: times.stacked ? 1 : times.buttonWidth
-                                Layout.minimumWidth: times.buttonWidth
-                                padding: 4
-                                text: Info.clock(seconds)
-                                primary: root.game.duration===seconds
-                                Accessible.name: timeLabel.text+" "+text
-                                onClicked: if (!primary) root.configure({duration:seconds})
-                            }
-                        }
-                        Label {
-                            objectName: "arcadeGuestTime"
-                            visible: !root.owner
-                            text: Info.clock(root.game.duration || 0)
-                            color: root.palette.windowText
-                            font.bold: true
-                        }
-                    }
                     GridLayout {
                         id: variants
                         readonly property var options: {
+                            if (root.game.game==="neon") return []
                             const modes=root.lobbyRules?.modes || []
                             return root.game.game==="word" ? modes.filter(mode=>label(mode)) : modes
                         }
@@ -508,7 +476,7 @@ Item {
                                 horizontalPadding: padding
                                 font.pixelSize: Theme.fontSize(13)
                                 wrapMode: Text.Wrap
-                                text: modelData==="classic" && ["neon","trail"].includes(root.game.game)
+                                text: modelData==="classic" && root.game.game==="trail"
                                       ? qsTr("Points") : variants.label(modelData)
                                 glyph: "arcade-"+modelData
                                 primary: variants.current===modelData
@@ -559,7 +527,11 @@ Item {
                         readonly property real groupWidth: (widthLimit-(columns-1)*spacing)/Math.max(1,columns)
                         readonly property real flagHeight: root.canSwap ? Theme.touchTarget : 32
                         readonly property bool narrow: root.grouped && groupWidth<Math.max(184,Theme.fontSize(130))
-                        readonly property real playerHeight: narrow ? Math.max(62,Math.min(78,Theme.fontSize(46))) : seatHeight
+                        // Give a small party room for full portraits without moving
+                        // the drop targets as guests arrive or depart.
+                        readonly property bool spacious: root.game.capacity<=4 && root.height>=570 && groupWidth>=150
+                        readonly property real playerHeight: spacious ? Math.min(92,Math.round(root.height*.14)) :
+                            narrow ? Math.max(62,Math.min(78,Theme.fontSize(46))) : seatHeight
                         readonly property real seatHeight: Math.max(root.game.capacity>=10 ? 46 : 49,
                                                                    Math.min(78,Math.round(root.height*.083),groupWidth*.32))
                         Repeater {
@@ -682,7 +654,7 @@ Item {
                                             Loader {
                                                 active: place.visible && !!place.player
                                                 Layout.row:0; Layout.column:0
-                                                Layout.preferredWidth: place.narrow ? 32 : place.height*.69
+                                                Layout.preferredWidth: place.narrow ? (slots.spacious && place.player ? 48 : 32) : place.height*.69
                                                 Layout.preferredHeight: Layout.preferredWidth
                                                 sourceComponent: Portrait { pos: place.seatId }
                                                 Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; description: place.text }
@@ -693,7 +665,7 @@ Item {
                                                 seat: place.seatId; mine: place.mine; name: place.text; occupied: !!place.player
                                                 subtitle: root.specialistName(place.player?.role)
                                                 match: root.game.id
-                                                team: root.grouped && (place.player || lobbyScroll.contentHeight>lobbyScroll.height) ? place.side : -1
+                                                team: root.grouped && lobbyScroll.contentHeight>lobbyScroll.height ? place.side : -1
                                                 nameSize: Math.min(18,Math.max(13,Math.round(place.width/14)))
                                             }
                                             Label {

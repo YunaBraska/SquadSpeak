@@ -10,6 +10,17 @@ import "PulseArt.js" as Pulse
 ArcadeBoard {
     id: root
     readonly property bool extraction: game.game==="evac"
+    // In landscape, keep the opening cue between the map and status panel.
+    // Use their actual edges so a mirrored HUD has the same clearance.
+    readonly property var briefingSlot: {
+        if (height>320) return null
+        const first=radar.x<vitals.x ? radar : vitals
+        const last=first===radar ? vitals : radar
+        const left=first.x+first.width+6, space=last.x-left-6
+        if (space<150) return null
+        const top=routeHint.visible && routeHint.inHeader ? routeHint.y+routeHint.height : 0
+        return Qt.rect(left,top,space,Math.max(0,reticle.y-top))
+    }
     readonly property bool rescue: extraction && objective[2]>=0
     readonly property var contract: d.contract || []
     readonly property int stage: contract[2] || 0
@@ -232,7 +243,12 @@ ArcadeBoard {
             if(root.fireHeld || k[Qt.Key_Space])root.pulse()
         }
     }
-    Component.onCompleted: angle=me[2]||0
+    Component.onCompleted: {
+        angle=me[2]||0
+        // Joining a round already in progress must not repeat the opening.
+        if (game.phase==="playing" && !game.reconnecting && d.seconds>=game.duration-3)
+            sectorBanner.start()
+    }
     onDChanged: {
         const p=d.pilots?.[seat]
         if(!p)return
@@ -314,7 +330,47 @@ ArcadeBoard {
         rotation:visible ? (heading-root.angle)*180/Math.PI : 0
         Accessible.ignored:true
     }
-    Timer { id:sectorBanner; interval:3600 }
+    Timer { id:sectorBanner; interval:3800 }
+    Loader {
+        id: briefing
+        z: 2
+        active: sectorBanner.running && root.visible && root.game.phase==="playing" && !root.game.reconnecting
+        readonly property var slot: active ? root.briefingSlot : null
+        width: Math.min(460,slot ? slot.width : Math.max(0,root.width-24))
+        x: slot ? slot.x+(slot.width-width)/2 : (root.width-width)/2
+        y: slot ? slot.y+(slot.height-height)/2 : Math.max(12,root.height*.43-height)
+        sourceComponent: Item {
+            id: note
+            implicitHeight: message.implicitHeight+(briefing.slot ? 12 : 20)
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(parent.width,message.contentWidth+36)
+                height: parent.height
+                radius: 12
+                color: "#eb101724"
+                Rectangle {
+                    anchors.bottom:parent.bottom; anchors.horizontalCenter:parent.horizontalCenter
+                    width:parent.width*.45; height:2; color:root.extraction?"#ffc67b":"#88efdd"
+                }
+            }
+            Text {
+                id: message
+                objectName: "roundBriefing"
+                width: parent.width-28
+                anchors.centerIn: parent
+                horizontalAlignment:Text.AlignHCenter; wrapMode:Text.WordWrap
+                font.pixelSize:Theme.fontSize(briefing.slot ? 14 : root.width<480 ? 15 : 18); font.bold:true
+                color:"white"; textFormat:Text.PlainText
+                text: Info.briefing(root.game.game,root.game.mode,root.assignment,root.d.goal,!!briefing.slot)
+                Accessible.role:Accessible.StaticText; Accessible.name:text
+            }
+            SequentialAnimation on opacity {
+                NumberAnimation { from:0; to:1; duration:150 }
+                PauseAnimation { duration:sectorBanner.interval-530 }
+                NumberAnimation { to:0; duration:380 }
+            }
+        }
+    }
     Rectangle {
         id:routeHint; objectName:"blackoutMission"
         visible:root.extraction; z:2
@@ -2001,15 +2057,17 @@ ArcadeBoard {
                 readonly property int contacts:root.drones.length
                 readonly property color ink:value>=64?"#ff8267":value>=32?"#ffcf6a":"#98e2e2"
                 Accessible.role:Accessible.ProgressBar
-                Accessible.name:root.stealthHint+" "+value+"%"
+                readonly property bool damped: root.bonus[2]===false
+                Accessible.name:root.stealthHint+" "+value+"%"+(damped ? " × ½" : "")
                 readonly property int minimumValue:0
                 readonly property int maximumValue:100
                 Glyph {width:17;height:17;symbol:"speaker";color:noise.ink}
+                Text {visible:noise.damped; text:"½";color:"#88efdd";font.bold:true;font.pixelSize:14}
                 Repeater {
                     model:noise.visible?3:0
                     Rectangle {
                         required property int index
-                        width:(noise.width-69)/3;height:6;y:6;radius:2;color:"#364c52"
+                        width:Math.max(1,(noise.width-69-(noise.damped?18:0))/3);height:6;y:6;radius:2;color:"#364c52"
                         Rectangle {
                             width:parent.width*Math.min(1,Math.max(0,noise.value/32-parent.index))
                             height:parent.height;radius:2;color:noise.ink

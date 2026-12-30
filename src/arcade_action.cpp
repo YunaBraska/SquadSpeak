@@ -39,15 +39,15 @@ double fromBulkhead(QPointF offset,int width) {
 
 int neonLives(const Arcade& a) {
     const int reserves = std::clamp(a.duration / 60, 2, 4);
-    // In a duel there is no partner to revive a scout or contest a point.
-    if (a.mode != "classic") return a.capacity == 2 ? reserves : 2;
-    return (a.capacity == 2 ? 2 : 1) + reserves;
+    // A small squad cannot cover the objective and a second route after a loss.
+    if (a.mode != "classic") return a.capacity <= 2 * a.teams ? reserves : 2;
+    return reserves + 2;
 }
 
 int neonGoal(const Arcade& a) {
     if (a.mode == "classic" && a.capacity == 2) return 4 * neonLives(a);
     // In classic play more rival squads also mean more targets for focused fire.
-    return a.mode == "classic" ? std::max(12, 4 * a.capacity) : 8 + 4 * ((a.capacity - 1) / a.teams);
+    return a.mode == "classic" ? std::min(64, 6 * a.capacity) : 8 + 4 * ((a.capacity - 1) / a.teams);
 }
 double precise(double value) {
     return std::round(value * 100) / 100;
@@ -1793,6 +1793,16 @@ void Arcade::Neon::supportSquad(Arcade& a, int seat, bool quiet) {
         }
         return;
     }
+    // A repair reaches around a corner farther than the patient can see.
+    // Reach their tile before the shield drops to cover a returning hunter.
+    if (p.energy && goal<=sites && stations.size()>sites && (p.heal || p.ability)) {
+        for (const auto& ally:pilots) {
+            if (&ally==&p || !ally.hp || !ally.invul || length(ally.p-p.p)>=6 || !clear(p.p,ally.p)) continue;
+            p.angle=direction(ally.p-p.p);
+            if (length(ally.p-p.p)>.25) p.move.setY(1.);
+            return;
+        }
+    }
     // Spend the last rounds on an immediate threat before leaving a
     // wounded teammate. Otherwise a medic can loop between a rescue
     // and an ammo run while the same interceptor downs the patient.
@@ -2012,10 +2022,17 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             }
         }
     }
-    alertSecurity(a,source,intensity);
+    // Later sectors react faster. Diverting to the cache buys the whole
+    // squad quieter shots, without despawning hunters already in pursuit.
+    const int alertTier=3*(sector-1)/sectorCount;
+    intensity+=intensity*alertTier/4;
+    alertSecurity(a,source,sideAvailable ? intensity : intensity/2);
     if (sideAvailable) for (int i=0;i<pilots.size();++i) {
         if (!pilots[i].hp || length(pilots[i].p-side)>=.95 || !clear(pilots[i].p,side)) continue;
-        sideAvailable=false; a.scores[i]+=10; break;
+        sideAvailable=false;
+        noise=std::max(0,noise-32);
+        a.scores[i]+=10;
+        break;
     }
     bool alive=false;
     for (const auto& p:pilots) alive |= p.hp>0;

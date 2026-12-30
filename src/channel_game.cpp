@@ -117,13 +117,14 @@ bool ChannelGame::start(const QString& owner, const QString& name, qint64 now, q
         if (config.contains("rematchOf") && (QUuid(rematch).isNull() || rematch.size() != 36)) return false;
         auto& a = arcade_.emplace();
         a.game = game;
-        a.mode = mode;
+        // Choose a fresh arena objective once the final teams are known.
+        a.mode = game == "neon" && !config.contains("mode") ? QString{} : mode;
         if (!a.arrangeSeats(n, teams)) {
             arcade_.reset();
             return false;
         }
         a.rematchOf = rematch;
-        if (!options.isEmpty()) a.duration = seconds.toInt(options.at(1).toInt());
+        a.duration = seconds.toInt();
         a.language = lang;
     }
     random_ = seed_ ? QRandomGenerator(*seed_) : QRandomGenerator::securelySeeded();
@@ -534,11 +535,10 @@ QJsonObject ChannelGame::view(const QString& viewer) const {
         if (seat >= 0 && teamVoice()) result.insert("teamVoice", true);
         result.insert("width", width_);
         result.insert("language", a.language);
-        if (a.mode != "classic") result.insert("mode", a.mode);
-        if (a.duration) {
-            result.insert("duration", a.duration);
-            if (phase_ == "waiting" && viewer == creator_) result.insert("durations", Arcade::durations(a.game));
-        }
+        if (!a.mode.isEmpty() && a.mode != "classic") result.insert("mode", a.mode);
+        const bool preview = phase_ == "waiting" || phase_ == "cancelled";
+        const int seconds = preview && !a.duration ? a.roundSeconds() : a.duration;
+        if (seconds) result.insert("duration", seconds);
         if (!a.rematchOf.isEmpty() && phase_ == "waiting") result.insert("rematchOf", a.rematchOf);
         result.insert("sides", QJsonArray::fromVariantList(QVariant::fromValue(a.sides).toList()));
         result.insert("data", a.view(seat));
@@ -843,16 +843,13 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
         const bool party = a.game == "word" || a.game == "draw";
         if (input.contains("mode")) {
             const auto mode = input["mode"].toString();
-            if (!Arcade::modes(a.game).contains(mode)) return {};
+            if (a.game == "neon" || !Arcade::modes(a.game).contains(mode)) return {};
             a.mode = mode;
             if (a.game == "trail") a.arrangeSeats(a.capacity, a.capacity);
         } else if (party && input.contains("language")) {
             const auto code = input.value("language").toString();
             if (!Arcade::supportsLanguage(code)) return {};
             a.language = code;
-        } else if (input.contains("duration")) {
-            if (!Arcade::durations(a.game).contains(input["duration"])) return {};
-            a.duration = input["duration"].toInt();
         } else {
             const bool resizing = input.contains("capacity");
             if (!resizing && (!input.contains("teams") || !Arcade::selectableTeams(a.game))) return {};
@@ -937,7 +934,15 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
         }
     }
     players_=std::move(seats);
-    a.launch(computers, random_.generate());
+    const auto seed = random_.generate();
+    if (a.game == "neon" && a.mode.isEmpty()) {
+        auto choices = Arcade::modes(a.game);
+        // Rescue needs a teammate to revive on every side.
+        for (int team=0;team<a.teams;++team)
+            if (a.sides.count(team)<2) { choices.removeOne("rescue"); break; }
+        a.mode = choices.at(BotProfile::mix(seed) % choices.size());
+    }
+    a.launch(computers, seed);
     phase_ = "playing";
     if (a.game == "elements") {
         phase_ = "preparing";

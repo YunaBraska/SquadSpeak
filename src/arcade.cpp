@@ -32,6 +32,15 @@ QJsonArray Arcade::durations(const QString& game) {
     return {};
 }
 
+int Arcade::roundSeconds() const {
+    // The host chooses the budget once. A larger playfield or a multi-step
+    // objective needs more time. Party clocks apply to a single turn.
+    const auto times = durations(game);
+    if (times.isEmpty()) return 0;
+    const bool complex = (!mode.isEmpty() && mode != "classic") || capacity > 8;
+    return times[complex ? 2 : 1].toInt();
+}
+
 QStringList Arcade::modes(const QString& game) {
     for(const auto& title : titles()) if(title.id==game) return QStringList{"classic"} + title.variants;
     return {};
@@ -96,6 +105,7 @@ void Arcade::launch(int people, quint32 seed) {
 }
 
 void Arcade::launch(const QVector<bool>& computers, quint32 seed) {
+    if (!duration) duration = roundSeconds();
     substitutes.clear();
     computerSeats = computers;
     humans = int(computers.count(false));

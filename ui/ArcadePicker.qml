@@ -115,7 +115,7 @@ Popup {
                         readonly property bool flexible:!!config.formats || config.modes.includes("baton")
                         readonly property string format: modelData==="funken" ? "star" : config.teams===1 ? "arcade-rescue" :
                                                          teams || flexible ? "flag" : "arcade-loops"
-                        readonly property string clock: config.seconds>0 ? Info.clock(config.seconds) : "∞"
+                        readonly property string clock: config.seconds>0 ? "~"+Info.clock(config.seconds) : "∞"
                         Accessible.description: count+" · "+clock
                         onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                         Keys.onPressed: event=>{

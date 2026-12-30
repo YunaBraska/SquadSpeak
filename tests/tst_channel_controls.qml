@@ -12399,8 +12399,17 @@ TestCase {
             for(const i of [0,1]) {
                 const team=Info.teamName(host.game.id,host.players[i].team)
                 const subtitle=visualChild(slot(i),"arcadeSeatTeam_"+i)
-                verify(subtitle?.visible && !subtitle.truncated,"A seat keeps its team when the header scrolls out of view")
-                compare(subtitle.text,team)
+                const list=visualChild(host.contentItem,"arcadeSlots")
+                const flag=visualChild(list,"arcadeLobbyTeam_"+host.players[i].team)
+                verify(flag?.visible && flag.label.startsWith(team+" "))
+                const y=flag.mapToItem(list,0,0).y
+                if(list.contentHeight>list.height) {
+                    verify(subtitle?.visible && !subtitle.truncated,"Keep the team readable when the header scrolls away")
+                    compare(subtitle.text,team)
+                } else {
+                    verify(y>=0 && y+flag.height<=list.height)
+                    verify(!subtitle.visible,"The column already names the team")
+                }
                 verify(slot(i).Accessible.description.includes(team))
                 compare(visualChild(slot(i),"arcadeSeatName_"+i).font.bold,host.players[i].id===channel.ownId)
             }
@@ -14455,16 +14464,17 @@ TestCase {
         leaveGame()
     }
     function test_neonDirectHitsEndInOneResultAndAPlayableRematch() {
-        const {host,guest,hostControl,id,shot,leaveGame}=openArcadeDuelFromGarden("neon")
-        const invitation=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
-        tryVerify(()=>!!invitation()?.visible)
-        shot(controllerView,"neon-invited")
-        mouseClick(findChild(invitation(),"gameJoin"))
-        tryVerify(()=>host.players.length===2 && guest.visible)
-        mouseClick(hostControl("arcadeMode_control"))
-        tryVerify(()=>guest.game.mode==="control" && host.game.mode==="control")
-        clickAfterLayout(hostControl("arcadeDuration_120"))
-        tryVerify(()=>host.game.duration===120 && guest.game.duration===120)
+        // A published client can still invite us to a two-life control duel.
+        // This lane has cover at both ends and enough charge for six direct hits.
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"neon",mode:"control",duration:120,capacity:2,teams:2})
+        const id=host.game.id
+        const hostControl=name=>visualChild(host.contentItem,name)
+        function shot(window,label) {
+            verify(waitForFrame(window.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(window,imageDirectory+"/journey-"+label+".png"))
+        }
+        verify(!hostControl("arcadeMode_control")?.visible && !hostControl("arcadeTimeLimit")?.visible)
         shot(view,"neon-lobby")
         gameFeedback.target=host
         guestFeedback.target=guest
@@ -14494,7 +14504,9 @@ TestCase {
         tryVerify(()=>me()[8]===0,6500,"Let any damage pickup expire before checking base damage")
         shot(view,"neon-contact")
         let lastTap=0
-        for(let life=2;life>0;--life) {
+        const lives=rival()[4]
+        compare(lives,2)
+        for(let life=lives;life>0;--life) {
             for(let hit=1;hit<=3;++hit) {
                 tryVerify(()=>me()[6]===0)
                 const before=me()[11]
@@ -14503,10 +14515,10 @@ TestCase {
                 tryVerify(()=>me()[11]===before+1,2000,
                           "Pulse "+(before+1)+" refused after recharge, previous tap was "+(firedAt-lastTap)+"ms ago")
                 lastTap=firedAt
-                compare(me()[10],(2-life)*3+hit,"A straight shot with both pilots visible must connect")
-                if(hit===1 && life===2) {
+                compare(me()[10],(lives-life)*3+hit,"A straight shot with both pilots visible must connect")
+                if(hit===1 && life===lives) {
                     tryVerify(()=>rival()[3]===2)
-                    compare(host.game.players[0].score,0,"A shield hit is not a scored elimination")
+                    compare(host.game.players[0].score,0,"Only the objective awards points")
                     const sight=hostControl("neonReticle")
                     for(let i=0;i<4;i++) {
                         const tick=hostControl("neonHit_"+i)
@@ -14556,7 +14568,7 @@ TestCase {
         }
         tryVerify(()=>host.game.phase==="finished" && guest.game.phase==="finished")
         compare(host.game.winner,channel.ownId)
-        compare(me()[11],6)
+        compare(me()[11],lives*3)
         tryVerify(()=>!!hostControl("arcadeResultsTable")?.visible && !!visualChild(guest.contentItem,"arcadeResultsTable")?.visible)
         tryCompare(hostControl("arcadeResults").parent,"opacity",1)
         compare(endings(gameFeedback),["game-triumph"])
@@ -14564,13 +14576,13 @@ TestCase {
         compare(roomSounds.count,0)
         shot(view,"neon-win")
         shot(controllerView,"neon-loss")
-        compare(hostControl("arcadeStat_0_0").text,"2","Remaining lives explain why this 0–0 match has a winner")
+        compare(hostControl("arcadeStat_0_0").text,String(lives),"Show the winner's remaining lives")
         compare(hostControl("arcadeStat_1_0").text,"0")
-        compare(hostControl("arcadeStat_0_1").text,"6")
+        compare(hostControl("arcadeStat_0_1").text,String(lives*3))
         mouseClick(hostControl("arcadeRematch"))
         tryVerify(()=>host.game.id!==id && host.game.phase==="waiting")
         const replay=host.game.id
-        compare(host.game.mode,"control")
+        verify(!host.game.mode,"A fresh round draws its own objective")
         tryVerify(()=>remoteChannel.games.some(g=>g.id===replay && g.phase==="waiting"))
         compare(guest.game.id,id)
         mouseClick(visualChild(guest.contentItem,"arcadeRematch"))
@@ -14579,12 +14591,13 @@ TestCase {
         mouseClick(hostControl("arcadeLaunch"))
         tryVerify(()=>!!hostControl("neonFire")?.visible && guest.game.phase==="playing")
         compare(me()[10],0)
-        compare(rival()[4],2)
+        compare(rival()[4],host.game.data.maxLives||2)
         compare(rival()[3],3)
         compare(me()[5],8)
         gameFeedback.target=null
         guestFeedback.target=null
-        leaveGame()
+        leaveArcadeFromTheBoard(host)
+        leaveArcadeFromTheBoard(guest)
     }
     function openReplayInvitation(guest,id,replayId) {
         tryVerify(()=>remoteChannel.games.some(g=>g.id===replayId && g.phase==="waiting"))
@@ -14818,10 +14831,8 @@ TestCase {
         shot(controllerView,"invited")
         mouseClick(findChild(invitation(),"gameJoin"))
         tryVerify(()=>host.players.length===2 && guest.visible)
-        mouseClick(hostControl("arcadeDuration_120"))
-        tryVerify(()=>guest.game.duration===120 && host.game.duration===120)
-        verify(!visualChild(guest.contentItem,"arcadeDuration_120"))
-        compare(visualChild(guest.contentItem,"arcadeGuestTime").text,"2:00")
+        tryVerify(()=>guest.game.duration===90 && host.game.duration===90)
+        verify(!hostControl("arcadeTimeLimit")?.visible)
         function checkSurface(phase) {
             verify(waitForFrame(view.contentItem))
             const paper=fixtures.renderedColor(view.footer,4,4)
@@ -14869,7 +14880,8 @@ TestCase {
             mouseClick(secret())
             const answer=()=>visualChild(reader.contentItem,"partyAnswer")
             tryVerify(()=>reader.game.data.phase===1 && !!answer()?.visible)
-            verify(reader.game.data.seconds>90 && reader.game.data.seconds<=120)
+            compare(reader.game.duration,90)
+            verify(reader.game.data.seconds>85 && reader.game.data.seconds<=90)
             const guess=text=>{
                 answer().text=text
                 const send=visualChild(reader.contentItem,"partySubmit")
@@ -14949,8 +14961,8 @@ TestCase {
         const replayId=host.game.id
         checkSurface("Replay")
         compare(host.game.language,"fr")
-        compare(host.game.duration,120)
-        tryVerify(()=>visualChild(host.contentItem,"arcadeDuration_120")?.primary)
+        compare(host.game.duration,90)
+        verify(!visualChild(host.contentItem,"arcadeTimeLimit")?.visible)
         compare(host.players.length,1)
         const rotateGuest = Qt.platform.os!=="ios" && Qt.platform.os!=="android"
         if (rotateGuest) {
@@ -15930,6 +15942,47 @@ TestCase {
                 compare(flag.label,Info.teamName(pane.game.id,i)+"  "+(i<2?1:0)+"/4")
             }
         }
+    }
+
+    function test_roundBriefingReplacesTheSettingsWall_data() {
+        return [{tag:"neon",game:"neon",teams:2},{tag:"evac",game:"evac",teams:1}]
+    }
+    function test_roundBriefingReplacesTheSettingsWall(row) {
+        resizeGameWindow(390,760)
+        verify(session.setLanguage("de"))
+        const {host,guest,hostControl,id,leaveGame}=openArcadeDuelFromGarden(row.game)
+        for(let n=3;n<=4;n++) {
+            clickAfterLayout(hostControl("arcadeGrow"))
+            tryVerify(()=>host.game.capacity===n)
+        }
+        const invite=()=>visualChild(controllerView.contentItem,"gameCard_"+id)
+        tryVerify(()=>!!invite()?.visible)
+        mouseClick(findChild(invite(),"gameJoin"))
+        tryVerify(()=>host.players.length===2 && guest.visible)
+        compare(host.game.teams,row.teams)
+        const at=(pane,name)=>visualChild(pane.contentItem,name)
+        for(const pane of [host,guest]) {
+            verify(!at(pane,"arcadeTimeLimit")?.visible)
+            verify(!at(pane,"arcadeMode_control")?.visible)
+            const roster=at(pane,"arcadeSlots")
+            verify(roster.height>=roster.contentHeight-1,"Four seats fit without scrolling")
+        }
+        function shot(name) {
+            verify(waitForFrame(view.contentItem))
+            if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/"+row.game+"-"+name+".png"))
+        }
+        shot("waiting")
+        pressArcadeControl(host,"arcadeLaunch")
+        const brief=pane=>at(pane,"roundBriefing")
+        tryVerify(()=>!!brief(host)?.visible && !!brief(guest)?.visible)
+        verify(brief(host).text.length>6 && !brief(host).truncated)
+        compare(guest.game.duration,host.game.duration)
+        compare(guest.game.mode,host.game.mode)
+        tryVerify(()=>brief(host).parent.opacity>.99)
+        shot("opening")
+        tryVerify(()=>!brief(host)?.visible && !brief(guest)?.visible,7000)
+        verify(at(host,"neonFire").enabled)
+        leaveGame()
     }
 
     function test_neonResizePreservesTheChosenFormatForBothPlayers() {
@@ -19258,7 +19311,7 @@ TestCase {
                 if(language==="ar")verify(session.setLanguage(language))
                 verify(waitForFrame(view.contentItem))
                 if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/teams-"+language+".png"))
-                for(const key of ["arcadeGrow","arcadeShrink","arcadeDuration_30","arcadeDuration_60"]) {
+                for(const key of ["arcadeGrow","arcadeShrink","arcadeLaunch"]) {
                     const control=node(key)
                     const box=control.mapToItem(host.contentItem,Qt.rect(0,0,control.width,control.height))
                     verify(box.left>=-1 && box.right<=host.contentItem.width+1,
@@ -19280,8 +19333,7 @@ TestCase {
                 if(language==="de") {
                     if(!view.touchControls)resizeGameWindow(402,778)
                     verifyLayout(view)
-                    const label=node("arcadeTimeLimit").children.find(c=>c.text===qsTranslate("ArcadePane","Time per round"))
-                    verify(label?.visible && label.lineCount===1,"Keep the round time label on one line")
+                    verify(!node("arcadeTimeLimit")?.visible)
                     if(!view.touchControls)resizeGameWindow(320,568)
                 }
                 verify(!node("arcadeSelectedMode").visible,"Show the game title just once")
@@ -19358,26 +19410,16 @@ TestCase {
             const bounds=button.mapToItem(host.contentItem,Qt.rect(0,0,button.width,button.height))
             return button.activeFocus && bounds.top>=0 && bounds.bottom<=item("arcadeSlots").mapToItem(host.contentItem,0,0).y
         }
-        const duration=item("arcadeDuration_60")
+        const variant=item("arcadeMode_flip")
         const seats=item("arcadeShrink")
         view.requestActivate()
         tryVerify(()=>view.active)
         seats.forceActiveFocus(Qt.TabFocusReason)
-        for(let i=0;i<15 && !duration.activeFocus;i++)keyClick(Qt.Key_Tab)
-        verify(duration.activeFocus,"Tab reaches the last duration control")
-        tryVerify(()=>aboveRoster(duration),1000,"Tab must reveal the selected round time")
-        for(const seconds of [30,45,60]) {
-            const button=item("arcadeDuration_"+seconds)
-            const label=button.contentItem.children.find(child=>child.visible && child.text===button.text)
-            verify(label && !label.truncated && label.contentWidth<=label.width+1,
-                   "Keep the whole time readable at the largest text size: "+button.text)
-        }
-        const roster=item("arcadeSlots"), player=item("arcadeSlot_0")
-        verify(player.mapToItem(roster,0,player.height).y<=roster.height+1,
-               "Keep the first team row fully visible while changing the round time")
-        if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/lobby-duration.png"))
+        for(let i=0;i<15 && !variant.activeFocus;i++)keyClick(Qt.Key_Tab)
+        verify(variant.activeFocus,"Tab reaches the final rule")
+        tryVerify(()=>aboveRoster(variant),1000,"Tab must reveal the selected variant")
         keyClick(Qt.Key_Space)
-        tryVerify(()=>host.game.duration===60)
+        tryVerify(()=>host.game.mode==="flip" && host.game.duration===60)
         seats.forceActiveFocus(Qt.BacktabFocusReason)
         tryVerify(()=>aboveRoster(seats),1000,"Backtab must reveal the player count again")
         verify(item("arcadeLaunch").visible)
@@ -19486,39 +19528,14 @@ TestCase {
         tryVerify(()=>pane.visible && pane.game.phase === "waiting")
         const rules=channel.arcadeRules[data.game]
         const firstPerson=rules.board==="Neon"
-        const presets=pane.game.durations
-        compare(presets?.length||0,rules.seconds ? 3 : 0)
-        const selected=presets?.[data.narrow ? 2 : 0]
-        if (presets) {
+        verify(!pane.game.durations && !visualChild(pane.contentItem,"arcadeTimeLimit")?.visible)
+        if (rules.seconds) {
             compare(pane.game.duration,rules.seconds)
             verify(waitForPolish(view))
             const slots=visualChild(pane.contentItem,"arcadeSlots")
             const avatar=visualChild(slots,"arcadeAvatar_0")
             verify(avatar && avatar.mapToItem(slots,0,avatar.height).y<=slots.height,
-                   "Time controls leave the first player visible")
-            for (const seconds of presets) {
-                const choice=visualChild(pane.contentItem,"arcadeDuration_"+seconds)
-                verify(choice && choice.visible && choice.enabled)
-                verify(choice.Accessible.checkable,choice.objectName+" must expose its selection")
-                compare(choice.Accessible.checked,seconds===presets[1])
-                compare(choice.primary,seconds===presets[1])
-                const pos=choice.mapToItem(view.contentItem,0,0)
-                verify(pos.x>=0 && pos.x+choice.width<=view.width && choice.width>=50 && choice.height>=35)
-                const board=visualChild(pane.contentItem,"arcadePlayfield")
-                const top=choice.mapToItem(board,0,0).y
-                verify(top>=0 && top+choice.height<=board.height,"The time choice must fit above the footer")
-            }
-            const control=visualChild(pane.contentItem,"arcadeDuration_"+selected)
-            mouseClick(control)
-            tryVerify(()=>pane.game.duration===selected && control.primary && control.Accessible.checked)
-            mouseClick(control)
-            compare(control.Accessible.checked,true,"Tapping the current duration keeps it selected")
-            if(imageDirectory.length) {
-                verify(waitForFrame(view.contentItem))
-                verify(fixtures.saveWindow(view,imageDirectory+"/time-"+data.tag+".png"))
-            }
-        } else {
-            verify(!visualChild(pane.contentItem,"arcadeTimeLimit")?.visible)
+                   "The first player remains visible")
         }
         function readRules(lobby) {
             const id=pane.game.id
@@ -19581,7 +19598,8 @@ TestCase {
                     if(data.mode==="loops")verify(fruit.mapToItem(picture,fruit.width/2,0).x<picture.width/2,"Show a fruit enclosed by the loop")
                 }
             }
-            if (presets) {
+            if (rules.seconds) {
+                const selected=pane.game.duration
                 const clock=Math.floor(selected/60)+":"+String(selected%60).padStart(2,"0")
                 verify(showsText(picture.parent,clock),"Show the selected time in the rules")
                 if(data.game==="evac")
@@ -19846,7 +19864,7 @@ TestCase {
             const label=visualChild(place,"arcadeSeatTeam_"+n)
             const role=data.game==="evac" ? visualChild(pane.contentItem,"blackoutSpecialist") : null
             if(data.game==="evac")verify(role?.visible && role.currentText.length>0)
-            compare(label.visible,!!role || (grouped && (!!pane.game.players[n] || seats.contentHeight>seats.height)))
+            compare(label.visible,!!role || (grouped && seats.contentHeight>seats.height))
             if(label.visible)compare(label.text,role ? role.currentText : Info.teamName(pane.game.id,pane.game.sides[n]))
             const p=place.mapToItem(seats,0,0)
             verify(p.x>=-1 && p.x+place.width<=seats.width+1,"No team column should disappear off the side of the lobby")
@@ -19859,6 +19877,18 @@ TestCase {
         else press(launch)
         tryVerify(()=>pane.game.phase === (data.game==="elements" ? "preparing" : "playing"))
         tryVerify(()=>!!visualChild(pane.contentItem,"board_"+data.game))
+        if (firstPerson && data.tag.endsWith("-landscape")) {
+            const note=visualChild(pane.contentItem,"roundBriefing")
+            tryVerify(()=>note?.visible && note.parent.opacity>.99)
+            for(const name of ["neonRadar","neonVitals","neonReticle","blackoutMission"]) {
+                const control=visualChild(pane.contentItem,name)
+                if(!control?.visible)continue
+                const box=note.mapToItem(control,(note.width-note.contentWidth)/2-12,-6)
+                verify(box.x>=control.width || box.x+note.contentWidth+24<=0 ||
+                       box.y>=control.height || box.y+note.contentHeight+12<=0,
+                       "Opening instructions must leave "+name+" clear")
+            }
+        }
         compare(pane.players.length,pane.game.capacity)
         verify(waitForPolish(view))
         const playingSurface=visualChild(pane.contentItem,"arcadePlayfield")
@@ -19872,11 +19902,8 @@ TestCase {
             if(data.game==="neon") {
                 const team=pane.players.filter(p=>p.team===pane.players[0].team).reduce((n,p)=>n+p.score,0)
                 const goal=pane.game.data.goal
-                if(data.mode==="escort") {
-                    compare(pane.game.teams,4)
-                    compare(goal,20)
-                } else if(data.targetCapacity===16)compare(goal,64)
-                if(data.mode==="control")compare(goal,12)
+                if(data.targetCapacity===16) compare(goal,pane.game.mode ? 20 : 64)
+                else if(pane.game.capacity===4)compare(goal,pane.game.mode ? 12 : 24)
                 verify(progress.text.includes(team+"/"+goal),progress.text)
             } else if(data.game==="islands")
                 verify(progress.text.includes(pane.players[0].score+"/"+pane.game.data.ports.length))
@@ -19885,8 +19912,9 @@ TestCase {
         verify(Math.abs(playingSurface.width-pane.width)<1,"Play must use the entire panel width")
         readRules(false)
         if (data.mode) compare(pane.game.mode,data.mode)
-        if (presets) {
-            compare(pane.game.duration,selected)
+        if (rules.seconds) {
+            const selected=pane.game.duration
+            verify(selected>0)
             verify(pane.game.data.seconds>selected-10 && pane.game.data.seconds<=selected)
         }
         compare(!!visualChild(pane.contentItem,"arcadeViewport_elements"),data.game==="elements")
@@ -21241,6 +21269,7 @@ TestCase {
             }
         }
         function verifyRoundClock() {
+            const selected=pane.game.duration
             tryVerify(()=>pane.game.data.phase===1 && pane.game.data.seconds<selected,5500)
             const fill=visualChild(pane.contentItem,"partyTimeFill")
             verify(fill.visible && fill.parent.width>0)

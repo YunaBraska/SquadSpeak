@@ -150,7 +150,7 @@ PanelDialog {
             ["① → ② → ③",qsTranslate("ArcadeInfo","Hold the core")],
             ["▣ → ⇩",qsTranslate("ArcadeInfo","Escort")],
             ["▥  8/8",qsTranslate("EchoBoard","Supplies")+" · 7 s"],
-            ["✦ +10",qsTranslate("ArcadePane","Points")],
+            ["✦ +10",qsTranslate("ArcadePane","Points")+"  ·  🔊 × ½"],
             [Info.clock(duration), qsTranslate("EchoBoard","Evacuate survivors")+"  ⌂ "+capacity+"/"+capacity]]
         case "echo": return [
             ["⌕", qsTranslate("EchoBoard","Tap the archive to collect a clue")],

@@ -2100,9 +2100,13 @@ private slots:
             QVERIFY(m.act(host,"launch"));
             QVERIFY(m.play(host,{{"op","select"},{"index",0}}));
             // After a blank first sketch seat one draws. Observe the first correct reader.
-            QVERIFY(m.tick(450+48+10));
+            const int turnTicks = m.data()["seconds"].toInt() * 10;
+            QVERIFY(turnTicks > 0);
+            QVERIFY(m.tick(turnTicks));
+            for (int t = 0; t < 60 && m.data()["author"].toInt() == 0; ++t)
+                QVERIFY(m.tick(1));
             QCOMPARE(m.data()["author"].toInt(), 1);
-            for (int t = 0; t < 450; ++t) {
+            for (int t = 0; t < turnTicks; ++t) {
                 QVERIFY(m.tick(1));
                 const auto data = m.data();
                 if (data["effect"] == "correct") {
@@ -2477,13 +2481,12 @@ private slots:
             game.duration = seconds;
             QVERIFY(game.arrangeSeats(seats, 2));
             game.launch(seats, 1201);
-            const int expected = seats == 2 ? lives : lives - 1;
             for (int viewer = 0; viewer < seats; ++viewer) {
                 const auto state = game.view(viewer);
-                QCOMPARE(state["goal"].toInt(), seats == 2 ? 4 * lives : 16);
-                QCOMPARE(state["maxLives"].toInt(2), expected);
+                QCOMPARE(state["goal"].toInt(), seats == 2 ? 4 * lives : 24);
+                QCOMPARE(state["maxLives"].toInt(2), lives);
                 for (const auto& pilot : state["pilots"].toArray())
-                    QCOMPARE(pilot.toArray()[4].toInt(), expected);
+                    QCOMPARE(pilot.toArray()[4].toInt(), lives);
             }
         }
     }

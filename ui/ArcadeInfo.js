@@ -71,6 +71,21 @@ function neonSeconds(ticks) {
     return (ticks>30 ? (ticks/10).toLocaleString(Qt.locale(),"f",1) : Math.ceil(ticks/10))+" s"
 }
 function neonProtection() { return qsTranslate("GameHelp","Your first shot ends protection") }
+// One instruction per start. Reuse the same terms, icons and timings as help.
+function briefing(id, mode, task, count, compact) {
+    if (id==="neon") {
+        if (!mode || mode==="classic") return qsTranslate("GameHelp","Move, aim and tap to tag")
+        if (mode==="rescue") return variantName(mode)+"   SOS  →  +1 ★"
+        return variantName(mode)+"   "+neonSeconds(neonHoldTicks(mode))+"  →  +1 ★"
+    }
+    const rescue=qsTranslate("EchoBoard","Rescue"), hold=qsTranslate("ArcadeInfo","Control point")+"  20 s"
+    const core=qsTranslate("GamePane","Core")
+    const route=[rescue, hold, rescue+" → "+hold, core+"   1 → 2 ... "+count,
+        "◎ × "+count, qsTranslate("EchoBoard","Supplies")+" → "+qsTranslate("ArcadeInfo","Escort")]
+    const exit=compact ? "⚑" : "⚑ "+qsTranslate("FrontierBoard","Rally point")
+    return (task===4 || task===3 ? "" : core+" → ")+(route[task] || core)+" → "+exit
+}
+
 function variantName(id,game,capacity) {
     switch (id) {
     case "loops": return qsTranslate("ArcadeInfo","Loop hunt")
