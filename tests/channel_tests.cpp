@@ -9716,6 +9716,7 @@ private slots:
         // The simulated 200 ms roster delay must not include Opus setup or
         // accumulate timer overshoot. Stale frames expire after 320 ms.
         for (int i = 0; i < 10; ++i) sent.append(voicePacket(600 + 30*i));
+        const int first = datagrams;
         link.holdUpstream = delaySender;
         link.holdReliable = !delaySender;
         QVERIFY(source.session.setMuted(false));
@@ -9728,11 +9729,23 @@ private slots:
         }
         if (expired) QTestEventLoop().enterLoopMSecs(450);
         QVERIFY(heard.isEmpty());
+        const auto released = cadence.elapsed();
         link.holdUpstream = link.holdReliable = false;
         QTRY_VERIFY(ready());
+        const auto acknowledged = cadence.elapsed();
         if (expired) sent.clear();
-        QTRY_COMPARE(heard.size(), sent.size());
-        QCOMPARE(heard, sent);
+        {
+            // Keep the failure evidence without recording identities or speech.
+            const auto report = qScopeGuard([&] {
+                if (heard == sent) return;
+                QList<int> order;
+                for (const auto& frame : heard) order.append(sent.indexOf(frame));
+                qInfo() << "Unmute release/ready ms, proxy RTP packets, received frame indices:"
+                        << released << acknowledged << datagrams - first << order;
+            });
+            QTRY_COMPARE(heard.size(), sent.size());
+            QCOMPARE(heard, sent);
+        }
         const auto before = datagrams;
         speaker.start();
         QTRY_VERIFY(datagrams > before + 3);
