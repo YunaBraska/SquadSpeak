@@ -361,10 +361,19 @@ void HeadlessController::enableInput(bool enabled) {
     }
 }
 
+void HeadlessController::fail(int exitCode, const QString& diagnostic) {
+    // Qt can dispatch a queued quit command in the same event-loop iteration.
+    // Stop reading before it can replace the failure result with success.
+    quitting_ = true;
+    enableInput(false);
+    outputRetry_.stop();
+    pendingOutput_.clear();
+    qCritical("%s", qUtf8Printable(diagnostic));
+    app_.exit(exitCode);
+}
+
 void HeadlessController::failOutput(const QString& error) {
-    quitting_ = true; enableInput(false); outputRetry_.stop(); pendingOutput_.clear();
-    qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Could not write the command response: %1").arg(error)));
-    app_.exit(1);
+    fail(1, QCoreApplication::translate("Headless", "Could not write the command response: %1").arg(error));
 }
 
 void HeadlessController::write(const QJsonObject& object) {
@@ -944,30 +953,28 @@ int Headless::run(int argc, char** argv) {
             if (std::max(configuration.value("messageLifetimeDays").toInt(), configuration.value("privateLifetimeDays").toInt()) > 30 && license.busy() && !license.active()) return;
             startupAttempted = true;
             if (!configuration.isEmpty() && !channel.configureHost(configuration)) {
-                qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Invalid host configuration: %1").arg(channel.status())));
-                app.exit(2); return;
+                controller.fail(2, QCoreApplication::translate("Headless", "Invalid host configuration: %1").arg(channel.status()));
+                return;
             }
             if (!channel.initialize() || (parser.isSet("owner-id") && !channel.setHeadlessOwner(parser.value("owner-id")))) {
-                qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Headless host could not start: %1").arg(channel.status())));
-                app.exit(1);
+                controller.fail(1, QCoreApplication::translate("Headless", "Headless host could not start: %1").arg(channel.status()));
             }
         };
-        QObject::connect(&license, &License::changed, &app, startHost);
-        QTimer::singleShot(0, &app, [&] {
+        QObject::connect(&license, &License::changed, &controller, startHost);
+        QTimer::singleShot(0, &controller, [&] {
             license.refresh();
             if (!passwordSet) { startupReady = true; startHost(); return; }
-            QObject::connect(&channel, &LocalChannel::hostPasswordSaved, &app, [&](bool success) {
+            QObject::connect(&channel, &LocalChannel::hostPasswordSaved, &controller, [&](bool success) {
                 if (success) { startupReady = true; startHost(); }
-                else { qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Channel password could not be saved."))); app.exit(1); }
+                else controller.fail(1, QCoreApplication::translate("Headless", "Channel password could not be saved."));
             }, Qt::SingleShotConnection);
             const auto accepted = channel.setHostPassword(password);
             password.fill(QChar(0)); password.clear();
-            if (!accepted) { qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Invalid channel password: %1").arg(channel.status()))); app.exit(2); }
+            if (!accepted) controller.fail(2, QCoreApplication::translate("Headless", "Invalid channel password: %1").arg(channel.status()));
         });
-        QTimer::singleShot(15000, &app, [&] {
+        QTimer::singleShot(15000, &controller, [&] {
             if (!channel.hosting()) {
-                qCritical("%s", qUtf8Printable(QCoreApplication::translate("Headless", "Headless host could not initialize: %1").arg(channel.status())));
-                app.exit(1);
+                controller.fail(1, QCoreApplication::translate("Headless", "Headless host could not initialize: %1").arg(channel.status()));
             }
         });
         return app.exec();

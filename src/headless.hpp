@@ -23,6 +23,7 @@ public:
                        bool monitorInput = true, QObject* parent = nullptr);
     ~HeadlessController() override;
     void process(const QJsonObject& request);
+    void fail(int exitCode, const QString& diagnostic);
 
 private:
     void write(const QJsonObject& object);

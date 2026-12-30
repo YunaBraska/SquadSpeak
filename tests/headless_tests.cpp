@@ -366,6 +366,27 @@ private slots:
             QVERIFY(!QFile::exists(profile + suffix));
     }
 
+#ifndef Q_OS_WIN
+    void queuedQuitCannotHideAStartupPortFailure() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QTcpServer occupied;
+        QVERIFY(occupied.listen(QHostAddress::Any));
+        const auto port = QString::number(occupied.serverPort());
+        QProcess process;
+        process.start(executable_, {"--headless", "--settings-file", directory.filePath("server"),
+                                    "--identity-file", directory.filePath("identity.pem"), "--port", port, "--language=en"});
+        QVERIFY(process.waitForStarted(5000));
+        process.write("{\"command\":\"quit\"}\n");
+        process.closeWriteChannel();
+        QVERIFY(process.waitForFinished(10000));
+        QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+        const auto error = process.readAllStandardError();
+        QVERIFY2(error.contains("could not start") && error.contains(port.toLatin1()), error.constData());
+        QCOMPARE(process.exitCode(), 1);
+    }
+#endif
+
     void translatedHeadlessCommandsKeepTheirWireFormat() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -379,7 +400,9 @@ private slots:
         environment.insert("SQUADSPEAK_IDENTITY_FILE", directory.filePath("identity.pem"));
 #endif
         process.setProcessEnvironment(environment);
-        process.start(executable_, {"--headless", "--settings-file", profile, "--language=de"});
+        const auto port = configuredTestPort();
+        QVERIFY(port);
+        process.start(executable_, {"--headless", "--settings-file", profile, "--language=de", "--port", QString::number(port)});
         QVERIFY(process.waitForStarted(5000));
         process.write("{\"command\":\"unknown\"}\n{\"command\":\"help\"}\n{\"command\":\"quit\"}\n");
         QVERIFY(process.waitForFinished(10000));
@@ -1346,6 +1369,8 @@ with (root / 'replies').open('wb') as replies:
         QVERIFY(!QFile::exists(profile + ".session.json"));
     }
     void jsonLinesWorkWithoutGuiPlatform() {
+        const auto port = configuredTestPort();
+        QVERIFY(port);
         // Repeated early exits cover cancellation while the secret read or write is pending.
         for (int attempt = 0; attempt < 5; ++attempt) {
             QTemporaryDir directory;
@@ -1356,7 +1381,7 @@ with (root / 'replies').open('wb') as replies:
             environment.insert("QT_QPA_PLATFORM", "__headless_platform_must_not_load__");
             process.setProcessEnvironment(environment);
             process.setProcessChannelMode(QProcess::MergedChannels);
-            process.start(executable_, {"--headless", "--settings-file", directory.filePath("audio.ini")});
+            process.start(executable_, {"--headless", "--settings-file", directory.filePath("audio.ini"), "--port", QString::number(port)});
             QVERIFY2(process.waitForStarted(5000), qPrintable(process.errorString()));
             process.write("{\"command\":\"help\"}\n");
             QVERIFY2(process.waitForBytesWritten(5000), qPrintable(process.errorString()));
