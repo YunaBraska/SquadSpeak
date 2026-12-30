@@ -12,6 +12,10 @@ def check_notices(directory, modules=()):
         return ["Missing SPDX license manifest."]
     declared = {line for line in manifest.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")}
     errors = []
+    if directory.name == "THIRD_PARTY_NOTICES":
+        for name in ("COPYRIGHT-library.html", "licenses/MIT.txt", "licenses/Apache-2.0.txt"):
+            if not (directory / "Rust" / name).is_file():
+                errors.append(f"Missing Rust compiler notice: {name}")
     covered = set()
     required = set()
     for record in sorted(sbom.glob("*.spdx")):

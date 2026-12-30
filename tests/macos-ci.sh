@@ -43,7 +43,7 @@ if test "$phase" = tools || test "$phase" = prepare; then
             }
         fi
         "$python" -m venv "$host_tools"
-        "$host_tools/bin/python3" -m pip install --only-binary=:all: --disable-pip-version-check meson==1.12.1
+        "$host_tools/bin/python3" -m pip install --only-binary=:all: --disable-pip-version-check meson
     fi
     meson --version
     install_tool() {

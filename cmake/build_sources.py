@@ -334,21 +334,9 @@ def rust_notices(root: Path, cargo: str) -> bytes:
         for path in sorted(files):
             content = path.read_bytes()
             digest = hashlib.sha256(content).hexdigest()
-            texts[digest] = content.decode("utf-8")
+            texts[digest] = content.decode("utf-8").replace("\r\n", "\n")
             records.append("Notice: " + digest)
         records.append("")
-    # Rust's statically linked standard library has its own component attribution.
-    sysroot = Path(subprocess.check_output([str(Path(cargo).with_name("rustc")) if Path(cargo).is_absolute() else "rustc",
-                   "--print", "sysroot"], cwd=root, text=True).strip())
-    standard = sysroot / "share/doc/rust"
-    channel = tomllib.loads((root / "rust-toolchain.toml").read_text(encoding="utf-8"))["toolchain"]["channel"]
-    records.extend(["Rust standard library", f"Source: https://github.com/rust-lang/rust/tree/{channel}"])
-    for path in sorted((standard / "licenses").glob("*")) + [standard / "COPYRIGHT-library.html"]:
-        if path.is_file():
-            content = path.read_bytes()
-            digest = hashlib.sha256(content).hexdigest()
-            texts[digest] = content.decode("utf-8")
-            records.append("Notice: " + digest)
     for digest, text in sorted(texts.items()):
         records.extend(["", "Notice text: " + digest, text])
     return ("\n".join(records) + "\n").encode()

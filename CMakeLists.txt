@@ -345,9 +345,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
         install(DIRECTORY "${sparkle_SOURCE_DIR}/Sparkle.framework"
             DESTINATION squadspeak.app/Contents/Frameworks USE_SOURCE_PERMISSIONS)
     endif()
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/"
-        DESTINATION squadspeak.app/Contents/Resources/THIRD_PARTY_NOTICES
-        FILES_MATCHING PATTERN "*.txt" PATTERN "*.spdx")
+    set(squad_notices "squadspeak.app/Contents/Resources/THIRD_PARTY_NOTICES")
     get_filename_component(squad_qt_dbus_framework "${QT6_INSTALL_PREFIX}/lib/QtDBus.framework" REALPATH)
     install(DIRECTORY "${squad_qt_dbus_framework}/"
         DESTINATION squadspeak.app/Contents/Frameworks/QtDBus.framework)
@@ -473,22 +471,29 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         FILES_MATCHING PATTERN "libwebrtc-audio-processing-2.so*")
     install(FILES ui/app.squadspeak.desktop DESTINATION share/applications)
     install(FILES ui/icons/app.png DESTINATION share/icons/hicolor/256x256/apps RENAME app.squadspeak.png)
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/"
-        DESTINATION share/squadspeak/THIRD_PARTY_NOTICES
-        FILES_MATCHING PATTERN "*.txt" PATTERN "*.spdx")
+    set(squad_notices "share/squadspeak/THIRD_PARTY_NOTICES")
     # Preserve the selected Linux SDK's own platform-specific copyrights and
     # dependency records, including Wayland and shader modules.
     foreach(module IN ITEMS qtbase qtdeclarative qtmultimedia qtimageformats qtsvg
             qttranslations qtwayland qtshadertools)
         install(FILES "${qt_prefix}/sbom/${module}-${Qt6_VERSION}.spdx"
-            DESTINATION share/squadspeak/THIRD_PARTY_NOTICES/QT-SBOM)
+            DESTINATION "${squad_notices}/QT-SBOM")
     endforeach()
 elseif(WIN32)
     install(TARGETS squadspeak squad_image_worker RUNTIME DESTINATION bin)
     install(FILES LICENSE DESTINATION .)
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/"
-        DESTINATION THIRD_PARTY_NOTICES
+    set(squad_notices "THIRD_PARTY_NOTICES")
+endif()
+
+if(squad_notices)
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/" DESTINATION "${squad_notices}"
         FILES_MATCHING PATTERN "*.txt" PATTERN "*.spdx")
+    # Use the standard library notices from the compiler that builds the bridge.
+    execute_process(COMMAND "${SQUAD_RUSTC}" --print sysroot WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        OUTPUT_VARIABLE rust_sysroot OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+    file(TO_CMAKE_PATH "${rust_sysroot}/share/doc/rust" rust_docs)
+    install(FILES "${rust_docs}/COPYRIGHT-library.html" DESTINATION "${squad_notices}/Rust")
+    install(DIRECTORY "${rust_docs}/licenses" DESTINATION "${squad_notices}/Rust")
 endif()
 
 include(CTest)

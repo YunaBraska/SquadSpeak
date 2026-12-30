@@ -285,9 +285,9 @@ class PublicationTests(unittest.TestCase):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
         protobuf_install = re.search(
             r"for \(\$attempt = 1; \$attempt -le 3; \+\+\$attempt\) \{\n"
-            r"\s+choco install protoc --version=33\.0\.0 --no-progress --yes\n"
+            r"\s+choco upgrade nasm protoc --no-progress --yes\n"
             r"\s+if \(\$LASTEXITCODE -eq 0\) \{ break \}\n"
-            r"\s+if \(\$attempt -eq 3\) \{ throw \"Protobuf compiler installation failed with exit code \$LASTEXITCODE\" \}\n"
+            r"\s+if \(\$attempt -eq 3\) \{ throw \"Windows build tools failed with exit code \$LASTEXITCODE\" \}\n"
             r"\s+Start-Sleep -Seconds \(5 \* \$attempt\)\n"
             r"\s+\}", workflow)
         self.assertIsNotNone(protobuf_install)

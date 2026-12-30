@@ -44,8 +44,9 @@ RUN mkdir /tmp/portal && tar -xzf /tmp/portal.tar.gz --strip-components=1 -C /tm
 # Take only rustup and its proxies. The project selects the compiler, not the base image.
 COPY --from=rust /usr/local/cargo/bin /usr/local/cargo/bin
 ENV PATH="/usr/local/cargo/bin:${PATH}" RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo
-COPY rust-toolchain.toml /rust-toolchain.toml
-RUN rustup toolchain install --no-self-update
+ARG RUST_VERSION=stable
+ENV RUSTUP_TOOLCHAIN=$RUST_VERSION
+RUN rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
 ENV RUSTUP_AUTO_INSTALL=0
 RUN --network=none rustc --version && cargo --version
 
