@@ -6192,6 +6192,8 @@ TestCase {
             let studio=visualChild(view.contentItem,"studio")
             tryVerify(()=>!!studio?.visible)
             const id=remoteChannel.ownId
+            // The chat handshake can finish before the first office snapshot.
+            tryVerify(()=>!!remoteChannel.office.people?.[id] && !!channel.office.people?.[channel.ownId])
             // The seeded spawn may be outside the close-up on a narrow phone.
             // Stand together before comparing the overview and the name tag.
             verify(channel.officeAction(channel.ownId,{op:"move",room:0,x:6,y:5}))
@@ -12279,10 +12281,17 @@ TestCase {
         const game=i=>visualChild(shelf,"pick_"+popup.choices[i])
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/picker-"+row.tag+".png"))
+        // The advertised seat limits are a player-facing contract, independent of the host's catalogue.
+        const maximum={cloud:16,forest:12,islands:8,loot:10,trail:16,neon:16,elements:8,relic:8,
+                       word:16,draw:16,storm:12,echo:4,frontier:12,funken:8,convoy:12,evac:16}
+        compare(popup.choices.slice().sort(),Object.keys(maximum).sort())
         for(const [i,id] of popup.choices.entries()) {
             const info=visualChild(shelf,"arcadeFormat_"+id)
-            const sizes=channel.arcadeRules[id].sizes
-            compare(game(i).count,sizes[0]+"–"+sizes[sizes.length-1],id)
+            const expected="2–"+maximum[id]
+            const rule=channel.arcadeRules[id]
+            verify(rule.sizes.includes(rule.capacity),id)
+            compare(visualChild(info,"arcadeSeatRange").text,expected,id)
+            verify(game(i).Accessible.description.startsWith(expected+" "),id)
             const banner=game(i).contentItem
             verify(info.visible && info.mapToItem(banner,0,0).x>=3 &&
                    info.mapToItem(banner,info.width,0).x<=banner.width-3,id+" shows the entire player count and timer")
@@ -12313,13 +12322,6 @@ TestCase {
         tryVerify(()=>!popup.visible && pane.visible && pane.game.phase==="waiting")
         compare(pane.game.game,popup.choices[popup.choices.length-1])
         compare(channel.games.length,1)
-    }
-
-    function test_arcadePickerAlwaysOffersAtLeastTwoSeats() {
-        for(const [id,rule] of Object.entries(channel.arcadeRules)) {
-            compare(rule.sizes[0],2,id)
-            verify(rule.sizes.includes(rule.capacity),id)
-        }
     }
 
     function test_arcadeFriendsCanTakeAnOpenPlaceAndLaunchTogether_data() {

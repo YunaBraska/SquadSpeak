@@ -159,7 +159,7 @@ Popup {
                                         objectName: "arcadeFormat_"+option.modelData
                                         anchors.centerIn: parent; spacing: option.width<145 ? 2 : 4
                                         Glyph { symbol: "person"; width: 13; height: 13; color: "#ffffff"; description: option.count }
-                                        Text { text:option.count; color:"white"; font.pixelSize:11; font.bold:true }
+                                        Text { objectName:"arcadeSeatRange"; text:option.count; color:"white"; font.pixelSize:11; font.bold:true }
                                         Glyph { symbol:option.format; width:13; height:13; color:"#88efdd" }
                                         Glyph { visible:option.flexible; symbol:"arcade-loops"; width:13; height:13; color:"#88efdd" }
                                         Text { text:option.clock; color:"#ffdf98"; font.pixelSize:11; font.bold:true }

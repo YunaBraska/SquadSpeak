@@ -321,6 +321,7 @@ private slots:
     }
 
     void relicSecondRaceLeavesRoomToIntercept() {
+        int restarts = 0;
         for(int seed=1;seed<=32;++seed) {
             Arcade a;
             a.game="relic";
@@ -328,9 +329,11 @@ private slots:
             a.launch(2,seed);
             for(int i=0;i<2;++i) a.substitutes.insert(i,QString{});
             while(!a.finished && !a.scores[0] && !a.scores[1] && a.clock<120) a.tick();
-            if(a.finished) continue;
+            if (a.finished || a.scores[0]+a.scores[1]!=1) continue;
+            ++restarts;
             const auto data=a.view(0);
             const auto pieces=data["units"].toArray();
+            QCOMPARE(pieces.size(),12);
             const auto closest=[&](int pos) {
                 int best=3;
                 for(auto row:pieces) {
@@ -345,6 +348,7 @@ private slots:
             for(int j=14;j<28;++j)
                 QVERIFY2(closest(stone)>=closest(j),"A safer central lane exists outside the waiting fighters' reach");
         }
+        QVERIFY2(restarts>0,"No live second race after a first capture");
     }
 
     void relicSubstituteCutsOffAnUncatchableCarrier() {
@@ -2835,6 +2839,7 @@ private slots:
     }
 
     void blackoutSurvivorStartsOnClearGroundAwayFromCores() {
+        QSet<int> checked;
         for (int seats=2;seats<=16;++seats) for (int seed=1;seed<=8;++seed) {
             Match m(seed);
             QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1}}));
@@ -2842,14 +2847,24 @@ private slots:
             QVERIFY(m.act(0,"launch").accepted);
             const auto data=m.view()["data"].toObject();
             const auto contract=data["contract"].toArray();
-            if (contract[6].toInt()!=0 && contract[6].toInt()!=2 && contract[6].toInt()!=5) continue;
+            const int kind=contract[6].toInt(-1);
+            if (kind!=0 && kind!=2 && kind!=5) continue;
+            QVERIFY(contract[7].isDouble() && contract[8].isDouble());
             const double x=contract[7].toDouble(), y=contract[8].toDouble();
-            QCOMPARE(data["map"].toArray()[int(y)].toString().at(int(x)),QChar('.'));
-            for (const auto& value:data["stations"].toArray()) {
+            const auto map=data["map"].toArray();
+            QVERIFY(y>=0 && y<map.size());
+            const auto row=map[int(y)].toString();
+            QVERIFY(x>=0 && x<row.size());
+            QCOMPARE(row.at(int(x)),QChar('.'));
+            const auto stations=data["stations"].toArray();
+            QVERIFY(!stations.isEmpty());
+            for (const auto& value:stations) {
                 const auto station=value.toArray();
                 QVERIFY(std::hypot(station[0].toDouble()-x,station[1].toDouble()-y)>=2);
             }
+            checked.insert(kind);
         }
+        QCOMPARE(checked,(QSet<int>{0,2,5}));
     }
 
     void blackoutLobbyRolesDefaultAndAllowConcurrentChoices() {
