@@ -29,7 +29,8 @@ Q_LOGGING_CATEGORY(mediaSenderLog, "squadspeak.media.sender", QtWarningMsg)
 // addresses, candidates and connection details and must remain private.
 void installSocketDiagnostics() {
     rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel level, const std::string& message) {
-        if (level > rtc::LogLevel::Warning || message.find("juice: UDP socket binding failed") == std::string::npos) return;
+        // libjuice inserts the source file and line before the warning in debug builds.
+        if (level > rtc::LogLevel::Warning || message.find("UDP socket binding failed") == std::string::npos) return;
         const auto pos = message.rfind("errno=");
         if (pos == std::string::npos) return;
         int code;

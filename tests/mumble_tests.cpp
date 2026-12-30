@@ -445,13 +445,19 @@ private slots:
     }
     void localMuteIsDistinctFromServerSpeakingRestriction() {
         QTemporaryDir directory;
+        bool deniedDuringJoin = false;
         Peer client(directory.filePath("mute"), "Muted client", TlsIdentity::create());
+        const auto watchJoin = connect(&client.channel, &LocalChannel::stateChanged, &client.channel, [&] {
+            deniedDuringJoin |= client.channel.status().contains("Speaking is not allowed");
+        });
         QVERIFY(client.session.setMuted(true));
         QVERIFY(client.channel.addMumble(endpoint, password));
         QTRY_VERIFY(client.channel.joined());
         quint32 session = 0;
         QTRY_VERIFY((session = admin.sessionNamed("Muted client")) != 0);
         QTRY_VERIFY(admin.users.value(session).value(9).toBool());
+        disconnect(watchJoin);
+        QVERIFY(!deniedDuringJoin);
         QVERIFY2(client.channel.status().isEmpty(), qPrintable(client.channel.status()));
         QVERIFY(admin.send(9, number(1, session) + number(6, 1)));
         QTRY_VERIFY(client.channel.status().contains("Speaking is not allowed"));
