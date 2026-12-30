@@ -44,7 +44,7 @@ ArcadeBoard {
     readonly property bool scanning: !!d.reveal
     readonly property bool protectedHere: extraction && alive && !!d.shields?.some(s=>Math.hypot(s[0]-me[0],s[1]-me[1])<3)
     readonly property var objective: d.objective || []
-    readonly property real shotRange: pane.network.arcadeRules.neon.shotRange
+    readonly property real shotRange: pane.network.arcadeRules[game.game].shotRange
     readonly property bool effectRunning: confirmHit.running || hurt.running || flash.running
     property real angle: 0
     property int watch: -1

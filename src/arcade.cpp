@@ -51,14 +51,15 @@ int Arcade::teamCount(const QString& game, int n, int previous, bool solo) {
     if (game == "echo" || game == "evac") return 1;
     if (game == "funken") return n;
     if (game == "forest") return std::min(n,previous);
-    if (game == "word" || game == "draw" || (game == "neon" && !solo)) return groups(n);
+    if (game == "neon") return solo ? n : squads(n);
+    if (game == "word" || game == "draw") return groups(n);
     if (game == "relic") return std::max(2,n / 2);
     if (game == "elements" || game == "cloud" || game == "storm" || game == "frontier" || game == "convoy") return 2;
     return n;
 }
 
 bool Arcade::supported(const QString& game, int capacity, int teams, const QString& mode) {
-    if (capacity < 1 || capacity > 16 || teams < 1 || teams > capacity) return false;
+    if (capacity < 1 || capacity > maxSeats || teams < 1 || teams > capacity) return false;
     if (game == "forest") return capacity <= 12 && teams <= 4;
     if (game == "evac") return capacity >= 2 && teams == 1;
     if (game == "echo") return capacity <= 4 && teams == 1;
@@ -67,7 +68,7 @@ bool Arcade::supported(const QString& game, int capacity, int teams, const QStri
     if (capacity < 2) return false;
     if (game == "elements") return (capacity == 2 || capacity == 4 || capacity == 8) && teams == 2;
     if (game == "cloud") return teams == 2 && capacity % 2 == 0;
-    if (game == "neon") return teams == capacity || teams == std::max(2, (capacity + 3) / 4);
+    if (game == "neon") return teams == capacity || teams == squads(capacity);
     if (game == "draw" || game == "word") return teams == groups(capacity);
     if (game == "relic") return capacity <= 8 && capacity % 2 == 0 && teams == std::max(2, capacity / 2);
     if (game == "trail") return teams == (mode == "baton" ? groups(capacity) : capacity);
@@ -80,6 +81,7 @@ bool Arcade::supported(const QString& game, int capacity, int teams, const QStri
 bool Arcade::arrangeSeats(int seats, int groupCount) {
     if (game == "trail" && mode == "baton" && groupCount == seats) groupCount = groups(seats);
     if (!supported(game, seats, groupCount, mode)) return false;
+    if (game == "neon" && (capacity == 0 || seats > 2)) neonSolo = groupCount == seats;
     capacity = seats;
     teams = groupCount;
     sides.resize(capacity);

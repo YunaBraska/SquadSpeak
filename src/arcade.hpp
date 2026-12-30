@@ -21,8 +21,14 @@ struct Arcade final {
     QString game, language, rematchOf, mode = "classic";
     static QStringList modes(const QString& game);
     static const QStringList& specialistRoles();
-    static int groups(int n) { return n <= 3 ? n : std::max(2, (n + 3) / 4); }
+    // The picker offers at least two seats. Some simulations also support one.
+    static constexpr int minLobbySeats = 2, maxSeats = 16;
+    static bool selectableTeams(const QString& game) { return game == "forest" || game == "neon"; }
+    static int squads(int n) { return std::max(2, (n + 3) / 4); }
+    static int groups(int n) { return n <= 3 ? n : squads(n); }
     int capacity = 0, teams = 0, humans = 0, duration = 0;
+    // A duel alone cannot tell us which format to restore when the lobby grows.
+    bool neonSolo = false;
     // A disconnected seat retains its authenticated identity only in host memory.
     QMap<int, QString> substitutes;
     QVector<bool> computerSeats;

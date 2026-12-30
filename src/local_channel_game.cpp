@@ -308,11 +308,20 @@ QVariantMap LocalChannel::arcadeRules() const {
         for (const auto& title : Arcade::titles()) {
             const auto& game=title.id;
             QVariantList sizes;
-            for (int n = 2; n <= 16; ++n)
-                if (Arcade::supported(game, n, Arcade::teamCount(game,n))) sizes.append(n);
+            QVariantMap formats;
+            for (int n = Arcade::minLobbySeats; n <= Arcade::maxSeats; ++n) {
+                if (!Arcade::supported(game, n, Arcade::teamCount(game,n))) continue;
+                sizes.append(n);
+                if (!Arcade::selectableTeams(game)) continue;
+                QVariantList choices;
+                for (int teams = 1; teams <= n; ++teams)
+                    if (Arcade::supported(game,n,teams)) choices.append(teams);
+                if (choices.size() > 1) formats.insert(QString::number(n),choices);
+            }
             const auto& seconds = title.seconds;
             QVariantMap entry{{"board",title.board},{"order",order++},{"sizes",sizes}, {"capacity",4}, {"teams",Arcade::teamCount(game,4)},
                               {"seconds", seconds.isEmpty() ? 0 : seconds[1].toInt()}};
+            if (!formats.isEmpty()) entry.insert("formats", formats);
             entry.insert("modes", Arcade::modes(game));
             if (game == "draw") {
                 entry.insert("strokeBatch",Arcade::Party::strokeBatch);
@@ -324,10 +333,8 @@ QVariantMap LocalChannel::arcadeRules() const {
                 entry.insert("terrainStride",Arcade::Storm::terrainStride);
                 entry.insert("terrainAttack",Arcade::Storm::terrainAttack);
             }
-            if (game == "neon") {
-                entry.insert("shotRange", Arcade::Neon::shotRange);
-                entry.insert("roles", Arcade::specialistRoles());
-            }
+            if (title.board == "Neon") entry.insert("shotRange", Arcade::Neon::shotRange);
+            if (game == "evac") entry.insert("roles", Arcade::specialistRoles());
             if (game == "funken") entry.insert("width", Arcade::Funken::width);
             if (game == "islands") entry.insert("routeLimit", Arcade::Islands::routeLimit);
             if (game == "frontier") entry.insert("costs", Frontier::rules().toVariantMap());

@@ -23,7 +23,8 @@ elseif(ANDROID)
     list(APPEND android_ui_assets ${art})
     list(TRANSFORM android_ui_assets PREPEND "${PROJECT_SOURCE_DIR}/ui/")
     qt_add_resources(controls_tests android_ui_tests BIG_RESOURCES PREFIX / BASE "${PROJECT_SOURCE_DIR}"
-        FILES "${PROJECT_SOURCE_DIR}/tests/tst_channel_controls.qml" "${PROJECT_SOURCE_DIR}/ui/qmldir"
+        FILES "${PROJECT_SOURCE_DIR}/tests/tst_channel_controls.qml" "${PROJECT_SOURCE_DIR}/tests/ArcadeScenarios.js"
+            "${PROJECT_SOURCE_DIR}/ui/qmldir"
             ${android_ui_assets})
 endif()
 set_target_properties(controls_tests PROPERTIES LINKER_LANGUAGE CXX RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

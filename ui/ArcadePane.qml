@@ -42,7 +42,8 @@ Item {
     }
     Component.onCompleted: if(terminal) Qt.callLater(finishBoard)
     readonly property bool teams: game.teams<game.capacity
-    readonly property var sizes: waiting ? pane.network.arcadeRules[game.game].sizes : []
+    readonly property var lobbyRules: waiting ? pane.network.arcadeRules[game.game] : null
+    readonly property var sizes: lobbyRules?.sizes || []
     readonly property int sizeIndex: sizes.indexOf(game.capacity)
     readonly property var winner: players.find(p=>p.id===game.winner)
     readonly property bool expedition:game.game==="echo" || game.game==="evac"
@@ -361,7 +362,8 @@ Item {
                         id: formats
                         Layout.fillHeight: false
                         readonly property bool forest: root.game.game==="forest"
-                        visible: root.owner && (forest ? root.game.capacity>1 : root.game.game==="neon" && root.game.capacity>2)
+                        readonly property var options: root.lobbyRules?.formats?.[root.game.capacity] || []
+                        visible: root.owner && options.length>1
                         Layout.fillWidth: true
                         Label {
                             visible: formats.forest
@@ -371,11 +373,10 @@ Item {
                             elide: Text.ElideRight
                         }
                         Repeater {
-                            model: !formats.visible ? 0 : formats.forest ? Math.min(root.game.capacity,4) : 2
+                            model: formats.visible ? formats.options.length : 0
                             LobbyChoice {
                                 required property int index
-                                readonly property int count: formats.forest ? index+1
-                                    : index ? root.game.capacity : Math.max(2,Math.ceil(root.game.capacity/4))
+                                readonly property int count: formats.options[index] ?? 0
                                 objectName: formats.forest ? "forestTeams_"+count : index ? "neonSolo" : "neonSquads"
                                 Layout.minimumWidth: Theme.touchTarget
                                 Layout.fillHeight: true
@@ -397,7 +398,7 @@ Item {
                         ChoiceBox {
                             objectName: "blackoutSpecialist"
                             Layout.fillWidth: true
-                            readonly property var roles: visible ? root.pane.network.arcadeRules.neon.roles : []
+                            readonly property var roles: root.lobbyRules?.roles || []
                             model: roles.map(role=>root.specialistName(role))
                             currentIndex: Math.max(0,roles.indexOf(root.players[root.seat]?.role || ""))
                             Accessible.name: qsTr("Specialist")
@@ -474,21 +475,26 @@ Item {
                     GridLayout {
                         id: variants
                         readonly property var options: {
-                            const modes=root.pane.network.arcadeRules[root.game.game]?.modes || []
+                            const modes=root.lobbyRules?.modes || []
                             return root.game.game==="word" ? modes.filter(mode=>label(mode)) : modes
                         }
                         readonly property string current: root.game.mode || "classic"
                         function label(mode) { return Info.variantName(mode,root.game.game,root.game.capacity) }
-                        FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
-                        readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(label(mode))))
-                        // Keep the choices in place while switching rules. Long names
-                        // wrap inside a key instead of opening a separate caption.
+                        // Measure the translated buttons, including glyphs and style padding.
+                        readonly property real widest: {
+                            let w=Theme.touchTarget
+                            for(let i=0;i<modeChoices.count;i++) {
+                                const key=modeChoices.itemAt(i)
+                                if(key) w=Math.max(w,key.implicitContentWidth+key.leftPadding+key.rightPadding)
+                            }
+                            return Math.ceil(w)
+                        }
                         columns: Math.max(1,Math.min(options.length,
-                            // The glyph uses 24px, plus 5px padding on either side.
-                            Math.floor((settings.width+columnSpacing)/(Math.min(Math.ceil(widest)+34,146)+columnSpacing))))
+                            Math.floor((settings.width+columnSpacing)/(widest+columnSpacing))))
                         visible: root.owner && options.length>1
                         Layout.fillWidth: true; columnSpacing: 4; rowSpacing: 4
                         Repeater {
+                            id: modeChoices
                             model: variants.visible ? variants.options : []
                             LobbyChoice {
                                 required property string modelData
@@ -499,7 +505,8 @@ Item {
                                 Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
                                 Layout.fillHeight: true
                                 padding: 5
-                                font: modeFont.font
+                                horizontalPadding: padding
+                                font.pixelSize: Theme.fontSize(13)
                                 wrapMode: Text.Wrap
                                 text: modelData==="classic" && ["neon","trail"].includes(root.game.game)
                                       ? qsTr("Points") : variants.label(modelData)

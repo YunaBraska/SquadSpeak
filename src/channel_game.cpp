@@ -855,11 +855,11 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
             a.duration = input["duration"].toInt();
         } else {
             const bool resizing = input.contains("capacity");
-            if (!resizing && (!input.contains("teams") || (a.game != "forest" && a.game != "neon"))) return {};
+            if (!resizing && (!input.contains("teams") || !Arcade::selectableTeams(a.game))) return {};
             const int n = resizing ? input.value("capacity").toInt() : a.capacity;
-            if (n < players_.size() || n > 16) return {};
+            if (n < players_.size() || n > Arcade::maxSeats) return {};
             const int teams = !resizing ? input.value("teams").toInt()
-                              : Arcade::teamCount(a.game,n,a.teams,a.teams == a.capacity);
+                              : Arcade::teamCount(a.game,n,a.teams,a.neonSolo);
             if (!a.arrangeSeats(n, teams)) return {};
         }
         ++round_;

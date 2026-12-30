@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
+import "ArcadeScenarios.js" as Scenarios
 import Squad.Scene 1.0
 import "../ui"
 import "../ui/AvatarAtlas.js" as Atlas
@@ -6630,7 +6631,7 @@ TestCase {
             mouseClick(cabinet,cabinet.width/2,18)
             const picker=findChild(view,"arcadePicker"),pane=findChild(view,"gamePane")
             tryCompare(picker,"opened",true)
-            compare(picker.choices.length,Object.keys(channel.arcadeRules).length)
+            compare(picker.choices.length,Scenarios.titles().length)
             const title=visualChild(picker.contentItem,"arcadeTitle")
             verify(!!title)
             for(let i=0;i<3;i++)mouseClick(title,20,title.height/2)
@@ -12281,13 +12282,13 @@ TestCase {
         const game=i=>visualChild(shelf,"pick_"+popup.choices[i])
         verify(waitForFrame(view.contentItem))
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/picker-"+row.tag+".png"))
-        // The advertised seat limits are a player-facing contract, independent of the host's catalogue.
-        const maximum={cloud:16,forest:12,islands:8,loot:10,trail:16,neon:16,elements:8,relic:8,
-                       word:16,draw:16,storm:12,echo:4,frontier:12,funken:8,convoy:12,evac:16}
-        compare(popup.choices.slice().sort(),Object.keys(maximum).sort())
+        const catalog=Scenarios.titles()
+        compare(popup.available.slice().sort(),catalog.map(row=>row.game).sort(),"Advertise every supported game")
+        compare(popup.choices,catalog.map(row=>row.game),"Offer each game once in menu order")
         for(const [i,id] of popup.choices.entries()) {
             const info=visualChild(shelf,"arcadeFormat_"+id)
-            const expected="2–"+maximum[id]
+            const sizes=catalog[i].sizes
+            const expected=sizes[0]+"–"+sizes[sizes.length-1]
             const rule=channel.arcadeRules[id]
             verify(rule.sizes.includes(rule.capacity),id)
             compare(visualChild(info,"arcadeSeatRange").text,expected,id)
@@ -12976,7 +12977,7 @@ TestCase {
         return {host,guest,hostControl,id,shot,leaveGame}
     }
     function test_roomGuestsWithoutStartRightsCanAcceptAnInvitation_data() {
-        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+        return Scenarios.titles()
     }
     function test_roomGuestsWithoutStartRightsCanAcceptAnInvitation(row) {
         verify(session.setLanguage("de"))
@@ -15465,16 +15466,27 @@ TestCase {
         return {host,guest}
     }
 
-    function test_twoPlayersFillRemainingSeatsWithBots_data() {
-        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+    function verifyLobbySeatChoices(host,guest,sizes) {
+        const start=sizes.indexOf(host.game.capacity)
+        verify(start>=0,"The initial size must be playable")
+        function step(control,size) {
+            pressArcadeControl(host,control)
+            tryVerify(()=>host.game.capacity===size && guest.game.capacity===size,5000,
+                      "Both lobbies must show "+size+" seats after "+control)
+        }
+        for(let i=start-1;i>=0;--i)step("arcadeShrink",sizes[i])
+        verify(!visualChild(host.contentItem,"arcadeShrink").enabled)
+        for(const size of sizes.slice(1))step("arcadeGrow",size)
+        verify(!visualChild(host.contentItem,"arcadeGrow").enabled)
     }
+
+    function test_twoPlayersFillRemainingSeatsWithBots_data() { return Scenarios.titles() }
     function test_twoPlayersFillRemainingSeatsWithBots(row) {
         const rule=channel.arcadeRules[row.game]
-        const capacity=rule.sizes[rule.sizes.length-1]
+        const capacity=row.sizes[row.sizes.length-1]
         resizeGameWindow(390,760)
         const {host,guest}=joinArcadeFromChat({game:row.game,capacity:rule.capacity,teams:rule.teams})
-        if(host.game.capacity!==capacity)verify(host.act("resize",{capacity}))
-        tryVerify(()=>host.game.capacity===capacity && guest.game.capacity===capacity)
+        verifyLobbySeatChoices(host,guest,row.sizes)
         clickAfterLayout(visualChild(host.contentItem,"arcadeLaunch"))
         for(const pane of [host,guest]) {
             tryVerify(()=>["preparing","playing"].includes(pane.game.phase) && pane.players.length===capacity)
@@ -15568,7 +15580,7 @@ TestCase {
     }
 
     function test_guestReturnsToTheSameBoardAfterTransportLoss_data() {
-        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+        return Scenarios.titles()
     }
     function test_guestReturnsToTheSameBoardAfterTransportLoss(row) {
         const {host,guest}=joinArcadeFromChat({game:row.game,capacity:2,teams:channel.arcadeRules[row.game].teams===1?1:2})
@@ -15918,6 +15930,38 @@ TestCase {
                 compare(flag.label,Info.teamName(pane.game.id,i)+"  "+(i<2?1:0)+"/4")
             }
         }
+    }
+
+    function test_neonResizePreservesTheChosenFormatForBothPlayers() {
+        resizeGameWindow(390,760)
+        const {host,guest}=joinArcadeFromChat({game:"neon",capacity:4,teams:2})
+        function check(seats,teams) {
+            tryVerify(()=>host.game.capacity===seats && guest.game.capacity===seats)
+            tryVerify(()=>guest.game.teams===host.game.teams)
+            compare(host.game.teams,teams,"Preserve the host's format at "+seats+" seats")
+            if(seats===2)return
+            const selected=teams===seats ? "neonSolo" : "neonSquads"
+            tryVerify(()=>!!visualChild(host.contentItem,selected)?.Accessible.checked)
+        }
+        check(4,2)
+        pressArcadeControl(host,"arcadeShrink")
+        check(3,2)
+        function throughDuel(teams) {
+            pressArcadeControl(host,"arcadeShrink")
+            check(2,2)
+            pressArcadeControl(host,"arcadeGrow")
+            check(3,teams)
+        }
+        throughDuel(2)
+        pressArcadeControl(host,"neonSolo")
+        tryVerify(()=>host.game.teams===3)
+        check(3,3)
+        throughDuel(3)
+        pressArcadeControl(host,"arcadeGrow")
+        check(4,4)
+        pressArcadeControl(host,"neonSquads")
+        tryVerify(()=>host.game.teams===2)
+        check(4,2)
     }
 
     function test_neonHostCanReassignVacanciesWhileGuestsSeeTheNewTeamSizes() {
@@ -17776,7 +17820,7 @@ TestCase {
     }
 
     function test_arcadeMotionFollowsTheVisibleGame_data() {
-        return Object.keys(channel.arcadeRules).map(game=>({tag:game,game}))
+        return Scenarios.titles()
     }
     function test_arcadeMotionFollowsTheVisibleGame(row) {
         failOnWarning(/ArcadePane.qml.*Cannot read property .* of null/)
@@ -19125,7 +19169,7 @@ TestCase {
     }
 
     function test_arcadeSelectionsDoNotSoundLikeHitsOrMovement() {
-        for(const title of Object.keys(channel.arcadeRules)) {
+        for(const {game:title} of Scenarios.titles()) {
             const tap=Info.actionCue(title,"game-choose")
             compare(tap,"game-choose",title)
             verify(tap!==Info.actionCue(title,"piece-core") && tap!==Info.actionCue(title,"game-move"),title)
@@ -19340,7 +19384,7 @@ TestCase {
     }
 
     function test_shortGameHelpShowsTheFirstActionBesideTheExample_data() {
-        return Object.keys(channel.arcadeRules).map(tag=>({tag}))
+        return Scenarios.titles()
     }
     function test_shortGameHelpShowsTheFirstActionBesideTheExample(row) {
         resizeGameWindow(568,320)
@@ -19389,50 +19433,7 @@ TestCase {
         compare(pane.game.phase,"waiting")
     }
 
-    function test_arcadeLobbyAndPlay_data() {
-        const games=Object.keys(channel.arcadeRules)
-        return games.map(id=>({tag:id,game:id,narrow:false})).concat(games.map(id=>({tag:id+"-narrow",game:id,narrow:true})),
-            [{tag:"echo-radio",game:"echo",mode:"radio",narrow:true},
-             {tag:"draw-flip",game:"draw",mode:"flip",narrow:true},
-             {tag:"draw-relay",game:"draw",mode:"relay",narrow:true},
-             ...["word","draw","forest","neon","evac"].map(game=>({tag:game+"-landscape",game,narrow:true,width:568,height:320})),
-             {tag:"word-hints",game:"word",mode:"hints",narrow:true},
-             {tag:"neon-short",game:"neon",narrow:true,width:393,height:611},
-             {tag:"neon-control",game:"neon",mode:"control",narrow:true},
-             {tag:"neon-sixteen",game:"neon",targetCapacity:16,narrow:true},
-             {tag:"neon-escort",game:"neon",mode:"escort",targetCapacity:16,narrow:true},
-             ...["loops","territory","shed","baton","bounty","symbiosis"].map(mode=>({tag:"trail-"+mode,game:"trail",mode:mode,narrow:true})),
-             {tag:"trail-sixteen",game:"trail",mode:"territory",narrow:true,fullArena:true},
-             {tag:"islands-four-small",game:"islands",seats:4,narrow:true,small:true},
-             {tag:"islands-eight-narrow",game:"islands",targetCapacity:8,narrow:true},
-             {tag:"loot-ten-narrow",game:"loot",targetCapacity:10,narrow:true},
-             {tag:"word-sixteen-narrow",game:"word",targetCapacity:16,narrow:true},
-             {tag:"draw-sixteen-narrow",game:"draw",targetCapacity:16,narrow:true},
-             {tag:"storm-eight",game:"storm",narrow:false,seats:8},
-             {tag:"storm-twelve",game:"storm",narrow:true,seats:12},
-             {tag:"frontier-twelve",game:"frontier",narrow:true,seats:12},
-             {tag:"forest-twelve",game:"forest",narrow:true,targetCapacity:12,groups:4},
-             {tag:"forest-twelve-small",game:"forest",narrow:true,targetCapacity:12,groups:4,width:320,height:568},
-             {tag:"forest-twelve-wide",game:"forest",narrow:false,targetCapacity:12,groups:4,width:1280,height:800},
-             {tag:"cloud-sixteen",game:"cloud",narrow:false,seats:16},
-             {tag:"cloud-sixteen-small",game:"cloud",narrow:true,seats:16,width:320,height:568},
-             {tag:"storm-small",game:"storm",narrow:true,small:true},
-             {tag:"echo-small",game:"echo",narrow:true,small:true},
-             {tag:"draw-small",game:"draw",narrow:true,small:true},
-             {tag:"frontier-small",game:"frontier",narrow:true,small:true},
-             {tag:"frontier-eight-narrow",game:"frontier",narrow:true,seats:8},
-             {tag:"relic-duel",game:"relic",narrow:false,seats:2},
-             {tag:"elements-small",game:"elements",narrow:true,width:320,height:568},
-             {tag:"relic-small",game:"relic",narrow:true,small:true,seats:8,width:320,height:568},
-             {tag:"relic-six-narrow",game:"relic",narrow:true,seats:6},
-             {tag:"relic-eight-narrow",game:"relic",narrow:true,seats:8},
-             {tag:"relic-eight",game:"relic",narrow:false,seats:8},
-             {tag:"loot-six-narrow",game:"loot",narrow:true,tableSize:6},
-             {tag:"loot-nine-narrow",game:"loot",narrow:true,tableSize:9},
-             {tag:"forest-three-narrow",game:"forest",narrow:true,groups:3},
-             {tag:"forest-eight-narrow",game:"forest",narrow:true,groups:4},
-             {tag:"forest-eight",game:"forest",narrow:false,groups:4}])
-    }
+    function test_arcadeLobbyAndPlay_data() { return Scenarios.lobbyAndPlay() }
     function test_arcadeLobbyAndPlay(data) {
         failOnWarning(/ArcadeKey.qml:.*TypeError|QML Palette: Binding loop/)
         failOnWarning(/GamePane.qml:.*Dialog: Binding loop detected/)
@@ -19456,10 +19457,6 @@ TestCase {
         openGardenArcade()
         const picker = findChild(chat,"arcadePicker")
         tryCompare(picker,"opened",true)
-        compare(picker.available.slice().sort(),Object.keys(channel.arcadeRules).sort(),"Local host advertises every registered title")
-        compare(picker.available.slice().sort(),picker.choices.slice().sort(),"One advertised entry per playable title")
-        for (const [index,id] of picker.choices.entries())
-            compare(channel.arcadeRules[id].order,index,"Unique menu position for "+id)
         const suffix = data.narrow ? "-narrow" : ""
         if (data.narrow && data.game === "cloud" && view.height>=760 && view.width===390) {
             verify(waitForPolish(view))
@@ -19736,6 +19733,11 @@ TestCase {
                 compare(choice.Accessible.checked,choice.primary)
                 verify(choice.contentItem.height+1>=choice.contentItem.implicitHeight,
                        "Keep wrapped rule names inside their buttons: "+id)
+                const caption=Array.from(choice.contentItem.children).find(item=>item.text===choice.text)
+                verify(caption && !caption.truncated)
+                if(!/\s/.test(choice.text) && caption.implicitWidth<=choice.parent.width/2)
+                    compare(caption.lineCount,1,"Keep "+choice.text+" intact when there is room for it. "+
+                            caption.width+" available, "+caption.implicitWidth+" needed")
             }
             const variant=visualChild(pane.contentItem,"arcadeMode_"+data.mode)
             clickAfterLayout(variant)

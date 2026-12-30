@@ -112,7 +112,7 @@ Popup {
                         readonly property var seats: config.sizes
                         readonly property string count: seats[0]+"–"+seats[seats.length-1]
                         readonly property bool teams:config.teams>1 && config.teams<config.capacity
-                        readonly property bool flexible:modelData==="forest" || modelData==="neon" || config.modes.includes("baton")
+                        readonly property bool flexible:!!config.formats || config.modes.includes("baton")
                         readonly property string format: modelData==="funken" ? "star" : config.teams===1 ? "arcade-rescue" :
                                                          teams || flexible ? "flag" : "arcade-loops"
                         readonly property string clock: config.seconds>0 ? Info.clock(config.seconds) : "∞"

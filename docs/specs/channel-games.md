@@ -105,8 +105,10 @@ middle value is the default, and a rematch keeps the previous selection.
 
 The host validates the time on creation and on changes. Once play starts,
 the choice is fixed. Other games keep their own victory conditions.
-Reducing capacity cannot remove people. Leaving
-as the creator cancels the lobby. The launch action fills vacancies with named
+Reducing capacity cannot remove people. In Neon Tag the selected format
+survives a resize, including a temporary reduction to two seats. When the
+lobby grows, both players see the original choice of squads or free for all.
+Leaving as the creator cancels the lobby. The launch action fills vacancies with named
 bots prefixed with `#`. Bots occupy game seats only. The host derives a
 cautious, bold or flexible style and one of three skill levels from the match
 seed and seat. These influence decisions, such as placement and timing,
