@@ -792,7 +792,7 @@ in the test account's preferences to the matching loopback appcast. Do not edit
 the bundle. Remove the override after the test. An app with a broken installer
 must be recovered manually before its next Sparkle update can be verified.
 
-PRs and snapshots use the same build. The shared `app-version` action resolves the UTC date once. Test packages use `YYYY.M.D-SNAPSHOT` without a run suffix. The run identifies the commit. The native SDK version and matching source archives live in `cmake/source_archives.json`.
+A push snapshot links the matching verified PR previews or rebuilds them. Manual snapshots always rebuild. The shared `app-version` action resolves the UTC date once. Test packages use `YYYY.M.D-SNAPSHOT` without a run suffix. The run identifies the commit. The native SDK version and matching source archives live in `cmake/source_archives.json`.
 
 Every app push to `main` and every manual snapshot on `main` runs the shared
 TestFlight workflow after verification succeeds. Only that job receives signing
