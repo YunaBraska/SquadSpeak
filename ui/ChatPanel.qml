@@ -267,7 +267,7 @@ Item {
         restorePosition.restart()
     }
     function readLatest() {
-        if (!readable || !visible || updating || targetSequence || (pulse.running && history.contentHeight <= history.height) || current.historyLoading || current.hasNewerMessages
+        if (!readable || !visible || updating || targetSequence || pulse.running || current.historyLoading || current.hasNewerMessages
             || !current.chatReady || !history.atYEnd || visibleMessages.count === 0) return
         const last = messageRows.itemAt(visibleMessages.count - 1)
         if (!last) return
@@ -280,7 +280,7 @@ Item {
     onReadableChanged: Qt.callLater(readLatest)
 
     function saveAnchor() {
-        if (updating || targetSequence || (pulse.running && history.contentHeight <= history.height)) return
+        if (updating || targetSequence || pulse.running) return
         followEnd = history.atYEnd && !current.hasNewerMessages
         const item = history.messageAt(history.contentY + 1)
         anchorSequence = item ? item.message.sequence : 0
@@ -325,7 +325,8 @@ Item {
             root.positionMessage()
             if (visibleMessages.count > 0) root.initialPage = false
             root.layoutWidth = history.width; root.layoutHeight = history.height
-            root.updating = false
+            // Polishing the drawer can queue another layout in the same frame.
+            root.updating = restorePosition.running
             if(target && !root.targetSequence) {
                 root.followEnd=false
                 root.anchorSequence=target
@@ -468,6 +469,9 @@ Item {
             onHeightChanged: root.restoreLayout()
             onContentHeightChanged: root.restoreLayout()
             onContentYChanged: {
+                // Relayout can temporarily clamp a selected row to the bottom.
+                // Only a deliberate scroll takes over from the message highlight.
+                if (moving || ScrollBar.vertical.pressed) pulse.stop()
                 if (width === root.layoutWidth && height === root.layoutHeight) root.saveAnchor()
                 Qt.callLater(root.readLatest)
                 if (root.studio || !moving || root.updating || root.current.historyLoading) return
@@ -693,6 +697,7 @@ Item {
             Layout.minimumWidth: Theme.touchTarget
             enabled: !root.current.historyLoading
             onClicked: {
+                pulse.stop()
                 root.initialPage = true
                 if (root.current.hasNewerMessages) root.network.refreshChat()
                 else root.restoreLayout()

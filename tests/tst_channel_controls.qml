@@ -5414,7 +5414,17 @@ TestCase {
         mouseClick(bubble)
         tryVerify(()=>panel.readable && !!panel.studioView && child("messageRow_"+last)?.inViewport)
         verify(!bubble.visible,"An opened message must not cover the names above the history")
-        tryVerify(()=>!panel.updating && !findChild(panel,"chatHistory").atYEnd,1800,"Opening a long message must start at its beginning")
+        const history=findChild(panel,"chatHistory"), selected=child("messageRow_"+last)
+        const atStart=()=>!panel.updating && !history.atYEnd && Math.abs(history.contentY-selected.y)<10
+        tryVerify(atStart,1800,"Opening a long message must start at its beginning")
+        if(Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            // The drawer can briefly fit the selected message while the window settles.
+            const original=view.height, previous=history.height
+            view.height+=Math.round((history.contentHeight-selected.y/2-previous)/view.drawerFraction)
+            tryVerify(()=>!panel.updating && history.height>previous && history.atYEnd)
+            view.height=original
+            tryVerify(()=>history.height===previous && atStart(),1800,"Resizing must preserve the selected first line")
+        }
         verify(view.inspectedChannel.unread)
         save("Smartphone-Verlauf")
         const grip=child("historyGrip")
@@ -5428,7 +5438,6 @@ TestCase {
         tryVerify(()=>panel.readable && !!panel.studioView && panel.height>before+80)
         compare(draft.text,"Ich bringe Kaffee mit.")
         tryVerify(()=>fixtures.portraitHasDetail(child("messageAvatar_"+remoteChannel.ownId)))
-        const history=findChild(panel,"chatHistory")
         history.scrollTo(history.contentHeight)
         tryVerify(()=>!view.inspectedChannel.unread)
         save("Smartphone-Chat")
