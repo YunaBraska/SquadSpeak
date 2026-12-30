@@ -249,6 +249,8 @@ struct Arcade final {
             int kind, wait = 0;
         };
         QVector<Pilot> pilots;
+        // Seats whose previous steering samples no longer apply, consumed by the host.
+        unsigned resetControls = 0;
         QVector<QPointF> spawns;
         QVector<Gem> gems;
         struct Station {

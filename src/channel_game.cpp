@@ -7,6 +7,7 @@
 #include <QUuid>
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace {
 constexpr int steeringWindow = 16;
@@ -956,6 +957,13 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
 }
 
 void ChannelGame::finishArcade() {
+    // Movement and shots from the previous view can still be in flight.
+    // Invalidate only the affected seats, including losses caused by bots.
+    if (auto* arena = std::get_if<Arcade::Neon>(&arcade_->board); arena && arena->resetControls) {
+        const auto reset = std::exchange(arena->resetControls, 0u);
+        for (int i = 0; i < players_.size(); ++i)
+            if (reset & (1u << i)) players_[i].serial += steeringWindow + 1;
+    }
     if (!arcade_->finished) return;
     phase_ = "finished";
     if (arcade_->winner >= 0) {

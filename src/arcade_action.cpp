@@ -1016,6 +1016,7 @@ bool Arcade::Neon::act(Arcade& a, int s, const QJsonObject& in) {
     if (!v.hp) {
         --v.lives;
         // A new life starts with fresh input, including a later squad revival.
+        resetControls |= 1u << victim;
         v.move = {};
         v.moveUntil = 0;
         v.reload = 0;
@@ -2028,6 +2029,7 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             p.invul = 10;
             if (!p.hp) {
                 p.move = {};
+                resetControls |= 1u << target;
                 routes[sites+1+target] = routeTo(p.p);
             }
         }
@@ -2117,6 +2119,7 @@ bool Arcade::Neon::secureCargo(Arcade& a) {
             Neon next;
             next.setup(a);
             next.sector=nextSector; next.sectorCount=total;
+            next.resetControls=(1u << a.capacity)-1;
             QVector<int> available;
             for (int kind=0;kind<6;++kind)
                 if (kind!=previousKind && (nextSector>6 || !(seen & (1<<kind)))) available.append(kind);

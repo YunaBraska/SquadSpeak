@@ -2288,6 +2288,45 @@ private slots:
         QVERIFY(pilot().at(0)!=arrival.at(0) || pilot().at(1)!=arrival.at(1));
     }
 
+    void delayedControlsCannotExposeANewLife() {
+        Match m(32);
+        QVERIFY(m.game.start(owner,"Host",0,100,{{"game","neon"},{"capacity",2},{"teams",2},
+                                                {"mode","control"},{"duration",120}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(1,"join").accepted);
+        QVERIFY(m.act(0,"launch").accepted);
+        const auto pilot=[&](int i) {
+            return m.view(i ? guest : owner)["data"].toObject()["pilots"].toArray().at(i).toArray();
+        };
+        // Step out from both pads into the open lane.
+        for (int tick=0;tick<=10;++tick) {
+            for (int i=0;i<2;++i) {
+                const double angle=pilot(i)[0].toDouble()>13.5 ? std::numbers::pi : 0.;
+                QVERIFY(m.act(i,"play",{{"op","walk"},{"angle",angle},{"x",tick<10 ? 1 : 0},{"y",0}},
+                              m.view(i ? guest : owner)["round"].toInt()).accepted);
+            }
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        const int before=m.view(guest)["round"].toInt();
+        const QJsonObject shot{{"op","pulse"},{"angle",pilot(0)[2]}};
+        for (int hit=0;hit<3;++hit) {
+            if (hit) for (int t=0;t<5;++t) QVERIFY(m.game.advanceComputer(m.now++).accepted);
+            QVERIFY(m.act(0,"play",shot).accepted);
+        }
+        const auto spawn=pilot(1);
+        QCOMPARE(spawn[4],1);
+        const QJsonObject walk{{"op","walk"},{"angle",spawn[2]},{"x",0},{"y",1}};
+        QVERIFY(!m.act(1,"play",walk,before).accepted);
+        QVERIFY(!m.act(1,"play",shot,before).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QCOMPARE(pilot(1)[0],spawn[0]);
+        QCOMPARE(pilot(1)[1],spawn[1]);
+        QCOMPARE(pilot(1)[5],spawn[5]);
+        QVERIFY(m.act(1,"play",walk,m.view(guest)["round"].toInt()).accepted);
+        QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        QVERIFY(pilot(1)[0]!=spawn[0] || pilot(1)[1]!=spawn[1]);
+    }
+
     void steeringBurstMustComeFromTheCurrentConnection_data() {
         QTest::addColumn<QString>("mode");
         QTest::newRow("neon") << QString("neon");
@@ -2751,7 +2790,7 @@ private slots:
             QVERIFY(m.act(0,"launch").accepted);
             if (m.view()["data"].toObject()["contract"].toArray()[6]!=0) continue;
             bool used=false;
-            int energyAtExit=-1;
+            int energyAtExit=-1, lastInput=0;
             for (int tick=0;tick<6000 && m.game.active();++tick) {
                 const auto data=m.view()["data"].toObject();
                 const auto contract=data["contract"].toArray(), players=data["pilots"].toArray();
@@ -2759,6 +2798,9 @@ private slots:
                     if (!used) break;
                     QVERIFY(data["ability"].toArray()[0].toInt()>0);
                     QCOMPARE(players[0].toArray()[5],energyAtExit);
+                    const QJsonObject step{{"op","walk"},{"angle",0},{"x",0},{"y",1}};
+                    QVERIFY(!m.act(0,"play",step,lastInput).accepted);
+                    QVERIFY(m.act(0,"play",step).accepted);
                     for (const auto& value:players) {
                         const auto p=value.toArray();
                         QCOMPARE(p[3],3); QVERIFY(p[5].toInt()>=0 && p[5].toInt()<=8);
@@ -2789,6 +2831,7 @@ private slots:
                 if (data.contains("keySite") || data["cargo"]==0) QVERIFY(breachBlackout(m,data));
                 else if (data["cargo"]==data["goal"] && std::hypot(goal[0].toDouble()-p[0].toDouble(),goal[1].toDouble()-p[1].toDouble())>1)
                     QVERIFY(m.act(0,"play",{{"op","walk"},{"x",0},{"y",1},{"angle",data["heading"].toDouble()/100}}).accepted);
+                lastInput=m.view()["round"].toInt();
                 QVERIFY(m.game.advanceComputer(m.now++).accepted);
             }
         }
