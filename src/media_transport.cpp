@@ -166,7 +166,6 @@ struct MediaTransport::State::Sender final {
     size_t processedCount = 0, expiredCount = 0, shedCount = 0, failureCount = 0, maximumQueued = 0, detailedCount = 0;
     Clock::time_point reportAt = Clock::now(), overloadedUntil{};
     long long sendMicros = 0, maximumSendMicros = 0;
-    std::map<std::pair<quintptr, quint32>, int> counts;
     std::array<rtc::Channel*, 2> active{};
     Clock::time_point primaryStarted{};
     bool backupWaiting = false;
@@ -240,7 +239,6 @@ struct MediaTransport::State::Sender final {
             auto& queue = current->second;
             const auto dequeuedAt = Clock::now();
             if (queue.front().expires <= dequeuedAt) samplePressure();
-            uncount(queue.front());
             auto packet = std::move(queue.front()); queue.pop_front(); --queued;
             removeEmpty(current);
             active[worker] = packet.channel.get();
@@ -297,12 +295,8 @@ struct MediaTransport::State::Sender final {
         }
         if (turn == queues.end()) turn = queues.begin();
     }
-    void uncount(const Packet& packet) {
-        const auto it = counts.find({quintptr(packet.channel.get()), packet.ssrc});
-        if (--it->second == 0) counts.erase(it);
-    }
     void stop() {
-        { std::lock_guard lock(mutex); stopping = true; queues.clear(); turn = queues.end(); queued = 0; counts.clear(); }
+        { std::lock_guard lock(mutex); stopping = true; queues.clear(); turn = queues.end(); queued = 0; }
         changed.notify_all();
         backupChanged.notify_one();
         for (auto& worker : workers) if (worker.joinable()) worker.join();
@@ -313,7 +307,7 @@ struct MediaTransport::State::Sender final {
         if (current != queues.end()) {
             std::erase_if(current->second, [&](const Packet& packet) {
                 if (ssrc && packet.ssrc != *ssrc) return false;
-                uncount(packet); --queued; return true;
+                --queued; return true;
             });
             removeEmpty(current);
         }
@@ -326,19 +320,27 @@ struct MediaTransport::State::Sender final {
         const auto ssrc = packet.ssrc;
         std::lock_guard lock(mutex);
         if (stopping) return false;
-        const auto key = std::pair{quintptr(channel.get()), ssrc};
-        const auto count = counts.find(key);
+        const auto current = queues.find(channel.get());
         // Ordered microphone frames may arrive together after unmute. Relay
         // them on the same UDP path as the next syllable, without relaxing
         // the 120 ms send deadline or the shared queue bound.
         const int limit = relayBurst ? 16 : 6;
-        if (count != counts.end() && count->second >= limit) {
-            samplePressure();
-            auto& queue = queues.at(channel.get());
-            const auto oldest = std::find_if(queue.begin(), queue.end(), [&](const Packet& packet) {
-                return packet.ssrc == ssrc;
-            });
-            uncount(*oldest); queue.erase(oldest); --queued; ++shedCount;
+        // A short destination queue cannot overflow a per-source budget.
+        // Inspect only that destination on bursts instead of indexing every
+        // packet twice, including packets which leave the queue immediately.
+        if (current != queues.end() && current->second.size() >= size_t(limit)) {
+            auto& queue = current->second;
+            auto oldest = queue.end();
+            int found = 0;
+            for (auto it = queue.begin(); it != queue.end(); ++it) {
+                if (it->ssrc != ssrc) continue;
+                if (!found) oldest = it;
+                if (++found == limit) {
+                    samplePressure();
+                    queue.erase(oldest); --queued; ++shedCount;
+                    break;
+                }
+            }
         }
         // At most 4096 small RTP packets globally.
         // Shed old speech under overload instead of growing latency or TLS work.
@@ -347,14 +349,14 @@ struct MediaTransport::State::Sender final {
                 return a.second.front().expires < b.second.front().expires;
             });
             auto& queue = oldest->second;
-            uncount(queue.front()); queue.pop_front(); --queued; ++shedCount;
+            queue.pop_front(); --queued; ++shedCount;
             removeEmpty(oldest);
         }
-        const auto [current, added] = queues.try_emplace(channel.get());
-        if (turn == queues.end()) turn = current;
-        ++counts[key]; ++queued; maximumQueued = std::max(maximumQueued, queued);
+        const auto [destination, added] = queues.try_emplace(channel.get());
+        if (turn == queues.end()) turn = destination;
+        ++queued; maximumQueued = std::max(maximumQueued, queued);
         packet.expires = Clock::now() + packetLifetime;
-        current->second.push_back(std::move(packet));
+        destination->second.push_back(std::move(packet));
         if (added) {
             // An in-flight primary rechecks the queue under this mutex.
             if (!active[0]) changed.notify_all();
