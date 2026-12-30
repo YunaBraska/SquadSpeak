@@ -114,7 +114,7 @@ isolated setup. They do not alter production client limits or permissions.
 ## TeamSpeak build and tests
 
 The C++ app links a pinned Rust static library for TeamSpeak and Mumble. Install
-Rust using rustup, with the version in `rust-toolchain.toml`, and the host's
+stable Rust using rustup and install the host's
 Protobuf compiler (`brew install protobuf`, `apt install protobuf-compiler` or
 `choco install protoc`). `protoc` is needed only at build time, including mobile
 cross-compilation. CMake uses the existing Opus dependency.
@@ -150,7 +150,8 @@ waits for both authenticated connections and their complete participant lists.
 
 Cargo.lock pins registry sources and the ReSpeak revision. The dependency source
 archive includes their exact source tarballs and checksums. Refresh bundled notices
-after a dependency change:
+after a Cargo dependency change. Desktop packaging copies the standard library
+notices from the compiler automatically:
 
 ```sh
 python3 cmake/build_sources.py --rust-notices --output docs/third-party/RUST-NOTICES.txt
@@ -896,7 +897,7 @@ translated speech, run
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.
 
-Direct macOS packages use pinned Sparkle 2.11.0 for updates. Set the repository
+Direct macOS packages use pinned Sparkle 2.11.1 for updates. Set the repository
 variable `MACOS_UPDATE_PUBLIC_KEY` to its base64 Ed25519 public key and the
 Actions secret `MACOS_UPDATE_PRIVATE_KEY` to the matching base64 32-byte seed.
 The private key is used by stable-release preflight and macOS packaging. App binaries receive

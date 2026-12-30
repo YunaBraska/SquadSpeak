@@ -1,5 +1,4 @@
 **
-!rust-toolchain.toml
 !tests/
 !tests/linux.Dockerfile
 !tests/linux-qt.sh

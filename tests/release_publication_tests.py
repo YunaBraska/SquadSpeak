@@ -281,13 +281,35 @@ class PublicationTests(unittest.TestCase):
                            check=True, env=dict(os.environ, PATH=str(tools), TEST_PREFIX=str(prefix)))
         self.assertTrue((self.root / "build/toolchain/host/bin/pkg-config").samefile(prefix / "bin/pkg-config"))
 
+    def test_intel_bootstrap_uses_a_verified_nasm_bottle_without_linking_homebrew(self):
+        tools = self.root / "bin"
+        for name in ("sh", "dirname", "mkdir", "grep", "python3", "tar", "gzip"):
+            (tools / name).symlink_to(shutil.which(name))
+        for name in ("cmake", "ninja", "pkg-config", "protoc", "meson", "uname", "brew"):
+            tool = tools / name
+            tool.write_text("#!/bin/sh\n" + {
+                "uname": "echo x86_64\n",
+                "brew": 'case "$*" in "fetch --retry --force-bottle nasm") exit 0 ;; '
+                        '"--cache --force-bottle nasm") echo "$BOTTLE" ;; *) exit 91 ;; esac\n',
+            }.get(name, "exit 0\n"))
+            tool.chmod(0o755)
+        nasm = self.root / "nasm/3.03/bin/nasm"
+        nasm.parent.mkdir(parents=True)
+        nasm.write_text("#!/bin/sh\necho 'NASM version 3.03'\n")
+        nasm.chmod(0o755)
+        bottle = self.root / "assembly tools.tar.gz"
+        subprocess.run(["tar", "-czf", bottle, "nasm"], cwd=self.root, check=True)
+        subprocess.run(["sh", self.repo / "tests/macos-ci.sh", "auto", self.root / "build", "tools"],
+                       check=True, env=dict(os.environ, PATH=str(tools), BOTTLE=str(bottle)))
+        self.assertEqual((self.root / "build/toolchain/host/bin/nasm").read_bytes(), nasm.read_bytes())
+
     def test_windows_bootstrap_retries_transient_protobuf_download_failures(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
         protobuf_install = re.search(
             r"for \(\$attempt = 1; \$attempt -le 3; \+\+\$attempt\) \{\n"
-            r"\s+choco install protoc --version=33\.0\.0 --no-progress --yes\n"
+            r"\s+choco upgrade nasm protoc --no-progress --yes\n"
             r"\s+if \(\$LASTEXITCODE -eq 0\) \{ break \}\n"
-            r"\s+if \(\$attempt -eq 3\) \{ throw \"Protobuf compiler installation failed with exit code \$LASTEXITCODE\" \}\n"
+            r"\s+if \(\$attempt -eq 3\) \{ throw \"Windows build tools failed with exit code \$LASTEXITCODE\" \}\n"
             r"\s+Start-Sleep -Seconds \(5 \* \$attempt\)\n"
             r"\s+\}", workflow)
         self.assertIsNotNone(protobuf_install)

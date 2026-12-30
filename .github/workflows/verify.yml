@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
       - name: "🗓️ Resolve app version"
         id: date
-        uses: YunaBraska/YunaBraska/.github/actions/app-version@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+        uses: YunaBraska/YunaBraska/.github/actions/app-version@b14adb9ce9f4174e30c4daa355f05dc85f902c67
         with:
           version: ${{ inputs.planned_version }}
       - name: "🧾 Read build mode"
@@ -108,7 +108,7 @@ jobs:
           printf 'Version: %s\n\nCommit: %s\n\nMode: %s\n' "$version" "$commit_sha" "$release_mode" >> "$GITHUB_STEP_SUMMARY"
       - name: "🔐 Validate update signing"
         if: steps.mode.outputs.sign_macos == 'true'
-        uses: YunaBraska/YunaBraska/.github/actions/apple-signing/check-updates@8b16fd5c026ad90c90c6a5c8ec26b937259c018a
+        uses: YunaBraska/YunaBraska/.github/actions/apple-signing/check-updates@b14adb9ce9f4174e30c4daa355f05dc85f902c67
         env:
           MACOS_DISTRIBUTION_READY: ${{ secrets.MACOS_SIGNING_CERTIFICATE != '' && secrets.MACOS_SIGNING_CERTIFICATE_PASSWORD != '' && secrets.MACOS_NOTARY_KEY != '' && secrets.MACOS_NOTARY_KEY_ID != '' && secrets.MACOS_NOTARY_ISSUER_ID != '' }}
           UPDATE_PUBLIC_KEY: ${{ vars.MACOS_UPDATE_PUBLIC_KEY }}
@@ -173,7 +173,7 @@ jobs:
             mode: store
           - runner: ubuntu-24.04
             mode: sanitizers
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@b14adb9ce9f4174e30c4daa355f05dc85f902c67
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
@@ -233,15 +233,12 @@ jobs:
     name: "🍎 macOS"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && inputs.windows_store_version == '' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_macos_build.yml@b14adb9ce9f4174e30c4daa355f05dc85f902c67
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ needs.prepare.outputs.version }}
       prepare_command: |
         set -eu
-        rustup toolchain install --no-self-update
-        printf '%s\n' "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-        export PATH="$HOME/.cargo/bin:$PATH"
         sh tests/macos-ci.sh auto build/macos-ci prepare
         export PATH="$PWD/build/macos-ci/toolchain/host/bin:$PATH"
         python3 tests/release_version_tests.py \
@@ -294,7 +291,7 @@ jobs:
     name: "🪟 ${{ inputs.windows_store_version && 'Store' || 'Desktop' }}"
     needs: prepare
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.release_mode != 'preflight' }}
-    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@eabf1ba679ea75ea248bbe823b27875c86a80469
+    uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_windows_build.yml@b14adb9ce9f4174e30c4daa355f05dc85f902c67
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
       version: ${{ inputs.windows_store_version || needs.prepare.outputs.version }}
@@ -302,32 +299,24 @@ jobs:
       qt_version: ${{ needs.prepare.outputs.qt_version }}
       qt_modules: qtmultimedia qtimageformats
       prepare_command: |
-        rustup toolchain install --no-self-update
-        if ($LASTEXITCODE -ne 0) { throw "Rust toolchain installation failed" }
         python tests/source_archive_tests.py SourceArchiveTests.test_runtime_patches_survive_windows_checkout
         if ($LASTEXITCODE -ne 0) { throw "Windows source checkout changed a patch" }
         $ErrorActionPreference = 'Stop'
         for ($attempt = 1; $attempt -le 3; ++$attempt) {
-          choco install nasm --version=3.2.0 --no-progress --yes
+          choco upgrade nasm protoc --no-progress --yes
           if ($LASTEXITCODE -eq 0) { break }
-          if ($attempt -eq 3) { throw "Chocolatey NASM installation failed with exit code $LASTEXITCODE" }
+          if ($attempt -eq 3) { throw "Windows build tools failed with exit code $LASTEXITCODE" }
           Start-Sleep -Seconds (5 * $attempt)
         }
         $nasmDir = Join-Path $env:ProgramFiles 'NASM'
         Add-Content -Path $env:GITHUB_PATH -Value $nasmDir
         $env:Path += ";$nasmDir"
         $nasmVersion = & "$nasmDir/nasm.exe" -v
-        if ($LASTEXITCODE -ne 0 -or $nasmVersion -notmatch '^NASM version 3\.02(?: |$)') { throw "Unexpected NASM version: $nasmVersion" }
+        if ($LASTEXITCODE -ne 0 -or $nasmVersion -notmatch '^NASM version [3-9]\.') { throw "Unexpected NASM version: $nasmVersion" }
         Write-Host $nasmVersion
-        for ($attempt = 1; $attempt -le 3; ++$attempt) {
-          choco install protoc --version=33.0.0 --no-progress --yes
-          if ($LASTEXITCODE -eq 0) { break }
-          if ($attempt -eq 3) { throw "Protobuf compiler installation failed with exit code $LASTEXITCODE" }
-          Start-Sleep -Seconds (5 * $attempt)
-        }
         protoc --version
         if ($LASTEXITCODE -ne 0) { throw "Protobuf compiler is unavailable" }
-        python -m pip install --disable-pip-version-check meson==1.12.1
+        python -m pip install --disable-pip-version-check --upgrade --only-binary=:all: meson
         if ($LASTEXITCODE -ne 0) { throw "Meson installation failed" }
         ./tests/windows-audio.ps1 -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci"
         ./tests/windows-ci.ps1 -QtRoot $env:QT_ROOT_DIR -BuildRoot "$env:GITHUB_WORKSPACE/build/windows-ci" -DependenciesOnly

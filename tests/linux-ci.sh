@@ -305,7 +305,10 @@ cmp /source/ui/icons/app.png /tmp/squadspeak-ci-install/share/icons/hicolor/256x
 notices=/tmp/squadspeak-ci-install/share/squadspeak/THIRD_PARTY_NOTICES
 # The static notices are shared; the packaged SPDX records come from the
 # exact Linux SDK, as on Windows.
-diff -r --exclude='*.spdx' /source/docs/third-party "$notices"
+diff -r --exclude='*.spdx' --exclude=Rust /source/docs/third-party "$notices"
+rust_docs="$(rustc --print sysroot)/share/doc/rust"
+cmp "$rust_docs/COPYRIGHT-library.html" "$notices/Rust/COPYRIGHT-library.html"
+diff -r "$rust_docs/licenses" "$notices/Rust/licenses"
 for record in "$notices/QT-SBOM/"*.spdx; do
     cmp "$record" "$SQUADSPEAK_QT_ROOT/sbom/${record##*/}"
 done
