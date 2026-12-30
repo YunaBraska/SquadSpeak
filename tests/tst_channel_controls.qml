@@ -5419,10 +5419,12 @@ TestCase {
         const atStart=()=>!panel.updating && !history.atYEnd && Math.abs(history.contentY-selected.y)<10
         tryVerify(atStart,1800,"Opening a long message must start at its beginning")
         if(Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
-            // The drawer can briefly fit the selected message while the window settles.
-            const original=view.height, previous=history.height
-            view.height+=Math.round((history.contentHeight-selected.y/2-previous)/view.drawerFraction)
-            tryVerify(()=>!panel.updating && history.height>previous && history.atYEnd)
+            // Growing the drawer also switches out of the compact message layout.
+            // Size for the whole column, then verify the actual scroll clamp.
+            const original=view.height, previous=history.height, first=history.contentY
+            view.height+=Math.ceil((history.contentHeight-previous)/view.drawerFraction)
+            tryVerify(()=>!panel.updating && history.height>previous && history.atYEnd && history.contentY<first,
+                      1800,"Expansion must move the selected row before we restore its position")
             view.height=original
             tryVerify(()=>history.height===previous && atStart(),1800,"Resizing must preserve the selected first line")
         }
