@@ -12821,7 +12821,12 @@ TestCase {
         const field=visualChild(host.contentItem,"neonField"), reticle=visualChild(host.contentItem,"neonReticle")
         const aim=remoteChannel.currentGame.data.pilots[1][0]>13.5 ? Math.PI : 0
         const shoot=()=>{
-            tryVerify(()=>remoteChannel.currentGame.data.pilots[1][6]===0)
+            // A hit can reach the target before the shooter sees its own reload.
+            const shots=host.game.data.pilots[1][11]
+            tryVerify(()=>{
+                const shooter=remoteChannel.currentGame.data.pilots[1]
+                return shooter[11]===shots && shooter[6]===0
+            })
             verify(remoteChannel.gameAction("play",{id:host.game.id,round:remoteChannel.currentGame.round,input:{op:"pulse",angle:aim}}))
         }
         verify(waitForFrame(view.contentItem))

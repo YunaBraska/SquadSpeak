@@ -224,7 +224,7 @@ jobs:
           printf 'Verification build: test reports are the artifact.\n'
         fi
       artifact_prefix: ${{ matrix.mode == 'release' && 'release-linux' || format('verification-linux-{0}', matrix.mode) }}
-      package_paths: ${{ matrix.mode == 'release' && 'build/ci/squadspeak-linux-*.tar.gz' || 'build/ci' }}
+      package_paths: ${{ matrix.mode == 'release' && 'build/ci/squadspeak-linux-*.tar.gz' || 'build/ci/ctest.xml' }}
       report_paths: |
         build/ci
         !build/ci/squadspeak-linux-*.tar.gz
