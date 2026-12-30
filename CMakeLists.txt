@@ -531,7 +531,7 @@ if(BUILD_TESTING)
     endif()
     qt_add_executable(audio_tests tests/audio_tests.cpp)
     target_link_libraries(audio_tests PRIVATE squad_audio Qt6::Test)
-    if(APPLE)
+    if(APPLE OR WIN32)
         target_link_libraries(audio_tests PRIVATE Qt6::Gui)
     elseif(ANDROID)
         set_target_properties(audio_tests PROPERTIES QT_ANDROID_PACKAGE_SOURCE_DIR "${squad_android_package}")
@@ -1027,6 +1027,8 @@ if(BUILD_TESTING)
         add_test(NAME native_notification_language_shutdown COMMAND controls_tests
             -input "${CMAKE_CURRENT_SOURCE_DIR}/tests/tst_native_audio_output.qml"
             NativeAudioOutput::test_languageChangeQuitUsesCurrentLanguageAndStaysBounded)
+        # Cocoa's real notification queue must not compete with codec and device tests.
+        set_tests_properties(audio_controls PROPERTIES RUN_SERIAL TRUE)
         set_tests_properties(native_audio_output native_notification_lifecycle native_notification_language_shutdown PROPERTIES
             TIMEOUT 45 LABELS "native" RUN_SERIAL TRUE
             SKIP_REGULAR_EXPRESSION "Set SQUADSPEAK_TEST_AUDIO_IO=1 for native device tests"
