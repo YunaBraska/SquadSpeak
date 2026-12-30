@@ -46,6 +46,7 @@ foreach(line IN LISTS lines)
     # Keep timed loopback proxies out of contention with other integration tests.
     if(function STREQUAL "officeClockAccountsForTheLinkDelayOnEntry"
        OR function STREQUAL "unmuteKeepsTheFirstWordInOrder"
+       OR function STREQUAL "receiverQualityAdaptsWithoutChangingOtherReceivers"
        OR function MATCHES "^(sixtyFourClientsHaveOneConsistentRosterAndAudioFanout|sixtyFourVideoViewersKeepIndependentQualityAndVoice|mediaAdmissionExceeds64AcrossOwnedChannels)$"
        OR function MATCHES "(screenQualityAdaptsForOnlyTheSlowReceiver|screenUsesUdpWhileReliableTrafficIsDelayed|voiceUsesUdpWhileReliableTrafficIsDelayedThenFallsBackAndRecovers)")
         string(APPEND contents "set_tests_properties([=[${name}]=] PROPERTIES RUN_SERIAL TRUE COST 1000)\n")

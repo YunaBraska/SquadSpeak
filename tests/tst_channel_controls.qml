@@ -5372,7 +5372,7 @@ TestCase {
 
     function test_studioHistoryOpensAtTheBubbleAndKeepsTheDraft() {
         verify(session.setLanguage("de"))
-        view.width=390;view.height=790
+        view.width=390;view.height=940
         verify(fixtures.startHost());verify(channel.decide(remoteChannel.ownId,true))
         verify(channel.joinSaved(channel.ownId))
         verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
@@ -5418,18 +5418,6 @@ TestCase {
         const history=findChild(panel,"chatHistory"), selected=child("messageRow_"+last)
         const atStart=()=>!panel.updating && !history.atYEnd && Math.abs(history.contentY-selected.y)<10
         tryVerify(atStart,1800,"Opening a long message must start at its beginning")
-        if(Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
-            // Growing the drawer also switches out of the compact message layout.
-            // Size for the whole column, then verify the actual scroll clamp.
-            const original=view.height, previous=history.height, first=history.contentY
-            view.height+=Math.ceil((history.contentHeight-previous)/view.drawerFraction)
-            tryVerify(()=>!panel.updating && history.height>previous && history.atYEnd && history.contentY<first,
-                      1800,"Expansion must move the selected row before we restore its position")
-            view.height=original
-            tryVerify(()=>history.height===previous && atStart(),1800,"Resizing must preserve the selected first line")
-        }
-        verify(view.inspectedChannel.unread)
-        save("Smartphone-Verlauf")
         const grip=child("historyGrip")
         verify(grip && grip.visible)
         const before=panel.height
@@ -5437,6 +5425,18 @@ TestCase {
             const p=grip.mapToItem(view.contentItem,grip.width/2,grip.height/2)
             mouseDrag(view.contentItem,p.x,p.y,0,delta,Qt.LeftButton,Qt.NoModifier,100)
         }
+        if(Qt.platform.os!=="ios" && Qt.platform.os!=="android") {
+            // Use the drawer instead of asking the window manager for a screen
+            // taller than the desktop. A large drawer clamps the selected row.
+            const first=history.contentY
+            resize(-Math.ceil(history.contentHeight-history.height))
+            tryVerify(()=>!panel.updating && panel.height>before && history.atYEnd && history.contentY<first,
+                      1800,"Expansion must move the selected row before we restore its position")
+            resize(Math.round(panel.height-before))
+            tryVerify(()=>Math.abs(panel.height-before)<2 && atStart(),1800,"Resizing must preserve the selected first line")
+        }
+        verify(view.inspectedChannel.unread)
+        save("Smartphone-Verlauf")
         resize(-140)
         tryVerify(()=>panel.readable && !!panel.studioView && panel.height>before+80)
         compare(draft.text,"Ich bringe Kaffee mit.")
@@ -6136,6 +6136,9 @@ TestCase {
             if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-speaker-crowd.png"))
             verify(remoteSession.setMuted(true))
             tryVerify(()=>!face.speaking && !tag.visible && !wave()?.visible)
+            // A slightly wider room must still identify the cabinet on a phone.
+            verify(channel.officeAction(host,{op:"resize",room:0,w:18,h:studio.room.h,name:studio.room.name,theme:studio.room.theme}))
+            tryVerify(()=>studio.room.w===18)
             const arcade=studio.room.items.findIndex(v=>v[2]===36)
             verify(arcade>=0)
             if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
@@ -8248,18 +8251,21 @@ TestCase {
         // The east door moves two cells while the rabbit is on its way.
         const wider=studio.room.w+2
         send({op:"resize",room:0,w:wider,h:studio.room.h,name:studio.room.name,theme:studio.room.theme})
-        tryVerify(()=>studio.room?.w===wider)
-        compare(studio.room.tiles[2*wider+2],"6")
-        keyClick(Qt.Key_0,Qt.ControlModifier)
-        tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-        tryVerify(()=>studio.office.trips[0].slice(4).includes(4*40+wider-1),1800)
-        // Observe an intermediate position between the two tile centres at the door.
+        // Observe actual steps even while the test waits for overview zoom.
         const edge=wider*60
         let crossed=false
-        tryVerify(()=>{
-            if(rabbit.visible && rabbit.x>edge-48 && rabbit.x<edge)crossed=true
-            return rabbit.visible && rabbit.x>=edge+60
-        },6000)
+        const observeStep=()=>{
+            if(studio.room?.w===wider && rabbit.visible && rabbit.x>edge-48 && rabbit.x<edge)crossed=true
+        }
+        rabbit.xChanged.connect(observeStep)
+        try {
+            tryVerify(()=>studio.room?.w===wider)
+            compare(studio.room.tiles[2*wider+2],"6")
+            keyClick(Qt.Key_0,Qt.ControlModifier)
+            tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
+            tryVerify(()=>studio.office.trips[0].slice(4).includes(4*40+wider-1),1800)
+            tryVerify(()=>rabbit.visible && rabbit.x>=edge+60,6000)
+        } finally {rabbit.xChanged.disconnect(observeStep)}
         if(!Theme.reducedMotion)verify(crossed,"Pet skipped the door threshold")
         compare(studio.at,0)
         compare(studio.me.x,11)
@@ -8586,7 +8592,9 @@ TestCase {
         try {
             verify(channel.officeAction(host,{op:"place",room:0,item:[7,1,51,3,0,0]}))
             const target=()=>child("studioUse_"+studio.room.items.findIndex(v=>v[0]===7 && v[1]===1 && v[2]===51))
-            tryVerify(()=>!!target()?.visible)
+            tryVerify(()=>!!target())
+            if(!target().visible && !studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
+            tryVerify(()=>!!target()?.visible && Math.abs(child("studioScene").scale-studio.zoom)<.01)
             mouseClick(target())
             tryVerify(()=>!!child("studioPaper")?.visible)
             check(child)

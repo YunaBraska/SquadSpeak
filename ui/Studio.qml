@@ -315,7 +315,7 @@ Rectangle {
         return true
     }
     // Keep a hint legible in a phone overview without covering the adjacent tile.
-    readonly property real deviceHintScale:Math.min(1.8,Math.max(1,.92/scene.scale))
+    readonly property real deviceHintScale:Math.min(2,Math.max(1,.92/scene.scale))
     // Group adjacent devices only when they perform the same action. A row
     // of cabinets needs one hint, but a whiteboard beside it needs its own.
     readonly property var idleDeviceBadges: {
