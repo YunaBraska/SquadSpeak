@@ -3,6 +3,7 @@
 #include "../src/party_deck.hpp"
 #include <QElapsedTimer>
 #include <QLocale>
+#include <QLineF>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTest>
@@ -445,6 +446,52 @@ private slots:
         QVERIFY(opportunities>=20);
         // Some cells are behind cover and should not cause a detour.
         QVERIFY(collected>=opportunities/2);
+    }
+
+    void neonTeamViewsShareOnlyFreshFriendlyData() {
+        Arcade game;
+        game.game="neon"; game.mode="control"; game.duration=120;
+        QVERIFY(game.arrangeSeats(4,2));
+        game.launch(4,17);
+        const auto scout=[&](int viewer) { return game.view(viewer)["pilots"].toArray()[0].toArray(); };
+        const auto initial=scout(2);
+        QVERIFY(initial[0].toDouble()>0);
+        QCOMPARE(scout(1)[0].toDouble(),-1.);
+        QVERIFY(game.act(0,{{"op","walk"},{"x",0},{"y",1},{"angle",.71}}));
+        QCOMPARE(scout(2)[2].toDouble(),.71);
+        QCOMPARE(scout(1)[2].toDouble(),0.);
+        QVERIFY(game.act(0,{{"op","pulse"},{"angle",.71}}));
+        QCOMPARE(scout(2)[5].toInt(),7);
+        QCOMPARE(scout(3)[5].toInt(),0);
+        game.tick();
+        QCOMPARE(scout(2)[6].toInt(),4);
+    }
+
+    void neonObjectiveGuardReturnsFireWithoutLeavingThePoint() {
+        for (const auto& mode : {"control","escort"}) {
+            Arcade game;
+            game.game="neon"; game.mode=mode; game.duration=120;
+            QVERIFY(game.arrangeSeats(2,2));
+            game.launch(1,1);
+            // Step two cells out of cover, face down the open lane, then fire
+            // from beyond the chase radius as the guard reaches the point.
+            for (int tick=0;tick<10;++tick) {
+                QVERIFY(game.act(0,{{"op","walk"},{"x",0},{"y",1},{"angle",std::numbers::pi/2}}));
+                game.tick();
+            }
+            QVERIFY(game.act(0,{{"op","walk"},{"x",0},{"y",0},{"angle",0}}));
+            for (int tick=10;tick<42;++tick) game.tick();
+            const auto group=game.view(0)["pilots"].toArray();
+            const auto me=group[0].toArray(), guard=group[1].toArray();
+            const double dx=guard[0].toDouble()-me[0].toDouble(), dy=guard[1].toDouble()-me[1].toDouble();
+            QVERIFY(dx>9);
+            QVERIFY(game.act(0,{{"op","pulse"},{"angle",std::atan2(dy,dx)}}));
+            QCOMPARE(game.view(0)["pilots"].toArray()[0].toArray()[10].toInt(),1);
+            for (int tick=0;tick<24;++tick) game.tick();
+            const auto after=game.view(0);
+            QCOMPARE(after["objective"].toArray()[2].toInt(),1);
+            QVERIFY2(after["pilots"].toArray()[1].toArray()[11].toInt()>0,mode);
+        }
     }
 
     void neonControlSquadCoversMoreThanTheCentre() {
@@ -3297,6 +3344,56 @@ private slots:
         QVERIFY(move(0.,false));
         for(int tick=0;tick<100 && !firing();++tick) QVERIFY(m.game.advanceComputer(m.now++).accepted);
         QVERIFY(firing());
+    }
+
+    void blackoutDefendersHaveToWatchMoreThanOneApproach_data() {
+        QTest::addColumn<int>("seats");
+        QTest::addColumn<int>("seed");
+        QTest::newRow("fireteam") << 4 << 9;
+        QTest::newRow("full-squad") << 16 << 1;
+    }
+
+    void blackoutDefendersHaveToWatchMoreThanOneApproach() {
+        QFETCH(int,seats);
+        QFETCH(int,seed);
+        Match m(seed);
+        QVERIFY(m.game.start(owner,"Host",0,500,{{"game","evac"},{"capacity",seats},{"teams",1},{"duration",600}}));
+        m.id=m.view()["id"].toString();
+        QVERIFY(m.act(0,"launch").accepted);
+        QVector<QPointF> entries;
+        int pressure=0;
+        QHash<int,QPointF> origins;
+        bool advanced=false, completed=false;
+        for (int t=0;t<1800 && m.game.active();++t) {
+            const auto data=m.view()["data"].toObject();
+            const auto contract=data["contract"].toArray();
+            QCOMPARE(contract[6].toInt(),1);
+            if (contract[2].toInt()==3) { completed=true; break; }
+            if (contract[2].toInt()==2) {
+                const auto patrol=data["stations"].toArray();
+                for (int i=0;i<patrol.size();++i) {
+                    const auto enemy=patrol[i].toArray();
+                    if (enemy[2].toInt()<=0) { origins.remove(i); continue; }
+                    const QPointF point(enemy[0].toDouble(),enemy[1].toDouble());
+                    if (!origins.contains(i)) {
+                        origins.insert(i,point);
+                        entries.append(point);
+                    }
+                    if (QLineF(origins.value(i),point).length()>1) advanced=true;
+                }
+                pressure=std::max(pressure,int(origins.size()));
+            }
+            if (data["cargo"]==0 || data["cargo"]==data["goal"]) QVERIFY(leadBlackout(m,data));
+            QVERIFY(m.game.advanceComputer(m.now++).accepted);
+        }
+        QVERIFY(completed);
+        if (seats==4) QCOMPARE(pressure,1);
+        else QVERIFY(pressure>=2 && pressure<=3);
+        QVERIFY(entries.size()>=2);
+        QVERIFY2(advanced,"Reinforcements must approach instead of materialising on a firing pad");
+        QVERIFY(std::any_of(entries.cbegin(),entries.cend(),[&](QPointF p) {
+            return QLineF(entries.front(),p).length()>3;
+        }));
     }
 
     void blackoutDronesSweepAroundTheLastShotThenStandDown() {

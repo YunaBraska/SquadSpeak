@@ -429,7 +429,7 @@ bool Arcade::valid(const QJsonObject& state) {
                 (data.contains("alarm") && !integer(data["alarm"], 0, goal-1))) return false;
             if (data.contains("noise") && !integer(data["noise"],1,100)) return false;
             if (data.contains("drones")) {
-                if (!rows("drones",1,3*(1+n/8),6)) return false;
+                if (!rows("drones",1,3*Neon::waveSize(n),6)) return false;
                 for (const auto& s:data["drones"].toArray()) {
                     const auto t=s.toArray();
                     for (int i : {0,1})

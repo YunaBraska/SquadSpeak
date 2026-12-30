@@ -535,8 +535,15 @@ After that, consecutive sectors still have different assignments.
 
 Approach a survivor or parcel to pick it up. If the carrier falls, a partner
 can take over where they fell. The hold resumes with the previous progress
-when the squad returns. A separate gold cache is optional and awards ten
-points to its collector once per sector. Each scout can carry eight shots.
+when the squad returns. Defence favours junctions with several approaches.
+Every four seconds of the hold, reinforcements can enter out of sight and
+move towards the point. Cover the approaches to deny them an entry.
+The hold allows one reinforcement at a time for squads of 2–7, two for
+8–15 and three for 16. A hacked or disabled attacker still occupies a
+slot. Hunters responding to noise can arrive separately.
+
+A separate gold cache is optional and awards ten points to its collector
+once per sector. Each scout can carry eight shots.
 Ammunition does not regenerate on a timer or when entering a new sector.
 Visit the cyan crates (seven seconds to replenish) or use a supplier.
 Everyone must be alive and within three cells of the exit with a clear line
@@ -641,10 +648,14 @@ Tied leaders draw. Bots use the same weapon cooldown, cells and repairs as peopl
 Starting positions face an open lane and have a reachable energy cell.
 The same line of sight and range of just under 25 cells apply to spotting
 and firing. Bots wait out a target's hit flash before shooting again.
+A bot following a marker or a friendly carrier can return fire while
+strafing towards its assignment. It still needs its own clear line of
+sight, time to aim and ammunition.
 The host prefers unoccupied pads away from the last fight,
 especially those screened from opponents by walls. Losing a life clears
 old live radar contacts. Other squads must spot the pilot again.
-The north-up radar follows the current pilot within a 12-cell radius.
+The local radar rotates with the pilot within a 12-cell radius.
+The expanded map keeps north up.
 Distant squadmates and live sightings stay on the rim. A lost contact
 fades at its last reported position for up to five seconds. The nearby
 view highlights the nearest refill when energy is at two or less and

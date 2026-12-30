@@ -27,6 +27,11 @@ ArcadeBoard {
     property int lastSector: 0
     property int lastStage: -1
     readonly property var drones: d.drones || []
+    // During a hold, recovered stations are reused by the mobile patrol.
+    function mobileEnemy(index) { return stage===2 || index>=d.goal }
+    function lockCharge(index,enemy) {
+        return index>=d.goal || (stage===2 && d.alarm===index) ? enemy[3] : 0
+    }
     readonly property var stations: drones.length ? d.stations.concat(drones) : d.stations || []
     readonly property var effects: drones.length ? d.effects.concat(drones.map(v=>[v[4],v[5]])) : d.effects || []
     readonly property string stealthHint: extraction ? qsTranslate("GameHelp","Sneak up to disarm. Gunfire draws drones.") : ""
@@ -522,14 +527,14 @@ ArcadeBoard {
             border.color:radar.checked || radar.visualFocus ? "#b3fcff" : "#aa68dfe8"
         }
         SceneCanvas {
-            id: contacts
+            id: contacts; objectName:"neonRadarContacts"
             width: parent.width; height: width
             rotation: radar.bearing
             readonly property var blips:root.extraction ? root.pilots.map(p=>[p[0],p[1],0,!p[3]]) : root.d.radar||[]
             readonly property var pickups:radar.checked || root.eye[5]<=2 || root.eye[3]<3 ? root.d.gems||[] : []
             readonly property string supplyKey:radar.checked ? (root.d.supply||[]).map(p=>Math.ceil(p[2]/10)).join(",") : ""
             readonly property string contactsKey:[root.viewer,root.missionIcon,root.bonus.join(","),supplyKey,root.eye[3],root.eye[5],blips.join(";"),
-                                                  pickups.join(";"),root.objective.join(","),root.stations.map(s=>s[2]<0 ? "-" : [s[0],s[1],s[2]].join(",")).join(";"),
+                                                  pickups.join(";"),root.objective.join(","),root.stations.map((s,i)=>s[2]<0 ? "-" : s[0]+","+s[1]+","+s[2]+","+root.lockCharge(i,s)).join(";"),
                                                   root.stage,root.carrier,root.effectKey,(root.d.shields||[]).map(s=>s[0]+","+s[1]).join(";")].join("/")
             onContactsKeyChanged:if(motion.exposed)requestPaint()
             onPaint: {
@@ -597,14 +602,15 @@ ArcadeBoard {
                     c.strokeStyle="#89dfff";c.lineWidth=2;c.beginPath();c.arc(0,0,3*radar.unit,0,2*Math.PI);c.stroke();c.restore()
                 }
                 for(let i=0;i<root.stations.length;++i) {
-                    const st=root.stations[i], effect=root.effects[i]||[], drone=i>=root.d.goal
+                    const st=root.stations[i], effect=root.effects[i]||[], drone=root.mobileEnemy(i)
                     if(st[2]<0 || !locate(st,false))continue
                     if(!drone && root.assignment===3 && i!==root.d.cargo)c.globalAlpha=.4
                     if(drone && !effect[0] && !effect[1]) {
-                        Blackout.wings(c,0,0,7,st[3]?"#ff795f":"#ffcb70")
-                        if(st[3]) {
+                        const charge=root.lockCharge(i,st)
+                        Blackout.wings(c,0,0,7,charge?"#ff795f":"#ffcb70")
+                        if(charge) {
                             c.strokeStyle="#ff795f";c.lineWidth=2
-                            c.beginPath();c.arc(0,0,9,-Math.PI/2,Math.PI*(st[3]/10-.5));c.stroke()
+                            c.beginPath();c.arc(0,0,9,-Math.PI/2,Math.PI*(charge/10-.5));c.stroke()
                         }
                     }
                     else Info.mark(c,effect[1]>0?"hack":effect[0]>0?"impact":"core",0,0,11,effect[1]>0?"#a7f5ff":effect[0]>0?"#d898ff":st[2]?"#ff8466":"#66ffcd")
@@ -1355,7 +1361,7 @@ ArcadeBoard {
             for(const gem of root.d.gems||[])add(gem)
             if(root.bonus[2])add([root.bonus[0],root.bonus[1],5])
             root.stations.forEach((s,i)=>{
-                if(s[2]>=0)add([s[0],s[1],4,s[2],s[3],root.effectKey[i],i>=root.d.goal],root.scanning)
+                if(s[2]>=0)add([s[0],s[1],4,s[2],s[3],root.effectKey[i],root.mobileEnemy(i)],root.scanning)
             })
             const goal=root.objective
             if(goal[0]>=0 && (!root.extraction || root.homebound || root.escort || root.freight || root.defend))

@@ -274,6 +274,8 @@ struct Arcade final {
         bool atExit(QPointF p) const;
         double routeHeading(QPointF from, int goal) const;
         void supportSquad(Arcade&, int seat, bool quiet);
+        static constexpr int waveSize(int seats) { return 1+seats/8; }
+        QPointF reinforcement(QPointF source, const QVector<int>& route, bool flank) const;
         void alertSecurity(const Arcade&, QPointF source, int intensity);
         bool secureCargo(Arcade&);
         struct Sighting {
@@ -283,6 +285,11 @@ struct Arcade final {
         };
         QVector<QVector<Sighting>> radar; // One last sighting per squad and pilot.
         QStringList map;
+        // The maze is fixed for the deck. Team visibility lasts only until
+        // the next command or tick, including actions between two ticks.
+        mutable QJsonArray terrain;
+        mutable QVector<QJsonObject> teamViews;
+        QJsonObject teamView(const Arcade&, int sideIndex) const;
         int theme = 0, holder = -1, progress = 0;
         QPointF objective;
         void setup(Arcade&);

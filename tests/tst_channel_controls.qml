@@ -13209,6 +13209,21 @@ TestCase {
         tryVerify(()=>(threatened(host) && hostControl("blackoutWarning").visible) ||
                       (threatened(guest) && ally("blackoutWarning").visible),12000,
                   "Only the scout in the hunter's sights should see the incoming shot")
+        const watching=threatened(host)?hostControl:ally
+        const radar=watching("neonRadarContacts")
+        // Once the drone locks on it stands still. Only its charge changes.
+        // Count the red ring on the rendered map, not the warning above the sight.
+        const pixels=()=>{
+            const size=Math.floor(radar.width*radar.Screen.devicePixelRatio)
+            const rgba=radar.getContext("2d").getImageData(0,0,size,size).data
+            let red=0
+            for(let i=0;i<rgba.length;i+=4)
+                if(rgba[i]>220 && rgba[i+1]<150 && rgba[i+2]<135 && rgba[i+3]>120) ++red
+            return red
+        }
+        verify(waitForFrame(view.contentItem))
+        const acquiring=pixels()
+        tryVerify(()=>pixels()>acquiring+12,1800,"A stationary hunter's lock must advance on the radar")
         shot(threatened(host)?view:controllerView,"blackout-pursuit")
         leaveGame()
     }
@@ -13507,6 +13522,36 @@ TestCase {
         shot(view,"blackout-revived")
         leaveGame()
     }
+    function test_blackoutStaticContactDoesNotRepaintForEachChargeStep() {
+        const host=launchWithBots("evac",4,1,390,760)
+        tryVerify(()=>host.game.data.stations?.length>0)
+        const game=JSON.parse(JSON.stringify(host.game))
+        verify(host.act("leave"))
+        // Replay a stationary contact. The warning advances in the sight
+        // while the fixed core icon on the radar stays the same.
+        game.data.alarm=0
+        game.data.stations[0][3]=1
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=id=>visualChild(pane.contentItem,id)
+        tryVerify(()=>child("blackoutWarning")?.visible && child("neonRadarContacts")?.available)
+        tryCompare(child("board_evac").item,"opacity",1)
+        verify(waitForFrame(view.contentItem))
+        const layer=child("neonRadarContacts")
+        let paints=0
+        const count=()=>++paints
+        layer.painted.connect(count)
+        try {
+            for(let step=2;step<=6;++step) {
+                const next=JSON.parse(JSON.stringify(game))
+                next.data.stations[0][3]=step
+                pane.game=next
+                tryVerify(()=>child("blackoutWarning").sentry[3]===step)
+                verify(waitForFrame(view.contentItem))
+            }
+            compare(paints,0,"Only mobile contacts show a charging arc on the radar")
+        } finally { layer.painted.disconnect(count) }
+    }
+
     function test_blackoutAlertFollowsTheThreatenedScout() {
         const {host,guest,hostControl,shot,leaveGame}=joinDuelFromGarden("evac")
         clickAfterLayout(hostControl("arcadeLaunch"))
@@ -13521,16 +13566,22 @@ TestCase {
         }
         tryVerify(()=>hostControl("blackoutWarning")?.visible)
         verify(!visualChild(guest.contentItem,"blackoutWarning").visible)
-        const station=data().stations[data().alarm], pilot=data().pilots[0]
-        const aim=Math.atan2(station[1]-pilot[1],station[0]-pilot[0])
-        const delta=aim-field().projection.a
+        const index=data().alarm, pilot=data().pilots[0]
+        const aim=()=>{
+            const st=data().stations[index], p=data().pilots[0]
+            return Math.atan2(st[1]-p[1],st[0]-p[0])
+        }
+        const delta=aim()-field().projection.a
         const dx=Math.round(Math.atan2(Math.sin(delta),Math.cos(delta))/.0053)
         if(Math.abs(dx)>8)mouseDrag(field(),field().width/2,field().height/2,dx,0,Qt.LeftButton)
         verify(waitForFrame(view.contentItem))
         shot(view,"blackout-alert")
-        // A direct pulse breaks the pending charge, even at point blank range.
-        verify(host.act("play",{input:{op:"pulse",angle:aim}}))
-        tryVerify(()=>data().stations.some(v=>v[0]===station[0] && v[1]===station[1] && v[2]<station[2]))
+        // Movement continues while the frame is captured. Stop and aim from
+        // the current position. Only a lethal hit cancels a charged shot.
+        const armour=data().stations[index][2]
+        verify(move(0,aim()))
+        verify(host.act("play",{input:{op:"pulse",angle:aim()}}))
+        tryVerify(()=>data().stations[index][2]<armour)
         verify(data().pilots[0][3]===pilot[3])
         leaveGame()
     }
