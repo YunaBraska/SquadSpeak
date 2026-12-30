@@ -139,8 +139,24 @@ struct MediaTransport::State::Sender final {
         std::shared_ptr<rtc::Channel> channel;
         QByteArray bytes;
         quint32 ssrc;
-        Clock::time_point expires;
-        std::function<void(bool)> failed;
+        std::weak_ptr<State> owner;
+        quint64 generation;
+        QString source;
+        quint16 start;
+        Clock::time_point expires{};
+
+        // Only a failed send needs a queued callback. Keep the original source
+        // binding so a late failure cannot replay audio from a reused slot.
+        void failed(bool fatal) const {
+            State::post(owner, generation, bytes.size(), [bytes=bytes, ssrc=ssrc, source=source, start=start, fatal](State& s) {
+                s.failed |= fatal;
+                const auto stream = s.outgoing.constFind(ssrc);
+                if (ssrc && stream != s.outgoing.cend() && stream->source == source && stream->start == start)
+                    emit s.owner->signaling({{"kind", "frame"}, {"ssrc", double(ssrc)},
+                        {"sequence", qFromBigEndian<quint16>(bytes.constData() + 2)},
+                        {"data", QString::fromLatin1(bytes.mid(12).toBase64())}});
+            });
+        }
     };
     std::mutex mutex;
     std::condition_variable changed, backupChanged;
@@ -305,8 +321,9 @@ struct MediaTransport::State::Sender final {
         // track/connection concurrently with encryption or socket access.
         if (!ssrc) changed.wait(lock, [&] { return !busy(channel.get()); });
     }
-    bool enqueue(const std::shared_ptr<rtc::Channel>& channel, QByteArray bytes, bool relayBurst, std::function<void(bool)> failed) {
-        const auto ssrc = quint8(bytes.constData()[1]) == 111 ? qFromBigEndian<quint32>(bytes.constData() + 8) : 0;
+    bool enqueue(Packet packet, bool relayBurst) {
+        const auto& channel = packet.channel;
+        const auto ssrc = packet.ssrc;
         std::lock_guard lock(mutex);
         if (stopping) return false;
         const auto key = std::pair{quintptr(channel.get()), ssrc};
@@ -336,7 +353,8 @@ struct MediaTransport::State::Sender final {
         const auto [current, added] = queues.try_emplace(channel.get());
         if (turn == queues.end()) turn = current;
         ++counts[key]; ++queued; maximumQueued = std::max(maximumQueued, queued);
-        current->second.push_back({channel, std::move(bytes), ssrc, Clock::now() + packetLifetime, std::move(failed)});
+        packet.expires = Clock::now() + packetLifetime;
+        current->second.push_back(std::move(packet));
         if (added) {
             // An in-flight primary rechecks the queue under this mutex.
             if (!active[0]) changed.notify_all();
@@ -355,18 +373,10 @@ bool MediaTransport::State::write(const std::shared_ptr<State>& self, const QByt
     if (!channel || !channel->isOpen() || (medium == Medium::Data && channel->bufferedAmount() > 32768)) return false;
     if (medium == Medium::Audio) {
         const auto ssrc = quint8(bytes[1]) == 111 ? qFromBigEndian<quint32>(bytes.constData() + 8) : 0;
-        const auto stream = outgoing.value(ssrc);
-        return sender().enqueue(channel, bytes, relayBurst, [weak = std::weak_ptr(self), epoch = generation, bytes, ssrc,
-                                                source = stream.source, start = stream.start](bool fatal) {
-            State::post(weak, epoch, bytes.size(), [bytes, ssrc, source, start, fatal](State& s) {
-                s.failed |= fatal;
-                const auto stream = s.outgoing.constFind(ssrc);
-                if (ssrc && stream != s.outgoing.cend() && stream->source == source && stream->start == start)
-                    emit s.owner->signaling({{"kind", "frame"}, {"ssrc", double(ssrc)},
-                        {"sequence", qFromBigEndian<quint16>(bytes.constData() + 2)},
-                        {"data", QString::fromLatin1(bytes.mid(12).toBase64())}});
-            });
-        });
+        const auto stream = outgoing.constFind(ssrc);
+        const bool bound = stream != outgoing.cend();
+        return sender().enqueue({channel, bytes, ssrc, self, generation,
+                                 bound ? stream->source : QString{}, bound ? stream->start : quint16{}}, relayBurst);
     }
     try {
         channel->send(reinterpret_cast<const rtc::byte*>(bytes.constData()), size_t(bytes.size()));
