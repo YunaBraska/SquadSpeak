@@ -47,7 +47,9 @@ class PortraitImageProvider final : public QQuickAsyncImageProvider {
                     cache_->images.insert(path_, new QImage(sheet_), sheet_.sizeInBytes());
                 }
             }
-            emit finished();
+            // A thumbnail cache hit can finish before Qt has registered the
+            // response. Notify on the requesting thread after registration.
+            QMetaObject::invokeMethod(this, &QQuickImageResponse::finished, Qt::QueuedConnection);
         }
         QString errorString() const override {
             return sheet_.isNull() && !cancelled_ ? QStringLiteral("Portrait unavailable") : QString{};

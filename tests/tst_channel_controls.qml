@@ -25248,6 +25248,23 @@ TestCase {
         compare(missing,0,"Resizing must not replace a loaded face with its initial")
     }
 
+    function test_reopenedLobbiesFinishEveryCachedPortrait() {
+        // Recreate the seats without sharing a QML pixmap. The provider
+        // can serve the same small portrait again without decoding a PNG.
+        const seats=[]
+        for (let i=0;i<16;++i) {
+            seats.push(createTemporaryObject(atlasImage,view.contentItem,{
+                cache:false,sourceSize:Qt.size(320,320)
+            }))
+        }
+        for (let lobby=0;lobby<12;++lobby) {
+            for (const seat of seats) seat.source="image://portraits/thumb/comet-axolotl.png"
+            tryVerify(()=>seats.every(seat=>seat.status===Image.Ready),5000,
+                      "Incomplete seats in lobby "+(lobby+1))
+            for (const seat of seats) seat.source=""
+        }
+    }
+
     function test_portraitDecoderHonorsTheRequestedPictureSize() {
         const image = createTemporaryObject(atlasImage, view.contentItem, {source:"image://portraits/courier.png"})
         tryCompare(image, "status", Image.Ready)
