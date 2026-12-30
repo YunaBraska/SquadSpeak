@@ -486,8 +486,12 @@ elseif(WIN32)
 endif()
 
 if(squad_notices)
+    # The checked-in macOS records must not replace the Linux SDK records.
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(squad_static_spdx PATTERN "*.spdx")
+    endif()
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/third-party/" DESTINATION "${squad_notices}"
-        FILES_MATCHING PATTERN "*.txt" PATTERN "*.spdx")
+        FILES_MATCHING PATTERN "*.txt" ${squad_static_spdx})
     # Use the standard library notices from the compiler that builds the bridge.
     execute_process(COMMAND "${SQUAD_RUSTC}" --print sysroot WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
         OUTPUT_VARIABLE rust_sysroot OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
