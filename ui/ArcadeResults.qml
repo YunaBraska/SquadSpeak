@@ -84,7 +84,8 @@ Item {
                     color:podium.palette.highlight; font.bold:true; Accessible.ignored:true
                 }
             }
-            onClicked:{
+            onClicked: showRank()
+            function showRank() {
                 resultsScroll.cancelFlick()
                 follow.stop()
                 const y=rowTop-Math.floor(resultsScroll.height/(2*podium.rowHeight))*podium.rowHeight
@@ -190,7 +191,7 @@ Item {
         contentWidth: width
         contentHeight: table.height
         onDraggingChanged: if(dragging) follow.stop()
-        onHeightChanged: follow.stop()
+        onHeightChanged: if (follow.running) personalRank.showRank()
         ScrollBar.vertical: ScrollBar {}
         Column {
             id: table
