@@ -6,6 +6,8 @@
 
 #if defined(Q_OS_MACOS)
 #include <CoreFoundation/CFRunLoop.h>
+#elif defined(Q_OS_WIN)
+#include <objbase.h>
 #endif
 #include <QtTest>
 #include <QtEndian>
@@ -233,6 +235,14 @@ private slots:
         QFETCH(int, rate);
         QFETCH(QString, language);
         QFETCH(int, channels);
+#ifdef Q_OS_WIN
+        // A cancelled utterance can finish after its owner is destroyed.
+        // The desktop apartment must outlive each individual speech object.
+        APTTYPE type;
+        APTTYPEQUALIFIER qualifier;
+        QCOMPARE(CoGetApartmentType(&type, &qualifier), S_OK);
+        QVERIFY(type == APTTYPE_MAINSTA || type == APTTYPE_STA);
+#endif
         SpeechOutput speech;
         QVERIFY(!speech.active());
         QVERIFY(!speech.start("", 48000));
@@ -1269,9 +1279,5 @@ private slots:
     }
 };
 
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
 QTEST_MAIN(AudioTests)
-#else
-QTEST_GUILESS_MAIN(AudioTests)
-#endif
 #include "audio_tests.moc"

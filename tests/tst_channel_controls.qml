@@ -5143,6 +5143,8 @@ TestCase {
         verify(fixtures.startHost())
         verify(channel.initialize())
         tryVerify(()=>view.atHome && channel.chatReady)
+        // Reopening chat replaces the studio while the first frame is queued.
+        Qt.callLater(() => { view.chatExpanded=false; view.chatExpanded=true })
         useGardenItem(36)
         const picker=findChild(view,"arcadePicker")
         tryCompare(picker,"opened",true)
@@ -6254,8 +6256,16 @@ TestCase {
             studio=visualChild(view.contentItem,"studio")
             tryVerify(()=>!!face())
             tryCompare(face(),"speaking",false)
+            // A final packet can still be in flight after the speaker fades.
+            // Wait until the host sees the mute before advancing the idle clock.
+            const participant=()=>channel.participants.find(p=>p.id===id)
+            verify(fixtures.sendShowcaseSpeechFrame())
+            verify(remoteSession.setMuted(true))
+            tryVerify(()=>!!participant()?.muted)
             for(let i=0;i<6;i++)verify(fixtures.advanceTime())
-            tryVerify(()=>channel.participants.find(p=>p.id===id)?.sleeping)
+            tryVerify(()=>!!participant()?.sleeping)
+            verify(remoteSession.setMuted(false))
+            tryVerify(()=>participant()?.muted===false && participant().sleeping)
             tryVerify(()=>!!face()?.sleeping && !face().speaking)
             if(imageDirectory.length) {
                 verify(waitForFrame(view.contentItem))
@@ -6498,10 +6508,10 @@ TestCase {
             clickAfterLayout(findChild(window,"panelChat"))
             tryVerify(()=>!window.panelOpen)
         }
-        const chat=findChild(window,"chatPanel")
-        tryVerify(()=>!!chat.studioView?.visible)
-        const studio=chat.studioView
         verify(waitForFrame(window.contentItem))
+        const chat=findChild(window,"chatPanel")
+        tryVerify(()=>!!chat.studioView?.visible && chat.studioView.frameWidth>0 && chat.studioView.frameHeight>0)
+        const studio=chat.studioView
         if(!studio.overview)mouseWheel(studio,studio.frameWidth/2,studio.frameHeight/2,0,-2400)
         const scene=visualChild(studio,"studioScene")
         tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.01)
@@ -7370,6 +7380,13 @@ TestCase {
         verify(waitForPolish(view))
         return studio()
     }
+    function waitForStudioArrival(studio) {
+        // The channel and destination can change before the last step and camera pan.
+        const scene=visualChild(studio,"studioScene")
+        const actor=visualChild(studio,"studioActor_"+channel.ownId)
+        tryVerify(()=>!studio.doorWalk && !scene.arriving && scene.slideX===0 && scene.slideY===0 &&
+                  !actor.walking && actor.x===(studio.me.x+.5)*60 && actor.y===(studio.me.y+.5)*48+72)
+    }
     function openFreshOffice(guests) {
         verify(fixtures.startHost())
         const host=channel.ownId
@@ -7994,28 +8011,31 @@ TestCase {
         }
         for(let i=0;i<4;++i) {
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-            const through=[], actor=child("studioActor_"+channel.ownId)
-            const moved=i%2?actor.xChanged:actor.yChanged
-            function track() {
-                if(studio.at!==first+i || studio.doorWalk)return
-                if(!actor.walking && !through.length)return
-                const p=i%2?actor.x:actor.y
-                if(!through.length || Math.abs(through[through.length-1]-p)>=1)through.push(p)
+            const actor=child("studioActor_"+channel.ownId)
+            const position=()=>i%2?actor.x:actor.y
+            let start, middle
+            function sampleCrossing() {
+                if(studio.at!==first+i || studio.doorWalk || !actor.walking)return
+                const clock=actor.path.clock
+                // A slow renderer can skip the entire step. Sample its midpoint,
+                // then let the live scene clock finish the walk.
+                start=position()
+                clock.frameTime=(Date.now()+clock.movingUntil)/2
+                middle=position()
+                clock.frameTime=Date.now()
             }
-            // A busy renderer can combine several position changes into one paint.
-            actor.walkingChanged.connect(track)
-            moved.connect(track)
+            actor.walkingChanged.connect(sampleCrossing)
             try {
                 mouseClick(child("studioDoor_"+(first+i)))
                 studio=activeOffice(first+i)
                 tryVerify(()=>!actor.walking && !studio.doorWalk)
                 verify(waitForFrame(view.contentItem))
             } finally {
-                moved.disconnect(track)
-                actor.walkingChanged.disconnect(track)
+                actor.walkingChanged.disconnect(sampleCrossing)
             }
-            const span=Math.abs(through[0]-through[through.length-1])
-            verify(through.length>=3 && span>(i%2?34:90),"Must walk through the complete threshold "+i+" across "+through.length+" positions, distance "+span)
+            const end=position()
+            verify(Math.abs(end-start)>(i%2?34:90) && middle>=Math.min(start,end)+1 && middle<=Math.max(start,end)-1,
+                   "Must walk through the complete threshold "+i+": "+[start,middle,end])
             verify(!child("studioTeleport")?.visible)
             studio=activeOffice(first+i)
             if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
@@ -9901,6 +9921,7 @@ TestCase {
         const centre=map.mapToItem(studio,studio.extent.x+studio.extent.w/2,studio.extent.y+studio.extent.h/2)
         fuzzyCompare(centre.x,studio.frameWidth/2,1,"The new overview must not inherit the previous door movement")
         fuzzyCompare(centre.y,studio.frameHeight/2-6,1)
+        waitForStudioArrival(studio)
     }
 
     function test_studioSharedFrameKeepsFinishWhenCyclingPictures() {
@@ -9952,18 +9973,17 @@ TestCase {
             const item=studio.room.items.find(v=>v[2]===kind)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
-            // The camera zoom finishes before the arriving avatar and its clickable label.
-            const actor=child("studioActor_"+channel.ownId)
-            tryVerify(()=>Math.abs(actor.x-(studio.me.x+.5)*60)<1 && Math.abs(actor.y-(studio.me.y+.5)*48-72)<1)
+            waitForStudioArrival(studio)
             mouseClick(child("studioFloor"),item[0]*60+30,item[1]*48+24)
             tryVerify(()=>studio.me.x===item[0] && studio.me.y===item[1])
             if(kind===89)tryVerify(()=>studio.me.sit===true)
-            tryVerify(()=>Math.abs(child("studioActor_"+channel.ownId).x-item[0]*60-30)<1)
+            waitForStudioArrival(studio)
             keyClick(Qt.Key_0,Qt.ControlModifier)
             tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
             shot("room-"+theme)
             openStudioRooms();press("studioGo_0")
             studio=activeOffice(0)
+            waitForStudioArrival(studio)
             if(kind===89) {
                 keyClick(Qt.Key_0,Qt.ControlModifier)
                 tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
@@ -10874,7 +10894,7 @@ TestCase {
     }
 
     function test_lootLanternPreviewsBothNeighboursWithoutGivingAwayTheirContents() {
-        const {host,guest,actor,receiver,merchant}=dealLootCardToEitherPlayer(8)
+        const {host,guest,panes,actor,receiver,merchant}=dealLootCardToEitherPlayer(8)
         const chest=(i,pane=actor)=>visualChild(pane.contentItem,"chest_"+i)
         const marked=pane=>pane.game.data.boxes.map((_,i)=>i).filter(i=>
             chest(i,pane).Accessible.description.includes(Info.lootLabels()[8]))
@@ -10904,7 +10924,7 @@ TestCase {
             verify(fixtures.saveWindow(win,imageDirectory+"/loot-lantern.png"))
         }
         clickAfterLayout(chest(9))
-        tryVerify(()=>receiver.game.data.turn!==merchant && !receiver.game.data.busy)
+        tryVerify(()=>panes.every(p=>p.game.data.turn===1-merchant && !p.game.data.busy))
         compare(marked(actor),[])
         verify(host.act("leave"))
         if(guest.playing)verify(guest.act("leave"))
@@ -15904,15 +15924,22 @@ TestCase {
         const vacancy=()=>visualChild(host.contentItem,"arcadeSlot_2")
         tryVerify(()=>!!vacancy()?.enabled)
         const side=host.game.sides[2]
-        verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]!==side)
-        for(const pane of [host,guest]) {
-            const flag=visualChild(pane.contentItem,"arcadeLobbyTeam_"+side)
-            compare(flag.label,Info.teamName(pane.game.id,side)+"  1/1")
+        function checkTeams(destination) {
+            for(const pane of [host,guest]) {
+                tryVerify(()=>pane.game.sides[2]===destination)
+                for(const team of [0,1]) {
+                    const size=destination===side ? 2 : team===side ? 1 : 3
+                    const label=Info.teamName(pane.game.id,team)+"  1/"+size
+                    tryVerify(()=>visualChild(pane.contentItem,"arcadeLobbyTeam_"+team)?.label===label,
+                              5000,"Both clients must display "+label)
+                }
+            }
         }
+        verify(fixtures.pressAccessible(vacancy()))
+        checkTeams(1-side)
         verify(!visualChild(guest.contentItem,"arcadeSlot_2"))
         verify(fixtures.pressAccessible(vacancy()))
-        tryVerify(()=>guest.game.sides[2]===side)
+        checkTeams(side)
     }
 
     function test_relayKeepsTeammatesInViewOnNarrowScreens() {
@@ -16202,6 +16229,10 @@ TestCase {
         resizeGameWindow(568,320)
         const game=fixtures.strategyResult("storm")
         const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        // Full-screen windows may ignore resize requests. Size the actual results surface.
+        pane.anchors.fill=null
+        pane.width=568
+        pane.height=320
         const child=name=>visualChild(pane.contentItem,name)
         tryVerify(()=>!!child("arcadeResultsTable"))
         tryCompare(child("arcadeResults").parent,"opacity",1)
@@ -16209,17 +16240,22 @@ TestCase {
         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/storm-landscape.png"))
         const table=child("arcadeResultsTable"), jump=child("arcadePersonalRank")
         const player=game.players.findIndex(p=>p.id===game.owner)
-        const name=child("arcadeName_"+player)
+        const name=child("arcadeName_"+player), rank=child("arcadeRank_"+player)
         verify(table.height>=2*name.height,"Compare two players at once ("+table.height+" of "+2*name.height+")")
         const expected=game.players.filter(p=>p.team===game.players[player].team && p.score>game.players[player].score).length+1
-        if (table.contentHeight>table.height) {
-            verify(jump.text.startsWith("#"+expected+" "))
-            verify(fixtures.pressAccessible(jump))
-        }
-        tryVerify(()=>{ const y=name.mapToItem(table,0,0).y;return y>=-.5 && y+name.height<=table.height+.5 })
-        compare(child("arcadeRank_"+player)?.text,String(expected),"Winning teammates keep their individual ranks")
+        verify(jump.enabled && jump.text.startsWith("#"+expected+" "))
+        verify(fixtures.pressAccessible(jump))
+        // A window can finish resizing while the jump is in progress.
+        tryVerify(()=>table.contentY>0)
+        const before=table.height
+        pane.height-=12
+        tryVerify(()=>table.height<before)
+        tryVerify(()=>{
+            const y=rank.mapToItem(table,0,0).y
+            return y>=-.5 && y+rank.height<=table.height+.5
+        })
+        compare(rank.text,String(expected),"Winning teammates keep their individual ranks")
         if(imageDirectory.length) {
-            wait(280)
             verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/storm-own-place.png"))
         }
@@ -22766,17 +22802,12 @@ TestCase {
         verify(fixtures.startHost()); verify(fixtures.startRemoteHost())
         verify(channel.setBlocked(remoteChannel.ownId, true))
         try {
-            view.selectedHost = channel.ownId
-            const menu = findChild(view, "channelInfoDialog")
-            menu.open(); tryCompare(menu, "opened", true)
-            mouseClick(findChild(menu,"roomAccess"))
-            const blocked = visualChild(menu.contentItem, "accessFilter_blocked")
-            verify(blocked !== null && blocked.visible, "Blocked devices must be reachable from the channel menu")
+            const info = openOwnChannelInfo()
             view.requestActivate(); tryCompare(view, "active", true)
-            view.update(); verify(waitForRendering(blocked))
-            mouseClick(blocked)
-            const info = findChild(view, "channelInfoDialog")
-            tryCompare(info, "opened", true)
+            clickAfterLayout(findChild(info,"roomAccess"))
+            tryCompare(info, "accessFilter", "all")
+            const blocked = visualChild(info.contentItem, "accessFilter_blocked")
+            clickAfterLayout(blocked)
             info.addresses = ["100.80.0.186:48764", "192.168.64.1:48764", "[fd6d:e9ed:ff65:3e44:104d:1e05:1885:d90d]:48764"]
             view.update(); verify(waitForRendering(info.contentItem))
             const unblock = visualChild(info.contentItem, "unblock_" + remoteChannel.ownId)
@@ -22789,9 +22820,10 @@ TestCase {
             if (imageDirectory.length > 0) verify(fixtures.saveWindow(view, imageDirectory + "/blocked-devices-" + data.tag + ".png"))
             mouseClick(unblock)
             compare(channel.blockedClients.length, 0)
-            tryVerify(()=>visualChild(menu.contentItem,"accessFilter_blocked")?.total===0)
-            info.close(); menu.open(); tryCompare(menu, "opened", true)
-            menu.close()
+            tryVerify(()=>visualChild(info.contentItem,"accessFilter_blocked")?.total===0)
+            info.close(); tryCompare(info, "visible", false)
+            info.open(); tryCompare(info, "opened", true)
+            info.close()
         } finally { channel.setBlocked(remoteChannel.ownId, false) }
     }
 
@@ -24973,8 +25005,12 @@ TestCase {
         verify(item)
         const canvas = findChild(item, "avatarCanvas")
         const fallback=findChild(item,"portraitFallback")
+        function verifyPaintedPortrait() {
+            verify(waitForFrame(item))
+            tryVerify(() => !fallback.visible && fixtures.portraitHasDetail(item))
+        }
         verify(fallback?.visible && fallback.text.length>0,"A pending portrait must not start with an empty circle")
-        tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
+        verifyPaintedPortrait()
         for (const state of [
             {circular: false, online: true, systemMessage: false, animated: true},
             {circular: false, online: false, systemMessage: false, animated: true},
@@ -24989,7 +25025,7 @@ TestCase {
         compare(canvas.loadedAtlas.toString(), "")
         item.visible = true
         verify(fallback.visible)
-        tryVerify(function() { return !fallback.visible && fixtures.portraitHasDetail(item) })
+        verifyPaintedPortrait()
         item.music=true
         verify(fallback.visible && fallback.text==="♫")
         item.officeHead=true
