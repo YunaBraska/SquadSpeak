@@ -12662,6 +12662,7 @@ TestCase {
         const answer=visualChild(host.contentItem,"partyAnswer")
         const submit=visualChild(host.contentItem,"partySubmit")
         tryVerify(()=>answer?.visible && submit?.visible)
+        verifyLayout(view)
         return {host,guest,word,answer,submit}
     }
 
@@ -28187,11 +28188,21 @@ TestCase {
         openStudioRooms()
         press("studioGo_1")
         studio=activeOffice(1)
+        waitForStudioArrival(studio)
+        const actor=child("studioActor_"+channel.ownId)
+        const scene=child("studioScene")
+        if(!studio.overview)
+            tryVerify(()=>Math.abs(actor.mapToItem(studio,0,-16).y-studio.frameHeight/2)<3,5000,"Centre on entry to "+data.tag)
         verify(channel.officeAction(studio.office.host,{op:"move",room:1,x:6,y:4}))
         tryVerify(()=>studio.me.x===6 && studio.me.y===4)
+        waitForStudioArrival(studio)
         if(studio.overview!==(view.width<600))keyClick(Qt.Key_0,Qt.ControlModifier)
-        tryVerify(()=>Math.abs(child("studioScene").mapFromItem(studio,studio.frameWidth/2,studio.frameHeight/2).y-272)<3 || studio.overview)
-        tryVerify(()=>Math.abs(child("studioScene").scale-studio.zoom)<.01)
+        tryCompare(studio,"overview",view.width<600)
+        tryVerify(()=>Math.abs(scene.scale-studio.zoom)<.01)
+        // The camera follows only outside the central walking area.
+        const feet=actor.mapToItem(studio,0,0)
+        verify(feet.x>0 && feet.x<studio.frameWidth && feet.y>0 && feet.y<studio.walkHeight,
+               data.tag+" resident outside the visible floor at "+feet)
         if(imageDirectory.length) {
             verify(waitForFrame(view.contentItem));verify(waitForFrame(view.contentItem))
             verify(fixtures.saveWindow(view,imageDirectory+"/kit-"+data.theme+".png"))
