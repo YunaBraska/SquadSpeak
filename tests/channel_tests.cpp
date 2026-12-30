@@ -25,6 +25,7 @@
 #include <iostream>
 #include <thread>
 #include <array>
+#include <optional>
 #include <numbers>
 #include <QFile>
 #include <QDir>
@@ -6276,9 +6277,15 @@ private slots:
         connect(&host.channel,&LocalChannel::participantsChanged,&receiver,[&] {
             playbackSources=host.channel.audioSources();
         });
+        std::optional<QVariantList> firstPlayback;
+        connect(&host.channel,&LocalChannel::chatChanged,&receiver,[&] {
+            if (!firstPlayback && host.channel.chatReady()) firstPlayback = playbackSources;
+        });
         QVERIFY(host.channel.setMusicState("Station","playing",true));
         QVERIFY(host.channel.initialize());
         QTRY_VERIFY(host.channel.chatReady() && !host.channel.office().isEmpty());
+        QVERIFY(firstPlayback.has_value());
+        QCOMPARE(*firstPlayback,host.channel.audioSources());
         QVERIFY(!host.channel.joined());
         QCOMPARE(host.channel.microphoneMode(), squad::MicrophoneMode::Off);
         QSignalSpy packets(&host.channel,&LocalChannel::audioReceived);

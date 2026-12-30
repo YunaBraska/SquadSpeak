@@ -346,8 +346,12 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             const auto epoch = payload.value("epoch").toString();
             if (!key || key.decoded.size() != 32 || QUuid(epoch).isNull()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat key."));
             const bool rotated = !c.chatEpoch.isEmpty() && c.chatEpoch != epoch;
+            const bool listening = listeningAtHome();
             c.chatKey = key.decoded;
             c.chatEpoch = epoch;
+            // The home station can already be live before the first roster.
+            // Publish its source before chatReady observers can start playback.
+            if (listening != listeningAtHome()) emit participantsChanged();
             // Receipts precede the room update on this ordered connection. Only
             // the unacknowledged head can have crossed it and been discarded.
             if (rotated && !c.plays.isEmpty() && !sendChatCommand(c, c.plays.first()))
