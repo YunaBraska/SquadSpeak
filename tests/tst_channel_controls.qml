@@ -3215,6 +3215,24 @@ TestCase {
         verify(!alert.visible,"Selling an idle building during peace must not display an attack")
     }
 
+    function test_frontierKeepReceivesTapsAboveItsReturningMiner() {
+        resizeGameWindow(390,760)
+        const game=fixtures.frontierCrossing(5,1)
+        const pane=createTemporaryObject(matchSummary,view.contentItem,{game,identity:game.owner})
+        const child=name=>visualChild(pane.contentItem,name)
+        tryVerify(()=>!!child("frontierOverview")?.visible)
+        const castle=child("frontier_site_"+game.data.home), miner=child("frontierWorker_0")
+        verifyClickTarget(castle)
+        // The miner crosses behind the tower on the last step back to the keep.
+        pane.animationTime=4800
+        const x=castle.width*.39, y=castle.height*.33
+        tryVerify(()=>miner.visible && miner.opacity>.4 && miner.contains(castle.mapToItem(miner,x,y)))
+        const finger=touchEvent(castle)
+        finger.press(0,castle,x,y).commit()
+        finger.release(0,castle,x,y).commit()
+        tryVerify(()=>!!child("frontier_research")?.visible,1200,"The visible keep gets the tap")
+    }
+
     function test_frontierTappingTheCastleRoofSelectsTheCastleAndLeavesAdjacentGroundUsable() {
         resizeGameWindow(320,680)
         const {host}=joinArcadeFromChat({game:"frontier",capacity:12,teams:2})
@@ -21714,10 +21732,13 @@ TestCase {
         verify(waitForPolish(view))
         openHostedChat()
         const chat = findChild(view, "chatPanel")
-        if (!chat.visible) tapControl(findChild(view,"panelChat"))
-        tapControl(findChild(chat, "chatAdd"))
-        tryCompare(findChild(chat, "chatAddMenu"), "opened", true)
-        findChild(chat, "chatAddMenu").close()
+        showTextChat()
+        const add=findChild(chat,"chatAdd"), menu=findChild(chat,"chatAddMenu")
+        verifyClickTarget(add)
+        tapControl(add)
+        tryCompare(menu,"opened",true)
+        menu.close()
+        tryCompare(menu,"visible",false)
         verify(channel.gameAction("start", {id:"", round:0}))
         const pane = findChild(view, "gamePane")
         tryVerify(function() { return pane.visible && pane.canAddComputer })

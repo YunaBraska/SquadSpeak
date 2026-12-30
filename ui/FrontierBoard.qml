@@ -814,12 +814,12 @@ ArcadeBoard {
                 // closest drawn centre once, even if ranks cross before release.
                 property int pressedUnit:0
                 property int resource:-1
-                property bool workerHit:false
+                property Item pressedWorker
                 onPressedChanged: {
                     if(!pressed)return
                     pressedUnit=0
                     resource=-1
-                    workerHit=false
+                    pressedWorker=null
                     if(cursor.activeFocus)cursor.focus=false
                     if(root.directing)return
                     const p=point.position
@@ -847,7 +847,7 @@ ArcadeBoard {
                     if(!pressedUnit && root.mode==="main")for(let i=0;i<hands.count;++i) {
                         const hand=hands.itemAt(i)
                         if(hand?.visible && hand.opacity>.4 && hand.contains(Qt.point(p.x-hand.x,p.y-hand.y))) {
-                            workerHit=true
+                            pressedWorker=hand
                             break
                         }
                     }
@@ -862,13 +862,17 @@ ArcadeBoard {
                     const p=point.pressPosition
                     const row=p.y/root.rowHeight
                     const at=Math.floor(p.x/root.tile)+Math.floor(row)*root.cols
-                    // Select workers on the road, but keep resource orders accessible during pickup.
-                    if(workerHit && !root.isSupplyCell(at)) {root.run("work");return}
                     // The keep projects into the next tile. Keep a strip of grass
                     // accessible behind it, and never redirect an explicit order.
                     const roof=at+root.cols===root.home && row%1>=.25 &&
                                !root.directing && !root.sites.some(b=>b[0]===at)
-                    root.pick(roof ? root.home : at)
+                    const target=roof ? root.home : at
+                    // Miners pass behind the keep. Woodcutters cross in front.
+                    if(pressedWorker && !(pressedWorker.miner && target===root.home) && !root.isSupplyCell(target)) {
+                        root.run("work")
+                        return
+                    }
+                    root.pick(target)
                 }
             }
             Repeater {
