@@ -239,7 +239,21 @@ class DelayedLink final : public QObject {
         // to either leg when its configured impairment is zero.
         target->flush();
     }
+    void forwardReady() {
+        // Preserve order per TLS connection, without delaying another link.
+        QSet<QTcpSocket*> held;
+        for (auto it = pending_.begin(); it != pending_.end();) {
+            auto& [at, target, bytes] = *it;
+            if (!target || target->state() != QAbstractSocket::ConnectedState) it = pending_.erase(it);
+            else if (!holdReliable && !holdUpstream && at <= clock_.elapsed() && !held.contains(target)) { forward(target, bytes); it = pending_.erase(it); }
+            else { held.insert(target); ++it; }
+        }
+    }
 public:
+    void releaseHeld() {
+        holdUpstream = holdReliable = false;
+        forwardReady();
+    }
     qint64 receivedBytes = 0, upstreamBytes = 0;
     int delay = 0, udpDelay = -1, audioDatagrams = 0, videoDatagrams = 0, audioDropEvery = 0;
     bool blockUdp = false, holdReliable = false, holdUpstream = false;
@@ -289,16 +303,7 @@ public:
             if (connectDelay) QTimer::singleShot(connectDelay, link->upstream, connectUpstream);
             else connectUpstream();
         });
-        connect(&timer_, &QTimer::timeout, this, [this] {
-            // Preserve order per TLS connection, without delaying another link.
-            QSet<QTcpSocket*> held;
-            for (auto it = pending_.begin(); it != pending_.end();) {
-                auto& [at, target, bytes] = *it;
-                if (!target || target->state() != QAbstractSocket::ConnectedState) it = pending_.erase(it);
-                else if (!holdReliable && !holdUpstream && at <= clock_.elapsed() && !held.contains(target)) { forward(target, bytes); it = pending_.erase(it); }
-                else { held.insert(target); ++it; }
-            }
-        });
+        connect(&timer_, &QTimer::timeout, this, &DelayedLink::forwardReady);
         QString endpointError;
         if (!listenWithReservedUdp(server_, udp_, &endpointError, 0, QHostAddress::LocalHost)) throw std::runtime_error(endpointError.toStdString());
         // Match the media library's bounded receive window. OS defaults must
@@ -7376,6 +7381,9 @@ private slots:
         QVERIFY(host.channel.setBlocked(first.channel.ownId(), true));
         QTRY_VERIFY(!first.channel.chatReady());
         QVERIFY(host.channel.screenSharing());
+        QVERIFY(!first.channel.screenView().value("watching").toBool());
+        QCOMPARE(first.channel.screenView().value("tier", -1).toInt(), -1);
+        QVERIFY(second.channel.screenView().value("watching").toBool());
         QVERIFY(!first.channel.acknowledgeScreen(host.channel.ownId(), one.first().at(1).toLongLong(), 1));
 #if !SQUADSPEAK_STORE_BUILD
         QVERIFY(host.session.setSupporterEnabled(true));
@@ -8208,8 +8216,8 @@ private slots:
         QTRY_VERIFY(!client.channel.joined());
         host = std::make_unique<Device>(dir.filePath("host"), "Host", identity);
         QVERIFY(host->channel.listen(QHostAddress::LocalHost, port));
-        // Reconnect waits for the closed socket, its retry delay, and a fresh TLS handshake.
-        QTRY_VERIFY_WITH_TIMEOUT(client.channel.joined(), 30000);
+        // Voice admission and the fresh chat key arrive in separate frames.
+        QTRY_VERIFY_WITH_TIMEOUT(client.channel.joined() && client.channel.chatReady(), 30000);
         QCOMPARE(client.channel.savedChannels().first().toMap().value("address").toString(), QString("localhost"));
         QVERIFY(client.channel.sendChat("After address change"));
         QTRY_COMPARE(memberMessages(client.channel).size(), 1);
@@ -9730,8 +9738,10 @@ private slots:
         if (expired) QTestEventLoop().enterLoopMSecs(450);
         QVERIFY(heard.isEmpty());
         const auto released = cadence.elapsed();
-        link.holdUpstream = link.holdReliable = false;
-        QTRY_VERIFY(ready());
+        // Release at the configured deadline and keep the socket event loop
+        // running until the actual roster arrives. Polling can stall the proxy.
+        link.releaseHeld();
+        QVERIFY(waitForEvents(&listener.channel, &LocalChannel::participantsChanged, ready));
         const auto acknowledged = cadence.elapsed();
         if (expired) sent.clear();
         {

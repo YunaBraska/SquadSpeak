@@ -4140,6 +4140,9 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QB
         c.reconnectWanted = c.accepted;
         if (c.accepted) c.reconnectFailures = 0;
         if (!c.accepted) {
+            // Access was denied. Do not retain a viewer for automatic reconnection.
+            c.screenAvailable = c.screenAudioAvailable = false;
+            if (c.screenWanted) watchScreen(c.id, false);
             c.media.reset(); c.earlyAudio.clear(); c.orderedAudioUntil = 0; c.members.clear(); c.onlineIds.clear(); c.presenceKnown = false; c.messages = {}; c.historyRequest.clear(); c.hasOlder = false; c.hasNewer = false;
             if (c.id == chatHostId_) { imageCache_.clear(); imageQueue_.clear(); downloadingImage_.clear(); downloadedImage_.clear(); ++imageRevision_; emit imagesChanged(); }
             emit participantsChanged();

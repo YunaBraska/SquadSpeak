@@ -245,9 +245,18 @@ TestCase {
             verify(fixtures.joinSavedVoice(channel.ownId), channel.status)
             tryVerify(function() { return fixtures.nativeAudioOutputRunning() === 1 }, 2000,
                 "Joining must create the native voice output stream")
-            for (let frame = 0; frame < 6; ++frame) verify(fixtures.queueTestSpeechFrame())
-            tryVerify(function() { return audio.playbackLevels["deafen-test-peer"] > 0 }, 1000,
-                "The test speech reaches the active mixer before deafen")
+            // The meter is transient. Observe it before the first Opus frame
+            // and feed the same six muted frames at their capture cadence.
+            let played=false
+            const observe=()=>{ if(audio.playbackLevels["deafen-test-peer"]>0)played=true }
+            audio.activityChanged.connect(observe)
+            try {
+                for (let frame = 0; frame < 6; ++frame) {
+                    verify(fixtures.queueTestSpeechFrame())
+                    if (frame < 5) wait(20)
+                }
+                tryVerify(()=>played, 1000, "The test speech reaches the active mixer before deafen")
+            } finally { audio.activityChanged.disconnect(observe) }
 
             verify(fixtures.pressAccessible(findChild(view, "deafen")))
             tryCompare(session, "deafened", true)
