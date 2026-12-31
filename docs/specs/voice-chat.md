@@ -244,7 +244,10 @@ Reordering, replay rejection, source-slot reuse and Opus concealment
 must be bounded. No external discovery or relay service is required.
 In an active voice room, the media thread drains incoming RTP, handles
 reordering, fans out microphone and radio frames and prepares each requested
-bitrate once. The capture device and mixer use a separate audio thread.
+bitrate once. Contiguous packets drain on the next event turn. A sequence
+gap waits up to 20 ms from packet arrival before becoming due, or less if
+the six-frame window fills. The next wake follows the earliest gap deadline.
+The capture device and mixer use a separate audio thread.
 An updated roster supplies the authorised sources and team boundaries.
 Room changes invalidate queued capture. TeamSpeak and Mumble drain their
 provider queues on the same media thread, pausing across roster changes

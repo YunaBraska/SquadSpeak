@@ -88,7 +88,7 @@ struct MediaTransport::State final {
     }
     quint32 probe = 0, received = 0, expected = 0;
     quint64 reportedReceived = 0, reportedExpected = 0;
-    bool descriptionSeen = false, failed = false, playoutQueued = false;
+    bool descriptionSeen = false, failed = false, tickQueued = false;
     quint32 epoch = 0;
     quint64 generation = 0;
     std::chrono::nanoseconds attempted{};
@@ -100,6 +100,16 @@ struct MediaTransport::State final {
 
     State(MediaTransport* value, bool offer, quint16 port, QHostAddress address, quint16 remote, Medium mode)
         : owner(value), offerer(offer), medium(mode), localPort(port), remotePort(remote), remoteAddress(std::move(address)) { clock.start(); }
+
+    // Both directions can wake the same idle link within one event turn.
+    void requestTick() {
+        if (tickQueued) return;
+        tickQueued = true;
+        QTimer::singleShot(0, owner, [transport=owner] {
+            transport->state_->tickQueued = false;
+            transport->tick();
+        });
+    }
 
     // Hold the mutex through invokeMethod: destruction invalidates owner under
     // this same lock. Queued lambdas cannot outlive the QObject receiver.
@@ -628,7 +638,7 @@ bool MediaTransport::send(const QString& source, const QByteArray& opus, int mis
     // share the sequence number, so accept() plays the earliest one once.
     const bool waking = s.quiet(now);
     const bool bridge = waking && now - s.acknowledged >= probeDeadline && udpActive();
-    if (waking && !s.failed && timer_.interval() > 5) timer_.start(5);
+    if (waking && !s.failed) s.requestTick();
     s.lastVoice = now;
     auto& stream = *found;
     stream.sequence = quint16(stream.sequence + missing + 1); stream.timestamp += quint32(missing + 1) * 960;
@@ -694,12 +704,7 @@ void MediaTransport::accept(quint32 ssrc, quint16 sequence, const QByteArray& op
     s.pendingBytes += opus.size();
     // Owner-thread stalls must not restart the network reorder interval.
     stream.pending.emplace(serial, State::Stream::Frame{opus, arrived + (datagram ? 20 : 0), !datagram});
-    // Drain each batch on the next event turn. Only a sequence gap needs
-    // a reorder timer, not every listener receiving contiguous speech.
-    if (!s.playoutQueued) {
-        s.playoutQueued = true;
-        QTimer::singleShot(0, this, [this] { state_->playoutQueued = false; tick(); });
-    }
+    s.requestTick();
 }
 
 void MediaTransport::packet(const QByteArray& bytes, qint64 arrived) {
@@ -754,7 +759,8 @@ void MediaTransport::tick() {
     }
     struct Ready { quint32 ssrc; QString source; QByteArray bytes; int missing; bool reliable; };
     QList<Ready> ready;
-    bool pending = false;
+    const bool quiet = active && s.quiet(now);
+    int interval = quiet ? 250 : probeInterval;
     for (auto it = s.incoming.begin(); it != s.incoming.end(); ++it) {
         auto& stream = *it;
         while (!stream.pending.empty() && (stream.pending.size() == 6
@@ -766,10 +772,11 @@ void MediaTransport::tick() {
             stream.delivered = node.key();
             ready.append({it.key(), stream.source, std::move(node.mapped().bytes), missing, node.mapped().reliable});
         }
-        pending |= !stream.pending.empty();
+        // Wake just past the earliest gap deadline. Polling every 5 ms
+        // exhausted the pool of precise timers on busy Windows hosts.
+        if (!stream.pending.empty())
+            interval = std::min(interval, int(stream.pending.begin()->second.due - now + 1));
     }
-    const bool quiet = active && s.quiet(now);
-    const int interval = pending ? 5 : quiet ? 250 : probeInterval;
     if (timer_.interval() != interval) timer_.start(interval);
     for (const auto& frame : ready) {
         const auto stream = s.incoming.constFind(frame.ssrc);

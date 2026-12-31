@@ -3023,25 +3023,28 @@ private slots:
         QVERIFY(host.listenWithUdp());
         const auto id=host.channel.ownId(), dest=host.channel.addOwnedChannel("Cinema");
         QVERIFY(host.join(host.channel));
-        QTRY_VERIFY(!host.channel.office().isEmpty());
+        QTRY_COMPARE(host.channel.office()["host"].toString(),id);
+        const auto position=[&] {
+            const auto person=host.channel.office()["people"].toMap()[id].toMap();
+            return QPoint(person.value("x",-1).toInt(),person.value("y",-1).toInt());
+        };
         const auto action=[&](const QVariantMap& a){return host.channel.officeAction(id,a);};
         QVERIFY(action({{"op","link"},{"room",0},{"side",1},{"to",dest},{"door",4}}));
         auto doors=[&]{return host.channel.office()["rooms"].toList().value(0).toMap()["doors"].toList();};
-        QTRY_COMPARE(host.channel.office()["rooms"].toList().value(1).toMap()["parent"].toInt(),0);
+        QTRY_COMPARE(host.channel.office()["rooms"].toList().value(1).toMap().value("parent",-1).toInt(),0);
         QVERIFY(action({{"op","link"},{"room",0},{"side",3},{"to",dest},{"door",3},{"back",3}}));
         QTRY_COMPARE(doors().size(),1);
         QCOMPARE(doors().value(0).toList().size(),5); // No extra field for an open passage.
         const auto second=doors().value(0).toList().value(0).toString();
         QVERIFY(!second.isEmpty());
         QVERIFY(action({{"op","move"},{"room",0},{"x",0},{"y",3}}));
-        QTRY_COMPARE(host.channel.office()["people"].toMap()[id].toMap()["x"].toInt(),0);
+        QTRY_COMPARE(position(),QPoint(0,3));
         QVERIFY(action({{"op","enter"},{"room",0},{"to",1},{"doorId",second}}));
         QTRY_COMPARE(host.channel.joinedHostId(),dest);
         QTRY_COMPARE(host.channel.office()["people"].toMap()[id].toMap()["room"].toInt(),1);
         QVERIFY(host.channel.officeAction(dest,{{"op","enter"},{"room",1},{"to",0},{"doorId",second}}));
         QTRY_COMPARE(host.channel.joinedHostId(),id);
-        QTRY_COMPARE(host.channel.office()["people"].toMap()[id].toMap()["x"].toInt(),0);
-        QCOMPARE(host.channel.office()["people"].toMap()[id].toMap()["y"].toInt(),3);
+        QTRY_COMPARE(position(),QPoint(0,3));
         const auto primary="tree:"+dest;
         QVERIFY(action({{"op","shift"},{"room",0},{"to",dest},{"doorId",primary},{"side",0},{"door",7},{"back",7}}));
         QTRY_COMPARE(host.channel.office()["rooms"].toList().value(1).toMap()["door"].toInt(),7);
@@ -3052,8 +3055,7 @@ private slots:
         // The parallel door remains usable after removing the primary one.
         QVERIFY(action({{"op","enter"},{"room",0},{"to",1},{"doorId",second}}));
         QTRY_COMPARE(host.channel.joinedHostId(),dest);
-        QTRY_COMPARE(host.channel.office()["people"].toMap()[id].toMap()["x"].toInt(),14);
-        QCOMPARE(host.channel.office()["people"].toMap()[id].toMap()["y"].toInt(),3);
+        QTRY_COMPARE(position(),QPoint(14,3));
     }
 
     void officeDoorWaitsForChannelAccessWithoutLeavingVoice_data() {
