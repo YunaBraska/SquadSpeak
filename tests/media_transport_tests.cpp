@@ -1074,9 +1074,7 @@ private slots:
         QVERIFY(owner.joined());
         gate.release();
         if (blockedSenders == 2) {
-            QVERIFY(waitForMediaAdmission());
-            QVERIFY(guest.join(owner.ownId(), "127.0.0.1", owner.port()));
-            QVERIFY2(waitForVoiceJoin(guest, owner.ownId()), qPrintable(guest.status()));
+            QVERIFY2(joinSavedVoice(guest, owner.ownId()), qPrintable(guest.status()));
             QTRY_VERIFY(guest.screenInfo(owner.ownId()).value("available").toBool());
             QVERIFY(guest.watchScreen(owner.ownId(), true));
             QTRY_COMPARE(guest.screenInfo(owner.ownId()).value("tier").toInt(), 1);

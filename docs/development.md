@@ -114,7 +114,7 @@ isolated setup. They do not alter production client limits or permissions.
 ## TeamSpeak build and tests
 
 The C++ app links a pinned Rust static library for TeamSpeak and Mumble. Install
-Rust using rustup, with the version in `rust-toolchain.toml`, and the host's
+stable Rust using rustup and install the host's
 Protobuf compiler (`brew install protobuf`, `apt install protobuf-compiler` or
 `choco install protoc`). `protoc` is needed only at build time, including mobile
 cross-compilation. CMake uses the existing Opus dependency.
@@ -150,7 +150,8 @@ waits for both authenticated connections and their complete participant lists.
 
 Cargo.lock pins registry sources and the ReSpeak revision. The dependency source
 archive includes their exact source tarballs and checksums. Refresh bundled notices
-after a dependency change:
+after a Cargo dependency change. Desktop packaging copies the standard library
+notices from the compiler automatically:
 
 ```sh
 python3 cmake/build_sources.py --rust-notices --output docs/third-party/RUST-NOTICES.txt
@@ -821,7 +822,7 @@ in the test account's preferences to the matching loopback appcast. Do not edit
 the bundle. Remove the override after the test. An app with a broken installer
 must be recovered manually before its next Sparkle update can be verified.
 
-PRs and snapshots use the same build. The shared `app-version` action resolves the UTC date once. Test packages use `YYYY.M.D-SNAPSHOT` without a run suffix. The run identifies the commit. The native SDK version and matching source archives live in `cmake/source_archives.json`.
+A push snapshot links the matching verified PR previews or rebuilds them. Manual snapshots always rebuild. The shared `app-version` action resolves the UTC date once. Test packages use `YYYY.M.D-SNAPSHOT` without a run suffix. The run identifies the commit. The native SDK version and matching source archives live in `cmake/source_archives.json`.
 
 Every app push to `main` and every manual snapshot on `main` runs the shared
 TestFlight workflow after verification succeeds. Only that job receives signing
@@ -926,7 +927,7 @@ translated speech, run
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.
 
-Direct macOS packages use pinned Sparkle 2.11.0 for updates. Set the repository
+Direct macOS packages use pinned Sparkle 2.11.1 for updates. Set the repository
 variable `MACOS_UPDATE_PUBLIC_KEY` to its base64 Ed25519 public key and the
 Actions secret `MACOS_UPDATE_PRIVATE_KEY` to the matching base64 32-byte seed.
 The private key is used by stable-release preflight and macOS packaging. App binaries receive

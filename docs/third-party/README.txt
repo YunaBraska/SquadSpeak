@@ -22,7 +22,7 @@ release build:
   plog and usrsctp submodules: LIBJUICE-LICENSE.txt, LIBSRTP-LICENSE.txt,
   PLOG-LICENSE.txt and USRSCTP-LICENSE.txt. Exact source hashes are in
   cmake/source_archives.json.
-- Sparkle 2.11.0 (configured direct macOS updates only): SPARKLE-LICENSE.txt
+- Sparkle 2.11.1 (configured direct macOS updates only): SPARKLE-LICENSE.txt
 
 Qt 6.12.1 and its multimedia plugin are supplied by the selected Qt SDK.
 macOS rebuilds the matching FFmpeg 9.0.2 runtime with the VideoToolbox
@@ -71,7 +71,8 @@ about the project's own license or a legal opinion about the complete SDK.
 TeamSpeak interoperability uses ReSpeak tsclientlib at
 ee3bc6f45a7137db7793ba5593a321df400d53e5 (MIT OR Apache-2.0).
 RUST-NOTICES.txt contains dependency declarations and upstream notices for the
-locked Cargo dependency graph, plus Rust standard-library attribution.
+locked Cargo dependency graph. Desktop packages include the standard library
+notices from the selected compiler in THIRD_PARTY_NOTICES/Rust.
 Cargo.lock owns registry checksums. build_sources.py includes their source
 archives and the pinned ReSpeak archive in the release source package.
 

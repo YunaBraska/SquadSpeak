@@ -213,14 +213,22 @@ QByteArray wireFrame(const QJsonObject& object) {
     return framedBytes(QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 QNetworkInterface multicastInterface() {
-    for (const auto& interface : QNetworkInterface::allInterfaces()) {
-        const auto flags = interface.flags();
-        if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning)
-            || !flags.testFlag(QNetworkInterface::CanMulticast) || flags.testFlag(QNetworkInterface::IsLoopBack)) continue;
-        for (const auto& entry : interface.addressEntries())
-            if (entry.ip().protocol() == QAbstractSocket::IPv4Protocol) return interface;
-    }
-    return {};
+    // A runner can briefly lose its IPv4 address. Wait before joining the group.
+    QNetworkInterface selected;
+    const auto ready = [&] {
+        for (const auto& interface : QNetworkInterface::allInterfaces()) {
+            const auto flags = interface.flags();
+            if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning)
+                || !flags.testFlag(QNetworkInterface::CanMulticast) || flags.testFlag(QNetworkInterface::IsLoopBack)) continue;
+            for (const auto& entry : interface.addressEntries()) {
+                if (entry.ip().protocol() != QAbstractSocket::IPv4Protocol) continue;
+                selected = interface;
+                return true;
+            }
+        }
+        return false;
+    };
+    return waitForEvents(ready) ? selected : QNetworkInterface{};
 }
 // Delay encrypted bytes without changing their order on either side of the TLS link.
 class DelayedLink final : public QObject {
@@ -8338,10 +8346,10 @@ private slots:
         QVERIFY(host.channel.decide(client.channel.ownId(), true));
         QVERIFY(client.channel.openAddress(address + ":" + QString::number(host.channel.port())));
         QTRY_VERIFY(client.channel.chatReady());
-        QVERIFY(client.channel.startDiscovery());
-        QUdpSocket publisher;
         const auto interface = multicastInterface();
         QVERIFY(interface.isValid());
+        QVERIFY(client.channel.startDiscovery());
+        QUdpSocket publisher;
         QVERIFY(publisher.bind(QHostAddress(QHostAddress::AnyIPv4), 0));
         publisher.setMulticastInterface(interface);
         publisher.setSocketOption(QAbstractSocket::MulticastTtlOption, 0);
@@ -9324,11 +9332,11 @@ private slots:
         QTemporaryDir dir;
         qint64 now = 1700000000000;
         Device observer(dir.filePath("observer"), "Observer", TlsIdentity::create(), [&] { return now; });
+        const auto interface = multicastInterface();
+        QVERIFY(interface.isValid());
         QVERIFY(observer.channel.startDiscovery());
         QUdpSocket source;
         QVERIFY(source.bind(QHostAddress::AnyIPv4, 0));
-        const auto interface = multicastInterface();
-        QVERIFY(interface.isValid());
         source.setMulticastInterface(interface);
         source.setSocketOption(QAbstractSocket::MulticastTtlOption, 0);
         source.setSocketOption(QAbstractSocket::MulticastLoopbackOption, 1);
@@ -9399,6 +9407,8 @@ private slots:
         QVERIFY(port <= 48783);
         Device scanner(dir.filePath("scanner"), "Scanner", TlsIdentity::create(), [&] { return now; });
         QVERIFY(scanner.channel.startService(QHostAddress::LocalHost, 0));
+        const auto interface = multicastInterface();
+        QVERIFY(interface.isValid());
         QVERIFY(scanner.channel.startDiscovery());
         const auto found = [&] {
             for (const auto& value : scanner.channel.availableHosts())
@@ -9416,8 +9426,6 @@ private slots:
         QVERIFY(discovered().value("reachable").toBool());
         QUdpSocket source;
         QVERIFY(source.bind(QHostAddress::AnyIPv4, 0));
-        const auto interface = multicastInterface();
-        QVERIFY(interface.isValid());
         source.setMulticastInterface(interface);
         source.setSocketOption(QAbstractSocket::MulticastTtlOption, 0);
         source.setSocketOption(QAbstractSocket::MulticastLoopbackOption, 1);

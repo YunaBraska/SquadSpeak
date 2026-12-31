@@ -1,0 +1,15 @@
+{
+  "openssl": {
+    "cmake/source_archives.json": {"version": ["openssl-"], "sha256": ["openssl-{version}.tar.gz\",\n      \"sha256\": \""]},
+    "cmake/build-mobile-dependencies.sh": {"version": ["openssl-"], "sha256": ["openssl-{version}.tar.gz "]},
+    "tests/macos-ci.sh": {"version": ["openssl-"], "sha256": ["openssl-{version}.tar.gz "]},
+    "tests/windows-ci.ps1": {"version": ["openssl-"], "sha256": ["openssl-{version}.tar.gz\" \""]},
+    "docs/third-party/README.txt": {"version": ["OpenSSL "]}
+  },
+  "sparkle": {
+    "cmake/source_archives.json": {"version": ["Sparkle-", "sparkle-project/Sparkle/releases/download/", "sparkle-project/Sparkle/tar.gz/refs/tags/"], "binary_sha256": ["Sparkle-{version}.tar.xz\",\n      \"binary_sha256\": \""], "sha256": ["sparkle-project/Sparkle/tar.gz/refs/tags/{version}\",\n      \"sha256\": \""]},
+    "cmake/Updates.cmake": {"version": ["Sparkle-", "sparkle-project/Sparkle/releases/download/"], "binary_sha256": ["URL_HASH SHA256="]},
+    "docs/third-party/README.txt": {"version": ["Sparkle "]},
+    "docs/development.md": {"version": ["Sparkle "]}
+  }
+}

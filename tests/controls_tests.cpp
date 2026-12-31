@@ -1155,7 +1155,7 @@ public slots:
     Q_INVOKABLE bool startHost() { return listenTestChannel(*channel_); }
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) {
-        return waitForMediaAdmission() && ::joinSavedVoice(*channel_, hostId);
+        return ::joinSavedVoice(*channel_, hostId);
     }
     void qmlEngineAvailable(QQmlEngine* engine) {
         engine->addImageProvider("office", new OfficeImageProvider);

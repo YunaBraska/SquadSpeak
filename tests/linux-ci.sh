@@ -267,20 +267,19 @@ fi
 test "$result" -eq 0
 
 # Repeated chat/theme churn exposed a Qt 6.10 allocator fault after the full UI
-# suite. Keep that sequence, with frequent collection and no retry-on-failure.
-attempt=1
-while test "$attempt" -le 20; do
-    printf 'Chat collection repetition %s\n' "$attempt" >> /output/chat-collection.log
+# suite. Each offscreen process has its own clipboard and output. Exit 255
+# stops xargs from starting further repetitions on the first failure.
+seq 20 | xargs -n 1 -P "${CTEST_PARALLEL_LEVEL:-4}" sh -eu -c '
+    log="/output/chat-collection-$1.log"
     QV4_GC_TIMELIMIT=1 QV4_JIT_CALL_THRESHOLD=1 QTEST_DISABLE_STACK_DUMP=1 \
         LSAN_OPTIONS=suppressions=/source/tests/lsan.supp \
-        SQUAD_TEST_ARTIFACTS=/output/screenshots \
+        SQUAD_TEST_ARTIFACTS="/output/screenshots/chat-$1" \
         timeout 60 /tmp/squadspeak-ci-build/controls_tests \
         -input /source/tests/tst_channel_controls.qml \
         DirectChannelControls::test_markdownCodeAndQuotesStayReadable \
         DirectChannelControls::test_markdownStructuresStayWithinChat \
-        >> /output/chat-collection.log 2>&1 || { cat /output/chat-collection.log; exit 1; }
-    attempt=$((attempt + 1))
-done
+        > "$log" 2>&1 || { cat "$log"; exit 255; }
+' chat-collection
 
 # Exercise the unavailable-device path separately. The main run above must
 # still see the virtual microphone; losing it cannot silently reduce coverage.
@@ -305,7 +304,10 @@ cmp /source/ui/icons/app.png /tmp/squadspeak-ci-install/share/icons/hicolor/256x
 notices=/tmp/squadspeak-ci-install/share/squadspeak/THIRD_PARTY_NOTICES
 # The static notices are shared; the packaged SPDX records come from the
 # exact Linux SDK, as on Windows.
-diff -r --exclude='*.spdx' /source/docs/third-party "$notices"
+diff -r --exclude='*.spdx' --exclude=Rust /source/docs/third-party "$notices"
+rust_docs="$(rustc --print sysroot)/share/doc/rust"
+cmp "$rust_docs/COPYRIGHT-library.html" "$notices/Rust/COPYRIGHT-library.html"
+diff -r "$rust_docs/licenses" "$notices/Rust/licenses"
 for record in "$notices/QT-SBOM/"*.spdx; do
     cmp "$record" "$SQUADSPEAK_QT_ROOT/sbom/${record##*/}"
 done

@@ -16321,9 +16321,15 @@ TestCase {
         tryCompare(child("arcadeResults").parent,"opacity",1)
         const table=child("arcadeResultsTable")
         const rank=child("arcadePersonalRank")
+        const seat=game.players.findIndex(p=>p.id===game.owner)
+        const row=child("arcadeRank_"+seat)
         clickAfterLayout(rank)
-        tryVerify(()=>table.contentY>0)
-        wait(280)
+        // The rank jump animates contentY without setting Flickable.moving.
+        tryVerify(function rankJumpFinished() {
+            const y=row.mapToItem(table,0,0).y
+            const centered=y<=table.height/2 && y+row.height>table.height/2
+            return table.contentY>0 && (table.atYEnd || (centered && table.contentY%row.height===0))
+        })
         const pos=table.contentY
         const buildings=()=>child("arcadeStat_0_2")
         verify(buildings().Accessible.name.startsWith("Buildings "),buildings().Accessible.name)
@@ -16340,7 +16346,6 @@ TestCase {
         compare(explanation(2).text,"Gebäude")
         verify(!explanation(0).visible,"Show Points in full when it fits without a key")
         if(imageDirectory.length) {
-            const seat=game.players.findIndex(p=>p.id===game.owner)
             tryVerify(()=>fixtures.portraitHasDetail(visualChild(table,"arcadeAvatar_"+seat)))
             verify(waitForPolish(view))
             verify(waitForFrame(view.contentItem))
