@@ -11219,9 +11219,15 @@ TestCase {
         tryCompare(child("arcadeResults").parent,"opacity",1)
         const table=child("arcadeResultsTable")
         const rank=child("arcadePersonalRank")
+        const seat=game.players.findIndex(p=>p.id===game.owner)
+        const row=child("arcadeRank_"+seat)
         clickAfterLayout(rank)
-        tryVerify(()=>table.contentY>0)
-        wait(280)
+        // The rank jump animates contentY without setting Flickable.moving.
+        tryVerify(function rankJumpFinished() {
+            const y=row.mapToItem(table,0,0).y
+            const centered=y<=table.height/2 && y+row.height>table.height/2
+            return table.contentY>0 && (table.atYEnd || (centered && table.contentY%row.height===0))
+        })
         const pos=table.contentY
         const buildings=()=>child("arcadeStat_0_2")
         verify(buildings().Accessible.name.startsWith("Buildings "),buildings().Accessible.name)
@@ -11238,7 +11244,6 @@ TestCase {
         compare(explanation(2).text,"Gebäude")
         verify(!explanation(0).visible,"Show Points in full when it fits without a key")
         if(imageDirectory.length) {
-            const seat=game.players.findIndex(p=>p.id===game.owner)
             tryVerify(()=>fixtures.portraitHasDetail(visualChild(table,"arcadeAvatar_"+seat)))
             verify(waitForPolish(view))
             verify(waitForFrame(view.contentItem))
@@ -12816,7 +12821,12 @@ TestCase {
         const field=visualChild(host.contentItem,"neonField"), reticle=visualChild(host.contentItem,"neonReticle")
         const aim=remoteChannel.currentGame.data.pilots[1][0]>13.5 ? Math.PI : 0
         const shoot=()=>{
-            tryVerify(()=>remoteChannel.currentGame.data.pilots[1][6]===0)
+            // A hit can reach the target before the shooter sees its own reload.
+            const shots=host.game.data.pilots[1][11]
+            tryVerify(()=>{
+                const shooter=remoteChannel.currentGame.data.pilots[1]
+                return shooter[11]===shots && shooter[6]===0
+            })
             verify(remoteChannel.gameAction("play",{id:host.game.id,round:remoteChannel.currentGame.round,input:{op:"pulse",angle:aim}}))
         }
         verify(waitForFrame(view.contentItem))

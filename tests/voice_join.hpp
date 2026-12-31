@@ -17,5 +17,5 @@ inline bool waitForVoiceJoin(LocalChannel& channel, const QString& hostId) {
 }
 
 inline bool joinSavedVoice(LocalChannel& channel, const QString& hostId) {
-    return channel.joinSaved(hostId) && waitForVoiceJoin(channel, hostId);
+    return waitForMediaAdmission() && channel.joinSaved(hostId) && waitForVoiceJoin(channel, hostId);
 }
