@@ -18181,16 +18181,20 @@ TestCase {
         const turn=heading-field.projection.a
         const dx=Math.round(Math.atan2(Math.sin(turn),Math.cos(turn))/.0053)
         mouseDrag(field,field.width/2,field.height/2,dx,0,Qt.LeftButton)
-        tryVerify(()=>Math.abs(field.projection.sin-sign)<.01)
+        // The final mouse turn also sends a stop. Wait for the host to apply it before walking.
+        tryVerify(()=>Math.abs(field.projection.sin-sign)<.01 && Math.abs(Math.sin(me()[2])-sign)<.01)
         const walk=(axis,target)=>{
             const step=v=>verify(host.act("play",{input:{op:"walk",angle:heading,
                 x:axis===0?-sign*v:0,y:axis===1?sign*v:0}}))
             const deadline=Date.now()+4200
             while(Math.abs(me()[axis]-target)>.09 && Date.now()<deadline) {
-                step(Math.max(-1,Math.min(1,(target-me()[axis])/.34)))
-                wait(100)
+                // A slow frame can leave the same input active for several ticks.
+                const before=me()[axis]
+                step(Math.max(-1,Math.min(1,(target-before)/.6)))
+                tryVerify(()=>me()[axis]!==before)
             }
             step(0)
+            verify(Math.abs(me()[axis]-target)<=.09,"Pilot at "+me()[axis]+", expected "+target)
             tryVerify(()=>Math.abs(field.projection.p[axis]-target)<.18)
         }
         walk(0,door+1)
