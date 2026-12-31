@@ -4500,6 +4500,7 @@ private slots:
         QCOMPARE(incoming.size(), 0); // Joining loads an existing invitation, not a new event.
         QVERIFY(player.channel.gameAction("leave", {{"id", first}, {"round", 1}}));
         QTRY_VERIFY(reader.channel.games().isEmpty());
+        QTRY_COMPARE(player.channel.currentGame().value("phase").toString(), QString("cancelled"));
         QVERIFY(player.channel.gameAction("start", {{"id", ""}, {"round", 0}}));
         QTRY_COMPARE(incoming.size(), 1);
         QCOMPARE(incoming.first().at(0).toString(), host.channel.ownId());

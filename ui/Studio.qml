@@ -146,7 +146,8 @@ Rectangle {
         rainOpacity=1
         transmission=skyTransmission
     }
-    onWeatherChanged: {
+    // When hidden, settleWeather reads the new light level synchronously.
+    onSkyTransmissionChanged: {
         if(!entered || !active)settleWeather()
         else weatherFade={start:skyTime,opacity:rainOpacity,light:transmission}
     }

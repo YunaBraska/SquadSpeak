@@ -6972,9 +6972,10 @@ TestCase {
         tryVerify(()=>!studio.me.mood)
         useGardenItem(87)
         tryVerify(()=>view.details?.objectName==="studioWardrobe")
+        const skin=studio.outfit[0]===3 ? 4 : 3
         press("studioLook_0")
-        press("studioPick_3")
-        tryVerify(()=>studio.me.look?.[0]===3)
+        press("studioPick_"+skin)
+        tryVerify(()=>studio.me.look?.[0]===skin)
         press("studioLook_1")
         for (const cut of [1,0,2]) {
             press("studioPick_"+cut)
@@ -9074,10 +9075,17 @@ TestCase {
     function test_studioMinuteStepMovesShadowsOnceAndStormStillFades() {
         const room=openFreshOffice()
         tryVerify(()=>room.active)
-        // The real host refreshes the clock on join and on pong. Keep every
-        // minute in sunlight, including when this test runs after sunset.
+        // A storm can clear while the office is hidden. Resume in full daylight.
+        room.visible=false
+        tryCompare(room,"active",false)
+        room.office=Object.assign({},room.office,{sky:[0,1439,4,false]})
+        compare(room.weather,4)
         room.office=Object.assign({},room.office,{sky:[0,1439,0,false]})
-        tryVerify(()=>Math.abs(room.sunX+room.solar.x)<.00001 && room.weather===0 && room.transmission===1,7200)
+        room.visible=true
+        tryCompare(room,"active",true)
+        tryCompare(room,"weather",0)
+        tryCompare(room,"transmission",1)
+        tryVerify(()=>Math.abs(room.sunX+room.solar.x)<.00001)
         let moves=0,lightChanges=0
         const shade=()=>visualChild(room,"studioShadow_0")
         tryVerify(()=>!!shade())
@@ -13272,6 +13280,8 @@ TestCase {
             if(!i) {
                 tryVerify(()=>alert.value>0 && ally("blackoutNoise").value===alert.value)
                 compare(alert.contacts,0)
+                // Spawn can face a sentry. Three hits would complete a sabotage target.
+                hostControl("board_evac").item.rotate(Math.PI)
             }
         }
         tryVerify(()=>alert.contacts===1 && ally("blackoutNoise").contacts===1)
@@ -18183,10 +18193,9 @@ TestCase {
         const door=west?row.indexOf(".."):row.lastIndexOf("..")
         const home=me()[1], heading=sign*Math.PI/2
         tryVerify(()=>!!field.projection)
-        const turn=heading-field.projection.a
-        const dx=Math.round(Math.atan2(Math.sin(turn),Math.cos(turn))/.0053)
-        mouseDrag(field,field.width/2,field.height/2,dx,0,Qt.LeftButton)
-        // The final mouse turn also sends a stop. Wait for the host to apply it before walking.
+        // A drag can also activate edge turning. Align the camera before testing the stairs.
+        const camera=visualChild(host.contentItem,"board_neon").item
+        camera.rotate(heading-camera.angle)
         tryVerify(()=>Math.abs(field.projection.sin-sign)<.01 && Math.abs(Math.sin(me()[2])-sign)<.01)
         const walk=(axis,target)=>{
             const step=v=>verify(host.act("play",{input:{op:"walk",angle:heading,
@@ -18665,24 +18674,32 @@ TestCase {
         resizeGameWindow(390,760)
         const host=startNeonDuel("classic")
         const item=id=>visualChild(host.contentItem,id)
-        const gun=item("neonEmitter"), sight=item("neonReticle")
+        const gun=item("neonEmitter"), sight=item("neonReticle"), fire=item("neonFire")
         tryVerify(()=>!!gun?.visible && !!sight?.visible)
-        verify(waitForFrame(view.contentItem))
-        const rest=gun.mapToItem(host.contentItem,0,0).y
-        const aim=sight.mapToItem(host.contentItem,0,0)
+        tryCompare(item("board_neon").item,"opacity",1)
+        verifyClickTarget(fire)
+        const rest=gun.y, aim=sight.mapToItem(host.contentItem,0,0)
+        let peak=0, aimAtPeak
+        function observeKick(){
+            if(gun.y-rest<=peak)return
+            peak=gun.y-rest
+            aimAtPeak=sight.mapToItem(host.contentItem,0,0)
+        }
         gameFeedback.target=host
         gameFeedback.clear()
+        gun.yChanged.connect(observeKick)
         try {
-            mouseClick(item("neonFire"))
-            tryVerify(()=>gun.mapToItem(host.contentItem,0,0).y>rest+4)
+            mouseClick(fire)
+            tryVerify(()=>host.game.data.pilots[0][11]===1)
+            tryVerify(()=>peak>4,1500,"Emitter did not recoil after a confirmed shot")
+            tryVerify(()=>Math.abs(gun.y-rest)<.5)
+            compare(aimAtPeak,aim)
             compare(sight.mapToItem(host.contentItem,0,0),aim)
-            tryVerify(()=>Math.abs(gun.mapToItem(host.contentItem,0,0).y-rest)<.5)
-            compare(host.game.data.pilots[0][11],1)
             compare(host.game.data.pilots[0][10],0)
             compare(gameFeedback.signalArguments.filter(a=>a[0]==="game-neon-shot").length,1)
             verify(!gameFeedback.signalArguments.some(a=>a[0]==="game-neon-hit"))
             verify(!item("neonHit_0").visible)
-        } finally { gameFeedback.target=null }
+        } finally { gun.yChanged.disconnect(observeKick); gameFeedback.target=null }
     }
 
     function test_neonAReadyWeaponAcceptsTheNextTap() {
