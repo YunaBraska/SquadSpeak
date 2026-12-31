@@ -357,7 +357,8 @@ Item {
     onHostIdChanged: {
         homeStart.stop()
         arcadePicker.close()
-        if (walkSource && hostId && hostId !== walkSource && hostId !== passage?.channel) passage = null
+        // Closing the chat also ends the crossing. A later join may reuse the same room ID.
+        if (walkSource && hostId !== walkSource && hostId !== passage?.channel) passage = null
         switchDraft()
     }
     onControllerIdentityChanged: switchDraft()

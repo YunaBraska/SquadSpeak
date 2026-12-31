@@ -28157,9 +28157,9 @@ TestCase {
         return [{tag:"visitor",visitor:true},{tag:"door",visitor:false}]
     }
     function test_studioTransitionsReplaceMembershipChimesOnlyInsideTheRoom(data) {
-        if (!deviceAudioTests) skip("Requires device audio")
         if(!audio.outputAvailable)skip("An audio output is required")
         const volume=audio.notificationVolume, read=audio.readBotMessages, events=session.eventSounds
+        if (!deviceAudioTests) fixtures.useOfficeMicrophone(true)
         try {
             view.width=1280;view.height=840
             const studio=openFreshOffice(), host=channel.ownId
@@ -28202,6 +28202,7 @@ TestCase {
             compare(cues(),[data.visitor?"office-jump":"office-door","memberJoin"])
         } finally {
             fixtures.unbindFeedback()
+            if (!deviceAudioTests) fixtures.useOfficeMicrophone(false)
             if(audio.speechAvailable)audio.setReadBotMessages(read)
             audio.setNotificationVolume(volume)
             session.setEventSounds(events)
