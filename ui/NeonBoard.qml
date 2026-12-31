@@ -181,11 +181,12 @@ ArcadeBoard {
         }
     }
     function releaseControls(notify=true) {
-        const wasMoving=strafe||forward||Object.values(pressed).some(Boolean)
+        // A final pointer turn can still be waiting for the next movement tick.
+        const needsUpdate=dirty||strafe||forward||Object.values(pressed).some(Boolean)
         pressed={};turnAxis=0;edgeAxis=0;strafe=0;forward=0;fireHeld=false;dirty=false
         field.aimSource=null
         movePad.steering=false
-        if(notify && wasMoving && alive)sendWalk()
+        if(notify && needsUpdate && alive)sendWalk()
     }
     function key(k,down) {
         if(!alive)return false

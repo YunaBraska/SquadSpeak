@@ -19213,11 +19213,16 @@ TestCase {
         wait(240)
         const first=heading()
         tryVerify(()=>Math.abs(Math.sin(heading()-first))>.35,1050,"Turn beyond the monitor edge")
-        keyClick(Qt.Key_Escape)
-        wait(210)
-        const stopped=heading()
-        wait(300)
-        compare(heading(),stopped)
+        // Release between two movement updates, with the pointer still in the edge zone.
+        mouseMove(field,field.width-24,field.height*.52,0)
+        keyClick(Qt.Key_Escape,Qt.NoModifier,0)
+        verify(waitForFrame(view.contentItem))
+        const stopped=field.projection.a
+        tryVerify(()=>Math.abs(heading()-stopped)<.006,1500,"Host sees the final camera heading")
+        const accepted=heading(), seconds=pane.game.data.seconds
+        tryVerify(()=>pane.game.data.seconds<seconds,2500)
+        compare(field.projection.a,stopped)
+        compare(heading(),accepted)
         compare(pane.game.data.pilots[0][11],0)
     }
 
