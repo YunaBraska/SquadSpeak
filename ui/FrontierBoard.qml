@@ -269,7 +269,7 @@ ArcadeBoard {
     function isSupplyCell(i) {
         return i>=0 && (i===d.haul?.[1] || i===d.haul?.[3])
     }
-    function pick(i) {
+    function pick(i,worker=false) {
         if(!alive || i<0 || i>=terrain.length) return
         if(mode==="work" && isSupplyCell(i)) {
             run(i===d.haul[1]?"gold":"wood")
@@ -293,6 +293,8 @@ ArcadeBoard {
             reset()
             if(sites.some(b=>b[0]===i && b[1]===seat)) { cell=i; mode="site" }
             else if(isSupplyCell(i)) {cell=i; mode="supply"}
+            // A passing worker must never intercept a building or deposit.
+            else if(worker) mode="work"
             else if(canBuild(i)) { cell=i; mode="build" }
         }
     }
@@ -795,12 +797,12 @@ ArcadeBoard {
                 // closest drawn centre once, even if ranks cross before release.
                 property int pressedUnit:0
                 property int resource:-1
-                property Item pressedWorker
+                property bool pressedWorker:false
                 onPressedChanged: {
                     if(!pressed)return
                     pressedUnit=0
                     resource=-1
-                    pressedWorker=null
+                    pressedWorker=false
                     if(cursor.activeFocus)cursor.focus=false
                     if(root.directing)return
                     const p=point.position
@@ -828,7 +830,7 @@ ArcadeBoard {
                     if(!pressedUnit && root.mode==="main")for(let i=0;i<hands.count;++i) {
                         const hand=hands.itemAt(i)
                         if(hand?.visible && hand.opacity>.4 && hand.contains(Qt.point(p.x-hand.x,p.y-hand.y))) {
-                            pressedWorker=hand
+                            pressedWorker=true
                             break
                         }
                     }
@@ -847,13 +849,7 @@ ArcadeBoard {
                     // accessible behind it, and never redirect an explicit order.
                     const roof=at+root.cols===root.home && row%1>=.25 &&
                                !root.directing && !root.sites.some(b=>b[0]===at)
-                    const target=roof ? root.home : at
-                    // Miners pass behind the keep. Woodcutters cross in front.
-                    if(pressedWorker && !(pressedWorker.miner && target===root.home) && !root.isSupplyCell(target)) {
-                        root.run("work")
-                        return
-                    }
-                    root.pick(target)
+                    root.pick(roof ? root.home : at,pressedWorker)
                 }
             }
             Repeater {

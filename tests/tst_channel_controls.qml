@@ -3583,8 +3583,15 @@ TestCase {
         verify(host.act("play",{input:{op:"build",kind:5,cell:mill}}))
         tryVerify(()=>host.game.data.sites.some(b=>b[0]===mill && b[4]===0) &&
             host.game.data.gold>=32 && host.game.data.wood>=35,22000)
-        mouseClick(child("frontier_site_"+mill))
-        tryVerify(()=>!!child("frontier_research")?.enabled)
+        const building=child("frontier_site_"+mill)
+        verifyClickTarget(building)
+        const worker=child("frontierWorker_"+host.game.data.miners)
+        // Use the unloading side of the mill, away from the adjacent tree marker.
+        const x=building.width*.34, y=building.height*.7
+        tryVerify(()=>worker.visible && worker.opacity>.5 && worker.contains(building.mapToItem(worker,x,y)),
+                  7000,"The woodcutter must be unloading on the sawmill tile")
+        mouseClick(building,x,y)
+        tryVerify(()=>!!child("frontier_research")?.enabled,5000,"Unloading must leave the sawmill's research accessible")
         clickAfterLayout(child("frontier_research"))
         tryVerify(()=>host.game.data.sites.some(b=>b[0]===mill && b[4]===3),3000,"Sawmill starts research")
         tryVerify(()=>!!host.game.data.boats,13000,"The village can launch from explored shores")
