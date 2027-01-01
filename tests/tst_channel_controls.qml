@@ -6542,7 +6542,7 @@ TestCase {
         clickAfterLayout(get("studioDone"))
         tryVerify(()=>!studio.build && !dock.visible)
     }
-    function useGardenItem(kind,window=view) {
+    function useGardenItem(kind,window=view,tile=null) {
         window.requestActivate()
         tryCompare(window,"active",true)
         if(window.panelOpen) {
@@ -6557,9 +6557,16 @@ TestCase {
         const scene=visualChild(studio,"studioScene")
         tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.01)
         verify(waitForFrame(window.contentItem))
-        const button=()=>visualChild(studio,"studioUse_"+studio.room.items.findIndex(v=>v[2]===kind))
-        tryVerify(()=>!!button()?.visible && button().enabled)
-        clickAfterLayout(button())
+        const matches=v=>v?.[2]===kind && (!tile || (v[0]===tile.x && v[1]===tile.y))
+        const button=()=>visualChild(studio,"studioUse_"+studio.room.items.findIndex(matches))
+        tryVerify(()=>!!button()?.visible && button().enabled && matches(button().itemSpec))
+        const target=button()
+        verifyClickTarget(target)
+        // The scene also draws partially clipped objects. Click a centre inside the room.
+        const p=target.mapToItem(studio,target.width/2,target.height/2)
+        verify(p.x>=0 && p.x<studio.frameWidth && p.y>=0 && p.y<studio.frameHeight,
+               target.objectName+" at "+p+" in "+studio.frameWidth+"x"+studio.frameHeight)
+        mouseClick(target)
     }
     function openGardenArcade() {
         useGardenItem(36)
@@ -8607,12 +8614,8 @@ TestCase {
         const restore=preserveTiles(studio,[[7,1,0]])
         try {
             verify(channel.officeAction(host,{op:"place",room:0,item:[7,1,51,3,0,0]}))
-            const target=()=>child("studioUse_"+studio.room.items.findIndex(v=>v[0]===7 && v[1]===1 && v[2]===51))
-            tryVerify(()=>!!target())
-            if(!target().visible && !studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
-            tryVerify(()=>!!target()?.visible && Math.abs(child("studioScene").scale-studio.zoom)<.01)
-            mouseClick(target())
-            tryVerify(()=>!!child("studioPaper")?.visible)
+            useGardenItem(51,view,Qt.point(7,1))
+            tryVerify(()=>!!child("studioPaper")?.visible,5000,"Open the placed whiteboard after walking to it")
             check(child)
         } finally {restore()}
     }
