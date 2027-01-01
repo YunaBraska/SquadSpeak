@@ -171,8 +171,12 @@ jobs:
             mode: release
           - runner: ubuntu-24.04
             mode: store
+          # Cold instrumented builds plus the serial UI suite exceed the
+          # shared 90 minute job budget. Both partitions are required.
           - runner: ubuntu-24.04
-            mode: sanitizers
+            mode: sanitizers-core
+          - runner: ubuntu-24.04
+            mode: sanitizers-ui
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@be8080521a4cfcd959bd57cd264d47155b4a995f
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
@@ -199,8 +203,8 @@ jobs:
         trap 'sudo chown -R "$(id -u):$(id -g)" build/native-cache' EXIT
         set --
         case "$BUILD_MODE" in
-          release|sanitizers) set -- --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined ;;
-          store) ;;
+          release|sanitizers-core) set -- --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined ;;
+          store|sanitizers-ui) ;;
           *) printf 'Invalid Linux build mode: %s\n' "$BUILD_MODE" >&2; exit 1 ;;
         esac
         docker run --rm --init "$@" --env SQUADSPEAK_VERSION="$VERSION" \
@@ -209,7 +213,10 @@ jobs:
           --mount "type=bind,src=$PWD/build/ci,dst=/output" \
           --mount "type=bind,src=$PWD/build/native-cache,dst=/tmp/squadspeak-ci-build" \
           --mount "type=bind,src=$PWD/build/compiler-cache,dst=/compiler-cache" squadspeak-ci "$BUILD_MODE"
-      integration_command: sh tests/discovery-network.sh build/ci
+      integration_command: |
+        if test "$BUILD_MODE" != sanitizers-ui; then
+          sh tests/discovery-network.sh build/ci
+        fi
       package_command: |
         set -eu
         if test "$BUILD_MODE" = release; then
