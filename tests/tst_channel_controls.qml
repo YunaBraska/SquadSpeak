@@ -7726,8 +7726,10 @@ TestCase {
         view.requestActivate()
         verify(waitForPolish(view))
         verify(waitForFrame(view.contentItem))
-        tryVerify(()=>view.active && studio.entered && studio.arrival===1 &&
-                      Math.abs(scene.scale-studio.zoom)<.001 && !scene.arriving)
+        // A remaining scale change below .001 can still round the floor to
+        // the adjacent pixel. Finish the zoom before measuring pointer drift.
+        tryVerify(()=>view.active && studio.entered && studio.arrival===1 && scene.scale===studio.zoom)
+        waitForStudioArrival(studio)
         const x=scene.x
         mouseMove(studio,studio.width*.88,studio.height*.2)
         tryVerify(()=>studio.drift>.32,1200)
