@@ -21124,6 +21124,53 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-wave-"+data.tag+".png"))
             }
             if(data.targetCapacity===12) {
+                const warnings=()=>[0,1,2,3].filter(i=>visualChild(pane.contentItem,"forestContact_"+i)?.visible)
+                if(viewport.enlarged) press(overview)
+                tryVerify(()=>!viewport.enlarged && warnings().length===0,1500,"The full map needs no offscreen pointers")
+                // A centered zoom can leave every surviving runner visible. Zoom
+                // away from a live approach before collecting portrait screenshots.
+                const position=m=>map.mapToItem(viewport,
+                    cellX(m.cell)+(cellX(m.next)-cellX(m.cell))*m.part/10,
+                    cellY(m.cell)+(cellY(m.next)-cellY(m.cell))*m.part/10)
+                const cropped=m=>!viewport.contains(position(m))
+                tryVerify(()=>pane.game.data.mobs.length>0)
+                const runner=position(pane.game.data.mobs[0])
+                const x=viewport.width*(runner.x < viewport.width/2 ? .9 : .1)
+                const y=viewport.height*(runner.y < viewport.height/2 ? .9 : .1)
+                for(let i=0;i<2;++i)mouseWheel(viewport,x,y,0,360)
+                tryVerify(()=>pane.game.data.mobs.some(cropped) && warnings().length>0,2000,
+                          "The cropped battlefield indicates approaching groups")
+                const crests=[]
+                for(let team=0;team<4;++team) {
+                    const panel=visualChild(pane.contentItem,"forestTeam_"+team)
+                    const crest=visualChild(panel,"forestBanner_"+team)
+                    verify(crest?.visible && !crests.includes(crest.text),"Distinguish each gate without colour")
+                    crests.push(crest.text)
+                }
+                const marked=new Set()
+                for(const edge of warnings()) {
+                    const notice=visualChild(pane.contentItem,"forestContact_"+edge)
+                    let shown=0
+                    for(let team=0;team<4;++team) {
+                        const flag=visualChild(notice,"forestBanner_"+team)
+                        if(!flag?.visible)continue
+                        compare(flag.text,crests[team])
+                        compare(flag.color,Info.color(team))
+                        verify(notice.Accessible.name.includes(Info.teamName(pane.game.id,team)))
+                        marked.add(team)
+                        ++shown
+                    }
+                    verify(shown>0,"Every edge warning identifies at least one team")
+                }
+                // At this early stage the contacts are still on their own approaches.
+                for(const m of pane.game.data.mobs.filter(cropped))
+                    verify(marked.has(Math.floor(m.path/2)),"A cropped approach lost its team marker")
+                if(imageDirectory.length) {
+                    verify(waitForFrame(view.contentItem))
+                    verify(fixtures.saveWindow(view,imageDirectory+"/forest-contacts"+data.tag.slice("forest-twelve".length)+".png"))
+                }
+                press(overview)
+                tryVerify(()=>warnings().length===0)
                 const portraits=[]
                 for(let i=0;i<12;++i) {
                     const face=visualChild(pane.contentItem,"arcadeAvatar_"+i)
@@ -21152,47 +21199,6 @@ TestCase {
                     verify(waitForFrame(view.contentItem))
                     verify(fixtures.saveWindow(view,imageDirectory+"/focus-"+data.tag+".png"))
                 }
-                const warnings=()=>[0,1,2,3].filter(i=>visualChild(pane.contentItem,"forestContact_"+i)?.visible)
-                if(viewport.enlarged) press(overview)
-                tryVerify(()=>!viewport.enlarged && warnings().length===0,1500,"The full map needs no offscreen pointers")
-                mouseWheel(viewport,viewport.width/2,viewport.height/2,0,840)
-                tryVerify(()=>warnings().length>0,2000,"The cropped battlefield indicates approaching groups")
-                const crests=[]
-                for(let team=0;team<4;++team) {
-                    const panel=visualChild(pane.contentItem,"forestTeam_"+team)
-                    const crest=visualChild(panel,"forestBanner_"+team)
-                    verify(crest?.visible && !crests.includes(crest.text),"Distinguish each gate without colour")
-                    crests.push(crest.text)
-                }
-                const marked=new Set()
-                for(const edge of warnings()) {
-                    const notice=visualChild(pane.contentItem,"forestContact_"+edge)
-                    let shown=0
-                    for(let team=0;team<4;++team) {
-                        const flag=visualChild(notice,"forestBanner_"+team)
-                        if(!flag?.visible)continue
-                        compare(flag.text,crests[team])
-                        compare(flag.color,Info.color(team))
-                        verify(notice.Accessible.name.includes(Info.teamName(pane.game.id,team)))
-                        marked.add(team)
-                        ++shown
-                    }
-                    verify(shown>0,"Every edge warning identifies at least one team")
-                }
-                // At this early stage the contacts are still on their own approaches.
-                for(const m of pane.game.data.mobs) {
-                    const pos=map.mapToItem(viewport,
-                        cellX(m.cell)+(cellX(m.next)-cellX(m.cell))*m.part/10,
-                        cellY(m.cell)+(cellY(m.next)-cellY(m.cell))*m.part/10)
-                    if(!viewport.contains(pos))
-                        verify(marked.has(Math.floor(m.path/2)),"A cropped approach lost its team marker")
-                }
-                if(imageDirectory.length) {
-                    verify(waitForFrame(view.contentItem))
-                    verify(fixtures.saveWindow(view,imageDirectory+"/forest-contacts"+data.tag.slice("forest-twelve".length)+".png"))
-                }
-                press(overview)
-                tryVerify(()=>warnings().length===0)
             }
             if(rotate)orientChat(false)
         }
