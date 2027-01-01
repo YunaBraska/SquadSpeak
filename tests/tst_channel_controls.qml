@@ -7804,26 +7804,19 @@ TestCase {
             tryVerify(()=>studio.zoom>2)
             const ground=figure.mapToItem(actor,37,86)
             const guestName=child("studioNameplate_"+remoteChannel.ownId)
-            // Sample the crossing on the scene clock. Saving the walking screenshot
-            // can otherwise block the test for the entire time the faces overlap.
-            const clock=actor.path.clock
-            const start=clock.frames.now()+clock.skipped
             move(channel,10,5)
-            tryVerify(()=>actor.walking)
-            const previous=clock.frameTime
-            try {
-                clock.frameTime=(start+clock.travelUntil)/2
-                verify(Math.abs(actor.x-guest.x)<28,"The local player passes directly behind the guest")
-                verify(guestName.opacity<.25 && !guestName.enabled,
-                       "A nameplate must not cover or intercept clicks on a passing face")
-            } finally { clock.frameTime=previous }
-            let largestOffset=0,poses=new Set(),captured=false
+            let largestOffset=0,poses=new Set(),crossed=false,obscured=false,captured=false
             tryVerify(()=>{
                 if(figure.phase>=0) {
                     const contact=figure.mapToItem(actor,37,86)
                     largestOffset=Math.max(largestOffset,Math.hypot(contact.x-ground.x,contact.y-ground.y))
                     poses.add(figure.phase)
-                    if(!captured && actor.x>350 && actor.x<510 && Math.cos(figure.phase)>.85) {
+                    // Observe the actual crossing before a screenshot can stall the next frame.
+                    if(Math.abs(actor.x-guest.x)<28) {
+                        crossed=true
+                        if(guestName.opacity>=.25 || guestName.enabled)obscured=true
+                    }
+                    if(crossed && !captured && Math.cos(figure.phase)>.85) {
                         captured=true
                         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-walking-zoom.png"))
                     }
@@ -7831,6 +7824,8 @@ TestCase {
                 return actor.x===630
             },3500)
             verify(poses.size>=4)
+            verify(crossed,"The local player passes directly behind the guest")
+            verify(!obscured,"A nameplate must not cover or intercept clicks on a passing face")
             tryVerify(()=>guestName.enabled && guestName.opacity===1)
             verify(largestOffset<.15,"Walking must not lift or rotate the entire figure off its ground contact")
             verify(actor.z<guest.z,"Residents farther back must appear behind nearer residents")
