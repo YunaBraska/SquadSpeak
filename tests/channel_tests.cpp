@@ -2881,22 +2881,29 @@ private slots:
         QVERIFY(guest.channel.officeAction(first,{{"op","move"},{"room",0},{"x",4},{"y",0}}));
         QTRY_COMPARE(position().value("x",-1).toInt(),4);
         QTRY_COMPARE(position().value("y",-1).toInt(),0);
+        // The layout arrives before the guest's roster entry. Wait for both,
+        // then check the first actual landing without polling for a better one.
+        const auto arrived=[&](const QString& host) {
+            const auto view=guest.channel.office();
+            return view["host"]==host && view["people"].toMap().contains(who);
+        };
         const QVariantMap cross{{"op","cross"},{"doorId",entrance},{"to",second},{"address",endpoint(b)}};
         QVERIFY(guest.channel.officeAction(first,cross));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),second);
+        QTRY_VERIFY(arrived(second));
         QCOMPARE(position().value("x",-1).toInt(),4);
         QCOMPARE(position().value("y",-1).toInt(),0);
         QVERIFY(a.channel.officeAction(first,{{"op","shift"},{"room",0},{"side",0},{"door",6},{"to",second},{"doorId",entrance}}));
         QTRY_COMPARE(doors(a).first().toList().at(3).toInt(),6);
         QVERIFY(guest.channel.officeAction(second,{{"op","cross"},{"doorId",back},{"to",first},{"address",endpoint(a)}}));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),first);
+        QTRY_VERIFY(arrived(first));
         QCOMPARE(position().value("x",-1).toInt(),6);
+        QCOMPARE(position().value("y",-1).toInt(),0);
         QVERIFY(guest.channel.officeAction(first,cross));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),second);
+        QTRY_VERIFY(arrived(second));
         QVERIFY(a.channel.officeAction(first,{{"op","unlink"},{"room",0},{"doorId",entrance},{"to",second}}));
         QTRY_COMPARE(doors(a).size(),1);
         QVERIFY(guest.channel.officeAction(second,{{"op","return"}}));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),first);
+        QTRY_VERIFY(arrived(first));
         QVERIFY(position().value("y",-1).toInt()>0); // No shortcut through the other entrance.
 #endif
     }
