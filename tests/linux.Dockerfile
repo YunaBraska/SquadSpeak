@@ -12,7 +12,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive xargs -a /tmp/linux-runtime
 FROM runtime AS build
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential ccache clang llvm libclang-rt-dev cmake ninja-build meson pkg-config ca-certificates python3 python3-venv git openssl curl mumble-server protobuf-compiler \
-    libssl-dev libopus-dev libsamplerate0-dev libpulse-dev libsecret-1-dev \
+    libssl-dev libopus-dev libsamplerate0-dev libpulse-dev libsecret-1-dev libglib2.0-bin \
     libfontconfig-dev libgl-dev libegl-dev libopengl-dev libvulkan-dev libdbus-1-dev \
     libxkbcommon-dev libxkbcommon-x11-dev libx11-xcb-dev libva-dev libvdpau-dev \
     libx11-dev libxi-dev libxtst-dev xvfb xauth openbox gnome-keyring pulseaudio pulseaudio-utils \
