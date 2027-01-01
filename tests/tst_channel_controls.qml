@@ -15138,18 +15138,29 @@ TestCase {
         info.close()
     }
 
+    function acceptRoomInvitation(gameId) {
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        controllerView.show()
+        tryCompare(remoteChannel,"joined",true)
+        tryCompare(remoteChannel,"chatReady",true)
+        tryCompare(remoteChannel,"joinedHostId",channel.ownId)
+        controllerView.chatExpanded=true
+        const remotePanel=findChild(controllerView,"chatPanel")
+        let join
+        tryVerify(()=>{
+            const card=visualChild(remotePanel,"gameCard_"+gameId)
+            join=card && visualChild(card,"gameJoin")
+            return join && join.visible && join.enabled
+        },5000,"Missing enabled invitation in the guest chat")
+        verify(fixtures.pressAccessible(join))
+    }
     function startSketchWithGuest(mode) {
         openHostedChat(remoteChannel.ownId)
         verify(channel.gameAction("start",{id:"",round:0,game:"draw",capacity:2,teams:2}))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
         verify(host.act("resize",{mode:mode}))
-        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
-        controllerView.show(); controllerView.chatExpanded=true
-        const remotePanel=findChild(controllerView,"chatPanel")
-        let card
-        tryVerify(()=>{card=findChild(remotePanel,"gameCard_"+host.game.id);return card && card.visible})
-        verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
+        acceptRoomInvitation(host.game.id)
         tryVerify(()=>guest.visible && host.players.length===2 && host.game.mode===mode)
         verify(host.act("launch"))
         tryVerify(()=>guest.game.phase==="playing")
@@ -15522,12 +15533,7 @@ TestCase {
         verify(channel.gameAction("start",Object.assign({id:"",round:0},options)))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
-        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
-        controllerView.show(); controllerView.chatExpanded=true
-        const remotePanel=findChild(controllerView,"chatPanel")
-        let card
-        tryVerify(()=>{card=findChild(remotePanel,"gameCard_"+host.game.id);return card && card.visible})
-        verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
+        acceptRoomInvitation(host.game.id)
         tryVerify(()=>guest.visible && guest.players.length===2 && host.players.length===2)
         return {host,guest}
     }
@@ -24843,16 +24849,19 @@ TestCase {
         menu.open(); tryCompare(menu, "opened", true)
         openRoomSection("devicePreferences")
         reveal(item)
-        mouseClick(item)
+        clickAfterLayout(item)
         tryVerify(function() { return channel.savedChannels.some(function(h) { return h.id === channel.ownId && h.autoJoin }) })
-        menu.open(); tryCompare(menu, "opened", true)
+        // Rebinding the room after saving can schedule another layout.
+        tryCompare(item, "checked", true)
         view.requestActivate()
         tryCompare(view, "active", true)
         item.forceActiveFocus()
-        tryCompare(item, "activeFocus", true)
-        keyClick(Qt.Key_Space)
+        verify(waitForFrame(item))
+        tryCompare(view, "activeFocusItem", item)
+        keyPress(Qt.Key_Space)
+        try { compare(item.pressed, true) } finally { keyRelease(Qt.Key_Space) }
+        tryCompare(item, "checked", false)
         tryVerify(function() { return channel.savedChannels.some(function(h) { return h.id === channel.ownId && !h.autoJoin }) })
-        menu.open(); tryCompare(menu, "opened", true)
         verify(fixtures.pressAccessible(item))
         tryVerify(function() { return channel.savedChannels.some(function(h) { return h.id === channel.ownId && h.autoJoin }) })
         verify(fixtures.toggleAccessible(item))

@@ -88,6 +88,7 @@ private:
     void closePlayback();
     std::vector<float> render(int sampleRate);
     void playVoice();
+    bool writePlaybackBlock();
     void consume();
     void process(std::span<const float> processed);
     void sendCapture(QList<QByteArray> packets = {});

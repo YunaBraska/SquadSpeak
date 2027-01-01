@@ -606,7 +606,13 @@ void AudioEngine::playVoice() {
         return;
     }
     const auto required = playbackFormat_.bytesForDuration(20000);
-    if (voiceSink_->bytesFree() < required) return;
+    const auto blocks = squad::VoiceMixer::playbackBlocks(voiceSink_->bytesFree(), required);
+    for (int i = 0; i < blocks; ++i) {
+        if (!writePlaybackBlock()) break;
+    }
+}
+
+bool AudioEngine::writePlaybackBlock() {
     try {
         auto samples = render(playbackFormat_.sampleRate());
         QByteArray data(qsizetype(samples.size() / 2) * playbackFormat_.bytesPerFrame(), '\0');
@@ -631,9 +637,10 @@ void AudioEngine::playVoice() {
         if (written != data.size()) {
             echo_.reset();
             setStatus(QCoreApplication::translate("AudioModel", "Voice playback could not play the audio block completely."), false);
-        } else {
-            outputRecovery_.progress(clock_.elapsed());
-            if (!source_ || !echoCancellation() || deviceReference_) return;
+            return false;
+        }
+        outputRecovery_.progress(clock_.elapsed());
+        if (source_ && echoCancellation() && !deviceReference_) {
             // Read back quantized PCM, then apply the same linear volume as
             // QAudioSink. Unplayed/partial blocks never become a reference.
             for (size_t frame = 0; frame < samples.size() / 2; ++frame)
@@ -643,6 +650,7 @@ void AudioEngine::playVoice() {
                         + (playbackFormat_.channelCount() == 1 ? 0 : channel) * playbackFormat_.bytesPerSample());
             echo_.render(samples, playbackFormat_.sampleRate(), clock_.elapsed(), queuedMs, 2);
         }
+        return true;
     } catch (const std::exception& error) {
         echo_.reset();
         outputFailed_ = true;
@@ -650,5 +658,6 @@ void AudioEngine::playVoice() {
         closePlayback();
         outputRecovery_.failed(clock_.elapsed());
         setStatus(QCoreApplication::translate("AudioModel", error.what()), false);
+        return false;
     }
 }

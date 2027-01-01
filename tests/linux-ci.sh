@@ -86,7 +86,11 @@ case "$mode" in
         # under UBSan (abseil/abseil-cpp#1634). Keep all checks with Clang.
         export CC=clang CXX=clang++
         flags='-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all'
+        # Keep source locations and frame pointers without building full
+        # type/debug information for the application and both patched Qt modules.
         set -- -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
+            "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O1 -gline-tables-only -DNDEBUG" \
+            "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O1 -gline-tables-only -DNDEBUG" \
             -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined \
             -DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined "$@"
         export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1

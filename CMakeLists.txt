@@ -125,9 +125,11 @@ target_compile_options(squad_audio PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,
 
 include(cmake/TeamSpeak.cmake)
 
-set(squad_game_files src/bot_profile.hpp src/channel_game.cpp src/channel_game.hpp src/arcade.cpp src/arcade.hpp
+add_library(squad_games STATIC src/bot_profile.hpp src/channel_game.cpp src/channel_game.hpp src/arcade.cpp src/arcade.hpp
     src/display_name.hpp src/party_deck.hpp src/party_lexicons.hpp src/arcade_strategy.cpp src/funken.cpp src/convoy.cpp src/convoy.hpp src/frontier.cpp src/frontier.hpp src/echo_expedition.cpp src/echo_expedition.hpp src/arcade_action.cpp src/arcade_party.cpp src/forest_defense.cpp src/forest_defense.hpp)
-add_library(squad_session ${squad_game_files} src/local_channel_game.cpp src/local_channel_office.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/room_socket.cpp src/room_socket.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/channel_wire.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
+target_link_libraries(squad_games PUBLIC Qt6::Core)
+target_compile_options(squad_games PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-Wall;-Wextra;-Wpedantic>)
+add_library(squad_session src/local_channel_game.cpp src/local_channel_office.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/room_socket.cpp src/room_socket.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/channel_wire.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
 target_include_directories(squad_session PUBLIC src)
 # Version changes only rebuild entrypoints that report the version.
 set_source_files_properties(src/headless.cpp tests/headless_tests.cpp PROPERTIES
@@ -139,7 +141,7 @@ if(SQUADSPEAK_GITHUB_CLIENT_ID AND NOT SQUADSPEAK_GITHUB_CLIENT_ID MATCHES "^[A-
 endif()
 target_compile_definitions(squad_session PUBLIC SQUADSPEAK_STORE_BUILD=$<BOOL:${SQUADSPEAK_STORE_BUILD}>
     SQUADSPEAK_GITHUB_CLIENT_ID="${SQUADSPEAK_GITHUB_CLIENT_ID}")
-target_link_libraries(squad_session PUBLIC Qt6::Core Qt6::Network Qt6::Sql PRIVATE OpenSSL::Crypto qt6keychain PkgConfig::OPUS datachannel-static squad_teamspeak)
+target_link_libraries(squad_session PUBLIC Qt6::Core Qt6::Network Qt6::Sql PRIVATE squad_games OpenSSL::Crypto qt6keychain PkgConfig::OPUS datachannel-static squad_teamspeak)
 target_compile_options(squad_session PRIVATE $<$<CXX_COMPILER_ID:AppleClang,Clang,GNU>:-Wall;-Wextra;-Wpedantic>)
 file(GLOB squad_translation_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp" "${CMAKE_CURRENT_SOURCE_DIR}/ui/*.qml" "${CMAKE_CURRENT_SOURCE_DIR}/ui/ArcadeInfo.js")
@@ -152,7 +154,7 @@ foreach(catalog IN LISTS squad_catalogs)
 endforeach()
 qt_add_translations(squad_session
     TS_FILES ${squad_catalogs}
-    SOURCE_TARGETS squad_session
+    SOURCE_TARGETS squad_session squad_games
     SOURCES ${squad_translation_sources}
     RESOURCE_PREFIX /i18n
     LUPDATE_OPTIONS -no-obsolete -locations none
@@ -785,6 +787,9 @@ if(BUILD_TESTING)
     add_test(NAME process_deadline COMMAND ${Python3_EXECUTABLE}
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/process_deadline_tests.py"
         --controls-tests $<TARGET_FILE:controls_tests>)
+    # The first native load of Qt Quick must finish within the startup
+    # watchdog even on a cold hosted desktop. Keep the 15 s deadline.
+    set_tests_properties(process_deadline PROPERTIES RUN_SERIAL TRUE COST 1900)
     add_test(NAME acceptance_handoff COMMAND ${Python3_EXECUTABLE}
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/acceptance_tests.py")
     add_test(NAME translation_sources COMMAND ${Python3_EXECUTABLE}
@@ -931,15 +936,12 @@ if(BUILD_TESTING)
         FILES ui/icons/app.png ui/icons/teamspeak.png ui/icons/mumble.png)
     add_test(NAME tray_menu_contract COMMAND tray_menu_tests)
     set_tests_properties(tray_menu_contract PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    qt_add_executable(channel_game_tests tests/channel_game_tests.cpp ${squad_game_files})
-    qt_add_executable(strategy_tests tests/strategy_tests.cpp ${squad_game_files})
-    target_link_libraries(strategy_tests PRIVATE Qt6::Core Qt6::Test)
-    add_test(NAME strategy_contract COMMAND strategy_tests)
-    qt_add_executable(forest_defense_tests tests/forest_defense_tests.cpp src/forest_defense.cpp)
-    target_link_libraries(forest_defense_tests PRIVATE Qt6::Core Qt6::Test)
-    add_test(NAME forest_defense_contract COMMAND forest_defense_tests)
-    target_link_libraries(channel_game_tests PRIVATE Qt6::Core Qt6::Test)
-    add_test(NAME channel_game_contract COMMAND channel_game_tests)
+    # The three contracts exercise the very same compiled rules as the app.
+    foreach(game_suite channel_game strategy forest_defense)
+        qt_add_executable(${game_suite}_tests tests/${game_suite}_tests.cpp)
+        target_link_libraries(${game_suite}_tests PRIVATE squad_games Qt6::Test)
+        add_test(NAME ${game_suite}_contract COMMAND ${game_suite}_tests)
+    endforeach()
     qt_add_executable(session_tests tests/session_tests.cpp)
     target_link_libraries(session_tests PRIVATE squad_session Qt6::Test OpenSSL::Crypto)
     target_compile_definitions(session_tests PRIVATE SQUAD_TRANSLATION_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/ui/i18n")
@@ -1132,6 +1134,12 @@ if(BUILD_TESTING)
         set_tests_properties(capture_contract PROPERTIES RUN_SERIAL TRUE)
     endif()
     set_tests_properties(channel_controls radio_contract PROPERTIES COST 500)
+    if(WIN32)
+        # One native Qt Quick process owns the desktop. Let independent
+        # non-GUI contracts use the other two slots while it waits on games.
+        # Realtime media and port-sensitive tests still run alone.
+        set_tests_properties(channel_controls PROPERTIES RUN_SERIAL FALSE PROCESSORS 2 COST 900)
+    endif()
     # GUI, clipboard and audio-device fixtures share the runner's desktop.
     set_tests_properties(headless_contract desktop_smoke process_deadline tray_menu_contract
         audio_controls frequency_display channel_controls avatar_scale_1.5 avatar_scale_2

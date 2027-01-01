@@ -58,6 +58,13 @@ public:
     // Processes each decoded 48 kHz peer frame before normalization and mixing.
     // The borrowed frame cannot escape the callback. Empty queues provide silence.
     [[nodiscard]] std::vector<float> render(int sampleRate, qint64 now, const PlaybackFilter& filter = {});
+    // Each render consumes one 20 ms block. Never write a partial block.
+    static constexpr int playbackBlocks(qint64 available, qint64 blockSize) {
+        // One catch-up block after a late wakeup, bounded even when the
+        // device reports a much larger buffer than requested.
+        if (blockSize <= 0 || available < blockSize) return 0;
+        return available - blockSize >= blockSize ? 2 : 1;
+    }
     static constexpr double maxParticipantGain = 5.0;
     [[nodiscard]] static constexpr bool validGain(double gain) noexcept {
         return gain >= 0 && gain <= maxParticipantGain;

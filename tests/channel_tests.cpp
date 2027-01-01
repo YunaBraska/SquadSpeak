@@ -13441,17 +13441,19 @@ private slots:
             const auto now = sustained.elapsed();
             if (callbacksDelayed(now)) return;
             advancePlayback(now);
-            // Match AudioModel's 80 ms sink and 10 ms replenishment. The sink
-            // consumes time even while this event loop is stalled. Refill at
-            // most one 20 ms block, and keep underruns in the measured result.
-            if (queuedUntilMs - now > 60) return;
-            queuedUntilMs = std::max(queuedUntilMs, now) + 20;
-            ++renderedFrames;
+            // Charge underruns before replenishing the same 80 ms device
+            // buffer as AudioEngine. Count only blocks actually rendered.
+            const auto freeMs = 80 - std::max<qint64>(0, queuedUntilMs - now);
+            const int blocks = squad::VoiceMixer::playbackBlocks(freeMs, 20);
             QElapsedTimer work; work.start();
-            for (size_t i = 0; i < playback.size(); ++i) {
-                const auto samples = playback[i].render(48000, sustained.elapsed());
-                if (std::any_of(samples.begin(), samples.end(), [](float sample) { return std::abs(sample) > 0.005f; }))
-                    ++audibleFrames[i];
+            for (int block = 0; block < blocks; ++block) {
+                for (size_t i = 0; i < playback.size(); ++i) {
+                    const auto samples = playback[i].render(48000, sustained.elapsed());
+                    if (std::any_of(samples.begin(), samples.end(), [](float sample) { return std::abs(sample) > 0.005f; }))
+                        ++audibleFrames[i];
+                }
+                queuedUntilMs = std::max(queuedUntilMs, now) + 20;
+                ++renderedFrames;
             }
             maxRenderUs = std::max(maxRenderUs, work.nsecsElapsed() / 1000);
         });

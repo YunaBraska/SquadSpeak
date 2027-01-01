@@ -214,6 +214,25 @@ function(squad_add_media)
                 string(REPLACE "udp_sendto(registry_impl->sock, data, size, dst, AF_UNSPEC)"
                     "udp_sendto(registry_impl->sock, data, size, dst, registry_impl->family)" code "${code}")
                 string(REPLACE ", registry_impl->family, AF_UNSPEC);" ", registry_impl->family);" code "${code}")
+                # The pinned Windows backend cannot change DSCP. Serializing
+                # independent datagrams on a socket-wide option lock makes the
+                # second RTP worker wait behind the first under heavy fanout.
+                # Keep per-channel ordering in Sender and the lock on systems
+                # that actually set IP_TOS/IPV6_TCLASS.
+                set(before "\tmutex_lock(&registry_impl->send_mutex);\n\n\tif (registry_impl->send_ds")
+                set(after "#ifndef _WIN32\n${before}")
+                string(FIND "${code}" "${after}" position)
+                if(position EQUAL -1)
+                    string(REPLACE "${before}" "${after}" code "${code}")
+                    string(REPLACE "\tJLOG_VERBOSE(\"Sending datagram, size=%d\", size);"
+                        "#else\n\t(void)ds;\n#endif\n\tJLOG_VERBOSE(\"Sending datagram, size=%d\", size);" code "${code}")
+                    string(REPLACE "\tmutex_unlock(&registry_impl->send_mutex);\n\treturn ret;"
+                        "#ifndef _WIN32\n\tmutex_unlock(&registry_impl->send_mutex);\n#endif\n\treturn ret;" code "${code}")
+                    string(FIND "${code}" "${after}" position)
+                    if(position EQUAL -1)
+                        message(FATAL_ERROR "Unexpected pinned ICE send lock")
+                    endif()
+                endif()
             endif()
         endif()
         if(NOT code STREQUAL original)
