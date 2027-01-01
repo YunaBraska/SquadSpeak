@@ -2091,7 +2091,28 @@ private slots:
         QCOMPARE(trip(guest),detour);
     }
 
-    void officeDogApproachesAfterAWaitAndQuietPetChoosesALessCrowdedRoom() {
+    void officeDogFollowsTheOwnerAfterAWait() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host");
+        QVERIFY(host.listenWithUdp());
+        if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
+        QVERIFY(host.session.setSupporterEnabled(true));
+        QVERIFY(host.join(host.channel));
+        QTRY_VERIFY(!host.channel.office().isEmpty());
+        const auto id=host.channel.ownId();
+        const auto dog=[&]{return host.channel.office()["trips"].toList().value(0).toList();};
+        QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{3,4,100,2,0,0}}}));
+        QVERIFY(host.channel.officeAction(id,{{"op","pet"},{"room",0},{"slot",0},{"kind",2},{"before",0}}));
+        QTRY_COMPARE(dog().value(4).toInt(),163);
+        const auto start=host.channel.officeNow();
+        QVERIFY(host.channel.officeAction(id,{{"op","move"},{"room",0},{"x",1},{"y",9}}));
+        QTRY_VERIFY_WITH_TIMEOUT(dog().size()>5,11000);
+        QVERIFY(dog()[1].toLongLong()>=start+3000);
+        const auto end=dog().last().toInt();
+        QVERIFY(std::abs(end%40-1)+std::abs(end/40-9)<=2);
+    }
+
+    void officeQuietPetRetreatsWithoutRevealingAPrivateRoom() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest"), late(dir.filePath("late"),"Late");
         QVERIFY(host.listenWithUdp());
@@ -2105,25 +2126,19 @@ private slots:
         };
         join(host);
         auto send=[&](QVariantMap a) {a.insert("room",0);return host.channel.officeAction(id,a);};
-        auto trip=[&](int i){return host.channel.office()["trips"].toList().value(i).toList();};
-        QVERIFY(send({{"op","place"},{"item",QVariantList{3,4,100,2,0,0}}}));
-        QVERIFY(send({{"op","pet"},{"slot",0},{"kind",2},{"before",0}}));
-        QTRY_COMPARE(trip(0).value(4).toInt(),163);
-        const auto start=host.channel.officeNow();
+        const auto rabbit=[&]{return host.channel.office()["trips"].toList().value(1).toList();};
+        // A ball attracts the first available pet. A second animal finishing
+        // its walk while the room is created must not decide this scenario.
         QVERIFY(send({{"op","move"},{"x",1},{"y",9}}));
-        QTRY_VERIFY_WITH_TIMEOUT(trip(0).size()>5,11000);
-        QVERIFY(trip(0)[1].toLongLong()>=start+3000);
-        const auto end=trip(0).last().toInt();
-        QVERIFY(std::abs(end%40-1)+std::abs(end/40-9)<=2);
         QVERIFY(send({{"op","room"},{"name","Garden"},{"side",1},{"door",4},{"w",9},{"h",8},{"theme",1}}));
-        QVERIFY(send({{"op","pet"},{"slot",1},{"kind",3},{"before",0}}));
-        QTRY_VERIFY(!trip(1).isEmpty());
-        // Wake the rabbit with a ball, then let it react to the growing crowd.
+        QVERIFY(send({{"op","place"},{"item",QVariantList{3,4,100,2,0,0}}}));
         QVERIFY(send({{"op","place"},{"item",QVariantList{11,4,101,2,0,0}}}));
+        QVERIFY(send({{"op","pet"},{"slot",1},{"kind",3},{"before",0}}));
+        QTRY_COMPARE(rabbit().value(4).toInt(),163);
         QVERIFY(send({{"op","lure"},{"x",11},{"y",4}}));
-        QTRY_COMPARE(trip(1).value(3).toInt(),2);
+        QTRY_COMPARE(rabbit().value(3).toInt(),2);
         join(guest);join(late);
-        QTRY_VERIFY_WITH_TIMEOUT(trip(1).last().toInt()>=1200,15500);
+        QTRY_VERIFY_WITH_TIMEOUT(rabbit().last().toInt()>=1200,15500);
         // An animal crossing a private threshold must not disclose its route.
         QTRY_VERIFY(late.channel.office()["trips"].toList().value(1).toList().isEmpty());
         const auto garden=host.channel.office()["rooms"].toList().last().toMap()["id"].toString();
