@@ -8414,13 +8414,17 @@ TestCase {
         if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         press("studio_pets")
-        const start=channel.officeNow()
         for(let i=0;i<8;i++) {
-            // Stay inside the host's five layout changes per second.
-            if(i===4)tryVerify(()=>channel.officeNow()-start>1100)
+            // A slow click can start a new five-edit window midway through the
+            // first batch. Count from the last confirmed edit, not the first click.
+            if(i===4) {
+                const confirmed=channel.officeNow()
+                tryVerify(()=>channel.officeNow()-confirmed>=1000)
+            }
             press("studioPetSlot_"+i)
+            tryCompare(child("studioPetSlot_"+i),"picked",true)
             press("studioPick_"+(i+1))
-            tryVerify(()=>studio.office.pets[i]===i+1)
+            tryVerify(()=>studio.office.pets[i]===i+1,5000,"Host confirms pet slot "+i)
         }
         if(imageDirectory.length) {
             verify(waitForFrame(view.contentItem))
@@ -19049,12 +19053,17 @@ TestCase {
         keyPress(Qt.Key_Space)
         try {
             tryVerify(()=>me()[0]!==spawn && me()[11]>0)
-            clickAfterLayout(child("gameInfo"))
+            const info=child("gameInfo")
+            verifyClickTarget(info)
+            const before=host.game.round
+            mouseClick(info)
             tryCompare(guide,"opened",true)
             verify(!child("board_neon").item.activeFocus)
-            // The local client can still receive a step sent before the guide opened.
-            const opening=host.game, shots=me()[11]
-            tryVerify(()=>host.game!==opening)
+            // A simulation tick also replaces the view. Only accepted inputs
+            // advance this player's serial. Check movement from the first
+            // acknowledgement, before a stale walk could expire by itself.
+            const shots=me()[11]
+            tryVerify(()=>host.game.round>before,2000,"Host acknowledges the change of input")
             const position=me().slice(0,2), remaining=host.game.data.seconds
             tryVerify(()=>host.game.data.seconds<=remaining-2,3000)
             compare(me().slice(0,2),position,"Stop walking behind the guide")
