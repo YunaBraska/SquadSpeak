@@ -223,8 +223,8 @@ class PublicationTests(unittest.TestCase):
         script = "\n".join(line[8:] for line in command[1].splitlines())
         (self.root / "tests").mkdir()
         (self.root / "tests/macos-ci.sh").write_text(
-            "#!/bin/sh\nexec \"$TEST_PYTHON\" -c 'import json, os; "
-            "print(json.dumps({k: v for k, v in os.environ.items() if k.startswith(\"SQUAD_SOAK_\") or k == \"SQUADSPEAK_CTEST_EXCLUDE\"}))'\n")
+            "#!/bin/sh\nexec \"$TEST_PYTHON\" -c 'import json, os, sys; print(sys.argv[1]); "
+            "print(json.dumps({k: v for k, v in os.environ.items() if k.startswith(\"SQUAD_SOAK_\") or k == \"SQUADSPEAK_CTEST_EXCLUDE\"}))' \"$3\"\n")
         for architecture in ("X64", "ARM64"):
             with self.subTest(architecture=architecture):
                 env = {key: value for key, value in os.environ.items()
@@ -236,7 +236,9 @@ class PublicationTests(unittest.TestCase):
                 expected = {"SQUAD_SOAK_CLIENTS": "32", "SQUAD_SOAK_SPEAKERS": "2",
                             "SQUAD_SOAK_PACING": "delivery",
                             "SQUADSPEAK_CTEST_EXCLUDE": "^(channel_contract_mediaAdmissionExceeds64AcrossOwnedChannels|channel_contract_sixtyFourClientsHaveOneConsistentRosterAndAudioFanout|channel_contract_sixtyFourVideoViewersKeepIndependentQualityAndVoice)$"}
-                self.assertEqual(json.loads(result.stdout), expected)
+                phase, options = result.stdout.splitlines()
+                self.assertEqual(phase, "test-core" if architecture == "X64" else "test")
+                self.assertEqual(json.loads(options), expected)
         # The hosted network launcher clears unlisted environment variables.
         preserved = re.search(r"--preserve-env=([^\s]+)",
                               (self.repo / "CMakeLists.txt").read_text())[1].split(",")
@@ -515,6 +517,32 @@ target_link_libraries(consumer PRIVATE squad_apm)
                         self.assertNotEqual(selected_files(), baseline)
                     finally:
                         path.write_text(original)
+
+    def test_macos_partitions_keep_core_failures_and_require_the_ui_suite(self):
+        # Run the actual CTest filters. A failed core test must stop before packaging.
+        app = self.root / "app"
+        app.mkdir()
+        (self.root / "bin/uname").write_text("#!/bin/sh\necho x86_64\n")
+        (self.root / "bin/uname").chmod(0o700)
+        env = dict(os.environ, PATH=str(self.root / "bin") + os.pathsep + os.environ["PATH"],
+                   SQUADSPEAK_CTEST_EXCLUDE="^scale$")
+        listing = app / "CTestTestfile.cmake"
+        core = 'add_test(scale "cmake" "-E" "false")\nadd_test(other "cmake" "-E" "false")\n'
+        listing.write_text(core + 'add_test(channel_controls "cmake" "-E" "true")\n')
+        command = ["sh", str(self.repo / "tests/macos-ci.sh"), str(self.root), str(self.root)]
+        details = self.root / "artifacts/test-details.log"
+        result = subprocess.run([*command, "test-core"], capture_output=True, text=True, timeout=20, env=env)
+        self.assertNotEqual(result.returncode, 0)
+        report = details.read_text()
+        self.assertIn("other", report)
+        self.assertNotIn("channel_controls", report)
+        self.assertNotIn("scale", report)
+        result = subprocess.run([*command, "test-ui"], capture_output=True, text=True, timeout=20, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("channel_controls", details.read_text())
+        listing.write_text(core)
+        result = subprocess.run([*command, "test-ui"], capture_output=True, text=True, timeout=20, env=env)
+        self.assertNotEqual(result.returncode, 0)
 
     def test_macos_schedules_all_contracts_together_and_preserves_failures(self):
         for name, script in (("uname", "#!/bin/sh\nprintf 'arm64\\n'\n"),

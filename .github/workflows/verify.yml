@@ -261,7 +261,9 @@ jobs:
         # capacity for those process-heavy scale tests.
         export SQUAD_SOAK_CLIENTS=32 SQUAD_SOAK_SPEAKERS=2 SQUAD_SOAK_PACING=delivery
         export SQUADSPEAK_CTEST_EXCLUDE='^(channel_contract_mediaAdmissionExceeds64AcrossOwnedChannels|channel_contract_sixtyFourClientsHaveOneConsistentRosterAndAudioFanout|channel_contract_sixtyFourVideoViewersKeepIndependentQualityAndVoice)$'
-        sh tests/macos-ci.sh auto build/macos-ci test
+        phase=test
+        if test "$RUNNER_ARCH" = X64; then phase=test-core; fi
+        sh tests/macos-ci.sh auto build/macos-ci "$phase"
       package_command: SQUADSPEAK_PREFLIGHT=${{ needs.prepare.outputs.release_mode == 'preflight' }} sh tests/macos-ci.sh auto build/macos-ci package
       cache_inputs: '["tests/macos-ci.sh", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/audio-processing-echo.patch", "cmake/qt-qml-*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
       cache_paths: |
@@ -293,6 +295,38 @@ jobs:
       MACOS_NOTARY_KEY_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_KEY_ID || '' }}
       MACOS_NOTARY_ISSUER_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_ISSUER_ID || '' }}
       UPDATE_PRIVATE_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
+
+  macos-ui:
+    name: "🍎 Intel UI"
+    needs: [prepare, macos]
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - name: "📥 Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.prepare.outputs.commit_sha }}
+          persist-credentials: false
+      - name: "📦 Restore Intel test binaries"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: macos-X64
+          path: ${{ runner.temp }}/intel-controls
+      - name: "🧪 Run Intel UI contracts"
+        shell: sh
+        run: |
+          set -eu
+          sh tests/macos-ci.sh auto build/macos-ci prepare
+          tar -xf "$RUNNER_TEMP/intel-controls/intel-ui.tar" -C build/macos-ci
+          sh tests/macos-ci.sh auto build/macos-ci test-ui
+      - name: "📋 Preserve Intel UI reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: macos-X64-ui
+          path: build/macos-ci/artifacts
+          if-no-files-found: error
+          retention-days: 7
 
   windows:
     name: "🪟 ${{ inputs.windows_store_version && 'Store' || 'Desktop' }}"

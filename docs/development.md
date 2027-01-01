@@ -228,6 +228,10 @@ the two heavy offline audio suites reserves two slots, allowing them to overlap
 without four competing encoders. They process recorded PCM with virtual audio
 time and write separate reports. Intel macOS retains exclusive execution for
 both because concurrent encoding increased their runtime on the hosted runner.
+A cold Intel build and all tests can exceed the 135-minute build job. Hosted
+Intel runs `test-core` there and runs `test-ui` on a second Intel runner using
+the same binaries and CTest inventory from the build report. Both jobs must
+pass. Local `test` and Apple silicon still run the complete suite in one job.
 Native loopback capture, video timing and load checks run alone. Windows
 reserves two slots for the native UI suite so independent non-UI contracts
 can overlap it. The startup watchdog runs alone. Desktop fixtures, including
