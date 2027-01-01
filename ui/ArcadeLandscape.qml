@@ -28,6 +28,8 @@ SceneMotion {
     readonly property int weather: climate.weather
     readonly property bool rain: !indoors && (weather===2 || weather===4 || (weather===3 && season!==3))
     readonly property bool snow: !indoors && weather===3 && season===3 && scene!=="islands"
+    // In scene coordinates, inset enough to leave the full particle at edges.
+    property rect solidArea: Qt.rect(0,0,0,0)
     readonly property real unit: Math.min(width,height)
     readonly property real shift: Math.min(14,unit*.029)
     // Bound raster cost independently of pinch zoom. Panning and light use scene graph transforms.
@@ -60,7 +62,7 @@ SceneMotion {
             // Only soft gradients here. Keep filtered sampling on the GPU.
             smooth: GraphicsInfo.api!==GraphicsInfo.Software
             transform: Scale { xScale:root.width*1.45/256; yScale:root.height*1.45/256 }
-            x:-root.width*(.22+root.sunlight.x*.07)-light.x*1.6
+            x:-root.width*(.22+root.sunlight.direction*.07)-light.x*1.6
             y:-root.height*.22-light.y*1.6
             readonly property int key:root.seed
             readonly property bool wet: root.rain
@@ -96,22 +98,20 @@ SceneMotion {
         Behavior on y { enabled: root.activeScene; SmoothedAnimation { duration: 180; velocity: -1 } }
         SceneCanvas {
             width: 384; height: width
-            readonly property bool shafts: !root.indoors && !wet && root.scene!=="frontier"
+            readonly property bool shafts: !root.indoors && !root.rain && root.scene!=="frontier"
+            readonly property string tint: root.indoors ? "#ffb145" :
+                ["#ffef9a","#ffbd8b","#99d3ff","#d5faff"][root.season]
             smooth: shafts || GraphicsInfo.api!==GraphicsInfo.Software
-            readonly property int key: root.seed
-            readonly property int season: root.season
-            readonly property bool wet: root.rain
-            onWetChanged: requestPaint()
-            onSeasonChanged: requestPaint()
+            onShaftsChanged: requestPaint()
+            onTintChanged: requestPaint()
             scale: Math.max(root.width,root.height)*1.5/width
-            x: root.width*(root.indoors ? ((key & 16) ? .26 : .74) : .5+root.sunlight.x*.42)-width/2
-            y: root.height*(root.indoors ? .5 : .28-root.sunlight.height*.19)-height/2
+            x: root.width*(root.indoors ? ((root.seed & 16) ? .26 : .74) : .5+root.sunlight.direction*.42)-width/2
+            y: root.height*(root.indoors ? .5 : .28-root.sunlight.elevation*.19)-height/2
             opacity: root.indoors ? 1 : .24+.76*root.sunlight.light
-            onKeyChanged: requestPaint()
             onPaint: {
                 const c=getContext("2d"); c.reset()
                 const glow=c.createRadialGradient(192,192,0,192,192,192)
-                glow.addColorStop(0,root.indoors ? "#ffb145" : ["#ffef9a","#ffbd8b","#99d3ff","#d5faff"][season])
+                glow.addColorStop(0,tint)
                 glow.addColorStop(1,"transparent")
                 c.fillStyle=glow; c.globalAlpha=.22; c.fillRect(0,0,384,384)
                 if(!shafts) return
@@ -126,6 +126,9 @@ SceneMotion {
         SceneWeather {
             anchors.fill: parent
             visible: root.activeScene && root.ambience
+            covered: root.solidArea.width>0 ?
+                Qt.rect(root.solidArea.x-light.x,root.solidArea.y-light.y,root.solidArea.width,root.solidArea.height) :
+                root.solidArea
             count: root.rain ? 46 : 26
             rain: root.rain
             snow: root.snow

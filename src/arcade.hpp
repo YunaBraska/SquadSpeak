@@ -13,14 +13,22 @@
 #include <bit>
 #include <cmath>
 #include <iterator>
+#include <optional>
 #include <variant>
 
 // One instance lives on the channel host. Only view() crosses the wire.
 struct Arcade final {
     QString game, language, rematchOf, mode = "classic";
     static QStringList modes(const QString& game);
-    static int groups(int n) { return n <= 3 ? n : std::max(2, (n + 3) / 4); }
+    static const QStringList& specialistRoles();
+    // The picker offers at least two seats. Some simulations also support one.
+    static constexpr int minLobbySeats = 2, maxSeats = 16;
+    static bool selectableTeams(const QString& game) { return game == "forest" || game == "neon"; }
+    static int squads(int n) { return std::max(2, (n + 3) / 4); }
+    static int groups(int n) { return n <= 3 ? n : squads(n); }
     int capacity = 0, teams = 0, humans = 0, duration = 0;
+    // A duel alone cannot tell us which format to restore when the lobby grows.
+    bool neonSolo = false;
     // A disconnected seat retains its authenticated identity only in host memory.
     QMap<int, QString> substitutes;
     QVector<bool> computerSeats;
@@ -33,6 +41,7 @@ struct Arcade final {
     int clock = 0, winner = -1;
     bool finished = false;
     QVector<int> scores, sides;
+    QStringList roles;
     quint32 botSeed = 0;
     BotProfile profile(int seat) const { return BotProfile::forSeat(botSeed, seat); }
     QRandomGenerator random;
@@ -66,6 +75,7 @@ struct Arcade final {
     // Each title has one wire identifier across all lobby sizes and modes.
     static const QMap<QString, QString>& protocols();
     // Short, standard, long in seconds. Untimed games have no presets.
+    int roundSeconds() const;
     static QJsonArray durations(const QString& game);
     static bool supportsLanguage(const QString& code);
     static int teamCount(const QString& game, int seats, int previous = 2, bool solo = false);
@@ -209,6 +219,8 @@ struct Arcade final {
             QPointF p;
             int kind;
         };
+        // Every seat sees the same arena until the next movement or shed.
+        mutable QJsonObject arena;
         QVector<Snake> snakes;
         QVector<Fruit> fruit;
         QPointF gold, token;
@@ -224,19 +236,63 @@ struct Arcade final {
         QJsonObject view(const Arcade&, int) const;
     };
     struct Neon {
+        static constexpr double shotRange = 25.;
         struct Pilot {
             QPointF p, move;
+            bool quiet = false;
             double angle = 0;
             int hp = 3, lives = 2, energy = 8, reload = 0, hits = 0, shots = 0, cells = 0, saves = 0, boost = 0,
-                invul = 0, heal = 0, flash = 0, incoming = 0, moveUntil = 0, aimTarget = -1, reaction = 0;
+                invul = 0, heal = 0, flash = 0, incoming = 0, moveUntil = 0, aimTarget = -1, reaction = 0, exposed = 0, ability = 0;
         };
         struct Gem {
             QPointF p;
             int kind, wait = 0;
         };
         QVector<Pilot> pilots;
+        // Seats whose previous steering samples no longer apply, consumed by the host.
+        unsigned resetControls = 0;
         QVector<QPointF> spawns;
         QVector<Gem> gems;
+        struct Station {
+            QPointF p;
+            int armour = 3, charge = 0, target = -1, disabled = 0, hacked = 0, operatorSeat = -1, waypoint = -1;
+            int sweep = 0; // 0 approaching sound, positive steps left, -1 returning
+        };
+        // Flow fields belong to the host. A station stops attracting players
+        // when they recover its cargo. The last field leads to the airlock.
+        QVector<Station> stations;
+        QVector<QVector<int>> routes;
+        struct Barrier { QPointF p; int time; };
+        QVector<Barrier> barriers;
+        int cargo = 0, reveal = 0;
+        // Security shares one hit test and ability model. Only the original
+        // sites carry cargo. Reinforcements follow the last audible incident.
+        int sites = 0, noise = 0, quietTicks = 0;
+        QVector<int> searchRoute;
+        bool deployed = false;
+        int sector = 1, sectorCount = 0, contractKind = 0, contractPhase = 0;
+        int contractProgress = 0, carrier = -1, contractKindsSeen = 0;
+        int resumePhase = 0, heldProgress = 0;
+        QPointF extraction, survivor, defence, side;
+        bool sideAvailable = true;
+        QVector<QVector<int>> supplyRoutes;
+        // The first generated site changes position every sector. A later
+        // defence reuses its slot for drones, which are ordinary targets.
+        const Station* keyStation() const {
+            return sites && !contractPhase && stations.front().armour>0 && !stations.front().hacked
+                       ? &stations.front() : nullptr;
+        }
+        void deploySquad(Arcade&);
+        QVector<int> routeTo(QPointF target) const;
+        int destination(const Arcade& a, int seat) const;
+        QPointF destinationPoint(int goal) const;
+        bool atExit(QPointF p) const;
+        double routeHeading(QPointF from, int goal) const;
+        void supportSquad(Arcade&, int seat, bool quiet);
+        static constexpr int waveSize(int seats) { return 1+seats/8; }
+        QPointF reinforcement(QPointF source, const QVector<int>& route, bool flank) const;
+        void alertSecurity(const Arcade&, QPointF source, int intensity);
+        bool secureCargo(Arcade&);
         struct Sighting {
             QPointF position;
             int tick = -1;
@@ -244,12 +300,18 @@ struct Arcade final {
         };
         QVector<QVector<Sighting>> radar; // One last sighting per squad and pilot.
         QStringList map;
+        // The maze is fixed for the deck. Team visibility lasts only until
+        // the next command or tick, including actions between two ticks.
+        mutable QJsonArray terrain;
+        mutable QVector<QJsonObject> teamViews;
+        QJsonObject teamView(const Arcade&, int sideIndex) const;
         int theme = 0, holder = -1, progress = 0;
         QPointF objective;
         void setup(Arcade&);
         bool clear(QPointF, QPointF) const;
         double spawnAngle(QPointF) const;
         int repairTarget(const Arcade&, int) const;
+        QVector<int> abilityTargets(const Arcade&, int) const;
         bool act(Arcade&, int, const QJsonObject&);
         bool tick(Arcade&);
         QJsonObject view(const Arcade&, int) const;
@@ -264,6 +326,10 @@ struct Arcade final {
         QVector<int> solved, attempts;
         QSet<int> correct;
         QJsonArray strokes, other, gallery;
+        // Host only. All readers see the same ink but decide independently.
+        struct Recognition { int shape, distance; };
+        std::optional<Recognition> reading;
+        QVector<int> lastGuess;
         QStringList extra;
         int author = 0, turn = 0, phase = 0, mistakes = 0, time = 0, round = 0, mark = -1;
         bool drawing = false;

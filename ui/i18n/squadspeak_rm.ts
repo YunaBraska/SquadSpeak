@@ -12,10 +12,6 @@
             <translation>L'audio na po betg vegnir elavurà per la suppressiun d'eco</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>L'indicaziun dal microfon è deactivada.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>La sortida na porscha nagin format audio utilisabel.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Access a l'internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Inditgai in num da DNS sco my-channel.duckdns.org:%1. Voss router u ils DDNS mantegna actual l'adressa dad IP; SquadSpeak schlia puspè il num, sche Vus As colliais puspè.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Inditgai in num da DNS sco my-room.duckdns.org:%1. Voss router u ils DDNS mantegna actual l'adressa dad IP; SquadSpeak schlia puspè il num, sche Vus As colliais puspè.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Reducir il moviment</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Purtrets animads</translation>
+            <source>Export</source>
+            <translation>Exportar</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Il maletg na correspunda betg a la conferma da recepziun dal host.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Il maletg è scadì u n'è betg en il chanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>La memoria per maletgs na po betg vegnir creada.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Apparat bloccà nunvalaivel.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Durada da validitad nunvalaivla dals messadis dal chanal.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>La telecumanda memorisada è nunvalaivla.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Il chanal local n'è betg pront.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Spezialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotader</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Furnitur</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Reanimar a distanza</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Surpigliar ina tur da defensiun</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scannar tras paraids</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Proteger l’equipa cun in scut</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Deactivar las turs vischinas</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Restabilir energia e reparaturas</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Edifizis</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Barat</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mintga giugader baratta ina carta tschernida casualmain.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>La vivonda va a fin. Tge ans spetga ordaifer?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Di ils numers ed ils simbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeta ils sbrinzs da glisch</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Deactivescha la turetta marcada</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Avischina en silenzi per discharmar. Sajets attiran dronas.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Volver</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Ta mova, mira e tutga per marcar il cunterpart</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Cun l’emprim culp perds ti la protecziun</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Stgaffa da vestgadira</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Vestgadira</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Colur principala</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Colur secundara</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Colur da la pel</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Accessoris</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Rispli</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Tuts</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Mobiglia interactiva</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Regiun occupada</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guardians turnads</translation>
         </message>
         <message>
             <source>All guards in use</source>

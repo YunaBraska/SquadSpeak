@@ -12,10 +12,6 @@
             <translation>An kasa sarrafa sauti don cire amon murya</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Nunin makirufo a kashe yake.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Abin fitarwa bai samar da tsarin sauti mai amfani ba.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Samun dammar intanet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Rarraki sunan gaba, kamar 'my-channel.duckdns.org:%1'. Mai aikin ku ko mai ba da sabar DDNS ya kiyashi adiresi na gaba mai sabo; SquadSpeak zai sake warware sunan lokacin da ya sake shiga.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Rarraki sunan gaba, kamar 'my-room.duckdns.org:%1'. Mai aikin ku ko mai ba da sabar DDNS ya kiyashi adiresi na gaba mai sabo; SquadSpeak zai sake warware sunan lokacin da ya sake shiga.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Rage motsi</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Saurarin hotunan mutane</translation>
+            <source>Export</source>
+            <translation>Fitar</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Hoton bai dace da shaidar karɓa ta uwar garken ba.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Hoton ya ƙare ko ba ya cikin tashar.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Ba a iya ƙirƙirar ma'ajiyar hotuna ba.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Na'urar da aka toshe ba ta inganta ba.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Tsawon rayuwar saƙonnin tashar bai inganta ba.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Sarrafawar nesa da aka adana ba ta inganta ba.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Tashar cikin gida ba ta shirya ba.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Ƙwararre</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Mai kutse</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Mai ɓarna</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Mai kaya</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Farfado da aboki daga nesa</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Karɓi ikon bindigar gadi</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Duba ta cikin bango</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Kare ƙungiya da garkuwa</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Kashe bindigogin gadi na kusa</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Sabunta kuzari da gyara</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Gine-gine</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Musaya</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kowane ɗan wasa yana musanya kati ɗaya da aka zaɓa ba tare da tsari ba.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Abinci na ƙarewa. Me ke jiranmu a waje?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Faɗi lambobi da alamomin</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Maimaita walƙiyar hasken</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Kashe igwar da aka yi wa alama</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Lallaɓa ka kashe na’urar. Harbi yana jawo jirage marasa matuƙa.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Juya</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Motsa, yi nufi, ka taɓa don yi wa abokin gaba alama</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Harbinka na farko zai kawo ƙarshen kariyarka</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Ma’ajiyar tufafi</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Hoton wakilci</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Tufafi</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Babban launi</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Launi na biyu</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Launin fata</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Kayan ado</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Alƙalami</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Duka</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Kayan ɗaki masu aiki</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>An mamaye yankin</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Masu gadin da suka dawo</translation>
         </message>
         <message>
             <source>All guards in use</source>

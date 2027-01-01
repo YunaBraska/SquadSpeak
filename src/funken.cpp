@@ -76,6 +76,9 @@ struct Map {
         while(i!=parent[i]) i=parent[i];
         return i;
     }
+    int activeGuard(const Tile& t,int i) const {
+        return t.guard && !districts[root(2*i+int(t.guard==2))].closed() ? t.guard : 0;
+    }
     Site site(const QVector<Tile>& board,int cell) const {
         Site spot{cell};
         if(cell<0 || at[cell]!=-1) return spot;
@@ -428,11 +431,16 @@ QJsonObject Arcade::Funken::preview(const QJsonObject& data,int seats,int x,int 
     }
     if(turn<0 || turn>=seats || kind<0 || kind>=3 || rotation<0 || rotation>3) return {};
     Map after(board);
-    const int before=after.score[turn], reserve=after.free[turn];
+    if(!after.valid) return {};
+    const auto before=after.score, reserve=after.free;
+    // District ids may change on a merge. The occupied tile stays the same.
+    QVector<int> occupied;
+    for(int j=0;j<board.size();++j)
+        if(after.activeGuard(board[j],j)) occupied.append(j);
     const auto [terrain,mask]=offer[kind];
     const Tile tile{x,y,terrain,rotated(mask,rotation),turn};
     Map::Options options;
-    if(!after.valid || !after.add(board,board.size(),tile,guard,&options)) return {};
+    if(!after.add(board,board.size(),tile,guard,&options)) return {};
     const int i=board.size();
     board.append(tile);
     auto result=after.describe(board,i,options.guard==2 ? 1 : 0,seats);
@@ -440,7 +448,7 @@ QJsonObject Arcade::Funken::preview(const QJsonObject& data,int seats,int x,int 
     // The last placement also settles all still open districts, exactly once.
     const bool final=data["moves"].toInt()+1==data["limit"].toInt();
     const int claimed=options.guard && (final || result["closed"].toBool()) ? result["region"].toInt() : 0;
-    const int base=after.total(turn,final)-before-claimed;
+    const int base=after.total(turn,final)-before[turn]-claimed;
     QJsonArray choices,deferred;
     for(int g=0;g<=2;++g) {
         if(g && !(options.allowed&g)) {
@@ -457,7 +465,20 @@ QJsonObject Arcade::Funken::preview(const QJsonObject& data,int seats,int x,int 
     result["choices"]=choices;
     result["deferred"]=deferred;
     result["points"]=choices.at(options.guard);
-    result["returned"]=after.free[turn]-reserve+int(options.guard!=0);
+    result["returned"]=after.free[turn]-reserve[turn]+int(options.guard!=0);
+    // A closure can pay a neighbour or return a minority guard without scoring.
+    // Preview only public consequences, locally, from the same placement.
+    QJsonObject others;
+    for(int s=0;s<seats;++s) {
+        if(s==turn) continue;
+        const int points=after.total(s,final)-before[s], returned=after.free[s]-reserve[s];
+        if(points || returned) others.insert(QString::number(s),QJsonObject{{"points",points},{"returned",returned}});
+    }
+    result["others"]=others;
+    QJsonArray returning;
+    for(int j:occupied)
+        if(!after.activeGuard(board[j],j)) returning.append(j);
+    result["returning"]=returning;
     result["allowed"]=options.allowed;
     result["guard"]=options.guard;
     return result;
@@ -476,7 +497,7 @@ QJsonObject Arcade::Funken::map(const QJsonObject& data,int seats) {
         const auto& primary=state.districts[state.root(2*i)];
         const bool pair=path(t.terrain);
         const auto& secondary=state.districts[state.root(2*i+int(pair))];
-        const int guard=(t.guard==2?secondary:primary).closed()?0:t.guard;
+        const int guard=state.activeGuard(t,i);
         rows.append(QJsonArray{t.x,t.y,t.terrain,t.mask,t.seat,primary.owners(),guard,
                                pair?secondary.owners():0,primary.closed(),pair && secondary.closed(),
                                state.root(2*i),pair?state.root(2*i+1):-1});

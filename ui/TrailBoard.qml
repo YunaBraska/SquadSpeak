@@ -9,6 +9,9 @@ ArcadeBoard {
     id: root
     readonly property int arenaW:d.w||900
     readonly property int arenaH:d.h||510
+    // Seat colours are fixed for the match. A fresh game object arrives every tick.
+    readonly property int runnerCount: game.capacity || 0
+    readonly property var trailInks: Info.inks.slice(0,runnerCount)
     property var pickups: []
     readonly property var marks: d.traces || d.debris || []
     property var old: []
@@ -25,10 +28,8 @@ ArcadeBoard {
     readonly property int squad:mode==="baton" && arcade.grouped ? (game.sides?.[seat] ?? -1) : -1
     readonly property var ability: d.abilities?.[seat] || [0,-1,0]
     readonly property var stats: d.stats?.[seat] || []
-    readonly property bool tall: height>width*1.35
-    function runnerName(name) {
-        return game.capacity>8 && name.startsWith("#") ? "#"+name.split(" ").pop() : name
-    }
+    // The drawer can shrink the arena, but must never rotate its steering axes.
+    readonly property bool tall: Window.height>Window.width*1.35
     // The head and neck can be on opposite edges at a wrap.
     function bearing(body) {
         const first=body[0], neck=body[1] ?? first
@@ -57,8 +58,9 @@ ArcadeBoard {
         if(play({op:"steer",angle:heading}))steerGate.start()
     }
     Keys.onPressed: event=>{
-        const i=[Qt.Key_Right,Qt.Key_Down,Qt.Key_Left,Qt.Key_Up,Qt.Key_D,Qt.Key_S,Qt.Key_A,Qt.Key_W].indexOf(event.key)
-        if (i>=0 && !event.isAutoRepeat) {steer((i%4-(tall?1:0))*Math.PI/2);event.accepted=true}
+        if(event.isAutoRepeat)return
+        const i=[Qt.Key_D,Qt.Key_S,Qt.Key_A,Qt.Key_W].indexOf(event.key)
+        event.accepted=field.arrow(i<0?event.key:[Qt.Key_Right,Qt.Key_Down,Qt.Key_Left,Qt.Key_Up][i])
     }
     // Merge events from the same input frame, then keep the last direction
     // in each host step. A result arriving in that frame supersedes the turn.
@@ -73,7 +75,9 @@ ArcadeBoard {
         steerGate.pending=false
         steerGate.stop()
         steerHint.stop()
-    }
+        feedback.complete()
+        fractureMark.complete()
+    } else present(false)
     // Expand once on receipt. Paint only interpolates the last two complete frames.
     function unpack(row,index) {
         const stats=d.stats[index], first=row[0], path=row[1], points=[first]
@@ -88,15 +92,19 @@ ArcadeBoard {
         return [points,...stats]
     }
     readonly property bool effectRunning: feedback.running || fractureMark.running || fraction<1
-    onDChanged: {
-        if(!d.snakes) return
-        old=current;current=d.snakes.map(unpack)
+    onDChanged: if(visible)present(true)
+    function present(animate) {
+        if(!d.snakes || !bodies) return
+        // Resume from the latest complete frame. Hidden contacts and pickups
+        // have already happened and cannot be interpolated across the gap.
+        old=animate ? current : []
+        current=d.snakes.map(unpack)
         // Only a magnet pull can move the same pickup (120 × .42 per tick).
         // A respawn or wrap starts in place, never across the whole arena.
         // Most ticks only move snakes. Keep the pickup delegates and their
         // position bindings idle until a fruit changes or a pull settles.
-        const previous=pickups, scores=fruitScores
-        let changed=previous.length!==d.fruit.length
+        const previous=animate ? pickups : [], scores=fruitScores
+        let changed=pickups.length!==d.fruit.length
         const nextPickups=d.fruit.map((to,i)=>{
             const last=previous[i], from=last?.to
             const kind=scores || to[2]>=3 ? to[2] : 0
@@ -109,7 +117,7 @@ ArcadeBoard {
         })
         if(changed)pickups=nextPickups
         const next=mode==="baton" ? (d.token?.[2]??-1) : -1
-        if(visible && old.length && next>=0 && previousHolder!==next) {
+        if(old.length && next>=0 && previousHolder!==next) {
             const a=heads.itemAt(previousHolder),b=heads.itemAt(next)
             if(a && b) {
                 baton.from=Qt.point(a.x+a.width/2,a.y+a.height/2)
@@ -122,7 +130,7 @@ ArcadeBoard {
         }
         previousHolder=next
         const score=game.players?.[seat]?.score || 0
-        if(visible && old[seat] && current[seat]){
+        if(old[seat] && current[seat]){
             if(old[seat][3]<current[seat][3]) {
                 const body=old[seat][0]
                 fracture.pos=current[seat][0][0]
@@ -163,12 +171,7 @@ ArcadeBoard {
             }
         }
         previousScore=score
-        stepStart=scenery.animateFor(100)
-        refreshTrails()
-    }
-    readonly property var trailInks:Array.from({length:game.capacity||0},(_,i)=>Info.playerColor(i))
-    onTrailInksChanged: if(current.length && bodies) refreshTrails()
-    function refreshTrails() {
+        stepStart=animate && old.length ? scenery.animateFor(100) : 0
         Qt.callLater(field.layoutTags)
         bodies.snapshot(current,old,trailInks,seat,
                         mode==="baton" ? (d.token?.[2] ?? -1) : -1)
@@ -180,10 +183,15 @@ ArcadeBoard {
         motionInterval:28
         // Keep the light and tilt. Only animate particles when there is a visible margin.
         ambience:field.width*field.height<width*height*.8
+        solidArea: Qt.rect((width-field.across)*.5+12,field.y+(field.height-field.acrossY)*.5+16,
+                           Math.max(0,field.across-24),Math.max(0,field.acrossY-32))
     }
-    Item {
+    ArcadeBoard.DirectionSurface {
         id: field
         objectName:"trailArena"
+        Accessible.role:Accessible.Pane
+        Accessible.name:qsTranslate("Channels","Move")
+        onStep:(dx,dy)=>{if(visible)root.steer(Math.atan2(dy,dx)-(root.tall?Math.PI/2:0))}
         readonly property real hudHeight:root.mode==="shed" ? 50 : 36
         readonly property real pickupScale: Math.max(.41,Math.min(.9,width/root.arenaW))
         readonly property var pickupSizes: [21,30,33,56,56].map(size=>size*pickupScale)
@@ -196,7 +204,13 @@ ArcadeBoard {
         width:Math.max(1,Math.min(span-headSize,(depth-headSize)*root.arenaW/root.arenaH))
         height: width*root.arenaH/root.arenaW; rotation: root.tall?90:0
         anchors.centerIn: parent; anchors.verticalCenterOffset: (5-hudHeight)/2
-        readonly property real tagLimit: Math.max(52,Math.min(96,(root.tall?height:width)/4))
+        // Use the quiet margins beside a letterboxed arena for nearby names.
+        readonly property real across: root.tall ? height : width
+        readonly property real acrossY: root.tall ? width : height
+        readonly property real gutter: Math.max(0,(root.width-across)/2-4)
+        readonly property real tagLimit: Math.max(52,Math.min(96,root.width/4))
+        function labelX(x,half) {return Math.max(half+2-gutter,Math.min(across+gutter-half-2,x))}
+        onGutterChanged:Qt.callLater(layoutTags)
         // Reserve the swept area of each name once per snapshot. Interpolated
         // positions are only used when drawing, never for a new layout pass.
         readonly property var slots:[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0},
@@ -277,11 +291,25 @@ ArcadeBoard {
                 if(i===carrier || i===root.seat || i===contact)continue
                 if(!sides || sides[i]!==squad)order.push(i)
             }
+            // At phone scale retain people and nearby bots. Measure across
+            // seams and favour visible tags so a tie does not flicker.
+            const local=paths[root.seat]?.a
+            if(local && !sides && n>8 && Math.min(span,depth)<450) {
+                const distance=paths.map(({a},i)=>{
+                    if(i===root.seat || i===contact || !root.pane.players[i]?.computer)return -1
+                    const x=Math.abs(a.x-local.x), y=Math.abs(a.y-local.y)
+                    return Math.hypot(Math.min(x,span-x),Math.min(y,depth-y))-(prior[i]?r*2:0)
+                })
+                order.sort((i,j)=>distance[i]-distance[j])
+                while(order.length>8 && distance[order[order.length-1]]>=0) {
+                    if(prior[order.pop()])changed=true
+                }
+            }
             for(const i of order) {
                 const {a,b}=paths[i]
                 const half=(heads.itemAt(i)?.tagWidth || 110)/2
-                const clamp=x=>Math.max(half+2,Math.min(span-half-2,x))
-                const neck=root.current[i][0].slice(1,6).map(point)
+                const clamp=x=>labelX(x,half)
+                const neck=root.current[i][0]
                 // Keep a clear position rather than jumping back to the
                 // default on every bend. Corners are the last resort.
                 const important=i===root.seat || i===carrier || i===contact
@@ -308,8 +336,15 @@ ArcadeBoard {
                     if(tag.y<tag.ry || tag.y>depth-tag.ry)continue
                     const hit=p=>Math.abs(p.x-tag.x)<tag.rx+p.rx && Math.abs(p.y-tag.y)<tag.ry+p.ry
                     if(used.some(hit))continue
-                    let cost=neck.some(p=>Math.abs(p.x-tag.x)<tag.rx+3 && Math.abs(p.y-tag.y)<tag.ry+3)?1:0
+                    let cost=0
+                    for(let k=1;k<neck.length && k<6;++k) {
+                        const px=(neck[k]%w)*scaleX, py=Math.floor(neck[k]/w)*scaleY
+                        if(Math.abs((tall?span-py:px)-tag.x)<tag.rx+3 &&
+                           Math.abs((tall?px:py)-tag.y)<tag.ry+3) {cost=1;break}
+                    }
                     if(Math.abs(slot.y)>1)cost+=2
+                    // Prefer a plate directly above or below my head, even across a thin tail.
+                    if(i===root.seat && Math.abs(x-a.x)>r)cost+=2
                     for(const p of nearby) {
                         if(hit(p)) {
                             const covered=Math.abs(p.x-tag.x)<tag.rx && Math.abs(p.y-tag.y)<tag.ry
@@ -372,10 +407,24 @@ ArcadeBoard {
                     c.save();if(side){c.translate(w,h);c.rotate(Math.PI)}
                     const ink=side?"#cf90ff":"#56eedb"
                     Scenery.glow(c,w*.35,0,w*.5,h*.58,side?"#ae4cee":"#06f5c2",.22)
-                    for(let x=0;x<w;x+=90)
-                        Scenery.polygon(c,ink,[x+3,1,x+89,1,x+80,6,x+9,6])
-                    for(let y=0;y<h;y+=90)
-                        Scenery.polygon(c,ink,[1,y+3,1,y+89,6,y+80,6,y+9])
+                    // Paint the rail and its reflection together once. No
+                    // luminous dots in the field that could pass for food.
+                    for(const vertical of [false,true]) {
+                        c.save()
+                        if(vertical){c.translate(0,h);c.rotate(-Math.PI/2)}
+                        const span=vertical?h:w
+                        const rim=c.createLinearGradient(0,0,0,54)
+                        rim.addColorStop(0,side?"#836d45bd":"#8030c9d8")
+                        rim.addColorStop(1,"#00132441")
+                        c.fillStyle=rim;c.fillRect(0,0,span,54)
+                        for(let i=0;i<span;i+=90) {
+                            Scenery.polygon(c,"#142039",[i,0,i+90,0,i+81,10,i+9,10])
+                            Scenery.polygon(c,ink,[i+3,1,i+88,1,i+80,6,i+10,6])
+                            Scenery.line(c,i+20,2,i+69,2,1.8,"#a4ffffff")
+                            Scenery.line(c,i+11,13,i+79,13,1,"#6282b2cf")
+                        }
+                        c.restore()
+                    }
                     c.restore()
                 }
                 c.fillStyle="#397df1de"
@@ -434,7 +483,8 @@ ArcadeBoard {
                 }
                 return pairs
             }
-            visible:!!links.length || (root.fruitScores && !!root.d.gold?.length)
+            readonly property bool bonus:root.fruitScores && !!root.d.gold?.length
+            visible:!!links.length || bonus
             // Only fields actually drawn here may invalidate this texture.
             readonly property string snapshot:visible ? [links.join(";"),(root.d.gold||[]).join(",")].join("|") : ""
             onSnapshotChanged:if(visible)requestPaint()
@@ -444,7 +494,33 @@ ArcadeBoard {
                 for(const [x,y,xx,yy] of terrain.links) {
                     c.strokeStyle="#b9f4dc";c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.stroke()
                 }
-                if(root.fruitScores && root.d.gold?.length)terrain.dot(c,root.d.gold[0],root.d.gold[1],95,"#4cb89720")
+                if(!bonus)return
+                const [cx,cy]=root.d.gold,w=root.arenaW,h=root.arenaH
+                // The arena wraps on both axes, including the scoring radius.
+                for(let x=cx-w;x<=cx+w;x+=w) {
+                    if(x+95<0 || x-95>w)continue
+                    for(let y=cy-h;y<=cy+h;y+=h) {
+                        if(y+95<0 || y-95>h)continue
+                        terrain.dot(c,x,y,95,"#42ffb02c")
+                        c.lineWidth=2.5*root.arenaW/field.width
+                        c.strokeStyle="#ffe080"
+                        c.stroke()
+                    }
+                }
+            }
+            // The retained layer already faces the screen on a rotated phone.
+            Text {
+                objectName:"trailDouble"
+                visible:terrain.bonus
+                readonly property real unit:field.width/root.arenaW
+                readonly property real cx:(root.tall?root.arenaH-(root.d.gold?.[1]||0):root.d.gold?.[0]||0)*unit
+                readonly property real cy:(root.d.gold?.[root.tall?0:1]||0)*unit
+                x:Math.max(1,Math.min(parent.width-width-1,cx-width/2))
+                y:cy+(cy>parent.height/2?-95:95)*unit-height/2
+                text:"×2";color:"#30200d";font.bold:true;font.pixelSize:14
+                width:30;height:18
+                horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                Rectangle { anchors.fill:parent;radius:height/2;color:"#ffe080";z:-1 }
             }
         }
         // A fading marker should not repaint the whole field.
@@ -600,7 +676,7 @@ ArcadeBoard {
                 Accessible.description:root.squad>=0 && side>=0 ? root.arcade.teamName(side) : ""
                 z:index===root.seat ? 3 : holder || field.contact===index ? 2 : 1
                 readonly property bool holder:root.d.token?.[2]===index
-                readonly property real tagWidth:Math.min(root.game.capacity>8 && index!==root.seat ? field.tagLimit : 110,
+                readonly property real tagWidth:Math.min(root.runnerCount>8 && index!==root.seat ? field.tagLimit : 110,
                                                         label.implicitWidth+10+(holder?22:0))
                 onTagWidthChanged:Qt.callLater(field.layoutTags)
                 readonly property int pos: root.current[index]?.[0]?.[0] || 0
@@ -680,21 +756,35 @@ ArcadeBoard {
                     border.color: Info.color(head.side)
                     color: "transparent"; radius: width/2
                 }
+                Loader {
+                    active: head.index===root.seat && plate.visible
+                    z: -2
+                    sourceComponent: Rectangle {
+                        objectName: "trailNameLink"
+                        readonly property real dx: Math.max(plate.x+5,Math.min(plate.x+plate.width-5,head.width/2))-head.width/2
+                        readonly property real dy: Math.max(plate.y+4,Math.min(plate.y+plate.height-4,head.height/2))-head.height/2
+                        x: head.width/2; y: head.height/2-height/2
+                        width: Math.hypot(dx,dy); height: 4
+                        transformOrigin: Item.Left
+                        rotation: Math.atan2(dy,dx)*180/Math.PI
+                        color: "#fff582"; border.color: "#30213d"
+                    }
+                }
                 Rectangle {
-                    readonly property real centerX:root.tall?field.height-head.y-head.height/2:head.x+head.width/2
-                    readonly property real span:root.tall?field.height:field.width
+                    id: plate
+                    readonly property real centerX:!visible ? 0 : root.tall?field.height-head.y-head.height/2:head.x+head.width/2
                     readonly property var slot:field.labelSide[head.index]
                     readonly property real dx:(slot?.x||0)*(head.width/2+width/2+6)
-                    x:head.width/2+Math.min(span-width-2,Math.max(2,centerX+dx-width/2))-centerX
+                    x:(head.width-width)/2+field.labelX(centerX+dx,width/2)-centerX
                     visible:!!slot || head.holder
-                    readonly property real centerY:root.tall?head.x+head.width/2:head.y+head.height/2
+                    readonly property real centerY:!visible || slot ? 0 : root.tall?head.x+head.width/2:head.y+head.height/2
                     y:(head.height-height)/2+(slot?.y ?? (centerY<40?1:-1))*(head.height/2+15)
-                    border.color: head.index===root.seat ? "white" : "#ffb79b"
-                    border.width: head.index===root.seat || field.contact===head.index ? 1 : 0
+                    border.color: head.index===root.seat ? "#fffcca" : "#ffb79b"
+                    border.width: head.index===root.seat ? 2 : field.contact===head.index ? 1 : 0
                     radius: 7; width:head.tagWidth; height: 17
                     // A light nameplate distinguishes a teammate even when
                     // the player colours are hard to tell apart.
-                    color: head.ally ? points.color : "#d60c1127"
+                    color: head.ally ? points.color : head.index===root.seat ? "#fff582" : "#d60c1127"
                     Loader {
                         id:flag
                         active:head.holder
@@ -708,16 +798,19 @@ ArcadeBoard {
                     }
                     Text { id: label; objectName: "snakeName_"+head.index; anchors.verticalCenter:parent.verticalCenter
                         x:flag.width+3; width:parent.width-6-flag.width
-                        text:head.index===root.seat ? "▼ "+head.name : root.runnerName(head.name)
-                        textFormat: Text.PlainText; elide: Text.ElideRight; font.bold: true; font.pixelSize: 11
-                        color: head.ally ? "#0c1127" : Info.playerColor(head.index) }
+                        text:Info.fieldName(head.player,root.pane.players)
+                        Accessible.name:head.name
+                        textFormat: Text.PlainText; elide: Text.ElideMiddle; font.bold: true; font.pixelSize: 11
+                        color: head.ally || head.index===root.seat ? "#0c1127" : Info.playerColor(head.index) }
                 }
             }
         }
         MouseArea {
-            anchors.fill: parent
-            onPressed: mouse=>{root.forceActiveFocus();root.aim(mouse.x,mouse.y)}
-            onPositionChanged: mouse=>{if(pressed)root.aim(mouse.x,mouse.y)}
+            // Extend steering into the margins. The score row keeps its own controls.
+            anchors.centerIn: parent
+            width:field.span; height:field.depth
+            onPressed: mouse=>{root.forceActiveFocus();root.aim(x+mouse.x,y+mouse.y)}
+            onPositionChanged: mouse=>{if(pressed)root.aim(x+mouse.x,y+mouse.y)}
         }
     }
     Rectangle {
@@ -748,8 +841,8 @@ ArcadeBoard {
             objectName:"trailScore"
             readonly property string rule:root.mode==="classic" ? qsTranslate("ArcadePane","Points") : Info.variantName(root.mode,"trail")
             readonly property string title:root.squad>=0 ? root.arcade.teamName(root.squad) : rule
-            readonly property var standings:root.arcade.relayTotals || (root.game.players||[]).map(p=>p.score)
-            readonly property int total:standings[root.arcade.relayTotals?root.game.sides[root.seat]:root.seat]||0
+            readonly property var standings:root.arcade.teamScores || (root.game.players||[]).map(p=>p.score)
+            readonly property int total:standings[root.arcade.teamScores?root.game.sides[root.seat]:root.seat]||0
             text:(implicitText.implicitWidth<=width-leftPadding ? title+" " : "")+total
             color:root.squad>=0 ? Info.color(root.squad) : root.mode==="territory" ? Info.playerColor(root.seat) : "#ffe279"
             font.bold:true; font.pixelSize:14
@@ -795,9 +888,9 @@ ArcadeBoard {
                 }
                 Text {
                     objectName:"trailCause"
-                    readonly property string runner:root.game.players?.[fracture.source%16]?.name || ""
-                    text:fracture.source===root.seat ? "↻" : root.runnerName(runner)
-                    Accessible.name:runner
+                    readonly property var runner:root.pane.players[fracture.source%16]
+                    text:fracture.source===root.seat ? "↻" : Info.fieldName(runner,root.pane.players)
+                    Accessible.name:runner?.name || ""
                     textFormat:Text.PlainText
                     Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight
                     color:Info.playerColor(fracture.source%16);font.bold:true;font.pixelSize:13

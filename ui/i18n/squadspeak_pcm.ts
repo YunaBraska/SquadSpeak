@@ -12,10 +12,6 @@
             <translation>Echo removal no fit process the audio</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Microphone display dey off.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Output no get any audio format wey fit work.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Internet access</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Share a DNS name like my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak go resolve di name again when e reconnect.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Share a DNS name like my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak go resolve di name again when e reconnect.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -650,8 +646,8 @@
             <translation>Reduce movement</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Make portraits move</translation>
+            <source>Export</source>
+            <translation>Export</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2147,10 +2143,6 @@
             <translation>Image no match the receipt wey host confirm.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Image don expire or e no dey this channel.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>We no fit create image storage.</translation>
         </message>
@@ -2161,10 +2153,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Blocked device no correct.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Channel message lifetime no correct.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2301,10 +2289,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Saved remote control no correct.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Local channel never ready.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Saboteur</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Supplier</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Revive teammate from far</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Control one guard gun</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scan through wall</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Use shield protect team</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Stop guard guns wey dey near</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Refill energy and repairs</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Buildings</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Trade</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Each player go exchange one card wey di game pick anyhow.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Food don dey finish. Wetin dey wait for us outside?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Talk di numbers and symbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeat di light flashes</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Disable di gun wey get mark</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Sneak go near make you disarm am. Gunshot dey draw drones.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Turn am</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Move, aim and tap to mark opponent</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Your protection go end as you shoot the first time</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Wardrobe</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Cloth</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Main colour</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Second colour</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Skin colour</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Extra tins</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pen</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>All</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Furniture wey you fit use</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Dem don take dis area</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guards wey come back</translation>
         </message>
         <message>
             <source>All guards in use</source>

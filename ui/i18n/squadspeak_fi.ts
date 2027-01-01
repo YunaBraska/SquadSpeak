@@ -12,10 +12,6 @@
             <translation>Ääntä ei voitu käsitellä kaiunpoistoa varten</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofonin näyttö on pois päältä.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Lähtö ei tarjoa käyttökelpoista äänimuotoa.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Internet-yhteys</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Jaa DNS-nimi, kuten esimerkiksi my-channel.duckdns.org:%1. Reitittimesi tai DDNS-palveluntarjoajasi pitää IP-osoitteen ajan tasalla; SquadSpeak selvittää nimen uudelleen yhteyden uudelleen muodostamisen yhteydessä.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Jaa DNS-nimi, kuten esimerkiksi my-room.duckdns.org:%1. Reitittimesi tai DDNS-palveluntarjoajasi pitää IP-osoitteen ajan tasalla; SquadSpeak selvittää nimen uudelleen yhteyden uudelleen muodostamisen yhteydessä.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Vähennä liikettä</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animaatioprofiilit</translation>
+            <source>Export</source>
+            <translation>Vie</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Kuva ei vastaa palvelimen vastaanottokuittausta.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Kuva on vanhentunut tai sitä ei ole kanavalla.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Kuvien tallennustilaa ei voitu luoda.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Virheellinen estetty laite.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Virheellinen kanavaviestien voimassaoloaika.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Tallennettu etäohjaus on virheellinen.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Paikallinen kanava ei ole valmis.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Erikoisosaaja</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hakkeri</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotoija</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Huoltaja</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Elvytä etäältä</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Kaappaa tykkitorni</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skannaa seinien läpi</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Suojaa ryhmä kilvellä</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Sammuta lähellä olevat tykkitornit</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Palauta energia ja korjaukset</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Rakennukset</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Vaihto</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kumpikin pelaaja vaihtaa yhden satunnaisen kortin.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Ruoka loppuu pian. Mikä meitä odottaa ulkona?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sano numerot ja symbolit</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Toista valonvälähdykset</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Poista merkitty tykki käytöstä</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Hiivi lähelle ja pura aseistus. Laukaukset houkuttelevat drooneja.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Kierrä</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Liiku, tähtää ja merkitse vastustaja napauttamalla</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ensimmäinen laukaus poistaa suojan</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Vaatekaappi</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Hahmo</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Vaatteet</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Pääväri</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Tehosteväri</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Ihonsävy</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Asusteet</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Kynä</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Kaikki</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Toiminnalliset kalusteet</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Alue varattu</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Palanneet vartijat</translation>
         </message>
         <message>
             <source>All guards in use</source>

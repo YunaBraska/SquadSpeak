@@ -328,6 +328,7 @@ if sys.argv[1] == "-functions":
     print("discoveryRefreshesLivenessWithoutRepeatingVisibleUpdates()")
     print("unchangedDiscoveryHeartbeatDoesNotRebuildChannels()")
     print("addChannelCandidatesExcludeSavedHostsAndDuplicateEndpoints()")
+    print("unmuteKeepsTheFirstWordInOrder()")
 else:
     print("EXECUTED " + sys.argv[1])
 ''')
@@ -355,7 +356,7 @@ else:
                                     capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stderr)
             tests = json.loads(result.stdout)["tests"]
-            self.assertEqual(len(tests), 7)
+            self.assertEqual(len(tests), 8)
             properties = [{p["name"]: p["value"] for p in test["properties"]} for test in tests]
             for test, options in zip(tests, properties):
                 self.assertTrue(options.get("RUN_SERIAL"), test["name"])
@@ -363,7 +364,7 @@ else:
             result = subprocess.run(["ctest", "--test-dir", str(self.root), "--parallel", "2", "-V"],
                                     capture_output=True, text=True, timeout=15)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertEqual(result.stdout.count("EXECUTED "), 7)
+            self.assertEqual(result.stdout.count("EXECUTED "), 8)
 
     def test_ci_qml_selectors_exist_before_native_builds(self):
         available = set()

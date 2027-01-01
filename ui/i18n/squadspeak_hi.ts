@@ -12,10 +12,6 @@
             <translation>प्रतिध्वनि रद्द करने के लिए ऑडियो संसाधित नहीं हो सका</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>माइक्रोफोन प्रदर्शन बंद है.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>आउटपुट कोई उपयोगी ऑडियो प्रारूप उपलब्ध नहीं कराता.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>इंटरनेट पहुँच</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 जैसा DNS नाम साझा करें. आपका राउटर या DDNS प्रदाता उसका IP पता अपडेट करता है; SquadSpeak दोबारा जुड़ते समय नाम का पता फिर खोजता है.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 जैसा DNS नाम साझा करें. आपका राउटर या DDNS प्रदाता उसका IP पता अपडेट करता है; SquadSpeak दोबारा जुड़ते समय नाम का पता फिर खोजता है.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>गति कम करें</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>पोर्ट्रेट एनिमेट करें</translation>
+            <source>Export</source>
+            <translation>निर्यात करें</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>छवि होस्ट की रसीद से मेल नहीं खाती।</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>छवि की समय सीमा समाप्त हो गई है या वह चैनल में मौजूद नहीं है।</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>छवि स्टोरेज बनाया नहीं जा सका।</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>अमान्य ब्लॉक किया गया उपकरण।</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>चैनल संदेश की अमान्य अवधि।</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>अमान्य सहेजा गया दूरस्थ नियंत्रण।</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>स्थानीय चैनल तैयार नहीं है।</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>विशेषज्ञ</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>हैकर</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>तोड़फोड़ विशेषज्ञ</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>आपूर्तिकर्ता</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>दूर से साथी को उठाएँ</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>बुर्ज पर नियंत्रण करें</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>दीवारों के पार स्कैन करें</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>दल को ढाल दें</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>पास के बुर्ज बंद करें</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>ऊर्जा और मरम्मत बहाल करें</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>इमारतें</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>अदला-बदली</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>हर खिलाड़ी बेतरतीब ढंग से चुना गया एक पत्ता बदलता है।</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>खाना ख़त्म हो रहा है। बाहर क्या मिलेगा?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>संख्याएँ और चिह्न बोलें</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>रोशनी की चमक दोहराओ</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>चिह्नित तोप को निष्क्रिय करें</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>दबे पाँव जाकर निष्क्रिय करो। गोली चलाने से ड्रोन आते हैं।</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>घुमाएँ</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>चलो, निशाना लगाओ और विरोधी को चिह्नित करने के लिए टैप करो</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>पहली गोली चलाते ही सुरक्षा खत्म हो जाती है</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>अलमारी</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>अवतार</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>कपड़े</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>मुख्य रंग</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>दूसरा रंग</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>त्वचा का रंग</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>साज-सज्जा</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>पेन</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>सभी</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>इंटरैक्टिव फ़र्नीचर</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>क्षेत्र पर कब्ज़ा है</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>लौटे पहरेदार</translation>
         </message>
         <message>
             <source>All guards in use</source>

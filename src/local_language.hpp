@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QDateTime>
 #include <functional>
+#include <atomic>
 #include <QTimer>
 #include <QSet>
 #include <QMap>
@@ -64,6 +65,10 @@ public:
     void setMembers(const QVariantList& members, const QString& channel = {});
     void suspend(bool suspended);
     [[nodiscard]] bool voiceProcessing() const;
+    // Built on the language thread. Each render keeps a stable, read-only
+    // set of replacement streams, never a reference into the member map.
+    using PlaybackFilter = std::function<void(const QString&,std::span<float>,qint64)>;
+    PlaybackFilter playbackFilter();
     void processVoice(const QString& id, std::span<float> samples, qint64 now, int channels = 1);
 signals:
     void changed();
@@ -82,10 +87,12 @@ private:
         qint64 waitingSince = -1;
         bool ready = false;
         QString transcript, status;
-        SpeechOutput output;
+        std::shared_ptr<SpeechOutput> output = std::make_shared<SpeechOutput>();
+        std::shared_ptr<std::atomic_int> queued = std::make_shared<std::atomic_int>(0);
     };
     void event(qint64 request, const QJsonObject& event);
     void next(qint64 request);
+    void submitVoice(const QString& id, qint64 request, std::span<const float> mono, bool playing);
     void startMember(const QString& id);
     void restartMembers();
     void offerPreparation(const QString& source, const QString& target, bool speech, const QString& peer = {});
@@ -96,7 +103,10 @@ private:
     void notify();
     QString settingsFile_, error_, channel_;
     std::function<qint64()> wallClock_;
-    QVariantList voices_ = SpeechOutput::voices();
+    QVariantList voices_;
+#ifdef Q_OS_DARWIN
+    bool fetchingVoices_ = false;
+#endif
     QJsonObject preferences_, capabilities_;
     QHash<QString, QVariantMap> results_;
     std::map<qint64, Translation> translations_;

@@ -65,9 +65,35 @@ Item {
         function cleanup() {
             fixtures.cancelNotifications()
         }
+        function test_notificationsAndGameAudioUseTheVoiceOutputWithoutWindowEvents() {
+            verify(fixtures.cuesThroughSharedAudioOutput())
+        }
+        function test_localRadioKeepsPlayingDuringBlockedUi() {
+            if (!radio.enabled) skip("Radio disabled in this build")
+            verify(fixtures.localRadioDuringBlockedUi())
+        }
+        function test_remoteRadioKeepsPlayingDuringBlockedUi() {
+            if (!radio.enabled) skip("Radio disabled in this build")
+            verify(fixtures.localRadioDuringBlockedUi(true))
+        }
+        function test_incomingHandshakeCompletesDuringBlockedUi() {
+            verify(fixtures.handshakeDuringBlockedUi())
+        }
+        function test_firstWordDuringBlockedUiWithoutUdp() {
+            verify(fixtures.conversationDuringBlockedUi(true, true))
+        }
+        function test_voiceContinuesDuringBlockedUiWithoutUdp() {
+            verify(fixtures.conversationDuringBlockedUi(true))
+        }
+        function test_networkVoiceContinuesDuringBlockedUi() {
+            verify(fixtures.conversationDuringBlockedUi())
+        }
+        function test_audioContinuesDuringBlockedUiAndAfterRejoin() {
+            verify(fixtures.duplexDuringBlockedUi())
+        }
         function test_quietRunRejectsPlaybackBeforeOpeningADevice() {
             if (deviceAudioTests) return
-            // The test build mutes QSoundEffect. Even a muted stream must be rejected.
+            // The test build mutes physical cue output. Even a muted stream must be rejected.
             verify(!fixtures.previewOutput(.01,false,false).accepted)
             verify(!fixtures.playEvent("message",false))
             verify(!audio.testOutput())
@@ -196,6 +222,25 @@ Item {
             }
         }
 
+        function test_iceStormReplacesRoutineEffectsButLeavesWarningsAndChatAlone() {
+            if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
+            for (const effect of ["game-fold", "game-tower"]) {
+                notifications.clear()
+                notificationsFinished.clear()
+                verify(fixtures.playEvent(effect, false))
+                verify(fixtures.playEvent("game-freeze", false))
+                verify(!fixtures.playEvent("game-freeze", false))
+                tryCompare(notificationsFinished, "count", 1, 2500)
+                compare(notifications.signalArguments.map(args => args[0] + "/" + args[1]),
+                        [effect + "/tone", effect + "/finished", "game-freeze/tone", "game-freeze/finished"])
+            }
+            for (const priority of ["game-crystal", "game-trap", "game-start", "game-win", "message"]) {
+                verify(fixtures.playEvent(priority, false))
+                verify(!fixtures.playEvent("game-freeze", false))
+                fixtures.cancelNotifications()
+            }
+        }
+
         function test_crystalCutsThroughAVolleyButNotThroughChat() {
             if (!deviceAudioTests || !audio.outputAvailable) skip("Requires device audio")
             notifications.clear()
@@ -270,6 +315,7 @@ Item {
             verify(!result.outputAvailable)
             verify(result.accepted && result.repeated && result.cleared)
             verify(result.automatic)
+            verify(!result.radioAutomatic, "Speaker levelling must not modulate a radio stream")
             verify(!result.editAccepted)
             compare(result.status, "")
         }

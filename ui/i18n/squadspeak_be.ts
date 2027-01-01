@@ -12,10 +12,6 @@
             <translation>Не ўдалося апрацаваць гук для падаўлення рэха</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Дысплей мікрафона выключаны.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>выхад не забяспечвае прыдатны аўдыяфармат.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Доступ у Інтэрнэт</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Абагуліць імя DNS, напрыклад my-channel.duckdns.org:%1. Ваш маршрутызатар або пастаўшчык DDNS абнаўляе свой IP-адрас; SquadSpeak зноў вырашае імя пры паўторным падключэнні.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Абагуліць імя DNS, напрыклад my-room.duckdns.org:%1. Ваш маршрутызатар або пастаўшчык DDNS абнаўляе свой IP-адрас; SquadSpeak зноў вырашае імя пры паўторным падключэнні.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Паменшыць рух</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Ажыўленыя партрэты</translation>
+            <source>Export</source>
+            <translation>Экспартаваць</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Выява не адпавядае пацверджанню хоста.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Тэрмін выявы скончыўся або яе няма ў канале.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Не ўдалося стварыць сховішча выяў.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Недапушчальная заблакіраваная прылада.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Недапушчальны тэрмін паведамлення канала.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Недапушчальнае захаванае дыстанцыйнае кіраванне.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Лакальны канал не гатовы.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Спецыяліст</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Хакер</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Дыверсант</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Забеспячэнец</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Ажывіць на адлегласці</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Перахапіць турэль</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Сканаваць праз сцены</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Прыкрыць атрад шчытом</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Адключыць блізкія турэлі</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Аднавіць энергію і рамонт</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Будынкі</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Абмен</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Кожны гулец абменьвае адну выпадковую карту.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Ежа заканчваецца. Што чакае нас звонку?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Назаві нумары і сімвалы</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Паўтары ўспышкі</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Адключы пазначаную турэль</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Падкрадзіся і адключы. Стрэлы вабяць дроны.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Павярнуць</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Рухайся, цэлься і націскай, каб пазначыць ворага</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Першы стрэл здымае абарону</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Гардэроб</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Аватар</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Адзенне</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Асноўны колер</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Дадатковы колер</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Адценне скуры</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Аксесуары</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Аловак</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Усе</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Інтэрактыўная мэбля</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Вобласць занятая</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Вартавыя вярнуліся</translation>
         </message>
         <message>
             <source>All guards in use</source>

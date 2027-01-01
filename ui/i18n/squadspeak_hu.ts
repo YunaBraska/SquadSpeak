@@ -12,10 +12,6 @@
             <translation>A visszhangszűrés nem tudta feldolgozni a hangot</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>A mikrofon kijelzése ki van kapcsolva.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>A kimenet nem biztosít használható hangformátumot.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Internet hozzáférés</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Osszon meg egy DNS-nevet, például my-channel.duckdns.org:%1. Az Ön útválasztója vagy DDNS-szolgáltatója folyamatosan frissíti az IP-címét; A SquadSpeak újracsatlakozáskor újra feloldja a nevet.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Osszon meg egy DNS-nevet, például my-room.duckdns.org:%1. Az Ön útválasztója vagy DDNS-szolgáltatója folyamatosan frissíti az IP-címét; A SquadSpeak újracsatlakozáskor újra feloldja a nevet.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Mozgás csökkentése</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Portrék animálása</translation>
+            <source>Export</source>
+            <translation>Exportálás</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>A kép nem egyezik a kiszolgáló átvételi visszaigazolásával.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>A kép lejárt, vagy nincs a csatornában.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>A képek tárhelye nem hozható létre.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Érvénytelen letiltott eszköz.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Érvénytelen csatornaüzenet-élettartam.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>A mentett távvezérlés érvénytelen.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>A helyi csatorna még nem áll készen.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Szabotőr</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Ellátó</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Újraélesztés távolról</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Lövegtorony átvétele</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Felderítés falakon át</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Pajzs a csapatnak</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Közeli tornyok kiiktatása</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Energia és javítás feltöltése</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Épületek</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Csere</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mindkét játékos egy véletlenszerűen kiválasztott lapot cserél.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Fogy az élelem. Mi vár ránk odakint?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Mondd be a számokat és a jeleket</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ismételd meg a villanásokat</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Iktasd ki a jelölt lövegtornyot</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Lopakodva hatástalaníts. A lövések drónokat vonzanak.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Forgatás</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Mozogj, célozz és koppints az ellenfél megjelöléséhez</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Az első lövésed megszünteti a védelmet</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Ruhatár</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatár</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Öltözék</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Elsődleges szín</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Másodlagos szín</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Bőrszín</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Kiegészítők</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Toll</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Összes</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Interaktív bútorok</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Foglalt terület</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Visszatérő őrök</translation>
         </message>
         <message>
             <source>All guards in use</source>

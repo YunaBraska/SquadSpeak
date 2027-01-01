@@ -27,6 +27,8 @@
 #include <QTcpServer>
 #include <qtkeychain/keychain.h>
 #include <future>
+#include <memory>
+#include <vector>
 #include <barrier>
 #include <cstdio>
 #ifdef Q_OS_MACOS
@@ -37,20 +39,23 @@
 #include <unistd.h>
 #endif
 
-namespace {
-quint16 configuredTestPort() {
-    // Do not release an OS-assigned ephemeral port and then hand it to a
-    // subprocess. Concurrent clients can claim it before that process binds.
-    // This range stays below the dynamic TCP ranges on our CI platforms.
-    QTcpServer reservation;
-    for (quint16 port = 20000; port < 21000; ++port)
-        if (reservation.listen(QHostAddress::Any, port)) return port;
-    return 0;
-}
-}
-
 class HeadlessTests final : public QObject {
     Q_OBJECT
+    std::vector<std::unique_ptr<QLockFile>> portLeases_;
+    quint16 configuredTestPort() {
+        // Stay below the ephemeral range. Keep a lease across the gap between
+        // probing the port and the child binding it, including process restarts.
+        for (quint16 port = 20000; port < 21000; ++port) {
+            auto lease = std::make_unique<QLockFile>(QDir::temp().filePath(QStringLiteral("squadspeak-headless-%1.lock").arg(port)));
+            lease->setStaleLockTime(0);
+            QTcpServer probe;
+            if (lease->tryLock(0) && probe.listen(QHostAddress::Any, port)) {
+                portLeases_.push_back(std::move(lease));
+                return port;
+            }
+        }
+        return 0;
+    }
     const QString executable_ = qEnvironmentVariable("SQUAD_TEST_APP", QStringLiteral(SQUAD_HEADLESS_APP));
     QTemporaryDir processHome_;
     QHash<QString, bool> temporaryIdentitySlots_;
@@ -85,6 +90,7 @@ private slots:
         QVERIFY2(path.startsWith(processHome_.path() + '/'), qPrintable(path));
 #endif
     }
+    void cleanup() { portLeases_.clear(); }
     void cleanupTestCase() {
         QStringList failures;
         for (const auto& [slot, created] : temporaryIdentitySlots_.asKeyValueRange()) {
@@ -360,6 +366,27 @@ private slots:
             QVERIFY(!QFile::exists(profile + suffix));
     }
 
+#ifndef Q_OS_WIN
+    void queuedQuitCannotHideAStartupPortFailure() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QTcpServer occupied;
+        QVERIFY(occupied.listen(QHostAddress::Any));
+        const auto port = QString::number(occupied.serverPort());
+        QProcess process;
+        process.start(executable_, {"--headless", "--settings-file", directory.filePath("server"),
+                                    "--identity-file", directory.filePath("identity.pem"), "--port", port, "--language=en"});
+        QVERIFY(process.waitForStarted(5000));
+        process.write("{\"command\":\"quit\"}\n");
+        process.closeWriteChannel();
+        QVERIFY(process.waitForFinished(10000));
+        QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+        const auto error = process.readAllStandardError();
+        QVERIFY2(error.contains("could not start") && error.contains(port.toLatin1()), error.constData());
+        QCOMPARE(process.exitCode(), 1);
+    }
+#endif
+
     void translatedHeadlessCommandsKeepTheirWireFormat() {
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
@@ -373,7 +400,9 @@ private slots:
         environment.insert("SQUADSPEAK_IDENTITY_FILE", directory.filePath("identity.pem"));
 #endif
         process.setProcessEnvironment(environment);
-        process.start(executable_, {"--headless", "--settings-file", profile, "--language=de"});
+        const auto port = configuredTestPort();
+        QVERIFY(port);
+        process.start(executable_, {"--headless", "--settings-file", profile, "--language=de", "--port", QString::number(port)});
         QVERIFY(process.waitForStarted(5000));
         process.write("{\"command\":\"unknown\"}\n{\"command\":\"help\"}\n{\"command\":\"quit\"}\n");
         QVERIFY(process.waitForFinished(10000));
@@ -1340,6 +1369,8 @@ with (root / 'replies').open('wb') as replies:
         QVERIFY(!QFile::exists(profile + ".session.json"));
     }
     void jsonLinesWorkWithoutGuiPlatform() {
+        const auto port = configuredTestPort();
+        QVERIFY(port);
         // Repeated early exits cover cancellation while the secret read or write is pending.
         for (int attempt = 0; attempt < 5; ++attempt) {
             QTemporaryDir directory;
@@ -1350,7 +1381,7 @@ with (root / 'replies').open('wb') as replies:
             environment.insert("QT_QPA_PLATFORM", "__headless_platform_must_not_load__");
             process.setProcessEnvironment(environment);
             process.setProcessChannelMode(QProcess::MergedChannels);
-            process.start(executable_, {"--headless", "--settings-file", directory.filePath("audio.ini")});
+            process.start(executable_, {"--headless", "--settings-file", directory.filePath("audio.ini"), "--port", QString::number(port)});
             QVERIFY2(process.waitForStarted(5000), qPrintable(process.errorString()));
             process.write("{\"command\":\"help\"}\n");
             QVERIFY2(process.waitForBytesWritten(5000), qPrintable(process.errorString()));

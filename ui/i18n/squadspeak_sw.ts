@@ -12,10 +12,6 @@
             <translation>Sauti haikuweza kuchakatwa kwa kuondoa mwangwi</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Onyesho la kipaza sauti limezimwa.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Tokeo halitoi umbizo la sauti linaloweza kutumika.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Ufikiaji wa mtandao</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Shiriki jina la DNS kama vile my-channel.duckdns.org:%1. Router yako au mtoa huduma wa DDNS huendelea kusasisha anwani yake ya IP; SquadSpeak hutatua jina tena wakati unarejea.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Shiriki jina la DNS kama vile my-room.duckdns.org:%1. Router yako au mtoa huduma wa DDNS huendelea kusasisha anwani yake ya IP; SquadSpeak hutatua jina tena wakati unarejea.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Punguza mwendo</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Anisha picha za wasanii</translation>
+            <source>Export</source>
+            <translation>Hamisha</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Picha hailingani na risiti ya mwenyeji.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Picha imeisha muda au haipo kwenye kituo.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Hifadhi ya picha haikuweza kuundwa.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Kifaa kilichozuiwa si sahihi.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Muda wa ujumbe wa kituo si sahihi.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Udhibiti wa mbali uliohifadhiwa si sahihi.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kituo cha ndani hakiko tayari.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Mtaalamu</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Mdukuzi</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Mhujumu</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Msambazaji</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Fufua kwa mbali</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Dhibiti mzinga wa ulinzi</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Changanua kupitia kuta</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Linda timu kwa ngao</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Zima mizinga iliyo karibu</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Rejesha nishati na ukarabati</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Majengo</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Biashara</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kila mchezaji hubadilisha kadi moja iliyochaguliwa bila mpangilio.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Chakula kinaisha. Ni nini kinachotusubiri nje?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Taja nambari na alama</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Rudia miali ya mwanga</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Zima mzinga uliowekwa alama</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Nyata karibu na uzime silaha. Milio ya risasi huvutia droni.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Zungusha</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Sogea, lenga na gusa kumtia alama mpinzani</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Ulinzi wako huisha unapofyatua risasi ya kwanza</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Kabati la nguo</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avata</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Mavazi</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Rangi kuu</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Rangi ya pili</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Rangi ya ngozi</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Vifaa vya mapambo</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Kalamu</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Zote</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Samani shirikishi</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Eneo limekaliwa</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Walinzi waliorudi</translation>
         </message>
         <message>
             <source>All guards in use</source>

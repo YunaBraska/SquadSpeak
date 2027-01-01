@@ -541,6 +541,8 @@ void Arcade::Party::deal(Arcade& a) {
     guessed.clear();
     hints.clear();
     other = {};
+    reading.reset();
+    if (drawing) lastGuess.fill(-1, a.capacity);
     effect.clear();
     correct.clear();
     strokes = {};
@@ -583,6 +585,7 @@ bool Arcade::Party::act(Arcade& a, int s, const QJsonObject& in) {
     if (phase != 1) return false;
     if (op == "frame" && a.mode == "flip" && s == author) {
         strokes.swap(other);
+        reading.reset();
         return true;
     }
     if (op == "ink" && drawing && s == author) {
@@ -593,10 +596,12 @@ bool Arcade::Party::act(Arcade& a, int s, const QJsonObject& in) {
             if (!v || v < -130401 || v > 130401 || decode(v).x() > 400) return false;
         }
         for (auto point : points) strokes.append(point);
+        reading.reset();
         return true;
     }
     if (op == "clear" && drawing && s == author) {
         strokes = {};
+        reading.reset();
         return true;
     }
     const bool hint = op == "hint" && a.mode == "hints" && turn == round && s != turn &&
@@ -752,6 +757,7 @@ bool Arcade::Party::tick(Arcade& a) {
         const int duration = bot.style == BotProfile::Bold ? 155 : bot.style == BotProfile::Cautious ? 200 : 180;
         const int jitter = 4 - bot.skill;
         const int count = std::min<int>({pointLimit(a.mode), int(ink.size()), int(elapsed * ink.size() / duration)});
+        if (strokes.size() < count) reading.reset();
         while (strokes.size() < count) {
             const int v = ink[strokes.size()];
             const auto point = decode(v);
@@ -775,11 +781,12 @@ bool Arcade::Party::tick(Arcade& a) {
         }
     }
     // A bot can compare visible pen strokes with every template. It has no answer input.
-    if (drawing && elapsed >= 100 && strokes.size() >= 12) {
+    // Readers can still see the previous frame while the artist starts the next.
+    constexpr int minimumPoints = 12;
+    const auto& ink = strokes.size() >= minimumPoints ? strokes : other;
+    if (drawing && elapsed >= 100 && ink.size() >= minimumPoints) {
         // Independent, repeatable reaction windows. No reader gets priority from
         // their seat, and a full table does not have to guess one seat at a time.
-        int best = INT_MAX;
-        QString guess;
         bool answered = false;
         for (int reader = 0; reader < a.capacity; ++reader) {
             if (!a.bot(reader) || reader == author || correct.contains(reader) ||
@@ -788,32 +795,34 @@ bool Arcade::Party::tick(Arcade& a) {
             const auto key = BotProfile::mix(a.botSeed ^ quint32(round * a.capacity + reader));
             const int first = 100 + int(key % 75) + 6 * (2 - bot.skill);
             if (elapsed < first || (previous >= first && (elapsed-first)/60 == (previous-first)/60)) continue;
-            // Readers in the same tick see exactly the same drawing.
-            if (guess.isEmpty()) {
+            if (!reading) {
                 static const auto templates=[] {
                     std::array<QVector<QPoint>,std::size(PartyDeck::sketches)> result;
                     std::transform(std::begin(PartyDeck::sketches),std::end(PartyDeck::sketches),result.begin(),
                                    [](const auto& ink){return normalizedInk(ink);});
                     return result;
                 }();
-                const auto shape=normalizedInk(strokes);
-                if(shape.isEmpty()) break;
+                const auto shape=normalizedInk(ink);
+                reading = Recognition{-1, INT_MAX};
+                if (shape.isEmpty()) break;
                 for (int iSketch = 0; iSketch < vocabulary.size(); ++iSketch) {
                     int distance = 0;
-                    for (int i = 0; i < shape.size() && distance<best; i += 4) {
+                    for (int i = 0; i < shape.size() && distance < reading->distance; i += 4) {
                         int nearest = 1000;
                         for (const auto& v : templates[iSketch]) nearest = std::min(nearest, (shape[i] - v).manhattanLength());
                         distance += nearest;
                     }
-                    if (distance < best) {
-                        best = distance;
-                        guess = vocabulary[iSketch];
-                    }
+                    if (distance < reading->distance) reading = Recognition{iSketch, distance};
                 }
             }
+            const auto [candidate, distance] = *reading;
+            if (candidate < 0 || lastGuess[reader] == candidate) continue;
             const int tolerance = (bot.style == BotProfile::Bold ? 8 : 5) + bot.skill;
-            if (best < strokes.size() * tolerance || (a.mode == "relay" && elapsed>=250))
-                answered |= act(a, reader, {{"op","guess"}, {"text",guess}});
+            if ((distance < ink.size() * tolerance || (a.mode == "relay" && elapsed >= 250)) &&
+                act(a, reader, {{"op","guess"}, {"text",vocabulary[candidate]}})) {
+                lastGuess[reader] = candidate;
+                answered = true;
+            }
         }
         if (answered) return true;
     }

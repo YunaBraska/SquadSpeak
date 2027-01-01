@@ -603,6 +603,41 @@ private slots:
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, gated.setVoiceActivation({true, false, 1}));
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, gated.setVoiceActivation({true, true, std::numeric_limits<double>::quiet_NaN()}));
     }
+    void quietSpeechRecoversAfterSustainedBackgroundNoise_data() {
+        QTest::addColumn<int>("channels");
+        QTest::addColumn<double>("strength");
+        QTest::newRow("mono") << 1 << .5;
+        QTest::newRow("stereo") << 2 << .5;
+        QTest::newRow("no-suppression") << 2 << 0.;
+    }
+    void quietSpeechRecoversAfterSustainedBackgroundNoise() {
+        QFETCH(int, channels);
+        QFETCH(double, strength);
+        squad::VoiceMixer sender(channels), fresh(channels);
+        for (auto* mic : {&sender, &fresh})
+            mic->setVoiceActivation({true, true, -45}).setNoiseSuppression(strength);
+        // Two whole periods per capture frame. No clicks at buffer boundaries.
+        std::vector<float> hum;
+        for (float sample : tone(.06, 48000, 960, 100)) hum.insert(hum.end(), channels, sample);
+        int noisePackets = 0;
+        for (int frame = 0; frame < 1200; ++frame) {
+            const auto sent = sender.encode(hum, 48000);
+            if (frame >= 1000) noisePackets += sent.size();
+        }
+        const double learned = sender.activationThresholdDb();
+        int expected = 0, received = 0;
+        for (int frame = 0; frame < 150; ++frame) {
+            const auto speech = speechFrame(frame, channels, .1);
+            expected += fresh.encode(speech, 48000).size();
+            received += sender.encode(speech, 48000).size();
+        }
+        QCOMPARE(noisePackets, 0);
+        QVERIFY(expected > 60);
+        QVERIFY2(received >= expected - 5,
+                 qPrintable(QString("After hum at a learned threshold of %1 dBFS, sent %2 of %3 speech frames")
+                                .arg(learned).arg(received).arg(expected)));
+    }
+
     void automaticThresholdLearnsBackgroundAndManualThresholdStaysFixed() {
         squad::VoiceMixer gated;
         gated.setVoiceActivation({true, true, -45});
@@ -869,6 +904,34 @@ private slots:
             actual.assign(filtered.begin(), filtered.end());
         }).size(), 1);
         QCOMPARE(actual, expected);
+    }
+    void suppressionPreservesChannelHistoryWhenMonoBecomesStereo() {
+        squad::VoiceMixer stereo(2), mono;
+        for (auto* mixer : {&stereo, &mono}) mixer->setNoiseSuppression(0.5);
+        for (int frame=0;frame<84;++frame) {
+            if (frame==42) { stereo.resetCapture(); mono.resetCapture(); }
+            const auto speech=speechFrame(frame,1,0.2);
+            auto input=speechFrame(frame,2,0.2);
+            // The first difference arrives after capture filtering, in either channel.
+            const int changed=frame<42?0:1;
+            const auto filter=[&](std::span<float> samples) {
+                if(frame%42==32)samples[changed+958]=0.92f;
+            };
+            std::vector<float> output,reference;
+            QCOMPARE(stereo.encode(input,48000,true,filter,[&](auto,auto x){output.assign(x.begin(),x.end());}).size(),1);
+            QCOMPARE(mono.encode(speech,48000,true,{},[&](auto,auto x){reference.assign(x.begin(),x.end());}).size(),1);
+            QCOMPARE(output.size(),reference.size()*2);
+            // The input spike must reach only its own channel after the filter delay.
+            constexpr int spike = 479 + squad::VoiceMixer::suppressionDelaySamples();
+            if (frame % 42 <= 32) {
+                for (size_t i = 0; i < reference.size(); ++i)
+                    QVERIFY(std::abs(output[i * 2 + 1 - changed] - reference[i]) < 0.0001f);
+            }
+            if (frame % 42 == 32 + spike / 960) {
+                const size_t sample = 2 * (spike % 960);
+                QVERIFY(std::abs(output[sample + changed] - output[sample + 1 - changed]) > 0.1f);
+            }
+        }
     }
     void suppressionKeepsStereoStreamsIndependent() {
         squad::VoiceMixer stereo(2), left, right;

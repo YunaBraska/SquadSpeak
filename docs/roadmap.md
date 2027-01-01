@@ -2,10 +2,9 @@
 
 See the [voice and room specification](specs/voice-chat.md) for product decisions.
 
-Under U139, the first regular desktop release follows successful automated
-platform and package checks; physical device observations follow the public
-download. The qualification work and known limitations below remain visible.
-Mobile and Store delivery follow the agreed desktop-first order. `Done` means
+This roadmap describes the development branch. Check the [release notes](https://github.com/YunaBraska/SquadSpeak/releases)
+for the contents of a download. For example, [2026.12.28](https://github.com/YunaBraska/SquadSpeak/releases/tag/2026.12.28)
+ships 15 games. Blackout is in development. `Done` means
 the named contract has implementation and automated evidence on the tested
 configuration, not certification of every platform or physical setup.
 
@@ -45,7 +44,7 @@ This review does not certify every physical device or mark mobile release-ready.
 | Spectrum, manual/automatic input cuts and gain, clipping warning | Done | `AudioProcessor`, `SpectrumView`; independent per-microphone Auto flags, conservative rumble reduction and peak protection. 20 recorded voices across 80 clean/rumble cases, persistence and UI contracts. Raw ADC damage remains visible; offline reconstruction is evaluated separately |
 | Remote control without local participation | Done | `LocalChannel`, `VoiceSession`; multi-client channel and UI contracts |
 | Receiver loudness normalization and music attenuation | Done | `VoiceMixer`, output profiles; mixer/audio/UI contracts |
-| Negotiated UDP audio and video with TLS fallback | Done | `MediaTransport`, `LocalChannel`; authenticated ICE/DTLS-SRTP voice and an unordered WebRTC DataChannel for screen frames. Real TLS/UDP impairment, fallback/recovery, maximum-frame, malformed-frame, 64-client and lifetime checks. Quality remains independent per receiver; physical network/load acceptance is below |
+| Negotiated UDP audio and video with TLS fallback | Done | `MediaTransport`, `RoomSocket`, `LocalChannel`; authenticated ICE/DTLS-SRTP voice and an unordered WebRTC DataChannel for screen frames. Real TLS/UDP impairment, fallback/recovery, maximum-frame, malformed-frame, 64-client and lifetime checks. Quality remains independent per receiver; physical network/load acceptance is below |
 | Radio catalog, CRUD, reconnect and shared chat-only bot | Done | `RadioPlayer`; radio/channel/headless/UI contracts. Station availability is external and can change |
 | Language selection and app-authored translations | Done | All 55 agreed languages are selectable: English plus 54 catalogs, with complete source coverage. Session/source/UI contracts and localized desktop/headless startup pass; CLI/JSON tokens stay stable. Technical checks do not imply native-speaker certification |
 | Headless configuration and bot administration | Done | `headless.cpp`; subprocess contracts, bounded history and persisted password commands; no personal user or local audio |
@@ -59,9 +58,9 @@ This review does not certify every physical device or mark mobile release-ready.
 | --- | --- | --- |
 | App Store content safety | Open | U178 excludes central moderation and blanket word censorship. Native channel bans and private blocks exist. Resolve O-31 with App Review, including reporting and external-provider safeguards, before claiming Store readiness. The [review draft](app-review.md) names current limits and submission prerequisites. Direct distribution remains separate |
 | Markdown image rendering | Done | Escaped, formatted and entity-bearing image descriptions render one image per Markdown occurrence. Intentional repeats and code examples remain intact. The existing Qt parser validates each correction. Content tests and compact QML send/display tests cover the path without another Markdown dependency |
-| Network and sustained-load acceptance | In progress | Local ten-minute mono/stereo soaks passed with 64 clients and eight speakers. After the sender scheduling correction, all four real-time mono/stereo and delayed-callback variants pass with both 64 and 128 clients and four speakers. A prior three-minute 128-client/eight-speaker stereo run passed, but a subsequent run lost more than 5% at a listener, so that load is not consistently qualified. Longer 16-speaker runs and 64 simultaneous speakers still miss real-time targets. Intel CI checks controlled delivery with 32 clients/two speakers and admission beyond 64. Other release runners retain realtime 64-client/four-speaker gates. Shared-uplink and cross-device qualification remains. There is no hard 64-person admission cap |
+| Network and sustained-load acceptance | In progress | Local 64-client mono and stereo runs passed for ten minutes with eight speakers. All four real-time variants passed with four speakers and 64 or 128 clients. With per-destination queue accounting, 128 clients and eight stereo speakers met the 95% per-listener target for 180 seconds (9,092,867 of 9,144,000 packets). With 64 clients and 16 stereo speakers, one ten-minute Mac run delivered all 30,240,000 packets with a maximum playback callback gap of 37 ms. An earlier three-minute run had a 112 ms gap. After switching from polling to gap deadlines, the Mac delivered 9,072,000 of 9,072,000 packets in three minutes with 16 stereo speakers (23 ms maximum callback gap). A ten-second burst with all 64 speaking saturated the bounded sender queue both before and after the change. Windows missed the per-listener target with four speakers and delayed callbacks. Repeat that test on Windows with the new timers. Shared uplinks and cross-device playback remain unqualified. These are measurements, not an admission cap. See [test modes](development.md#build-and-test). |
 | Real audio/video quality | In progress | Physical Shure USB reconnection and bidirectional Mac window sharing pass. Linux X11/Wayland and Windows Server 2022 native capture/isolation fixtures pass. Windows 10 execution, Bluetooth, playback-reference clock drift/double-talk, measured A/V synchronization and sustained 4K/30 remain unverified. The 9,000-frame 4K codec run decodes every frame and adapts quality, but averages about 22 fps, with sampled RSS 233 to 248 MiB. U134 allows explicitly labelled computer audio where app-only capture is unavailable. Strong breath overlapping a word onset remains deferred |
-| Office and game sessions | In progress | The iPhone simulator covers the drawer, drafts and switching between chat and hosts in two games. Local tests cover delayed door admission, reconnect and team audio routing. Verify physical keyboards, touch and hearing through a complete reconnect and results. Test the [Android local hotspot](specs/voice-chat.md#local-network-on-android) with a second device. |
+| Office and game sessions | In progress | The iPhone simulator covers compact launches and full lobbies for all 16 games, eight moving office residents, and drawer, draft and host switching in two games. Local tests cover delayed door admission, reconnect and team audio routing. Verify physical keyboards, touch and hearing through a complete reconnect and results. Test the [Android local hotspot](specs/voice-chat.md#local-network-on-android) with a second device. |
 | Compact UI and event feedback | In progress | Public UI contracts cover keyboard/wheel input, compact/RTL layouts, text scaling, contrast, reduced motion, private blocks and host management. Mac microphone access, notification delivery and Focus suppression have device evidence. Visible notification banners remain unverified because active screen capture suppresses them. Simulator layouts do not establish physical mobile usability |
 | Resource and security review | In progress | Complete sustained device/video CPU, RSS and handle measurements. Input limits, authenticated transport, encrypted atomic history, decoder process isolation and bounded media queues have tests. Isolation is not an OS sandbox in direct desktop builds. Private history visibility and cleanup use the committed database, including restart and storage-failure cases. The source package must contain matching dependency sources and licenses. No universal leak-free claim |
 | Supporter sponsorship | In progress | GitHub sign-in, exact-tier eligibility, contributor exemption, encrypted shared cache, seven-day offline limit and desktop/headless integration have local HTTPS tests. Installed Mac sign-in, refresh and restart persistence pass. The tier and checkout link remain unpublished until a real buyer completes payment and activation. No buyer is available. See [O-21](specs/voice-chat.md). Free desktop distribution is independent |
@@ -71,6 +70,11 @@ This review does not certify every physical device or mark mobile release-ready.
 Bluetooth audio devices are distinct from Bluetooth-only app networking, which is not implemented. See O-06/O-11 for platform scope. A feature cannot move to the completed table until its stated exit evidence exists; marking more rows `Done` is not a substitute for finishing them.
 
 ### Office and game ideas
+
+Use the [per-game acceptance checks](specs/channel-games.md#office-and-game-quality)
+for each title and the office. The [transport checks](specs/voice-chat.md)
+exercise inbound and outbound TLS handshakes and negotiated voice fallback
+during a blocked window thread, including the first microphone frame.
 
 The [room and game panel](specs/voice-chat.md#office-rooms) shares one composer.
 The 320, 390, 844 and 1280 pixel layouts cover resizes, dismissal, settings
@@ -89,6 +93,70 @@ and leaving. A furniture checkmark follows confirmation from the room.
   averaged 55 frames/s for Dämmerwald (76 s, peak frame gap 100 ms) and 53
   for Grenzlande (80 s, peak gap 84 ms). These short runs cover active play.
   Sustained load on physical phones remains open.
+
+Other game ideas awaiting a product decision include four in a row,
+Reversi, dots and boxes, memory pairs and a reaction duel. Tangletrail
+already covers the trail mechanic. See [Board Game Arena](https://en.boardgamearena.com/gamepanel?game=connectfour)
+and [AirConsole](https://www.airconsole.com/games/games-for-groups) for reference.
+
+### A shared place to work and play
+
+**Proposed order after game and host qualification.** The following items
+are a backlog, not shipped capabilities. Keep private LAN use independent of
+an account service. Provide the same actions from accessible room controls
+and furniture, using the same permissions, retention and storage.
+
+1. **Everyday work.** Test simultaneous joins behind a shared public address
+   without dropping admission controls. Search across rooms a person can
+   still read. Add replies, threads, mentions and notifications, pins and
+   personal activity. Verify backup and restore, key storage, silent-host
+   CPU and resource use under mixed load. Define room-scoped file access,
+   expiry and size limits before offering general file exchange.
+2. **Life in the office.** Start with notices, inbox and service status.
+   Then presence, optional coffee breaks, meetings and game nights.
+   Local automations should start with opt-in, read-only events.
+   A GitHub connector can run where the user's credentials already live.
+   Scope output to an approved room, keep secrets out of room state and
+   logs, suppress duplicates and support immediate revocation. No arbitrary
+   remote commands, plugin store or general-purpose workflow engine.
+3. **Managed organisations.** Link devices to people. Define room roles,
+   central suspension, an audit log, SSO and directory lifecycle. Prove
+   monitoring, restore and recovery objectives before choosing an HA design.
+   Test a host outage during a live session and avoid two writable owners.
+
+| Office object | Existing action or proposed use |
+| --- | --- |
+| Mailbox | Personal mentions, whispers and assignments. Only the recipient sees previews. |
+| Noticeboard | Room pins and decisions. |
+| Wall calendar | Scheduled meetings, absences and game nights. |
+| Filing cabinet | Room documents and shared links. |
+| Status screen | GitHub, CI and service health with private details filtered. |
+| Reception bell | Guest requests and invitations using room admission. |
+| Coffee machine | Invite available colleagues to an optional break. |
+| Focus light | Available, busy and focused. No automatic microphone changes. |
+| Ballot box | Open the planned host poll described in U170. |
+| Kanban board | Tasks and assignees. |
+| Team board | Shared goals and achievements. |
+| Arcade cabinet | Start existing games and later schedule tournaments. |
+| Community garden | Unlock decorations together with no access or play advantage. |
+
+**Identity proposal for discussion.** In an opt-in managed host, use one
+host-local member ID for room grants. Bind several independently verified
+device keys to it. Removing a lost phone revokes its sessions only. Suspending
+the member denies every linked device, including reconnects, and disconnects
+active sessions. Keep device-level consent for remote control. Existing
+personal spaces retain device-based admission.
+
+For SSO, let the host verify a sign-in and link a unique
+[issuer and subject](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)
+to that member. Use a single registered relying party per organisation
+to avoid treating pairwise subjects from different clients as identical.
+Use the [system browser and PKCE](https://www.rfc-editor.org/rfc/rfc8252)
+for a native flow, with no embedded client secret. Require a verified device
+binding and explicit approval to link existing accounts. Never merge histories
+or transfer permissions by email or display name. Define deprovisioning,
+offline grace and emergency recovery before enabling SSO. A successful
+sign-in alone cannot report a later termination.
 
 ## TeamSpeak interoperability
 
@@ -147,7 +215,7 @@ bounded in-session cache, without server history or offline delivery. SquadSpeak
 images, radio hosting, screen sharing and receiver-specific quality negotiation
 do not become TS3 protocol features.
 
-## Explicitly after the first release
+## Deferred features
 
 | Work | Status | Scope owner |
 | --- | --- | --- |
@@ -157,7 +225,7 @@ do not become TS3 protocol features.
 | Voice changer and optional speech clarity processing | Planned | U126, SS-167/168, O-24; local, simple controls, audible bypass; no guaranteed studio-quality or voice-identity conversion |
 | Host-created chat polls | Planned | U170, SS-182, O-29; chat "+", single/multiple choice, editable options, aggregate results and closing. Reuse chat infrastructure. Resolve the remaining lifecycle rules before implementation |
 
-## Next implementation order
+## Provider scope
 
 Mumble is integrated under U179 and SS-188/189 through the shared host/channel/chat
 interface, nested channels, Opus voice, PTT and private text. The client contracts
@@ -172,8 +240,9 @@ and offers without DTLS. It is not integrated or shipped. Account UX, outgoing c
 NAT traversal and reuse of the app's capture/playback path still need implementation
 and independent-client tests. IRC remains deferred because it provides text chat.
 
-Continue U173 with capture-stage and codec comparisons and sustained resource
-qualification. New media admission pauses during shared audio backlog or slow screen encoding. Large
+## Qualification order
+
+New media admission pauses during shared audio backlog or slow screen encoding. Large
 member lists use bounded, acknowledged transfers without interrupting chat. On-demand channel search filters host, channel, address and private
 contacts without changing voice participation or drafts. Unchanged native/TS
 presence and roster payloads are suppressed per connection. Reconnect sends the current state again. Native TS text
@@ -182,7 +251,7 @@ conversation, with exclusive Voice activation/PTT controls and a combined
 threshold meter. Unread marks follow the foreground chat position, and opening
 a chat does not imply voice participation.
 
-1. Finish automated sustained load, shared-uplink impairment and measured A/V timing/resource checks. Physical hearing, device and Apple notification observations use the [short prepared handoff](development.md#device-checks-with-limited-human-time), retaining scoped prior results under U138. Do not wait for user availability to run technical tests. Measure conversation output, not only packet delivery.
-2. Close direct distribution gates, then mobile/Store delivery; merchant approval, signing accounts and device access remain separate from implementation work.
+1. Compare capture stages and codecs (U173). Finish automated sustained load, shared-uplink impairment and measured A/V timing/resource checks. Physical hearing, device and Apple notification observations use the [short prepared handoff](development.md#device-checks-with-limited-human-time), retaining scoped prior results under U138. Do not wait for user availability to run technical tests. Measure conversation output, not only packet delivery.
+2. Check each direct desktop release before mobile and Store delivery. Track sponsorship, signing accounts and device access separately.
 
 Keep one owner and execution path per capability. Do not split `LocalChannel` merely to reduce lines; an extraction must remove existing responsibilities. Translation catalogs and meaningful negative tests are data/evidence, not implementation bloat.

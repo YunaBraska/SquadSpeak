@@ -157,12 +157,12 @@ bool LocalChannel::setPrivateBlocked(const QString& id, bool blocked) {
     return c && !c->privatePeer.isEmpty() && sendChatCommand(*c, {{"kind", "block"}, {"value", blocked}});
 }
 
-void LocalChannel::rememberPrivatePeer(QSslSocket* socket, bool joining) {
+void LocalChannel::rememberPrivatePeer(RoomSocket* socket, bool joining) {
     const auto peer = peers_.value(socket);
     if (!peer.joined || peer.controller || !peer.capabilities.contains("private-chat")) return;
     auto* root = service_ ? service_ : this;
     auto records = root->security_.value("privatePeers").toObject();
-    const auto profile = [&](QSslSocket* connection) {
+    const auto profile = [&](RoomSocket* connection) {
         const auto current = peers_.value(connection);
         auto record = records.value(current.id).toObject();
         record.insert("name", current.name); record.insert("avatar", current.avatar);
@@ -262,7 +262,7 @@ void LocalChannel::publishPrivate(const QString& id, const QJsonObject& payload)
     }
 }
 
-void LocalChannel::hostPrivate(QSslSocket* socket, const QJsonObject& payload) {
+void LocalChannel::hostPrivate(RoomSocket* socket, const QJsonObject& payload) {
     auto* root = service_ ? service_ : this;
     const auto sender = peers_.value(socket).id;
     const auto kind = payload.value("kind").toString();
@@ -415,7 +415,7 @@ bool LocalChannel::sendPrivate(Client& c, const QString& text, const QByteArray&
         if (!c || c->pending.value("request") != request) return;
         try {
             if (!error.isEmpty()) throw std::runtime_error(error.toStdString());
-            if (c->blockedByMe || c->blockedByPeer || !privateTransport(c->deviceId)) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local channel is not ready."));
+            if (c->blockedByMe || c->blockedByPeer || !privateTransport(c->deviceId)) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local room or message is not ready."));
             auto messageText = text; QJsonObject content;
             const auto binding = context(c->deviceId, id, request, ownId());
             if (!png.isEmpty()) {

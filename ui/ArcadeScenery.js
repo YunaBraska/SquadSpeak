@@ -20,9 +20,35 @@ function calendar(stamp,south) {
 function solar(minutes,rise,set) {
     const phase=Math.max(0,Math.min(1,(minutes-rise)/Math.max(1,set-rise)))
     const twilight=Math.max(0,Math.min(1,(Math.min(minutes-rise,set-minutes)+38)/76))
-    const night=((minutes-set+1440)%1440)/Math.max(1,1440-set+rise)
-    return {x:2*phase-1,height:Math.sin(phase*Math.PI),light:twilight*twilight*(3-2*twilight),
-            moonX:2*Math.min(1,night)-1,moonHeight:Math.sin(Math.PI*Math.min(1,night))}
+    // Wrap the moon's path at solar noon, while it is invisible.
+    const nightMinute=minutes < (rise+set)/2 ? minutes+1440 : minutes
+    const night=Math.max(0,Math.min(1,(nightMinute-set)/Math.max(1,1440-set+rise)))
+    const light=twilight*twilight*(3-2*twilight)
+    const x=2*phase-1,height=Math.sin(phase*Math.PI)
+    const moonX=2*night-1,moonHeight=Math.sin(night*Math.PI)
+    return {x,height,light,moonX,moonHeight,
+            direction:x*light+moonX*(1-light),elevation:height*light+moonHeight*(1-light)}
+}
+function skyLights(c,sun,center,travel,base,lift,r) {
+    c.save()
+    for(const moon of [false,true]) {
+        const visibility=moon ? 1-sun.light : sun.light
+        if(visibility<=0)continue
+        const x=center+travel*(moon?sun.moonX:sun.x), y=base-lift*(moon?sun.moonHeight:sun.height)
+        const tint=moon?"#d7edff":"#fff4ca"
+        c.globalAlpha=visibility
+        glow(c,x,y,3*r,3*r,tint,.68)
+        oval(c,tint,x,y,r,r)
+        if(moon)oval(c,"#34466b",x+r*.36,y-r*.2,r*.76,r*.76)
+    }
+    c.restore()
+}
+function tintMix(hex,other,t) {
+    if(t<=0)return hex
+    if(t>=1)return other
+    const a=parseInt(hex.slice(1),16),b=parseInt(other.slice(1),16)
+    const n=s=>Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t)
+    return "rgb("+n(16)+","+n(8)+","+n(0)+")"
 }
 // Shared furniture is also used in miniature on the islands and castle terraces.
 function box(c,x,y,w,h,r,ink) {
@@ -284,6 +310,7 @@ function broadleaf(c,x,y,height,tones=foliage[0]) {
     c.restore()
 }
 function skyline(c,w,h,key,tones,lights) {
+    const opacity=c.globalAlpha
     for(let layer=0;layer<3;layer++) {
         c.fillStyle=tones[layer]
         for(let i=0;i<48;i++) {
@@ -292,8 +319,10 @@ function skyline(c,w,h,key,tones,lights) {
             c.fillRect(x,roof,w/47+1,h*.17)
             if(a%4===0) c.fillRect(x+w/94,roof-h*.05,1,h*.05)
             if(lights && a%3===0) {
+                c.globalAlpha=opacity*lights
                 c.fillStyle="#ebc28b"
                 c.fillRect(x+w/380,roof+h*.008,Math.min(2,w/130),Math.min(2,h/80))
+                c.globalAlpha=opacity
                 c.fillStyle=tones[layer]
             }
         }
@@ -326,6 +355,52 @@ function branch(c,seed,season) {
         }
         c.restore()
     }
+}
+
+// Irregular breaks in the canopy. Use a separate stream so adding artwork
+// never shifts terrain, objects or playable lanes. Baked into the ground.
+function dapple(c,w,h,seed,winter) {
+    if(w<32 || h<32)return
+    const r=randomFor(seed^0x7d8b), span=Math.min(w,h)
+    c.save()
+    for(let i=0;i<6;i++) {
+        const x=i%2 ? w : 0, y=(Math.floor(i/2)+r()*.78)*h/3
+        c.save();c.translate(x,y);c.scale(x?-1:1,1)
+        const size=span*(.14+r()*.115)
+        glow(c,0,0,size*1.6,size,"#102d48",winter ? .30 : .40)
+        for(let j=0;j<12;j++) {
+            const a=r()*size,b=(r()-.5)*size*1.3,d=size*(.045+r()*.14)
+            polygon(c,j%4 ? "#130e2944" : "#1cfff6c4",
+                [a-d,b,a-d*.21,b-d*.64,a+d,b-d*.36,a+d*.38,b+d*.45,a-d*.58,b+d*.48])
+        }
+        c.restore()
+    }
+    const shaft=c.createLinearGradient(0,0,0,h*.88)
+    shaft.addColorStop(0,winter?"#48edffff":"#45ffec9e")
+    shaft.addColorStop(1,"#00fff4ca")
+    for(const f of [.18,.27,.54,.56]) {
+        const x=w*f,s=span*((f===.18 || f===.56) ? .064 : .015)
+        polygon(c,shaft,[x,0,x+s,0,x+span*.43+s*2,h*.88,x+span*.43,h*.88])
+    }
+    c.restore()
+}
+
+// A broken reflection, broad in the foreground. Short horizontal strokes
+// stay visually distinct from links, occupied cells and navigation arrows.
+function sunTrack(c,w,h,seed,x,y,cold) {
+    if(w<32 || h<32)return
+    const r=randomFor(seed^0x85ec),u=Math.min(w,h)
+    c.save()
+    glow(c,x,y,u*.54,u*.67,cold?"#6cddff":"#ffdc9b",.26)
+    for(let i=0;i<64;i++) {
+        const t=r(),sy=y+u*.58*t
+        if(sy>=h)continue
+        const dx=(r()+r()-1)*u*(.13+.28*t),tx=x+dx+u*.065*Math.sin(t*7)
+        const s=u*(.006+r()*.046)*(1.12-.5*t)
+        c.globalAlpha=(.22+.48*r())*(1-t)
+        polygon(c,cold?"#b8ffff":"#fff2c3",[tx-s,sy,tx,sy-u*.003,tx+s,sy-u*.001,tx+s*.19,sy+u*.002])
+    }
+    c.restore()
 }
 
 // Broken planes of colour, baked into the existing map texture. The long
@@ -367,32 +442,112 @@ function escarpment(c,x,y,width,depth,seed,ice) {
 // One baked set of cut stones per board. Pieces, legal targets and ownership
 // are independent overlays, so no repaint is needed when the turn changes.
 function paving(c,cols,rows,hex,ruins,board) {
-    const stone=ruins ? ["#914d46","#853e42"] : ["#33636d","#20445a"]
-    const faces=ruins ? ["#ab6752","#733e47"] : ["#407582","#274c63"]
-    const diamond=[.5,.36,.6,.48,.5,.61,.4,.48]
+    const slabs=ruins ? [["#be7855","#a25543","#733941"],["#a85b47","#87433e","#592e3e"]]
+                       : [["#559295","#346777","#234457"],["#386b7b","#244e63","#19334c"]]
+    // Gradients stay in stone coordinates. Reuse both finishes across the
+    // board and vary the cut, so rows never look like repeated buttons.
+    const faces=slabs.map(tones=>{
+        const finish=c.createLinearGradient(.2,0,.68,1)
+        finish.addColorStop(0,tones[0]);finish.addColorStop(.54,tones[1]);finish.addColorStop(1,tones[2])
+        return finish
+    })
     const path=hex?[.5,.012,.97,.244,.97,.737,.5,.969,.03,.737,.03,.244]:
                    [.08,.015,.92,.015,.985,.08,.985,.856,.919,.921,.08,.921,.015,.856,.015,.08]
+    const lit=hex?[.03,.244,.5,.012,.97,.244,.5,.083,.086,.28,.03,.737]:
+                  [.015,.08,.08,.015,.92,.015,.985,.08,.12,.064,.055,.12,.015,.856]
+    const rim=hex?[.03,.737,.5,.969,.97,.737,.97,.244,.905,.69,.5,.88]:
+                  [.015,.856,.893,.839,.985,.08,.985,.856,.919,.921,.08,.921]
+    const random=randomFor(91*rows+cols), half=Math.floor(cols/2)
     c.save()
     for(let i=0;i<rows*cols;i++){
         const x=i%cols,y=Math.floor(i/cols)
-        if((hex && Math.abs(x+y-8)>4)||board?.[i]?.void)continue
+        if((hex && Math.abs(x+y-2*half)>half)||board?.[i]?.void)continue
         const alt=(x+y)%2
-        c.save();c.translate(x+(hex?(y-4)*.5:0),y+(hex?(4-y)*.1339746:0))
-        c.translate(0,.068);polygon(c,"#0c1828",path);c.translate(0,-.068)
-        polygon(c,stone[alt],path)
-        polygon(c,faces[alt],hex?[.5,.03,.96,.25,.37,.6,.04,.68,.04,.25]:
-                                  [.025,.08,.08,.02,.92,.02,.96,.08,.35,.55,.026,.64])
-        polygon(c,"#53ffdfa2",hex?[.03,.244,.5,.012,.97,.244,.5,.086]:
-                                      [.015,.08,.08,.015,.92,.015,.985,.08,.12,.064,.05,.7])
-        polygon(c,"#40122639",hex?[.03,.737,.5,.969,.97,.737,.5,.90]:
-                                      [.015,.856,.919,.838,.985,.45,.985,.856,.919,.921,.08,.921])
-        if(ruins) {
-            polygon(c,"#37ffcf96",diamond)
-            if((x+y*3)%5===0)polygon(c,"#55402332",[.12,.14,.37,.31,.29,.33,.41,.54,.22,.33,.3,.31])
+        c.save();c.translate(x+(hex?(y-half)*.5:0),y+(hex?(half-y)*.1339746:0))
+        // Extend only exposed south faces. A hex can have one exposed
+        // half and a neighbour on the other, so draw each half separately.
+        const bottom=ruins ? y===rows-1 : board?.[i+cols]?.void
+        if(bottom || hex && (x===0 || x+y===3*half)) {
+            const depth=.27+random()*.23
+            for(const side of [-1,1]) {
+                if(!bottom && (side<0 ? x!==0 : x+y!==3*half))continue
+                const a=side<0 ? .013 : .987,b=hex?.72:.87,mid=hex?.97:.87
+                const edge=ruins ? "#d59055" : "#71c1be"
+                polygon(c,ruins?"#431f37":"#0d2136",[a,b,.5,mid,.5,mid+depth,a-side*.08,b+depth*.75])
+                polygon(c,side<0 ? (ruins?"#814145":"#285565") : (ruins?"#612f3a":"#16374b"),
+                        [a,b,.5,mid,.5,mid+depth*.81,a-side*.10,b+depth*.62])
+                polygon(c,edge,[a,b+.09,.5,mid+.09,.5,mid+.14,a,b+.13])
+            }
+        }
+        c.translate(0,.068);polygon(c,ruins?"#341f32":"#0c1828",path);c.translate(0,-.068)
+        polygon(c,faces[alt],path)
+        const cut=.17+random()*.42, depth=.17+random()*.42
+        polygon(c,"#17fff4d8",hex?[.06,.27,.5,.063,.76,.19,cut,.29,.06,depth]:
+                                      [.055,.08,cut,.045,cut*.72,depth*.62,.055,depth])
+        polygon(c,ruins?"#8bffe3a2":"#818be6e3",lit)
+        polygon(c,"#65122038",rim)
+        // Let light from the horizon catch the north edge of each slab.
+        if(!hex && (i%5===1 || i%7===2)) {
+            polygon(c,ruins?"#24ffcb79":"#239de8f7",[.07,.08,.54,.08,.32,.45,.07,.63])
+            polygon(c,"#1a111630",[.38,.83,.95,.34,.95,.82])
+        }
+        if(random()<.18) {
+            // Small chips stay on the edge, clear of the pawn and move cues.
+            polygon(c,"#720c192b",[.97,.41,.81,.45,.72,.56,.81,.49,.97,.50])
+            polygon(c,"#54ffe4bb",[.97,.50,.81,.49,.97,.54])
         }
         c.restore()
     }
     c.restore()
+}
+
+// Project a mullioned window onto the room, under all interactive items.
+function windowLight(c,w,h,moon) {
+    c.save()
+    const light=c.createLinearGradient(0,0,0,h*.79)
+    light.addColorStop(0,moon?"#5ba8e6ff":"#59fff8c4")
+    light.addColorStop(1,moon?"#00759ff6":"#00ffe997")
+    for(let i=0;i<3;i++) {
+        const x=.16+.126*i
+        for(const y of [0,.28]) {
+            const bottom=y===0 ? .254 : .79
+            const a=(x+y*.52)*w,b=(x+bottom*.52)*w,pane=w*.111
+            polygon(c,light,[a,y*h,a+pane,y*h,b+pane,bottom*h,b,bottom*h])
+        }
+    }
+    c.restore()
+}
+
+function pencil(c,ink) {
+    box(c,-51,-4,163,14,4,"#562b1427")
+    box(c,-51,-8,144,13,3,ink)
+    box(c,-46,-6,139,3,1,"#64fffbde");box(c,-44,-8,9,13,1,"#ead1a2")
+    polygon(c,"#f9d5a5",[93,-8,118,-2,93,5])
+    polygon(c,"#36283a",[110,-4,119,-2,110,1])
+}
+
+// The three words carry no star rating. The illustration tells the author
+// whether the next action is drawing a clue or guessing letters.
+function wordCard(c,draw) {
+    if(draw) {
+        c.rotate(-.16)
+        box(c,-28,-18,60,44,4,"#760c111d")
+        box(c,-30,-22,60,44,4,"#ffebc1")
+        c.beginPath();c.moveTo(-21,9);c.bezierCurveTo(8,-38,-22,12,4,6)
+        c.strokeStyle="#21658c";c.lineWidth=3;c.stroke()
+        c.translate(5,6);c.rotate(2.42);c.scale(.34,.44);c.translate(-119,2)
+        pencil(c,"#f38a4a")
+    } else {
+        for(const side of [1,-1]) {
+            c.save();c.scale(side,1)
+            polygon(c,"#b35b37",[0,0,36,-16,36,22,6,24,0,27])
+            polygon(c,"#eab26a",[0,-10,33,-17,33,18,8,19,0,24])
+            polygon(c,side===1?"#ffedbc":"#fff7dd",[0,-14,9,-20,29,-22,29,14,9,16,0,21])
+            for(let i=-9;i<12;i+=7)line(c,6,i,23,i-3,1.8,"#a16b4b")
+            c.restore()
+        }
+        polygon(c,"#cb3e59",[15,-21,23,-22,23,1,19,-2,15,2])
+    }
 }
 
 // The interactive paper remains a 400:260 sheet for every drawing client.
@@ -422,11 +577,7 @@ function desk(c,w,h,paperW,paperH) {
             c.scale(s,s)
             for(let j=0;j<3;j++){
                 c.save();c.translate(-115,(j-1)*21);c.rotate((j-1)*.059)
-                box(c,-51,-4,163,14,4,"#562b1427")
-                box(c,-51,-8,144,13,3,colors[side*2+j])
-                box(c,-46,-6,139,3,1,"#64fffbde");box(c,-44,-8,9,13,1,"#ead1a2")
-                polygon(c,"#f9d5a5",[93,-8,118,-2,93,5])
-                polygon(c,"#36283a",[110,-4,119,-2,110,1]);c.restore()
+                pencil(c,colors[side*2+j]);c.restore()
             }
             c.rotate(-.16)
             // Loose curls and a sharpened point look like studio materials,
@@ -442,6 +593,7 @@ function desk(c,w,h,paperW,paperH) {
         }
         c.restore()
     }
+    windowLight(c,w,h,false)
     box(c,l+2,t+6,paperW,paperH,3,"#88251121")
     box(c,l-3,t-3,paperW+6,paperH+7,2,"#f3d09d")
 }
@@ -465,6 +617,7 @@ function library(c,w,h) {
         }
         box(c,0,y-3,w,6,0,"#35192e");box(c,0,y-5,w,2,0,"#d59860")
     }
+    windowLight(c,w,limit,false)
     const r=Math.min(w*.35,limit*.68)
     glow(c,mid,limit*.48,r*1.72,r*1.4,"#ffbe64",.83)
     const y=limit*.56
@@ -499,7 +652,25 @@ function sanctuary(c,w,h,seed,ruins) {
     c.fillStyle=sky;c.fillRect(0,0,w,h)
     const sun=w*(.3+rand()*.4)
     glow(c,sun,h*.175,135,135,ruins?"#ffd996":"#99fbff",.85)
-    oval(c,ruins?"#fff0b5":"#e6ffff",sun,h*.175,38,38)
+    const skyInk=ruins?"#ffd37e":"#97eaff"
+    // Broken rings and a rim-lit satellite frame the summit. The same
+    // scene reads as a solar ruin or a night shrine on the two boards.
+    c.save();c.translate(sun,h*.175);c.rotate(ruins?-.28:.26)
+    for(const radius of [58,64,92]){
+        c.beginPath();c.arc(0,0,radius,.17,Math.PI*1.94)
+        c.lineWidth=radius===58?2:1;c.strokeStyle=ruins?"#87ffe6b0":"#71c6faff";c.stroke()
+    }
+    for(let i=0;i<24;i++) {
+        c.rotate(Math.PI/12)
+        line(c,0,-66,0,i%3?-69:-77,1.8,"#9dfff1b5")
+    }
+    glow(c,77,0,23,23,skyInk,.78)
+    oval(c,skyInk,77,0,7,7)
+    oval(c,ruins?"#6a3142":"#314674",79,1,6,6)
+    const disc=c.createLinearGradient(0,-38,0,38)
+    disc.addColorStop(0,"#fffde5");disc.addColorStop(1,skyInk)
+    oval(c,disc,0,0,38,38)
+    c.restore()
     for(let j=0;j<3;j++) {
         const base=(.29+j*.052)*h
         for(let x=-90;x<w+120;x+=72) {
@@ -531,7 +702,9 @@ function cloudKeep(w,h,red) {
     const unit=Math.min(w,h)/460
     return h>w ? [w*.5,red?82*unit:h-38*unit] : [red?w-69*unit:69*unit,h*.48]
 }
-function cloudLane(tall,lane) {return tall?(lane?.685:.315):(lane?.665:.295)}
+// Reserve the same span for the marching files, bridge deck and approaches.
+const cloudBand=.35
+function cloudLane(tall,lane) {return (tall?.5:.48)+(lane?.215:-.215)}
 function paint(c,width,height,scene,seed,season=seed%4) {
     c.reset()
     const scale=Math.min(width,height)/460, w=width/scale, h=height/scale, tau=Math.PI*2
@@ -584,6 +757,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             oval(x,y,s,s*.57,i%2 ? "rgba(255,243,156,.035)" : "rgba(4,42,49,.048)")
         }
         facets(c,w,h,seed,false)
+        dapple(c,w,h,seed,season===3)
         for(let i=0;i<480;i++) {
             const x=random()*w,y=random()*h,r=1+random()*2
             poly([x-r*2,y-r,x,y,x+r,y-r*1.65,x+r*.6,y+r],i%2 ? gleam : "rgba(14,47,50,.18)")
@@ -620,6 +794,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         box(0,0,w,h,gradient(0,h,water[0],water[1]))
         wash(w*.46,h*.48,Math.min(w,h)*.68,water[2])
         facets(c,w,h,seed,true)
+        sunTrack(c,w,h,seed,w*.32,h*.08,season===3)
         // The pale shallows outline the shelves, leaving a dark shipping channel.
         for(let side of [-1,1]) {
             const x=side<0 ? 0 : w
@@ -739,6 +914,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         // These two mosaics use exactly the same axes as the playable lanes.
         // Leave the central cut open so the silhouettes of large formations read.
         const length=tall?h:w, cross=tall?w:h
+        const halfDeck=cross*cloudBand/2+3
         const local=(u,v)=>tall?[u,v]:[v,u]
         // A ravine separates the two keeps. Light fades below the bridge.
         c.save()
@@ -765,42 +941,44 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             if(!tall)c.transform(0,1,1,0,0,0)
             c.translate(axis,0)
             const n=Math.max(16,Math.floor(length/22)),step=length*.76/n
-            const haze=c.createLinearGradient(-46,0,46,0)
+            const haze=c.createLinearGradient(-halfDeck,0,halfDeck,0)
             for(const [p,col] of [[0,"#00dcac68"],[.28,"#83dfbc80"],[.53,"#a4edd49b"],[.8,"#7dd4b679"],[1,"#00dcac68"]])
                 haze.addColorStop(p,col)
-            box(-46,length*.12,92,length*.76,haze)
+            box(-halfDeck,length*.12,halfDeck*2,length*.76,haze)
             for(let i=0;i<n;++i){
                 const y=length*.12+i*step
                 if(Math.abs(y-cut)<step*1.35)continue
                 for(const side of [-1,1]){
-                    const x=(5+random()*24)*side
+                    const x=(5+random()*halfDeck*.74)*side
                     const b=2+random()*5,d=1+random()*3
                     poly([x-b,y,x,y-d,x+b,y-1,x+b*.8,y+d,x-b,y+d],"#6c957556")
                     poly([x-b,y,x,y-d-1,x+b,y-2,x+b*.8,y+1,x-b,y+d-1],"#98ffebbf")
                 }
             }
             c.save()
-            c.translate(0,cut);c.scale(1.48,1.77);c.translate(0,-cut)
-            box(-36,cut-23,72,46,"#503549")
-            for(let i=-2;i<=2;i++) {
-                box(-34,cut+i*9-4,68,8,i%2?"#b76a39":"#d49350")
-                box(-33,cut+i*9-4,66,2,"#f0c07b")
-            }
-            for(const sign of [-1,1]){
-                const y=length/2+sign*21
-                box(-38,y-4,76,8,"#46344c")
-                box(-39,y-4,78,3,"#ffc76e")
-                for(const x of [-36,36]){
-                    poly([x-7,y,x,y-11,x+7,y,x,y+11],"#392944")
-                    poly([x-5,y,x,y-8,x+5,y,x,y+8],"#f3bf69")
-                    poly([x-3,y,x,y-5,x+3,y,x,y+5],"#93f5ff")
+            c.translate(0,cut)
+            box(-halfDeck,-42,2*halfDeck,84,"#503549")
+            // Stagger the joints, keeping the deck quieter than the fighters.
+            for(let i=0;i<7;i++) {
+                const y=i*10-34
+                box(-halfDeck+2,y,2*halfDeck-4,9,i%2?"#a76743":"#b77a4c")
+                box(-halfDeck+2,y,2*halfDeck-4,1,"#e9b574")
+                for(let x=-halfDeck+20+(i%2)*26;x<halfDeck-5;x+=53) {
+                    box(x,y,1.5,9,"#693e36")
+                    box(x-3,y+3,1.5,2,"#f1c48f")
                 }
+            }
+            for(const sign of [-1,1]) {
+                const y=sign*38
+                box(-halfDeck-2,y-5,2*halfDeck+4,10,"#563947")
+                box(-halfDeck-2,y-4,2*halfDeck+4,3,"#dfaa64")
+                box(-halfDeck+4,y,2*halfDeck-8,3,"#90623f")
             }
             c.restore()
             c.restore()
             // Half-buried shoulder stones and pairs of signal fires line the approaches.
             for(const sign of [-1,1]) for(const dir of [-1,1]) {
-                const [x,y]=local(axis+sign*56,cut+dir*44)
+                const [x,y]=local(axis+sign*(halfDeck+1),cut+dir*44)
                 stone(c,x,y+6,10)
                 glow(c,x,y-6,29,25,"#ffc33d",.86)
                 poly([x-6,y+2,x+1,y-20,x+6,y-2,x,y+6],"#ff7b32")
@@ -814,13 +992,13 @@ function paint(c,width,height,scene,seed,season=seed%4) {
             else pine(c,x,y+14,21+random()*22,leaves)
         }
         const [cx,cy]=local(mid,length*.5)
-        wash(cx,cy,57,"#afffe49a")
+        wash(cx,cy,27,"#afffe46a")
         for(let j=0;j<8;j++){
             c.save();c.translate(cx,cy);c.rotate(j*tau/8)
-            poly([-7,0,0,-29,7,0],"#61475c");poly([-4,0,0,-25,4,0],"#ffdd8f")
+            poly([-5,0,0,-16,5,0],"#61475c");poly([-3,0,0,-13,3,0],"#ffdd8f")
             c.restore()
         }
-        oval(cx,cy,10,10,"#594059");oval(cx,cy,7,7,"#aaf4ff")
+        oval(cx,cy,6,6,"#594059");oval(cx,cy,4,4,"#aaf4ff")
         for(const red of [false,true]) {
             const [x,y]=cloudKeep(w,h,red)
             glow(c,x,y,107,82,red?"#ff7848":"#4bd9ff",.52)
@@ -875,6 +1053,7 @@ function paint(c,width,height,scene,seed,season=seed%4) {
         box(0,0,w,h,gradient(0,h,"#171734","#261731"))
         wash(w*.45,h*.44,Math.max(w,h)*.69,ink)
         // Gold pinpricks, fountain-pen strokes and pencils frame the steady writing surface.
+        windowLight(c,w,h,true)
         for(let i=0;i<100;++i) {
             const x=random()*w,y=random()*h,r=random()*2+.4
             oval(x,y,r,r,i%3 ? "#ebdeff55" : "#f5cc84b0")

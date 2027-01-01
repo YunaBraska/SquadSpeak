@@ -21,7 +21,12 @@ function exposedEdge(room,x,y,side) {
     const neighbor=[[0,-1],[1,0],[0,1],[-1,0]][side]
     return !!neighbor && inside(room,x,y) && !inside(room,x+neighbor[0],y+neighbor[1])
 }
-function edgeRect(x,y,side) {
+function edgeRect(x,y,side,interior=false) {
+    if(interior) {
+        const left=60*x, top=72+48*y
+        return side%2 ? [left+(side===1?60:0)-6,top,12,48] :
+                        [left,top+(side===2?48:0)-6,60,12]
+    }
     return [60*x+(side===1?48:0),side===0 && y===0?0:72+48*y+(side===2?36:0),
         side%2?12:60,side===0 && y===0?72:side%2?48:12]
 }
@@ -33,6 +38,64 @@ function wallOverrides(room) {
                       material:code&7,finish:code>>3})
     }
     return records
+}
+function partition(room,x,y,side) {
+    const key=(x-(side===3?1:0)).toString(36)+(y-(side===0?1:0)).toString(36)+(side%2?1:2)
+    const edges=room.partitions||""
+    for(let i=0;i<edges.length;i+=4)if(edges.slice(i,i+3)===key)return parseInt(edges[i+3],36)
+    return -1
+}
+// Both floor tiles share the same threshold. A tap always aims across it.
+function crossingAt(room,me,x,y,px,py) {
+    const distances=[py,60-px,48-py,px]
+    let side=-1
+    for(let i=0;i<4;i++) {
+        if(distances[i]>8 || (side>=0 && distances[i]>=distances[side]))continue
+        if(partition(room,x,y,i)===7)side=i
+    }
+    if(side<0)return null
+    const dx=[0,1,0,-1][side],dy=[-1,0,1,0][side]
+    if((me.x-x)*dx+(me.y-y)*dy>0)return {x,y,throughSide:side}
+    return {x:x+dx,y:y+dy,throughSide:(side+2)%4}
+}
+function dividers(c,room) {
+    const edges=room.partitions
+    for(let i=0;i<edges.length;i+=4) {
+        const x=parseInt(edges[i],36),y=parseInt(edges[i+1],36)
+        const vertical=edges[i+2]==="1",code=parseInt(edges[i+3],36)
+        const span=vertical?48:60,door=code===7
+        const base=door?"#aa7346":wallTrim(room,code&7)
+        c.save()
+        c.translate(60*(x+(vertical?1:0)),72+48*(y+(vertical?0:1)))
+        if(vertical)c.rotate(Math.PI/2)
+        box(c,0,-1,span,10,3,"#52221c24")
+        if(door) {
+            box(c,0,-4,span,8,2,"#f0ca82")
+            box(c,8,-2,span-16,4,2,"#966344")
+            // Two open leaves, seen from above. Leave the walking lane clear.
+            for(const sign of [-1,1]) {
+                c.save()
+                c.translate(sign<0?span-7:7,-3)
+                c.rotate(sign*1.17)
+                const leaf=span/2-8
+                box(c,0,-3,leaf,7,2,"#593a2a")
+                box(c,0,-2,leaf-1,4,1,"#d69d5c")
+                oval(c,leaf-4,2,2,2,"#ffdf75")
+                c.restore()
+            }
+        }
+        for(const [a,w] of (door?[[0,9],[span-9,9]]:[[0,span]])) {
+            box(c,a,-6,w,12,2,tint(base,-.42))
+            box(c,a,-9,w,12,2,base)
+            box(c,a,-9,w,3,1,tint(base,.46))
+            if(!door) {
+                for(let j=8;j<w;j+=14)box(c,j,-6,1,7,0,tint(base,-.23))
+                finish(c,code>>3,a,-8,w,9,true)
+            }
+            for(const end of [a,a+w-5])box(c,end,-10,5,14,1,tint(base,.18))
+        }
+        c.restore()
+    }
 }
 function wallOverride(room,x,y,side) {
     const key=x.toString(36)+y.toString(36)+side, walls=room.walls||""
@@ -125,6 +188,15 @@ function shifted(rooms,at,draft) {
     }
     return plan
 }
+// Use the same perimeter and occupancy rules when adding or moving a door.
+function canOpen(room,side,x,y,taken) {
+    const offset=side%2?y:x
+    if(offset<1 || offset>=(side%2?room.h:room.w)-1)return false
+    const location=edge(room,side,offset)
+    return location.x===x && location.y===y && inside(room,x,y) &&
+        (side!==0 || !room.items.some(v=>v[5]===1 && v[0]===x)) &&
+        !taken.some(d=>d.x===x && d.y===y)
+}
 // Openings exclude only the selected door, so parallel doors remain obstacles.
 function openings(rooms,at,exclude) {
     const room=rooms[at], taken=connected(rooms,at,"").filter(d=>d.id!==exclude)
@@ -132,8 +204,7 @@ function openings(rooms,at,exclude) {
         const span=side%2?room.h:room.w, mid=Math.floor(span/2), free=[]
         for(let i=1;i<span-1;++i) {
             const cell=edge(room,side,i)
-            if(!inside(room,cell.x,cell.y) || (!side && room.items.some(v=>v[5]===1 && v[0]===i)))continue
-            if(!taken.some(d=>d.x===cell.x && d.y===cell.y))free.push(i)
+            if(canOpen(room,side,cell.x,cell.y,taken))free.push(i)
         }
         return free.sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)||a-b)
     })
@@ -270,12 +341,12 @@ const icons=["🪵","🛋️","🪴","💡","🌴","🪑","📚","📺","🖥️
              "⏰","🗄️","🛞","📝","🪴","📷","🧋","🎮","🥇","🪭","🪆","🔭","🐠","🖌️","💿","🧩",
              "💻","🖥","▥","▭","▦","▰","⬭","◇","▤","▨","☀","🍵","S","XL",
              "🍳","🧊","🚰","▧","🚽","🛁","🚿","🪞","🚰","🚪","▤","🛌","🪷","🌷","🌿","🪨","▤","▥","⛱","☕","🎧","🥣","🧺","🎾","🪑","🏮","🌲","☎",
-             "🌀","🎋","🏮","🏮","⛩","🍵","🌸","🪑","🎛","🔊","🥤","💺","🖥","💡","⛺","🪘","🎊","🛋","🍽","🌟","🥞","🎆","🎐","🔥","🎀","◠","▥","▤"]
-const luminous=new Set([3,74,103,108,109,119,122,125,127,128,129])
+             "🌀","🎋","🏮","🏮","⛩","🍵","🌸","🪑","🎛","🔊","🥤","💺","🖥","💡","⛺","🪘","🎊","🛋","🍽","🌟","🥞","🎆","🎐","🔥","🎀","◠","▥","▤","🗄️","💡","📀","📚","🫖"]
+const luminous=new Set([3,74,103,108,109,119,122,125,127,128,129,135])
 const pets=["∅","🐈","🐕","🐇","🐢","🦊","🐥","🐧","🐼","🦜","🐸","🦔"]
 const hats=["∅","🎓","🎩","👑","🧢","👒","🎀","🪖","🎃","👻","🎄","🎅","🦌","🌸","🌻","🎧","🤠","☃️","🕶️","🦇","🐱","🐻","🪐","🍄",
             "🐸","🦊","🐼","🦉","🐙","🐰","🦄","🌈","🌙","🎂","👓","🥽"]
-const moods=["∅","👋","☕","🎧","💡","🤒","💤","AFK","🍜","⏳","💻","📞","🙌","👍","👎","❤️","😂","🥳","😮","😅","😢","🤔","🙈","👀","🔥","👏","💯","✅","🎉","🎂","🚀","🙏"]
+const moods=["∅","👋","☕","🎧","💡","🤒","💤","AFK","🍜","⏳","💻","📞","✋","👍","👎","❤️","😂","🥳","😮","😅","😢","🤔","🙈","👀","🔥","👏","💯","✅","🎉","🎂","🚀","🙏"]
 function box(c,x,y,w,h,r,ink) {
     c.beginPath();c.roundedRect(x,y,w,h,r,r);c.fillStyle=ink;c.fill()
 }
@@ -502,16 +573,26 @@ function rim(c,room,doors,trim,overrides) {
     }
 }
 function steppingStones(c,mid,y,r,season=0) {
+    // The garden and the path tile in the builder use the same fitted slabs.
+    // Keep the walkable centre clear even in snow.
     for(const side of [-1,1]) {
-        const x=mid+side*22,cy=y+side*4,rx=17+r()*5,ry=10+r()*3
-        const stone=season===3?(r()<.5?"#adb9b3":"#bdbdb0"):r()<.5?"#b5b39a":"#d3c7a6"
-        oval(c,x+3,cy+5,rx+2,ry+1,"#713e4841")
-        oval(c,x,cy+2.6,rx,ry,tint(stone,-.35))
-        const face=c.createLinearGradient(x,cy-ry,x,cy+ry)
-        face.addColorStop(0,tint(stone,.43));face.addColorStop(.52,stone);face.addColorStop(1,tint(stone,-.10))
-        oval(c,x,cy,rx,ry,face)
-        oval(c,x-rx*.26,cy-ry*.55,rx*.47,1.6,"#a5fff6e3")
-        for(let i=0;i<3;i++)oval(c,x+(r()-.5)*rx,cy+(r()-.4)*ry,1.4,.8,"#526b665c")
+        const x=mid+side*22,cy=y+side*3,rx=18+r()*3,ry=11+r()*2
+        const winter=season===3
+        const stone=winter?(r()<.5?"#819ba7":"#96a5ab"):r()<.5?"#999e87":"#c3af8b"
+        const cut=3+r()*6, pitch=r()*3-1.5
+        const shape=[-rx,-ry+cut, -rx+cut,-ry+1, rx-6,-ry, rx,-ry+6,
+                     rx-2,ry-4, rx-8,ry, -rx+5,ry-1,-rx,ry-6]
+        c.save();c.translate(x,cy);c.rotate(pitch*.07)
+        oval(c,1,4,rx+2,ry+1,winter?"#51516d89":"#64334526")
+        c.translate(0,3);Landscape.polygon(c,tint(stone,-.42),shape);c.translate(0,-3)
+        const face=c.createLinearGradient(-rx,-ry,rx,ry)
+        face.addColorStop(0,tint(stone,.42));face.addColorStop(.52,stone);face.addColorStop(1,tint(stone,-.17))
+        Landscape.polygon(c,face,shape)
+        Landscape.polygon(c,"#48314350",[rx,-ry+6,rx-2,ry-4,rx-8,ry,-rx+5,ry-1,rx-9,ry-4])
+        Landscape.polygon(c,winter?"#dbf7ffff":"#9dfff9dd",
+            [-rx,-ry+cut,-rx+cut,-ry+1,rx-6,-ry,rx-10,-ry+2,-rx+cut,-ry+(winter?6:3),-rx+1,2])
+        for(let i=0;i<2;i++)oval(c,(r()-.5)*rx,(r()-.5)*ry,1.6,.9,"#54566662")
+        c.restore()
     }
 }
 function floorMaterial(c,room,w,h,season,doors,festival,r) {
@@ -560,6 +641,7 @@ function floorMaterial(c,room,w,h,season,doors,festival,r) {
             Landscape.glow(c,x,y,rx,ry,winter?(i%3?"#efffff":"#597d8c"):(i%3?"#60944c":"#ffeab1"),.14)
             if(i%3===0)Landscape.glow(c,x+rx*.2,y-ry*.23,rx*.62,ry*.58,winter?"#ffffff":"#0c4a49",.12)
         }
+        Landscape.dapple(c,w,h,room.w*317+room.h,winter)
         // The small texture reads as clustered grass or snow, not a dot grid.
         for(let k=0;k<room.w*room.h*5;k++) {
             const x=r()*w,y=r()*h
@@ -797,6 +879,7 @@ function floor(c,room,night,cuts=[],doors=null,season=0,festival="") {
     }
     c.restore()
     if(doors)rim(c,room,doors,trim,overrides)
+    if(room.partitions)dividers(c,room)
     if(night) {c.globalAlpha=(hedge?.30:.42)*Number(night);c.fillStyle="#191747";c.fillRect(0,1,w,h+72)}
     c.restore()
     // Continue the floor below an interior pane, never the outdoor backdrop.
@@ -1044,6 +1127,68 @@ function decor(c,id,col,night) {
     const poly=points=>Landscape.polygon(c,col,points)
     const glow=(x,y,r)=>Landscape.glow(c,x,y,r,r,"#ffd985",.24+.52*night)
     switch(id) {
+    case 134: case 136: { // The tops share the desk mounting plane at -28.
+        const records=id===136, half=records?32:17
+        for(const d of [-1,1]) {
+            line(c,d*(half-6),-6,d*(half-4),4,4,wood)
+            line(c,d*(half-4),1,d*(half-4),4,3,gold)
+        }
+        box(c,-half,-28,half*2,26,3,"#4c3232")
+        if(records) {
+            box(c,-half+3,-24,31,19,1,ink)
+            for(let i=0;i<6;i++) {
+                const x=-27+i*4
+                line(c,x,-6,x+(i>3?4:0),-22,3,[col,cream,"#46ae9a",gold,"#de7763",cream][i])
+            }
+            bevel(c,5,-24,24,19,2,col)
+            oval(c,17,-15,8,8,ink);oval(c,17,-15,5,5,"#65505a");oval(c,17,-15,2,2,gold)
+        } else {
+            for(const y of [-24,-14]) {
+                bevel(c,-15,y,30,10,2,col)
+                box(c,-4,y+3,8,3,1,gold)
+            }
+        }
+        Landscape.polygon(c,tint(col,.29),[-half+3,-37,half-3,-37,half+2,-27,-half-2,-27])
+        bevel(c,-half-2,-28,half*2+4,4,1,col)
+        break
+    }
+    case 135: { // Pleated linen reading light, with a warm pool on the bedside table.
+        if(night>0) {
+            Landscape.glow(c,0,-29,70,64,"#ffab47",.78*night)
+            Landscape.glow(c,0,0,42,13,"#ffbf6a",.8*night)
+        }
+        oval(c,0,-2,14,5,wood);oval(c,0,-4,12,4,gold)
+        bevel(c,-3,-28,6,25,2,"#b97932")
+        oval(c,0,-11,8,8,col);oval(c,-3,-13,2,3,"#b0ffffff")
+        const shade=c.createLinearGradient(-22,0,22,0)
+        shade.addColorStop(0,tint(col,-.24));shade.addColorStop(.42,tint(col,.5))
+        shade.addColorStop(1,col)
+        Landscape.polygon(c,shade,[-13,-49,13,-49,22,-23,-22,-23])
+        for(let i=-2;i<=2;++i)line(c,i*5,-48,i*8,-23,1.3,"#5579523a")
+        oval(c,0,-49,13,3,cream);oval(c,0,-23,22,4,"#9f602f")
+        oval(c,0,-24,21,3,"#ffe4a3")
+        if(night>0)Landscape.glow(c,0,-28,30,22,"#fff4bf",Number(night))
+        break
+    }
+    case 137:
+        for(let i=0;i<3;++i) {
+            const x=-24+i*3,y=-8-i*8
+            bevel(c,x,y,43,9,2,[col,wood,"#448788"][i])
+            box(c,x+6,y+2,37,5,1,cream)
+            line(c,x+14,y+3,x+14,y+10,3,i===2?"#ed735a":gold)
+        }
+        break
+    case 138:
+        oval(c,0,0,32,8,wood);oval(c,0,-3,31,7,gold)
+        oval(c,0,-14,14,13,col);oval(c,0,-26,10,3,col)
+        oval(c,0,-30,3,3,gold)
+        Landscape.polygon(c,col,[-10,-10,-22,-23,-16,-23,-9,-18])
+        oval(c,13,-16,7,8,col);oval(c,14,-16,4,5,wood)
+        for(const x of [-21,22]) {
+            bevel(c,x-7,-11,14,11,4,"#f8e9dc")
+            oval(c,x,-11,7,3,cream);oval(c,x,-11,5,2,"#9b4a25")
+        }
+        break
     case 106: // Transport pad
         oval(c,0,-1,30,13,ink);oval(c,0,-5,29,12,col);oval(c,0,-6,25,10,ice)
         oval(c,0,-6,22,8,"#193963");oval(c,0,-6,16,6,col);oval(c,0,-6,13,4,ice)
@@ -1182,6 +1327,8 @@ function decor(c,id,col,night) {
 // The floor-plane footprint and height of common objects are useful for
 // both contact and projected shadows. The hit areas still belong to Studio.
 function shadowProfile(kind) {
+    if(kind===136)return [63,17,28]
+    if(kind===134)return [34,14,26]
     if([3,4,6,36,79,84,87,104,105,107,110].includes(kind))return [34,15,46]
     if([0,1,7,8,9,10,72,77,83,89,90,102,118,124].includes(kind))return [76,19,30]
     if([103,108,109,119,122,127,129].includes(kind))return [23,11,39]
@@ -1220,11 +1367,24 @@ function gardenTree(c,col,season) {
             Landscape.polygon(c,palette[4],[-w*.65,y-15,0,tip,6,y-22,1,y-20,-4,y-15,-8,y-19,-15,y-14])
             oval(c,-w*.45,y-12,w*.15,2.4,"#c9e7ef")
         }
+        Landscape.polygon(c,"#4520394a",[2,tip,w*.86,y-12,w*.66,y-7,w,y-1,12,y+4,2,y-3])
+        if(season===3) {
+            Landscape.polygon(c,"#a4d5f7ff",[-w+2,y-4,-w*.61,y-8,-10,y-7,-3,y-10,6,y-6,9,y-4,2,y-5,-9,y-3,-14,y-5])
+        }
         line(c,7,y-4,w*.63,y-7,1.3,"#53374e44")
     }
 }
 function gardenLantern(c,col,night) {
     if(night) {
+        c.save();c.globalAlpha*=night
+        const beam=c.createLinearGradient(0,-55,0,12)
+        beam.addColorStop(0,"#91fff7ba");beam.addColorStop(1,"#08ffb054")
+        Landscape.polygon(c,beam,[-9,-54,9,-54,47,5,-47,5])
+        oval(c,0,3,44,12,"#32ffe690")
+        for(const [x,y] of [[-12,-28],[21,-16],[-26,-8],[9,-34],[15,-4]]) {
+            oval(c,x,y,1.3,1,"#efffe3a1")
+        }
+        c.restore()
         Landscape.glow(c,0,5,73,28,"#ffbb58",.62*night)
         Landscape.glow(c,0,-61,56,52,"#ffd479",.82*night)
     }
@@ -1570,9 +1730,8 @@ function item(c,id,paint,turn,night,minutes,edges=0,season=1,mount=0) {
     }
 }
 // The scenery is split between two cached canvases. Moving the camera only translates them.
-function valley(c,w,h,phase,season,weather,seed,nightPhase) {
-    const r=Landscape.randomFor(seed),cloud=weather>0,night=phase<0||phase>1
-    const light=Math.max(0,Math.min(1,.5+Math.min(phase,1-phase)*9))
+function valley(c,w,h,sun,season,weather,seed) {
+    const r=Landscape.randomFor(seed),cloud=weather>0,light=sun.light,phase=(sun.x+1)/2
     const dusk=Math.min(1,Math.max(0,(.18-Math.min(phase,1-phase))*6))
     const sky=c.createLinearGradient(0,0,0,h*.68)
     sky.addColorStop(0,cloud?"#728fa7":"#64b3db");sky.addColorStop(.95,cloud?"#c5ced4":"#ffe6c4")
@@ -1581,14 +1740,11 @@ function valley(c,w,h,phase,season,weather,seed,nightPhase) {
     c.globalAlpha=1-light;c.fillStyle="#182345";c.fillRect(0,0,w,h)
     for(let i=0;i<80;i++)oval(c,r()*w,r()*h*.56,1,1,"#fff9d6")
     c.restore()
-    const size=Math.min(w,h),arc=night?nightPhase:phase,cx=w*(.08+arc*.84)
-    const cy=h*(.32-.21*Math.sin(Math.PI*arc))
-    oval(c,cx,cy,size*.064,size*.064,"#39ffeec3")
-    oval(c,cx,cy,size*.044,size*.044,night?"#fff0c1":"#fff7cd")
-    if(night)oval(c,cx-size*.015,cy-size*.011,size*.037,size*.037,"#1b2646")
+    const size=Math.min(w,h)
+    Landscape.skyLights(c,sun,w*.5,w*.42,h*.32,h*.21,size*.044)
+    const hue=Landscape.tintMix("#3b4563",cloud?"#bacbd6":"#ecf6f7",light)
     for(let i=0;i<(cloud?17:5);i++){
         const x=r()*w,y=h*(.04+r()*.34),s=(.035+r()*.063)*size
-        const hue=night?"#3b4563":cloud?"#bacbd6":"#ecf6f7"
         oval(c,x,y,1.8*s,.24*s,hue);oval(c,x-s*.3,y-.21*s,.8*s,.42*s,hue)
         oval(c,x+s*.54,y-.12*s,.6*s,.34*s,hue)
     }
@@ -1619,13 +1775,14 @@ function valley(c,w,h,phase,season,weather,seed,nightPhase) {
     mist.addColorStop(0,"#000d173f");mist.addColorStop(1,"#0d173f")
     c.save();c.globalAlpha=(1-light)*.68;c.fillStyle=mist;c.fillRect(0,0,w,h);c.restore()
 }
-function treePalette(season,night) {
-    return night?["#132136","#162d47","#1e4057","#365672","#5c7087"]:
-        [["#264957","#306666","#578b75","#87af77","#d1dc8e"],["#143f46","#195852","#24796e","#50a38a","#85c293"],
+function treePalette(season,light) {
+    const shade=["#132136","#162d47","#1e4057","#365672","#5c7087"]
+    const leaves=[["#264957","#306666","#578b75","#87af77","#d1dc8e"],["#143f46","#195852","#24796e","#50a38a","#85c293"],
         ["#633f4a","#8d5144","#b56842","#de9245","#ffc165"],["#32455e","#40627e","#7796ad","#b5d7e3","#f6ffff"]][season]
+    return shade.map((color,i)=>Landscape.tintMix(color,leaves[i],light))
 }
-function grove(c,w,h,season,night,seed) {
-    const r=Landscape.randomFor(seed), tones=treePalette(season,night)
+function grove(c,w,h,season,light,seed) {
+    const r=Landscape.randomFor(seed), tones=treePalette(season,light)
     for(let k=0;k<2;k++){
         const points=[0,h]
         for(let j=0;j<=32;j++){
@@ -1640,9 +1797,8 @@ function grove(c,w,h,season,night,seed) {
         }
     }
 }
-function horizon(c,phase,season,weather,seed,nightPhase) {
-    const r=Landscape.randomFor(seed), night=phase<0 || phase>1
-    const light=Math.max(0,Math.min(1,.5+Math.min(phase,1-phase)*9)), clouds=weather>0
+function horizon(c,sun,season,weather,seed) {
+    const r=Landscape.randomFor(seed),clouds=weather>0,light=sun.light,phase=(sun.x+1)/2
     const blue=Math.max(0,Math.min(1,(Math.min(phase,1-phase)-.02)*7))
     function skyColor(night,dusk,day) {
         const c=day.map((v,i)=>Math.round(night[i]*(1-light)+light*(dusk[i]*(1-blue)+v*blue)))
@@ -1655,34 +1811,38 @@ function horizon(c,phase,season,weather,seed,nightPhase) {
     c.save();c.globalAlpha=1-light
     for(let i=0;i<16;++i)oval(c,r()*104,r()*26,.7,.7,"#fbf2da")
     c.restore()
-    const arc=night?nightPhase:phase, x=20+arc*64,y=34-23*Math.sin(arc*Math.PI)
-    oval(c,x,y,9,9,"#40ffe598");oval(c,x,y,6,6,night?"#fff9de":"#fff3a2")
-    if(night)oval(c,x-3,y-2,5,5,"#373667")
+    Landscape.skyLights(c,sun,52,32,34,23,6)
+    const color=Landscape.tintMix("#626588",clouds?"#e3e3ed":"#fff7e7",light)
+    c.save();c.globalAlpha=.56+light*(clouds?.23:.12)
     for(let i=0;i<(clouds?8:2);++i) {
-        const a=r()*103,b=6+r()*14,color=night?"#90626588":clouds?"#cae3e3ed":"#aefff7e7"
+        const a=r()*103,b=6+r()*14
         oval(c,a,b,13,3,color);oval(c,a-3,b-3,6,4,color)
     }
+    c.restore()
+    const peak=Landscape.tintMix("#3a3b66","#698799",light)
     for(let i=0;i<5;++i){
         const a=i*24, top=19+13*r()
-        Landscape.polygon(c,night?"#3a3b66":"#698799",[a-26,45,a,top,a+27,45])
+        Landscape.polygon(c,peak,[a-26,45,a,top,a+27,45])
         Landscape.polygon(c,"#b2f3ffff",[a-7,top+7,a,top,a+8,top+7,a+2,top+5,a-2,top+7])
     }
     if(seed%3===0) {
         c.save(); c.translate(0,16)
-        Landscape.skyline(c,104,64,seed,night?["#574e75","#39365c","#232746"]:["#99b3bd","#7898a2","#537988"],night)
+        const buildings=["#99b3bd","#7898a2","#537988"]
+        const city=["#574e75","#39365c","#232746"].map((tone,i)=>Landscape.tintMix(tone,buildings[i],light))
+        Landscape.skyline(c,104,64,seed,city,1-light)
         c.restore()
     }
-    box(c,0,38,104,12,0,night?"#474d7c":"#60aecb")
+    box(c,0,38,104,12,0,Landscape.tintMix("#474d7c","#60aecb",light))
     for(let i=0;i<17;i++)box(c,r()*100,39+r()*8,r()*12,1,1,"#63fffbd8")
 }
-function trees(c,season,night,seed) {
-    const r=Landscape.randomFor(seed), tones=treePalette(season,night)
+function trees(c,season,light,seed) {
+    const r=Landscape.randomFor(seed), tones=treePalette(season,light)
     for(let i=0;i<14;i++){
         const x=i*9+1,h=10+r()*9+(i<4||i>9?r()*13:0)
         const draw=i%3===0 ? Landscape.broadleaf : Landscape.pine
         draw(c,x,48,h,tones)
     }
-    box(c,0,47,120,4,0,night?"#1c2644":season===3?"#fffffe":"#428564")
+    box(c,0,47,120,4,0,Landscape.tintMix("#1c2644",season===3?"#fffffe":"#428564",light))
 }
 function defaultLook(identity) {
     const random=Landscape.randomFor(Landscape.seedFor(identity,"office"))
@@ -1694,7 +1854,7 @@ function defaultLook(identity) {
 function coatCut(look) { return look[1] }
 // The profile portrait is drawn between this coat and its raised collar.
 // All coordinates are relative to the figure's feet.
-function officeBody(c,look,sitting,phase,heading=2,reach=13) {
+function officeBody(c,look,sitting,phase,heading=2,reach=13,coatOnly=false) {
     const dark="#3c3543", cloth=paints[look[3]]||paints[0]
     const trim=paints[look[2]]||"#e6c997", glove=skins[look[0]]||skins[0]
     const style=coatCut(look)
@@ -1732,11 +1892,11 @@ function officeBody(c,look,sitting,phase,heading=2,reach=13) {
         return {side,advance,lift,depth,ankle}
     })
     legs.sort((a,b)=>a.depth-b.depth)
-    if(!sitting)for(const {side,ankle,depth,lift} of legs) {
+    if(!sitting && !coatOnly)for(const {side,ankle,depth,lift} of legs) {
         const toe=ankle+(walking?dx*2:side*1.5)
         oval(c,toe,depth-.5,5,2.2,lift>1?"#232b3037":"#57323b43")
     }
-    for(const leg of legs) {
+    if(!coatOnly)for(const leg of legs) {
         const {side,depth,lift,ankle}=leg
         const hip=side*5, knee=(hip+ankle)*.5+(walking?dx*lift*.4:0)
         const kneeY=(sitting?-12:-10)+depth*.48-lift*.55, footY=-2+depth-lift
@@ -1752,7 +1912,7 @@ function officeBody(c,look,sitting,phase,heading=2,reach=13) {
         const hx=d*14-dx*advance*.46,hy=-18-dy*advance*.36-Math.abs(advance)*.12
         sleeve(sx,-36,ex,ey,7,cloth);sleeve(ex,ey,hx,hy,6,cloth)
         line(c,hx-2.2,hy-1,hx+2.2,hy-1,1.5,trim)
-        oval(c,hx,hy+2,2.7,3.8,dark);oval(c,hx-.5,hy+1.5,2.1,3,glove)
+        if(!coatOnly){oval(c,hx,hy+2,2.7,3.8,dark);oval(c,hx-.5,hy+1.5,2.1,3,glove)}
     }
     if(style===0)for(const d of [-1,1]) {
         c.save();c.scale(d,1)

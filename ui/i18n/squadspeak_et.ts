@@ -12,10 +12,6 @@
             <translation>Heli ei saanud kaja eemaldamiseks töödelda</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofoni näit on välja lülitatud.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Väljund ei paku kasutatavat helivormingut.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Internetile juurdepääs</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Jaga DNS-nime, näiteks my-channel.duckdns.org:%1. Su router või DDNS-teenusepakkuja hoiab IP-aadressi ajakohasena; SquadSpeak lahendab nime uuesti ühenduse taastamisel.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Jaga DNS-nime, näiteks my-room.duckdns.org:%1. Su router või DDNS-teenusepakkuja hoiab IP-aadressi ajakohasena; SquadSpeak lahendab nime uuesti ühenduse taastamisel.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Vähenda liikumist</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animeeri portrete</translation>
+            <source>Export</source>
+            <translation>Ekspordi</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Pilt ei vasta hosti vastuvõtukinnitusele.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Pilt on aegunud või puudub kanalist.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Piltide salvestusruumi ei saanud luua.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Vigane blokeeritud seade.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Vigane kanalisõnumite kehtivusaeg.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Salvestatud kaugjuhtimine on vigane.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kohalik kanal ei ole valmis.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Spetsialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Häkker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotöör</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Varustaja</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Elusta eemalt</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Võta kahuritorn üle</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skanni läbi seinte</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Kaitse rühma kilbiga</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Lülita lähedased kahuritornid välja</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Taasta energia ja remont</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Hooned</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Vahetus</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kumbki mängija vahetab ühe juhusliku kaardi.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Toit saab otsa. Mis meid väljas ootab?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Ütle numbrid ja sümbolid</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Korda valgussähvatusi</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Lülita märgitud torn välja</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Hiili ligi ja lülita välja. Lasud meelitavad droone.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Pööra</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Liigu, sihi ja puuduta vastase märkimiseks</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Esimene lask lõpetab kaitse</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Riidekapp</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Riided</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Põhivärv</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Lisavärv</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Nahatoon</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksessuaarid</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pliiats</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Kõik</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Interaktiivne mööbel</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Ala on hõivatud</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Naasnud valvurid</translation>
         </message>
         <message>
             <source>All guards in use</source>

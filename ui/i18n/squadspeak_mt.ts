@@ -12,10 +12,6 @@
             <translation>Ma setax jiġi pproċessat l-awdjo għat-tneħħija tal-eku</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Id-displej tal-mikrofonu huwa mitfi.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>L-output ma jipprovdi l-ebda format tal-awdjo li jista' jintuża.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Aċċess għall-Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Aqsam isem DNS bħal my-channel.duckdns.org:%1. Ir-router jew il-fornitur tad-DDNS iżomm l-indirizz IP aġġornat; SquadSpeak jerġa' jsolvi l-isem meta jerġa' jgħaqqad.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Aqsam isem DNS bħal my-room.duckdns.org:%1. Ir-router jew il-fornitur tad-DDNS iżomm l-indirizz IP aġġornat; SquadSpeak jerġa' jsolvi l-isem meta jerġa' jgħaqqad.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Naqqas il-moviment</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Anima r-ritratti</translation>
+            <source>Export</source>
+            <translation>Esporta</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>L-immaġni ma taqbilx mal-konferma tal-wasla mingħand il-host.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>L-immaġni skadiet jew mhijiex fil-kanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Il-ħażna tal-immaġnijiet ma setgħetx tinħoloq.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Apparat imblukkat invalidu.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Tul ta' validità invalidu għall-messaġġi tal-kanal.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Il-kontroll mill-bogħod issejvjat huwa invalidu.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Il-kanal lokali mhuwiex lest.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Speċjalista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Ħekker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotatur</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Fornitur</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Qajjem lil sieħbek mill-bogħod</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Ħu l-kontroll ta’ torri</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skennja minn ġol-ħitan</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Ipproteġi t-tim bi tarka</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Itfi t-torrijiet fil-qrib</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Ġedded l-enerġija u t-tiswijiet</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Bini</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Tpartit</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kull plejer jiskambja karta waħda magħżula bix-xorti.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>L-ikel wasal biex jispiċċa. X’hemm jistenniena barra?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Għid in-numri u s-simboli</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Irrepeti l-fwawar</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Itfi t-torri mmarkat</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Ersaq fis-skiet biex tiddiżarma. It-tiri jiġbdu d-drones.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Dawwar</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Iċċaqlaq, immira u tektek biex timmarka avversarju</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>L-ewwel tir tiegħek itemm il-protezzjoni</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Gwardarobba</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Ħwejjeġ</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Kulur ewlieni</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Kulur sekondarju</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Lewn tal-ġilda</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aċċessorji</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pinna</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Kollha</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Għamara interattiva</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Reġjun okkupat</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Gwardji li rritornaw</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -12,10 +12,6 @@
             <translation>Δεν ήταν δυνατή η επεξεργασία ήχου για ακύρωση ηχούς</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Η οθόνη μικροφώνου είναι απενεργοποιημένη.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Η έξοδος δεν παρέχει χρησιμοποιήσιμη μορφή ήχου.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Πρόσβαση στο Διαδίκτυο</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Μοιραστείτε ένα όνομα DNS όπως my-channel.duckdns.org:%1. Ο δρομολογητής ή ο πάροχος DDNS διατηρεί ενημερωμένη τη διεύθυνση IP του. Το SquadSpeak επιλύει ξανά το όνομα κατά την επανασύνδεση.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Μοιραστείτε ένα όνομα DNS όπως my-room.duckdns.org:%1. Ο δρομολογητής ή ο πάροχος DDNS διατηρεί ενημερωμένη τη διεύθυνση IP του. Το SquadSpeak επιλύει ξανά το όνομα κατά την επανασύνδεση.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Μείωση κίνησης</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Κινούμενα πορτρέτα</translation>
+            <source>Export</source>
+            <translation>Εξαγωγή</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Η εικόνα δεν αντιστοιχεί στην επιβεβαίωση παραλαβής του διακομιστή.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Η εικόνα έχει λήξει ή δεν υπάρχει στο κανάλι.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Δεν ήταν δυνατή η δημιουργία χώρου αποθήκευσης εικόνων.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Μη έγκυρη αποκλεισμένη συσκευή.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Μη έγκυρη διάρκεια ισχύος μηνυμάτων καναλιού.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Ο αποθηκευμένος απομακρυσμένος έλεγχος δεν είναι έγκυρος.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Το τοπικό κανάλι δεν είναι έτοιμο.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Ειδικός</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Χάκερ</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Σαμποτέρ</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Εφοδιαστής</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Αναβίωση από απόσταση</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Έλεγχος πυργίσκου</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Σάρωση μέσα από τοίχους</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Ασπίδα για την ομάδα</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Απενεργοποίηση κοντινών πυργίσκων</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Αναπλήρωση ενέργειας και επισκευών</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Κτίρια</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Ανταλλαγή</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Κάθε παίκτης ανταλλάσσει ένα τυχαίο φύλλο.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Το φαγητό τελειώνει. Τι μας περιμένει έξω;</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Πες τους αριθμούς και τα σύμβολα</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Επανάλαβε τις λάμψεις</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Απενεργοποίησε τον σημαδεμένο πυργίσκο</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Πλησίασε αθόρυβα για αφόπλιση. Τα πυρά φέρνουν ντρόουν.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Περιστροφή</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Κινήσου, στόχευσε και πάτησε για να σημαδέψεις αντίπαλο</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Η πρώτη σου βολή τερματίζει την προστασία</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Ντουλάπα</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Άβαταρ</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Ρούχα</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Κύριο χρώμα</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Δευτερεύον χρώμα</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Απόχρωση δέρματος</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Αξεσουάρ</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Πένα</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Όλα</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Διαδραστικά έπιπλα</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Κατειλημμένη περιοχή</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Φρουροί που επέστρεψαν</translation>
         </message>
         <message>
             <source>All guards in use</source>

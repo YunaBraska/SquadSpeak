@@ -14,6 +14,7 @@
 #include <QScopeGuard>
 #include <QTest>
 #include <QSignalSpy>
+#include <QSemaphore>
 #include <QVariant>
 #include <cstring>
 #include <cmath>
@@ -21,8 +22,17 @@
 #include <numeric>
 
 namespace {
-QMutex fakeMutex;
-QQueue<QByteArray> fakeEvents;
+QRecursiveMutex fakeMutex;
+struct EventQueue : QQueue<QByteArray> {
+    void enqueue(const QByteArray& bytes) {
+        const QMutexLocker lock(&fakeMutex);
+        QQueue<QByteArray>::enqueue(bytes);
+    }
+    bool isEmpty() const {
+        const QMutexLocker lock(&fakeMutex);
+        return QQueue<QByteArray>::isEmpty();
+    }
+} fakeEvents;
 QByteArray lastOptions;
 QByteArray lastCommand;
 QByteArray lastChatCommand;
@@ -827,6 +837,39 @@ private slots:
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, capture.setPacketLimit(4001));
     }
 
+    void teamSpeakVoiceKeepsFlowingDuringWindowStall() {
+        resetFake();
+        fakeEvents.enqueue(stateEvent(true));
+        QTemporaryDir dir;
+        VoiceSession session(dir.filePath("session"));
+        session.setMuted(false);
+        session.setPushToTalk(false);
+        session.setAudioReadiness(true,true);
+        QSemaphore heard;
+        LocalChannel channel(session,dir.filePath("channel"),TlsIdentity::create());
+        const auto port=channel.voicePort();
+        port->playback=[&](const QString&,const QByteArray& data,int missing,int quantum,bool last) {
+            if (data=="opus" && !missing && quantum==960 && !last) heard.release();
+        };
+        QVERIFY(channel.addTeamSpeak("127.0.0.1"));
+        QTRY_VERIFY(channel.joined());
+        const QByteArray packet=QByteArray::fromHex("020007000104")+"opus";
+        fakeEvents.enqueue(packet);
+        QVERIFY(heard.tryAcquire(1,800));
+        {
+            const std::lock_guard lock(port->lock);
+            QVERIFY(port->capture);
+            port->capture("speech");
+        }
+        QCOMPARE(lastAudio,"speech");
+        session.setDeafened(true);
+        fakeEvents.enqueue(QByteArray::fromHex("020007000204")+"opus");
+        QVERIFY(!heard.tryAcquire(1,120));
+        channel.leave();
+        const std::lock_guard lock(port->lock);
+        QVERIFY(!port->capture);
+    }
+
     void pttAndReceiveGatesUseExistingSession() {
         resetFake();
         fakeEvents.enqueue(stateEvent(true));
@@ -1286,8 +1329,9 @@ private slots:
         QVERIFY(channel.addTeamSpeak("127.0.0.1"));
         QTRY_VERIFY(channel.joined());
         const auto oldHost = channel.joinedHostId();
-        fakeEvents.enqueue(stateEvent(true));
         QVERIFY(channel.addTeamSpeak("127.0.0.2"));
+        // The previous reader must not consume the next server's greeting.
+        fakeEvents.enqueue(stateEvent(true));
         QTRY_VERIFY(channel.joined() && channel.joinedHostId() != oldHost);
         QString peer;
         for (const auto& value : channel.participants()) {

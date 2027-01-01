@@ -16,6 +16,7 @@ VoiceAvatar {
     property bool planning: false
     SceneMotion.TurnLight {
         objectName:"decisionLight_"+root.seat
+        portrait:true
         visible:root.turnMarker || (root.planning && root.mine && !root.confirmed && root.pane.game.phase==="playing")
     }
     SceneMotion.TurnMarker { objectName:"turnRing_"+root.objectName; visible:root.turnMarker }
@@ -37,10 +38,16 @@ VoiceAvatar {
     }
     Rectangle {
         objectName:"selfRing"
-        visible:root.mine || root.highlighted
-        anchors.fill:parent; anchors.margins:root.highlighted ? -3 : -1
+        visible:root.mine
+        anchors.fill:parent; anchors.margins:-1
         z:2; radius:width/2; color:"transparent"
-        border.color:root.highlighted ? "#ffdf74" : "white"; border.width:2
+        border.color:"white"; border.width:2
+    }
+    // Inspection is independent of ownership and the active turn.
+    Loader {
+        active:root.highlighted && root.visible
+        anchors.fill:parent; anchors.margins:-3; z:3
+        sourceComponent: SceneMotion.Focus {}
     }
     // Only the local portrait needs a score observer. A reconnect establishes
     // the starting value, so a snapshot never replays past contributions.
@@ -54,16 +61,19 @@ VoiceAvatar {
         }
     }
     readonly property var player: pane.players[seat] || ({})
-    readonly property var profile: player.computer ? ({}) : pane.member(identity)
+    // A score update replaces the player row, not the speaker. Only a
+    // change of control or identity needs a new profile and level binding.
+    readonly property bool automated: !!player.computer
+    readonly property var profile: automated ? ({}) : pane.member(identity)
     objectName: "arcadeAvatar_" + seat
     identity: player.id || ""
     name: player.name || ""
-    avatar: player.computer ? pane.voice.avatars[(seat * 7 + 2) % pane.voice.avatars.length] : pane.avatar(identity)
+    avatar: automated ? (pane.botPortraits[seat] || "mossling") : pane.avatar(identity)
     circular: true
     animated: pane.animatedAvatars && visible
     // The speech indicator must expire even when the portrait uses a still frame.
     animationTime: visible ? pane.animationTime : 0
-    level: player.computer || !visible ? 0 : pane.memberLevel(identity)
+    level: automated || !visible ? 0 : pane.memberLevel(identity)
     available: profile.available !== false
     online: profile.online !== false
     muted: !!profile.muted; deafened: !!profile.deafened; sleeping: !!profile.sleeping

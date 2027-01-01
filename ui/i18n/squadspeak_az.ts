@@ -12,10 +12,6 @@
             <translation>Əks-səda emalı səsi işləyə bilmədi</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofon displeyi söndürülüb.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Çıxış istifadə edilə bilən audio formatını təmin etmir.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>İnternetə çıxış</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 kimi DNS adını paylaşın. Routeriniz və ya DDNS provayderiniz öz IP ünvanını yeniləyir; SquadSpeak yenidən qoşulduqda adı yenidən həll edir.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 kimi DNS adını paylaşın. Routeriniz və ya DDNS provayderiniz öz IP ünvanını yeniləyir; SquadSpeak yenidən qoşulduqda adı yenidən həll edir.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Hərəkəti azalt</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Portretləri canlandırın</translation>
+            <source>Export</source>
+            <translation>İxrac et</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Şəkil hostun təsdiqi ilə uyğun gəlmir.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Şəklin müddəti bitib və ya kanal yoxdur.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Şəkil yaddaşı yaradıla bilmədi.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Yanlış bloklanmış cihaz.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Kanal mesajının müddəti yanlışdır.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Saxlanmış uzaqdan idarəetmə yanlışdır.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Yerli kanal hazır deyil.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Mütəxəssis</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Haker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Təxribatçı</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Təchizatçı</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Uzaqdan canlandır</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Mühafizə topunu ələ keçir</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Divarların arxasını skan et</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Komandanı qoru</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Yaxın topları söndür</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Enerjini və təmiri bərpa et</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Binalar</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Mübadilə</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hər oyunçu təsadüfi seçilmiş bir kartı dəyişir.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Ərzaq tükənir. Çöldə bizi nə gözləyir?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Rəqəmləri və simvolları söylə</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>İşıq yanıb-sönmələrini təkrarla</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>İşarələnmiş topu sıradan çıxar</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Gizlicə yaxınlaşıb söndür. Atəş dronları çəkir.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Döndər</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Hərəkət et, nişan al və rəqibi işarələmək üçün toxun</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>İlk atəşin qorumanı bitirir</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Qarderob</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Geyim</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Əsas rəng</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>İkinci rəng</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Dəri rəngi</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksesuarlar</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Qələm</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Hamısı</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>İnteraktiv mebel</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Ərazi tutulub</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Qayıdan keşikçilər</translation>
         </message>
         <message>
             <source>All guards in use</source>

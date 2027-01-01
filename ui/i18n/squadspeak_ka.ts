@@ -12,10 +12,6 @@
             <translation>ექოს გაუქმებისთვის აუდიოს დამუშავება ვერ მოხერხდა</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>მიკროფონის ჩვენება გამორთულია.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>გამომავალი არ იძლევა გამოსაყენებელ აუდიო ფორმატს.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>ინტერნეტის წვდომა</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>გააზიარეთ DNS სახელი, როგორიცაა my-channel.duckdns.org:%1. თქვენი როუტერი ან DDNS პროვაიდერი განაახლებს მის IP მისამართს; SquadSpeak ხელახლა წყვეტს სახელს ხელახლა დაკავშირებისას.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>გააზიარეთ DNS სახელი, როგორიცაა my-room.duckdns.org:%1. თქვენი როუტერი ან DDNS პროვაიდერი განაახლებს მის IP მისამართს; SquadSpeak ხელახლა წყვეტს სახელს ხელახლა დაკავშირებისას.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>მოძრაობის შემცირება</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>პორტრეტების ანიმაცია</translation>
+            <source>Export</source>
+            <translation>ექსპორტი</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>სურათი ჰოსტის ქვითარს არ ემთხვევა.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>სურათის ვადა ამოიწურა ან არხში არ არის.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>სურათების საცავის შექმნა ვერ მოხერხდა.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>არასწორი დაბლოკილი მოწყობილობა.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>არხის შეტყობინების არასწორი ვადა.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>შენახული დისტანციური მართვა არასწორია.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>ლოკალური არხი მზად არ არის.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>სპეციალისტი</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>ჰაკერი</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>დივერსანტი</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>მომმარაგებელი</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>გააცოცხლე შორიდან</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>დაიკავე ქვემეხი</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>დაასკანირე კედლებს მიღმა</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>დაიცავი გუნდი ფარით</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>გამორთე ახლომდებარე ქვემეხები</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>აღადგინე ენერგია და შეკეთება</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>შენობები</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>გაცვლა</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>თითოეული მოთამაშე ცვლის ერთ შემთხვევით შერჩეულ ბარათს.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>საკვები ილევა. რა გველის გარეთ?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>თქვი რიცხვები და სიმბოლოები</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>გაიმეორე სინათლის ციმციმი</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>გათიშე მონიშნული ქვემეხი</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>ჩუმად მიუახლოვდი და განაიარაღე. სროლა დრონებს იზიდავს.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>მობრუნება</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>იმოძრავე, დაუმიზნე და მეტოქის მოსანიშნად შეეხე</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>პირველი გასროლისას დაცვას კარგავ</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>გარდერობი</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>ავატარი</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>ტანსაცმელი</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>ძირითადი ფერი</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>დამატებითი ფერი</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>კანის ფერი</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>აქსესუარები</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>კალამი</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>ყველა</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>ინტერაქტიული ავეჯი</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>არე დაკავებულია</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>დაბრუნებული მცველები</translation>
         </message>
         <message>
             <source>All guards in use</source>

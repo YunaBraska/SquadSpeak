@@ -1,4 +1,7 @@
 #include <QtCore/QCache>
+#include <QtCore/QDateTime>
+#include <QtCore/QElapsedTimer>
+#include <QtCore/QMetaMethod>
 #include <QtQml/QQmlEngine>
 #include <algorithm>
 #include <QtCore/QCoreApplication>
@@ -47,8 +50,14 @@ public:
             // Software nodes added after the initial frame need the existing board transform.
             markDirty(DirtyMatrix);
         }
-        node->setSourceRect(tile);
-        node->setRect(area);
+        // Motion changes geometry much more often than the atlas frame.
+        if (node->sourceRect()!=tile) {
+            node->setSourceRect(tile);
+            // Qt's software image node stores the new source rect without
+            // invalidating a stationary figure. Redraw only on a pose change.
+            node->markDirty(QSGNode::DirtyMaterial);
+        }
+        if (node->rect()!=area) node->setRect(area);
     }
     void trim() {
         while (next) {
@@ -60,6 +69,34 @@ public:
     }
 };
 
+void drawSailboat(QPainter& p,const QColor& tint,double gust) {
+    // A wake, deep hull, deck and two sails remain legible at chart scale.
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(160,226,235,165), 1.5, Qt::SolidLine, Qt::RoundCap));
+    p.drawPolyline(QPolygonF{{-21+gust,-10-2*gust},{-16,-8},{-11,-5}});
+    p.drawPolyline(QPolygonF{{-21-gust,9-2*gust},{-17,7},{-11,5}});
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(7, 42, 59, 115));
+    p.drawEllipse(QRectF(-15, -3, 32, 16));
+    p.setPen(QPen(QColor("#142d42"), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(QColor("#704735"));
+    p.drawPolygon(QPolygonF{{-14,-6},{8,-7},{21,-1},{10,6},{-12,9},{-16,3}});
+    p.setBrush(QColor("#d49a58"));
+    p.drawPolygon(QPolygonF{{-14,-7},{7,-8},{20,-2},{8,4},{-13,6}});
+    p.setPen(QPen(QColor("#f8ce83"), 1.2));
+    p.drawLine(QPointF(-11,3),QPointF(8,1));
+    p.setPen(QPen(QColor("#533d31"), 1.8));
+    p.drawLine(QPointF(-2,-12),QPointF(-2,6));
+    p.setPen(QPen(QColor("#183147"), 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(tint);
+    p.drawPolygon(QPolygonF{{-3,-14},{9+gust*2,-10},{13+gust,-4},{-3,-1}});
+    p.setBrush(QColor("#fff0cf"));
+    p.drawPolygon(QPolygonF{{-5,-13},{-5,1},{-16,-2},{-14+gust*2,-7}});
+    p.setPen(Qt::NoPen);
+    p.setBrush(tint);
+    p.drawPolygon(QPolygonF{{-2,-15},{5,-13},{-2,-11}});
+}
+
 // The same artwork also paints static Canvas badges. Only the small set of
 // primitives used by the figures crosses into QPainter, once per pose.
 class FigureBrush final : public QObject {
@@ -67,6 +104,14 @@ class FigureBrush final : public QObject {
     QPainter& painter;
 public:
     explicit FigureBrush(QPainter& p) : painter(p) { QQmlEngine::setObjectOwnership(this, QQmlEngine::CppOwnership); }
+    Q_INVOKABLE void sailboat(const QColor& tint, double angle, double gust) {
+        painter.save();
+        painter.translate(48,48);
+        painter.scale(1.94,1.94);
+        painter.rotate(angle);
+        drawSailboat(painter,tint,gust);
+        painter.restore();
+    }
     Q_INVOKABLE void save() { painter.save(); }
     Q_INVOKABLE void restore() { painter.restore(); }
     Q_INVOKABLE void translate(double x, double y) { painter.translate(x, y); }
@@ -110,6 +155,18 @@ public:
 
 class SceneFrames : public QObject {
     Q_OBJECT
+    // Keep the millisecond epoch used by existing cues. Durations must not
+    // depend on a wall clock adjusted during a match or a room visit.
+    const qint64 origin = QDateTime::currentMSecsSinceEpoch();
+    QElapsedTimer elapsed;
+public:
+    SceneFrames() { elapsed.start(); }
+    Q_INVOKABLE double now() const { return double(origin + elapsed.elapsed()); }
+    Q_INVOKABLE bool hasTravellers() const {
+        // Only active ScenePaths listen. Destruction also disconnects them.
+        static const auto tick = QMetaMethod::fromSignal(&SceneFrames::advanced);
+        return isSignalConnected(tick);
+    }
 signals:
     void advanced(double time);
 };
@@ -127,6 +184,14 @@ class ScenePath : public QObject {
     Q_PROPERTY(int strideFrame READ strideFrame NOTIFY strideFrameChanged)
     QMetaObject::Connection ticks;
     QPointF origin, target, position;
+    QList<QPointF> turns;
+    int leg = 0;
+    double covered = 0;
+    void face(QPointF direction) {
+        if (facing == direction) return;
+        facing = direction;
+        emit headingChanged();
+    }
     double start = 0, distance = 0, originDistance = 0, length = 0, stride = 0;
     int frame = 0;
     int duration = 0;
@@ -161,7 +226,23 @@ class ScenePath : public QObject {
         const double f = !smooth ? t : t < ramp ? .5*t*t/(ramp*(1-ramp)) :
                          t > 1-ramp ? 1-.5*(1-t)*(1-t)/(ramp*(1-ramp)) :
                          (t-.5*ramp)/(1-ramp);
-        present(origin + (target - origin) * f, f);
+        if (turns.isEmpty()) {
+            present(origin + (target - origin) * f, f);
+            return;
+        }
+        // Keep one continuous stride and one arrival notification, even at corners.
+        while (leg < turns.size()) {
+            const auto v = turns.at(leg) - origin;
+            const double span = std::hypot(v.x(), v.y());
+            if (span > 0 && length*f < covered + span) {
+                face(v);
+                present(origin + v*((length*f-covered)/span), f);
+                return;
+            }
+            covered += span;
+            origin = turns.at(leg++);
+        }
+        present(target, f);
     }
 public:
     QPointF heading() const { return facing; }
@@ -181,23 +262,30 @@ public:
         present(target, progress);
         if (active) emit movingChanged();
     }
-    Q_INVOKABLE void travel(SceneFrames* scene, const QPointF& to, double at, int ms, bool ease) {
+    Q_INVOKABLE void travel(SceneFrames* scene, const QPointF& to, double at, int ms, bool ease,
+                            const QList<QPointF>& route = {}) {
         target = to;
-        if (!scene || !at || ms <= 0 || target == position) { finish(); return; }
-        // Preserve the last real leg at rest. Snaps, idle ticks and camera
-        // changes must not turn a unit back toward its spawn.
-        const auto direction = target - position;
-        if (direction != facing) {
-            facing = direction;
-            emit headingChanged();
-        }
+        turns = route;
+        covered = 0;
+        leg = 0;
+        if (!scene || ms <= 0 || target == position) { finish(); return; }
+        // An off-camera step still changes facing. Initial placement has
+        // zero duration, so it never supplies a direction from the origin.
+        face((turns.isEmpty() ? target : turns.first()) - position);
+        if (!at) { finish(); return; }
         origin = position;
         start = at;
         duration = ms;
         smooth = ease;
-        if (smooth || stride > 0) {
+        if (!turns.isEmpty() || smooth || stride > 0) {
             originDistance = smooth && !moving() ? 0 : distance;
-            length = std::hypot(to.x() - origin.x(), to.y() - origin.y());
+            length = 0;
+            auto last = origin;
+            for (const auto& turn : turns) {
+                length += std::hypot(turn.x() - last.x(), turn.y() - last.y());
+                last = turn;
+            }
+            length += std::hypot(to.x() - last.x(), to.y() - last.y());
         }
         if (!moving()) {
             ticks = connect(scene, &SceneFrames::advanced, this, &ScenePath::advance);
@@ -442,8 +530,6 @@ class SceneWeather : public SceneBatch {
             const double offset =
                 room ? double(i * 337) / period : ((seed % 1009 + i * 337 + i * i * 53) % 1009) / 1009.;
             const double t = std::fmod(time / period + offset, 1.);
-            const double alpha = room ? 1 : (rain ? .42 : .82) * std::sin(t * std::numbers::pi);
-            const int frame = qRound(alpha * (levels - 1));
             const double x = room ? (i * 23 % 79) * width() / 79
                                   : (seed % 541 + i * 151) % 541 * width() / 541 + drift * (i % 3) * .65 +
                                         (rain ? (1 - t) * 42 : std::sin(t * 6.28) * 9);
@@ -451,6 +537,8 @@ class SceneWeather : public SceneBatch {
                                   : (rain || snow ? t : 1 - t) * height();
             // The opaque part of the room hides the whole drop, including its tail.
             if (covered.contains(x,y)) continue;
+            const double alpha = room ? 1 : (rain ? .42 : .82) * std::sin(t * std::numbers::pi);
+            const int frame = qRound(alpha * (levels - 1));
             const double diameter = room ? 2 : 2 + i % 3;
             const double length = room ? 7 : 11;
             sheet.put(
@@ -562,31 +650,7 @@ class SceneFleet : public SceneStamps {
                 p.translate((j + .5) * sprite, (i + .5) * sprite);
                 p.scale(double(sprite) / cell, double(sprite) / cell);
                 p.rotate(360. * (j % headings) / headings);
-                // A wake, deep hull, deck and two sails remain legible at chart scale.
-                p.setBrush(Qt::NoBrush);
-                p.setPen(QPen(QColor(160,226,235,165), 1.5, Qt::SolidLine, Qt::RoundCap));
-                p.drawPolyline(QPolygonF{{-21+gust,-10-2*gust},{-16,-8},{-11,-5}});
-                p.drawPolyline(QPolygonF{{-21-gust,9-2*gust},{-17,7},{-11,5}});
-                p.setPen(Qt::NoPen);
-                p.setBrush(QColor(7, 42, 59, 115));
-                p.drawEllipse(QRectF(-15, -3, 32, 16));
-                p.setPen(QPen(QColor("#142d42"), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                p.setBrush(QColor("#704735"));
-                p.drawPolygon(QPolygonF{{-14,-6},{8,-7},{21,-1},{10,6},{-12,9},{-16,3}});
-                p.setBrush(QColor("#d49a58"));
-                p.drawPolygon(QPolygonF{{-14,-7},{7,-8},{20,-2},{8,4},{-13,6}});
-                p.setPen(QPen(QColor("#f8ce83"), 1.2));
-                p.drawLine(QPointF(-11,3),QPointF(8,1));
-                p.setPen(QPen(QColor("#533d31"), 1.8));
-                p.drawLine(QPointF(-2,-12),QPointF(-2,6));
-                p.setPen(QPen(QColor("#183147"), 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                p.setBrush(QColor(palette[i]));
-                p.drawPolygon(QPolygonF{{-3,-14},{9+gust*2,-10},{13+gust,-4},{-3,-1}});
-                p.setBrush(QColor("#fff0cf"));
-                p.drawPolygon(QPolygonF{{-5,-13},{-5,1},{-16,-2},{-14+gust*2,-7}});
-                p.setPen(Qt::NoPen);
-                p.setBrush(QColor(palette[i]));
-                p.drawPolygon(QPolygonF{{-2,-15},{5,-13},{-2,-11}});
+                drawSailboat(p,QColor(palette[i]),gust);
                 p.restore();
             }
         }

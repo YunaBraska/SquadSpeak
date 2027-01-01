@@ -12,10 +12,6 @@
             <translation>Audio nuk mund të përpunohej për anulimin e jehonës</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Ekrani i mikrofonit është i fikur.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Dalja nuk siguron format audio të përdorshëm.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Qasje në internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Ndani një emër DNS si my-channel.duckdns.org:%1. Ruteri ose ofruesi juaj DDNS e mban adresën IP të përditësuar; SquadSpeak zgjidh përsëri emrin kur rilidhet.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Ndani një emër DNS si my-room.duckdns.org:%1. Ruteri ose ofruesi juaj DDNS e mban adresën IP të përditësuar; SquadSpeak zgjidh përsëri emrin kur rilidhet.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Zvogëlo lëvizjen</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animoni portrete</translation>
+            <source>Export</source>
+            <translation>Eksporto</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Imazhi nuk përputhet me konfirmimin e hostit.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Imazhi ka skaduar ose nuk është në kanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Hapësira e imazheve nuk mund të krijohej.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Pajisje e bllokuar e pavlefshme.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Kohëzgjatje e pavlefshme e mesazhit të kanalit.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Kontroll në distancë i ruajtur i pavlefshëm.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kanali lokal nuk është gati.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Haker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotues</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Furnizues</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Ringjall nga larg</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Merr kontrollin e një kulle</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skano përmes mureve</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Mbro ekipin me mburojë</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Çaktivizo kullat pranë</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Rimbushe energjinë dhe riparimet</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Ndërtesa</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Shkëmbim</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Secili lojtar shkëmben një letër të zgjedhur rastësisht.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Ushqimi po mbaron. Çfarë na pret jashtë?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Thuaj numrat dhe simbolet</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Përsërit ndezjet</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Çaktivizo topin e shënuar</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Afrohu në heshtje për ta çarmatosur. Të shtënat tërheqin dronë.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Rrotullo</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Lëviz, syno dhe prek për të shënuar kundërshtarin</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Mbrojtja mbaron kur qëllon për herë të parë</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Gardëroba</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Veshje</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Ngjyra kryesore</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Ngjyra dytësore</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Nuanca e lëkurës</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksesorë</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Stilolaps</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Të gjitha</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Mobilie ndërvepruese</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Zona e zënë</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Rojet e kthyera</translation>
         </message>
         <message>
             <source>All guards in use</source>

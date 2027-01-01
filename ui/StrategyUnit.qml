@@ -12,7 +12,7 @@ Item {
     property alias course: art.course
     readonly property alias mirrored: art.mirrored
     property bool selected: false
-    property bool shield: false
+    property bool showMarker: selected
     property bool moving: false
     property alias clock: art.clock
     property alias actorId: art.actorId
@@ -36,10 +36,6 @@ Item {
         kind: root.kind; ink: root.ink
         styleName: root.styleName; moving: root.moving
     }
-    Text {
-        visible: root.shield; text: "⬡"; color: "#a4f5ff"; style: Text.Outline; styleColor: "#23566b"
-        font.bold: true; font.pixelSize: root.width*.37; anchors.right: parent.right; anchors.top: parent.top
-    }
     UnitHealth {
         width: parent.width*(root.onBridge?.64:.83); height: Math.max(4,parent.height*(root.onBridge?.075:.09))
         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height*.94
@@ -50,7 +46,7 @@ Item {
     }
     Text {
         objectName:"localMarker"
-        visible:root.selected
+        visible:root.showMarker
         text:"▼"; color:"white"; style:Text.Outline; styleColor:"#142238"
         anchors.horizontalCenter:parent.horizontalCenter; anchors.bottom:parent.top
         anchors.bottomMargin:-height*.25

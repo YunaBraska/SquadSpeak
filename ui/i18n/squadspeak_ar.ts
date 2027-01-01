@@ -12,10 +12,6 @@
             <translation>تعذر معالجة الصوت لإلغاء الصدى</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>عرض الميكروفون متوقف.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>لا يوفر الخرج تنسيق صوت قابلًا للاستخدام.</translation>
         </message>
@@ -494,8 +490,8 @@
             <translation>الوصول عبر الإنترنت</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>شارك اسم DNS مثل my-channel.duckdns.org:%1. يحدّث جهاز التوجيه أو مزود DDNS عنوان IP الخاص به; ويبحث SquadSpeak عن عنوان الاسم مجددا عند إعادة الاتصال.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>شارك اسم DNS مثل my-room.duckdns.org:%1. يحدّث جهاز التوجيه أو مزود DDNS عنوان IP الخاص به; ويبحث SquadSpeak عن عنوان الاسم مجددا عند إعادة الاتصال.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -646,8 +642,8 @@
             <translation>تقليل الحركة</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>تحريك الصور الشخصية</translation>
+            <source>Export</source>
+            <translation>تصدير</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>الصورة لا تطابق إيصال المضيف.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>انتهت صلاحية الصورة أو أنها غير موجودة في القناة.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>تعذر إنشاء تخزين الصور.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>الجهاز المحظور غير صالح.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>مدة صلاحية رسالة القناة غير صالحة.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>التحكم عن بعد المحفوظ غير صالح.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>القناة المحلية غير جاهزة.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>التخصص</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>مخترق</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>مخرب</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>مسؤول الإمداد</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>إنعاش عن بعد</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>السيطرة على برج حراسة</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>المسح عبر الجدران</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>حماية الفريق بدرع</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>تعطيل الأبراج القريبة</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>تجديد الطاقة والإصلاح</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>المباني</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>مبادلة</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>يتبادل اللاعبان بطاقتين، واحدة عشوائية من كل لاعب.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>الطعام ينفد. ماذا ينتظرنا في الخارج؟</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>قل الأرقام والرموز</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>كرر الومضات</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>عطّل البرج المحدد</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>تسلل لتعطيل الحارس. إطلاق النار يجذب المسيّرات.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>تدوير</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>تحرك وصوّب والمس لتمييز الخصم</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>تنتهي حمايتك عند إطلاق أول طلقة</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>خزانة الملابس</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>الصورة الرمزية</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>الملابس</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>اللون الأساسي</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>اللون الثانوي</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>لون البشرة</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>الإكسسوارات</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>قلم</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>الكل</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>أثاث تفاعلي</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>المنطقة مشغولة</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>عودة الحراس</translation>
         </message>
         <message>
             <source>All guards in use</source>

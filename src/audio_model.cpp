@@ -1,8 +1,6 @@
 #include "audio_model.hpp"
-#ifdef Q_OS_IOS
-#include "ios_audio_session.hpp"
-#endif
-
+#include "local_channel.hpp"
+#include "radio_player.hpp"
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
@@ -17,6 +15,10 @@
 #include <utility>
 
 namespace {
+bool transitCue(const QString& kind) {
+    return kind == "office-door" || kind == "office-jump";
+}
+
 bool finale(const QString& kind) {
     return kind=="game-win" || kind=="game-triumph" || kind=="game-end" || kind=="game-draw";
 }
@@ -55,52 +57,159 @@ QVariantList spectrum(const std::array<double, squad::AudioLevels::spectrumSize>
 AudioModel::AudioModel(const QString& settingsFile, QObject* parent) try
     : QObject(parent), profiles_(settingsFile),
       language_(settingsFile.isEmpty() ? QString{} : settingsFile + ".languages.json", this) {
-#ifdef QT_TESTLIB_LIB
-    // Exercise actual decoding and completion in the test runner without audible output.
-    eventSound_.setMuted(true);
-#endif
+    auto engine = std::make_unique<AudioEngine>();
+    engine_ = engine.get();
+    connect(engine_, &AudioEngine::activity, this, [this](quint64 route, const AudioEngine::Activity& meter) {
+        engine_->acknowledge();
+        if (route != route_ || meter == activity_) return;
+        activity_ = meter;
+        emit activityChanged();
+    });
+    connect(engine_, &AudioEngine::spectrum, this, [this](const squad::AudioLevels& levels,
+            const std::array<double, squad::AudioLevels::spectrumSize>& response, double gain, double highPass) {
+        if (!wantsCapture_) return;
+        levels_ = levels; filterResponse_ = response;
+        effectiveGain_ = gain; effectiveHighPass_ = highPass;
+        emit levelsChanged();
+    });
+    connect(engine_, &AudioEngine::captureChanged, this, [this](bool open) {
+        capturing_ = open;
+        if (!open) resetMeter();
+        emit runningChanged();
+    });
+    connect(engine_, &AudioEngine::testingChanged, this, [this](bool testing) {
+        testingOutput_ = testing;
+        language_.suspend(!voiceActive_ || deafened_ || testing);
+        emit runningChanged();
+    });
+    connect(engine_, &AudioEngine::deviceStatus, this, [this](const QString& message, bool input, bool failed) {
+        (input ? inputFailed_ : outputFailed_) = failed;
+        setStatus(message,input);
+    });
+    connect(engine_, &AudioEngine::packetsReady, this, [this] {
+        for (const auto& packet : engine_->takePackets()) {
+            if (packet.transmission == transmission_ && voiceActive_ && microphone_ == squad::MicrophoneMode::Send &&
+                    !testingOutput_ && engine_->now() - packet.time <= 120)
+                emit audioPacket(packet.bytes);
+        }
+    });
+    connect(engine_, &AudioEngine::cueProgress, this, [this](quint64 token, const QString& phase) {
+        if (token != noticeToken_ || notifications_.empty()) return;
+        const auto notice = notifications_.front();
+        if (phase == "finished") {
+            notifications_.pop_front();
+            noticePlaying_ = false;
+        }
+        emit notificationProgress(notice.kind,phase,notice.text);
+        if (phase == "finished") {
+            if (notifications_.empty()) emit notificationsFinished();
+            else advanceNotifications();
+        }
+    });
+    connect(&language_, &LocalLanguage::changed, this, &AudioModel::syncLanguage);
     connect(&language_, &LocalLanguage::capabilitiesChanged, this, [this] { setAppLanguage(botLanguage_); });
     setAppLanguage("en");
     connect(&devices_, &QMediaDevices::audioInputsChanged, this, &AudioModel::refreshDevices);
     connect(&devices_, &QMediaDevices::audioOutputsChanged, this, &AudioModel::refreshDevices);
     connect(this, &AudioModel::statusChanged, this, &AudioModel::readinessChanged);
     connect(this, &AudioModel::devicesChanged, this, &AudioModel::readinessChanged);
-    meter_.setInterval(50);
-    connect(&meter_, &QTimer::timeout, this, [this] {
-        if (!processor_ || !wantsCapture_) return;
-        levels_ = processor_->levels();
-        filterResponse_ = processor_->filterResponse();
-        emit levelsChanged();
-    });
-    levels_.inputSpectrum.fill(-96);
-    levels_.outputSpectrum.fill(-96);
     clock_.start();
-    playbackTimer_.setInterval(10);
-    playbackTimer_.setTimerType(Qt::PreciseTimer);
-    connect(&playbackTimer_, &QTimer::timeout, this, [this] {
-        sendCapture();
-        advanceNotifications();
-        playVoice();
-        if (!voiceActive_ && !notificationsActive() && !voiceSink_) playbackTimer_.stop();
-        if (clock_.elapsed() - activityPublishedAt_ >= 50) {
-            activityPublishedAt_ = clock_.elapsed(); emit activityChanged();
-        }
-    });
+    resetMeter();
     refreshDevices();
+    audioThread_.setObjectName("SquadSpeak audio");
+    audioThread_.setServiceLevel(QThread::QualityOfService::High);
+    connect(&audioThread_,&QThread::finished,engine_,&QObject::deleteLater);
+    engine_->moveToThread(&audioThread_);
+    engine.release();
+    audioThread_.start();
 } catch (const std::exception& error) {
     throw std::runtime_error(tr(error.what()).toUtf8().constData());
 }
 
-QVariantList AudioModel::inputs() const { return deviceList(QMediaDevices::audioInputs()); }
+void AudioModel::bindTransport(LocalChannel& channel) {
+    Q_ASSERT(!port_);
+    port_ = channel.voicePort();
+    {
+        const std::lock_guard lock(port_->lock);
+        port_->transmission=transmission_;
+        port_->playback = [engine=engine_](const QString& id,const QByteArray& packet,int missing,int quantum,bool last) {
+            engine->enqueue(id,packet,missing,quantum,last);
+        };
+    }
+    QMetaObject::invokeMethod(engine_,[engine=engine_,port=port_]{engine->port=port;},Qt::QueuedConnection);
+    // Handshakes, older peers and non-voice sources can still arrive through
+    // the channel. The transport delivers a packet on exactly one path.
+    connect(&channel,&LocalChannel::audioReceived,this,&AudioModel::receiveAudio);
+    connect(this,&AudioModel::audioPacket,&channel,&LocalChannel::sendAudio);
+}
+
+AudioModel::~AudioModel() {
+    if (port_) {
+        const std::lock_guard lock(port_->lock);
+        ++port_->transmission;
+        port_->playback = {};
+    }
+    disconnect(radioMonitor_);
+    engine_->disconnect(this);
+    audioThread_.quit();
+    audioThread_.wait();
+}
+
+#ifdef QT_TESTLIB_LIB
+void AudioModel::useTestDevice(std::function<void(std::span<float>)> input,
+        std::function<void(std::span<const float>)> output, std::function<void(const QByteArray&)> encoded) {
+    testDevice_ = bool(input);
+    QMetaObject::invokeMethod(engine_, [engine=engine_,input,output,encoded] {
+        engine->inputDevice = input;
+        engine->outputDevice = output;
+        engine->encoded = encoded;
+    }, Qt::QueuedConnection);
+}
+#endif
+
+void AudioModel::resetMeter() {
+    levels_ = {};
+    levels_.inputSpectrum.fill(-96);
+    levels_.outputSpectrum.fill(-96);
+    if (!input_.isNull()) filterResponse_ = squad::AudioProcessor(48000,profile_).filterResponse();
+    emit levelsChanged();
+}
+
+void AudioModel::syncLanguage() {
+    QMetaObject::invokeMethod(engine_, [engine=engine_,filter=language_.playbackFilter()] {
+        engine->setFilter(filter);
+    }, Qt::QueuedConnection);
+}
+
+void AudioModel::syncEngine(bool newRoute) {
+    if (newRoute) {
+        ++route_;
+        ++transmission_;
+        activity_ = {};
+    }
+    if (port_) {
+        const std::lock_guard lock(port_->lock);
+        port_->transmission=transmission_;
+    }
+    auto activation = activation_;
+    activation.enabled = !pushToTalk_;
+    if (newRoute || !capturing_) activity_.threshold = activation.automatic && activation.minimumEnabled ?
+        std::max(activation.thresholdDb,activation.minimumDb) : activation.thresholdDb;
+    const AudioEngine::State state{input_,output_,profile_,activation,echoSuppression_,noiseSuppression_,
+        outputVolume_,notificationVolume_,voiceActive_,microphone_,wantsCapture_,permitted_,deafened_,packetLimit_,route_,transmission_};
+    QMetaObject::invokeMethod(engine_,[engine=engine_,state] { engine->configure(state); },Qt::QueuedConnection);
+}
+
+QVariantList AudioModel::inputs() const { return deviceList(inputs_); }
 bool AudioModel::observeContacts(const QStringList& ids) {
     try {
         profiles_.observeContacts(ids);
         return language_.observeContacts(ids);
     } catch (const std::exception& error) { setStatus(tr(error.what()), false); return false; }
 }
-QVariantList AudioModel::outputs() const { return deviceList(QMediaDevices::audioOutputs()); }
-int AudioModel::inputIndex() const { return selectedIndex(QMediaDevices::audioInputs(), profiles_.selection(true)); }
-int AudioModel::outputIndex() const { return selectedIndex(QMediaDevices::audioOutputs(), profiles_.selection(false)); }
+QVariantList AudioModel::outputs() const { return deviceList(outputs_); }
+int AudioModel::inputIndex() const { return selectedIndex(inputs_, profiles_.selection(true)); }
+int AudioModel::outputIndex() const { return selectedIndex(outputs_, profiles_.selection(false)); }
 QString AudioModel::inputName() const { return input_.isNull() ? tr("No selected microphone is available") : input_.description(); }
 QString AudioModel::outputName() const { return output_.isNull() ? tr("No selected output is available") : output_.description(); }
 QVariantList AudioModel::inputSpectrum() const { return spectrum(levels_.inputSpectrum); }
@@ -117,51 +226,32 @@ QAudioDevice AudioModel::resolve(const QList<QAudioDevice>& devices, const QByte
     return match == devices.end() ? QAudioDevice{} : *match;
 }
 
-QAudioFormat AudioModel::captureFormat(const QAudioDevice& device) {
-    QAudioFormat preferred;
-    preferred.setSampleRate(48000);
-    preferred.setChannelCount(2);
-    preferred.setSampleFormat(QAudioFormat::Float);
-    return device.isFormatSupported(preferred) ? preferred : device.preferredFormat();
-}
-
 void AudioModel::setStatus(QString status, bool input) {
     (input ? inputStatus_ : outputStatus_) = std::move(status);
     emit statusChanged();
 }
 
 void AudioModel::refreshDevices() {
-    const auto input = resolve(QMediaDevices::audioInputs(), profiles_.selection(true), true);
-    const auto output = resolve(QMediaDevices::audioOutputs(), profiles_.selection(false), false);
+    inputs_ = QMediaDevices::audioInputs();
+    outputs_ = QMediaDevices::audioOutputs();
+    const auto input = resolve(inputs_, profiles_.selection(true), true);
+    const auto output = resolve(outputs_, profiles_.selection(false), false);
     const bool inputChanged = input.id() != input_.id()
-        || (!input.isNull() && captureFormat(input) != captureFormat(input_));
+        || (!input.isNull() && AudioEngine::preferredFormat(input) != AudioEngine::preferredFormat(input_));
     const bool outputChanged = output.id() != output_.id()
-        || (!output.isNull() && captureFormat(output) != captureFormat(output_));
-    const bool resume = wantsCapture_;
+        || (!output.isNull() && AudioEngine::preferredFormat(output) != AudioEngine::preferredFormat(output_));
     if (inputChanged) {
-        stopCapture();
-        wantsCapture_ = resume;
+        capturing_ = false;
         input_ = input;
         inputFailed_ = false;
         profile_ = {};
         noiseSuppression_ = 0;
         echoSuppression_.reset();
-        echo_.setSuppression(echoSuppression_).reset();
-        mixer_.setNoiseSuppression(0);
         activation_ = {};
-        applyActivation();
         filterResponse_.fill(0.0);
     }
     if (outputChanged) {
-        outputMonitor_.stop();
-        outputReferenceAt_ = -1; deviceReference_ = false;
-        echo_.reset();
-        if (sink_) sink_->reset();
-        sink_.reset();
-        tone_.close();
         testingOutput_ = false;
-        closePlayback();
-        mixer_.resetPlayback();
         participantVolumes_.clear();
         cancelNotifications();
         output_ = output;
@@ -177,11 +267,8 @@ void AudioModel::refreshDevices() {
             profile_ = profiles_.input(input_.id());
             filterResponse_ = squad::AudioProcessor(48000, profile_).filterResponse();
             noiseSuppression_ = profiles_.noiseSuppression(input_.id());
-            mixer_.setNoiseSuppression(profile_.noiseEnabled ? noiseSuppression_ : 0);
             echoSuppression_ = profiles_.echoSuppression(input_.id());
-            echo_.setSuppression(profile_.echoEnabled ? echoSuppression_ : std::optional(0.0));
             activation_ = profiles_.voiceActivation(input_.id());
-            applyActivation();
         }
     } catch (const std::exception& error) {
         setStatus(tr(error.what()));
@@ -195,16 +282,14 @@ void AudioModel::refreshDevices() {
             readBotMessages_ = profiles_.readBotMessages(output_.id());
             botVoiceId_ = profiles_.botVoice(output_.id());
             automaticVolume_ = profiles_.automaticVolume(output_.id());
-            mixer_.setAutomatic(automaticVolume_);
             setParticipants(participants_, language_.channel());
-            beginPlayback();
-            monitorOutput();
         }
     } catch (const std::exception& error) {
         setStatus(tr(error.what()), false);
     }
+    if (inputChanged || outputChanged) syncEngine(true);
     if (outputChanged) setAppLanguage(botLanguage_);
-    if (inputChanged && (wantsCapture_ || (voiceActive_ && transmitEnabled_))) {
+    if (inputChanged && needsInput()) {
         if (input_.isNull()) setStatus(tr("Microphone disconnected. Recording paused until the device returns."));
         else ensureCapture();
     }
@@ -216,7 +301,7 @@ void AudioModel::refreshDevices() {
 }
 
 bool AudioModel::select(bool input, const QString& deviceId) {
-    const auto devices = input ? QMediaDevices::audioInputs() : QMediaDevices::audioOutputs();
+    const auto devices = input ? inputs_ : outputs_;
     const auto match = std::find_if(devices.begin(), devices.end(), [&](const auto& device) {
         return QString::fromLatin1(device.id().toHex()) == deviceId;
     });
@@ -263,8 +348,8 @@ bool AudioModel::setNoiseSuppression(double value) {
     if (input_.isNull()) return false;
     try {
         profiles_.saveNoiseSuppression(input_.id(), value);
-        mixer_.setNoiseSuppression(profile_.noiseEnabled ? value : 0);
         noiseSuppression_ = value;
+        syncEngine();
         emit profileChanged();
         emit activityChanged();
         return true;
@@ -278,7 +363,7 @@ bool AudioModel::setNoiseSuppression(double value) {
 bool AudioModel::setActivationAutomatic(bool automatic) {
     auto next = activation_;
     next.automatic = automatic;
-    next.thresholdDb = mixer_.activationThresholdDb();
+    next.thresholdDb = activationThresholdDb();
     return updateActivation(next);
 }
 
@@ -301,7 +386,7 @@ bool AudioModel::updateActivation(squad::VoiceActivation activation) {
     try {
         profiles_.saveVoiceActivation(input_.id(), activation);
         activation_ = activation;
-        applyActivation();
+        syncEngine();
         emit profileChanged();
         emit activityChanged();
         return true;
@@ -319,16 +404,9 @@ bool AudioModel::updateProfile(squad::InputProfile profile) {
         // Validate at the boundary before persistence or changing the live path.
         const squad::AudioProcessor validated(48000, profile);
         profiles_.saveInput(input_.id(), profile);
-        const bool echoChanged = profile_.echoEnabled != profile.echoEnabled;
         profile_ = profile;
-        mixer_.setNoiseSuppression(profile_.noiseEnabled ? noiseSuppression_ : 0);
-        if (echoChanged) {
-            echo_.setSuppression(profile_.echoEnabled ? echoSuppression_ : std::optional(0.0));
-            mixer_.resetCapture();
-            monitorOutput();
-        }
         filterResponse_ = validated.filterResponse();
-        if (processor_) processor_->configure(profile);
+        syncEngine();
         emit profileChanged();
         emit levelsChanged();
         return true;
@@ -342,24 +420,13 @@ bool AudioModel::updateProfile(squad::InputProfile profile) {
 bool AudioModel::setDeafened(bool deafened) {
     if (deafened_ == deafened) return true;
     deafened_ = deafened;
-    echo_.reset();
-    if (deafened_) {
-        language_.suspend(true);
-        if (sink_) sink_->reset();
-        sink_.reset();
-        tone_.close();
-        if (testingOutput_) {
-            testingOutput_ = false;
-            emit runningChanged();
-        }
-        closePlayback();
-        mixer_.resetPlayback();
-        beginPlayback();
-    } else if (voiceActive_) {
-        mixer_.resetPlayback();
-        beginPlayback();
-        if (voiceSink_ && !playbackTimer_.isActive()) playbackTimer_.start();
+    if (deafened_ && testingOutput_) {
+        testingOutput_ = false;
+        emit runningChanged();
     }
+    language_.suspend(!voiceActive_ || deafened_ || testActive());
+    syncEngine(true);
+    emit activityChanged();
     emit profileChanged();
     return true;
 }
@@ -375,11 +442,8 @@ bool AudioModel::updateEcho(std::optional<double> strength) {
     if (strength == echoSuppression_) return true;
     try {
         profiles_.saveEchoSuppression(input_.id(), strength);
-        const bool wasEnabled = echoCancellation();
         echoSuppression_ = strength;
-        echo_.setSuppression(profile_.echoEnabled ? strength : std::optional(0.0));
-        if (wasEnabled != echoCancellation()) monitorOutput();
-        mixer_.resetCapture();
+        syncEngine();
         emit profileChanged();
         return true;
     } catch (const std::exception& error) { setStatus(tr(error.what())); return false; }
@@ -388,11 +452,10 @@ bool AudioModel::updateEcho(std::optional<double> strength) {
 bool AudioModel::talking() const {
     if (!voiceActive_) return false;
     if (transmitLevel() > .001) return true;
-    const auto now=clock_.elapsed();
     for (const auto& entry : participants_) {
         const auto peer=entry.toMap();
         if (!peer.value("music").toBool() && !peer.value("muted").toBool() &&
-            mixer_.playbackLevel(peer.value("id").toString(),now)>.001) return true;
+            activity_.levels.value(peer.value("id").toString()).toDouble()>.001) return true;
     }
     return false;
 }
@@ -400,17 +463,17 @@ bool AudioModel::talking() const {
 bool AudioModel::playOfficeCue(const QString& kind, double gain) {
     static const QSet<QString> cues{"office-door","office-jump","office-coffee","office-purr",
                                     "office-chirp","office-cloth","office-rain","office-clap"};
-    const bool transit = kind == "office-door" || kind == "office-jump";
+    const bool transit = transitCue(kind);
     if (!cues.contains(kind) || !std::isfinite(gain) || gain<=0 || gain>1 ||
         !eventAudioEnabled() || deafened_ || testActive() || notificationsActive() ||
         (!transit && (clock_.elapsed()<nextOfficeCue_ || talking()))) return false;
     nextOfficeCue_=clock_.elapsed()+1800;
-    return playSound(kind,notificationVolume_*gain*(transit ? (talking() ? .35 : 1.) : kind=="office-rain"?.22:.78),kind,{});
+    return playSound(kind,notificationVolume_*gain*(transit ? 1. : kind=="office-rain"?.22:.78),kind,{});
 }
 
 bool AudioModel::stopOfficeCue() {
     if (notifications_.empty() || !notifications_.front().kind.startsWith("office-")) return false;
-    eventSound_.stop();
+    QMetaObject::invokeMethod(engine_,&AudioEngine::stopCue,Qt::QueuedConnection);
     return true;
 }
 
@@ -429,17 +492,22 @@ bool AudioModel::playEvent(const QString& kind, const QString& text, const QStri
     else if (gameCue(kind)) {
         if (deafened_ || testActive()) return false;
         if (!notifications_.empty()) {
-            // Never play stale shots after speech or a chat message. A critical hit
-            // may replace one ordinary shot, but must not build its own backlog.
+            // Never queue shots behind chat. A local ice storm can interrupt
+            // a card or volley, but still yields to damage warnings.
             const auto& current=notifications_.front().kind;
             if (notifications_.size()!=1 || !gameCue(current)) return false;
-            const bool critical=kind=="game-crystal" || kind=="game-trap";
-            if (!finale(kind) && kind!="game-start" &&
-                (!critical || finale(current) || current=="game-crystal" || current=="game-trap")) return false;
+            const auto warning = [](const QString& cue) {
+                if (cue == "game-crystal" || cue == "game-trap" || cue == "game-neon-damage") return 2;
+                return (cue == "game-neon-hit" || cue == "game-neon-shield") ? 1 : 0;
+            };
+            if (!finale(kind) && kind != "game-start") {
+                if (finale(current) || (warning(current) && warning(kind) <= warning(current))) return false;
+                if (!warning(kind) && (kind != "game-freeze" || current == kind || current == "game-start")) return false;
+            }
         }
         // The event owns priority even when a board substitutes a different sound.
         if (!material.isEmpty() && !gameCue(material)) return false;
-        return playSound(material.isEmpty() ? kind : material,notificationVolume_*(talking() ? .32 : 1.),kind,{});
+        return playSound(material.isEmpty() ? kind : material,notificationVolume_,kind,{});
     } else return false;
     return playSound(sound, notificationVolume_, kind, text);
 }
@@ -450,11 +518,14 @@ bool AudioModel::previewOutput(double volume, bool sessionAudio) {
 }
 
 bool AudioModel::playSound(const QString& sound, double volume, const QString& kind, const QString& text) {
-    if (!deviceAudioEnabled || !outputReady() || volume == 0) return false;
+#ifdef QT_TESTLIB_LIB
+    if (!deviceAudioEnabled && !testDevice_) return false;
+#endif
+    if (!outputReady() || volume == 0) return false;
     // Keep chat and its speech in order. Only short-lived game and room
     // effects can yield early. Slider previews replace pending previews.
     if (kind.isEmpty()) for (auto it = notifications_.begin(); it != notifications_.end();) {
-        if (it->kind.isEmpty() && (it != notifications_.begin() || notificationPhase_ == NotificationPhase::Idle)) it = notifications_.erase(it);
+        if (it->kind.isEmpty() && (it != notifications_.begin() || !noticePlaying_)) it = notifications_.erase(it);
         else ++it;
     }
     if (notifications_.size() >= 64) return false;
@@ -464,80 +535,30 @@ bool AudioModel::playSound(const QString& sound, double volume, const QString& k
         if (plain.back().isHighSurrogate()) plain.chop(1);
         plain += "...";
     }
-    notifications_.push_back({kind, sound, plain, volume});
-    playbackTimer_.start();
-    advanceNotifications();
+    const auto speechVolume = volume * (transitCue(kind) ? .35 : gameCue(kind) ? .32 : 1.);
+    notifications_.push_back({kind, sound, plain, volume, speechVolume});
+    if (noticePlaying_) QMetaObject::invokeMethod(engine_,&AudioEngine::interruptCue,Qt::QueuedConnection);
+    else advanceNotifications();
     return true;
 }
 
 void AudioModel::advanceNotifications() {
-    if (notifications_.empty()) return;
+    if (notifications_.empty() || noticePlaying_) return;
+    noticePlaying_ = true;
     const auto notice = notifications_.front();
-    if (notificationPhase_ == NotificationPhase::Idle) {
-        notificationPhase_ = NotificationPhase::Tone;
-        notificationStartedAt_ = clock_.elapsed();
-        eventSound_.setAudioDevice(output_);
-        eventSound_.setVolume(notice.volume);
-        eventSound_.setSource(QUrl("qrc:/qt/qml/SquadSpeak/ui/sounds/" + notice.sound + ".wav"));
-        eventSound_.play();
-        emit notificationProgress(notice.kind, "tone", notice.text);
-        return;
-    }
-    if (notificationPhase_ == NotificationPhase::Tone) {
-        // An office cue never delays speech or higher priority notifications.
-        if (notice.kind.startsWith("office-") &&
-            (notifications_.size()>1 || deafened_ || testActive() ||
-             (notice.kind!="office-door" && notice.kind!="office-jump" && talking()))) stopOfficeCue();
-        if (gameCue(notice.kind)) {
-            const bool interrupted = deafened_ || testActive() || notifications_.size()>1;
-            // Keep the cadence, but leave the foreground to someone who starts
-            // speaking during the tail. Do not pump the volume up between words.
-            const auto level = eventSound_.volume();
-            if (interrupted) {
-                if (level <= notice.volume*.18 || !eventSound_.isPlaying()) eventSound_.stop();
-                else eventSound_.setVolume(level-notice.volume*.18);
-            } else if (finale(notice.kind) && level > notificationVolume_*.33 && talking()) {
-                eventSound_.setVolume(std::max(notificationVolume_*.32,level-notificationVolume_*.09));
-            }
-        }
-        if (eventSound_.status() == QSoundEffect::Error || clock_.elapsed() - notificationStartedAt_ > 5000) {
-            eventSound_.stop();
-            setStatus(tr("The test tone could not be played."), false);
-        } else if (eventSound_.isPlaying() || eventSound_.status() == QSoundEffect::Loading) return;
-        if (!notice.text.isEmpty() && botSpeechReady() && !testActive()) {
-            beginPlayback();
-            if (notifications_.empty()) return;
-            if (playback_ && speech_.start(notice.text, playbackFormat_.sampleRate(),
-                    botVoiceId_ == "system" ? botVoiceId_ : botVoice_.value("id").toString())) {
-                notificationPhase_ = NotificationPhase::Speech;
-                emit notificationProgress(notice.kind, "speech", notice.text);
-                return;
-            }
-            setStatus(tr("Speech output is unavailable."), false);
-        }
-    } else if (notificationPhase_ == NotificationPhase::Speech) {
-        if (speech_.active()) return;
-        if (speech_.failed()) setStatus(tr("Speech output is unavailable."), false);
-        speech_.stop();
-        notificationPlaybackEnd_ = voiceSink_ ? voiceSink_->processedUSecs() + playbackFormat_.durationForBytes(
-            voiceSink_->bufferSize() - voiceSink_->bytesFree()) : 0;
-        notificationPhase_ = NotificationPhase::Drain;
-    }
-    if (notificationPhase_ == NotificationPhase::Drain && voiceSink_
-        && voiceSink_->state() != QtAudio::IdleState && voiceSink_->processedUSecs() < notificationPlaybackEnd_) return;
-    notifications_.pop_front();
-    notificationPhase_ = NotificationPhase::Idle;
-    emit notificationProgress(notice.kind, "finished", notice.text);
-    if (notifications_.empty()) emit notificationsFinished();
+    const auto voice = botVoiceId_ == "system" ? botVoiceId_ : botVoice_.value("id").toString();
+    QMetaObject::invokeMethod(engine_,[engine=engine_,token=++noticeToken_,notice,voice] {
+        engine->notify(token,notice,voice);
+    },Qt::QueuedConnection);
+    emit notificationProgress(notice.kind,"tone",notice.text);
 }
 
 bool AudioModel::setOutputVolume(double value) {
     if (output_.isNull()) return false;
     try {
         profiles_.saveOutput(output_.id(), value);
-        echo_.reset();
         outputVolume_ = value;
-        if (sink_) sink_->setVolume(deafened_ ? 0 : value);
+        syncEngine();
         applyOutputVolumes();
         return true;
     } catch (const std::exception& error) {
@@ -556,18 +577,17 @@ bool AudioModel::start() {
 
 void AudioModel::cancelNotifications() {
     nextOfficeCue_=0;
-    eventSound_.stop();
     const bool pending = notificationsActive();
+    ++noticeToken_;
     notifications_.clear();
-    notificationPhase_ = NotificationPhase::Idle;
-    cancelBotMessages();
+    noticePlaying_ = false;
+    QMetaObject::invokeMethod(engine_,[engine=engine_] { engine->cancel(false); },Qt::QueuedConnection);
     if (pending) emit notificationsFinished();
 }
 
 void AudioModel::cancelBotMessages() {
-    speech_.stop();
+    QMetaObject::invokeMethod(engine_,[engine=engine_] { engine->cancel(true); },Qt::QueuedConnection);
     for (auto& notice : notifications_) notice.text.clear();
-    if (deafened_ || !voiceActive_) { closePlayback(); }
 }
 
 bool AudioModel::setNotificationVolume(double value) {
@@ -577,7 +597,7 @@ bool AudioModel::setNotificationVolume(double value) {
         stopOfficeCue();
         notificationVolume_ = value;
         for (auto& notice : notifications_) if (!notice.kind.isEmpty()) notice.volume = value;
-        eventSound_.setVolume(value);
+        syncEngine();
         if (value == 0) cancelNotifications();
         emit profileChanged();
         return true;
@@ -628,8 +648,15 @@ bool AudioModel::readBotMessage(const QString& text) {
 }
 
 bool AudioModel::ensureCapture() {
-    if (!wantsCapture_ && !(voiceActive_ && transmitEnabled_)) { stopCapture(); return true; }
-    if (source_) return true;
+    if (!needsInput()) {
+        permitted_ = false;
+        syncEngine();
+        return true;
+    }
+#ifdef QT_TESTLIB_LIB
+    if (testDevice_) { permitted_ = true; syncEngine(); return true; }
+#endif
+    if (capturing_ && permitted_) { syncEngine(); return true; }
     QMicrophonePermission permission;
     switch (qApp->checkPermission(permission)) {
     case Qt::PermissionStatus::Undetermined:
@@ -641,7 +668,7 @@ bool AudioModel::ensureCapture() {
             if (granted.status() != Qt::PermissionStatus::Granted) {
                 wantsCapture_ = false; emit runningChanged(); setStatus(tr("Microphone access was denied."));
                 emit microphoneAccessDenied();
-            } else if (wantsCapture_ || (voiceActive_ && transmitEnabled_)) ensureCapture();
+            } else if (needsInput()) ensureCapture();
         });
         return true;
     case Qt::PermissionStatus::Denied:
@@ -655,136 +682,22 @@ bool AudioModel::ensureCapture() {
             wantsCapture_ = false; emit runningChanged();
             setStatus(tr("No microphone available.")); return false;
         }
-        beginCapture();
-        return source_ != nullptr;
+        permitted_ = true;
+        syncEngine();
+        return true;
     }
     return false;
 }
 
-void AudioModel::beginCapture() {
-    if (input_.isNull() || source_ || (!wantsCapture_ && !(voiceActive_ && transmitEnabled_))) return;
-    try {
-        format_ = captureFormat(input_);
-        if (!format_.isValid()) throw std::runtime_error(QT_TRANSLATE_NOOP("AudioModel", "The microphone has no supported audio format"));
-#ifdef Q_OS_IOS
-        QString sessionError;
-        if (!activateIosAudioSession(sessionError))
-            throw std::runtime_error(sessionError.isEmpty()
-                ? QT_TRANSLATE_NOOP("AudioModel", "Microphone could not be opened") : sessionError.toUtf8().constData());
-#endif
-        processor_ = std::make_unique<squad::AudioProcessor>(48000, profile_);
-        source_ = std::make_unique<QAudioSource>(input_, format_);
-        // Capacity, not a fill target. Keep short callback stalls from
-        // discarding microphone samples before the paced sender sees them.
-        source_->setBufferSize(format_.bytesForDuration(120000));
-        connect(source_.get(), &QAudioSource::stateChanged, this, [this](QtAudio::State state) {
-            if (source_ && state == QtAudio::StoppedState && source_->error() != QtAudio::NoError) {
-                const QPointer<QAudioSource> failed = source_.get();
-                QTimer::singleShot(0, this, [this, failed] {
-                    if (!failed || failed != source_.get()) return;
-                    inputFailed_ = true;
-                    stopCapture();
-                    setStatus(tr("Microphone capture was stopped by the audio device."));
-                });
-            }
-        });
-        capture_ = source_->start();
-        if (!capture_ || source_->error() != QtAudio::NoError)
-            throw std::runtime_error(QT_TRANSLATE_NOOP("AudioModel", "Microphone could not be opened"));
-        connect(capture_, &QIODevice::readyRead, this, &AudioModel::consume);
-        inputFailed_ = false;
-        monitorOutput();
-        meter_.start();
-        setStatus({});
-        emit runningChanged();
-    } catch (const std::exception& error) {
-        inputFailed_ = true;
-        stopCapture();
-        setStatus(tr(error.what()));
-    }
-}
-
-void AudioModel::consume() {
-    if (!capture_ || !processor_) return;
-    pending_.append(capture_->readAll());
-    const auto frameBytes = format_.bytesPerFrame();
-    const auto usable = (pending_.size() / frameBytes) * frameBytes;
-    const auto sampleBytes = format_.bytesPerSample();
-    std::vector<float> processed;
-    processed.reserve(size_t(usable / frameBytes) * 2);
-    for (qsizetype offset = 0; offset < usable; offset += frameBytes) {
-        std::array<float, 2> frame{};
-        for (int channel = 0; channel < 2; ++channel) {
-            const int sourceChannel = format_.channelCount() == 1 ? 0 : channel;
-            const auto value = format_.normalizedSampleValue(pending_.constData() + offset + sourceChannel * sampleBytes);
-            frame[channel] = std::isfinite(value) ? std::clamp(value, -1.0f, 1.0f) : 0.0f;
-        }
-        processed.insert(processed.end(), frame.begin(), frame.end());
-    }
-    pending_.remove(0, usable);
-    try {
-        auto reference = outputMonitor_.take();
-        const auto now = clock_.elapsed();
-        if (!reference.samples.empty()) {
-            if (!deviceReference_ || reference.discontinuity) echo_.reset();
-            deviceReference_ = true; outputReferenceAt_ = now;
-            echo_.render(reference.samples, reference.sampleRate, now, 0);
-        } else if (deviceReference_ && now - outputReferenceAt_ > 250) {
-            deviceReference_ = false; echo_.reset();
-        }
-        // Qt provides no capture timestamp. The callback size is not a
-        // hardware latency measurement; AEC estimates the remaining delay.
-        const auto packets = mixer_.encode(processed, format_.sampleRate(), voiceActive_ && transmitEnabled_ && !testActive(),
-            [this, now](std::span<float> frame) {
-                const auto clean = echo_.capture(frame, 48000, now, 0);
-                for (size_t i = 0; i < frame.size(); i += 2) {
-                    const auto filtered = processor_->filter({clean[i], clean[i + 1]});
-                    frame[i] = filtered[0]; frame[i + 1] = filtered[1];
-                }
-            },
-            [this](std::span<const float> raw, std::span<const float> filtered) {
-                for (size_t i = 0; i < raw.size(); i += 2) {
-                    processor_->observeInput({raw[i], raw[i + 1]});
-                    processor_->observeOutput({filtered[i], filtered[i + 1]});
-                }
-            });
-        sendCapture(packets);
-        emit activityChanged();
-    } catch (const std::exception& error) {
-        echo_.reset();
-        mixer_.resetCapture();
-        setStatus(tr(error.what()));
-        emit activityChanged();
-    }
-}
-
-void AudioModel::sendCapture(QList<QByteArray> packets) {
-    if (!voiceActive_ || !transmitEnabled_ || testActive()) return;
-    const auto now = clock_.elapsed();
-    for (const auto& packet : mixer_.pace(std::move(packets), now)) {
-        lastPacketAt_ = now;
-        emit audioPacket(packet);
-    }
-}
-
-void AudioModel::monitorOutput(bool retry) {
-    outputMonitor_.stop();
-    outputReferenceAt_ = -1; deviceReference_ = false;
-    echo_.reset();
-    if (source_ && echoCancellation() && !output_.isNull())
-        outputMonitor_.start(output_.id(), retry);
-    emit activityChanged();
-}
-
 bool AudioModel::retryEchoReference() {
     if (!echoRetryAvailable()) return false;
-    monitorOutput(true);
+    QMetaObject::invokeMethod(engine_,[engine=engine_] { engine->monitorOutput(true); },Qt::QueuedConnection);
     return true;
 }
 
 QString AudioModel::echoReference() const {
-    if (!source_ || !echoCancellation()) return {};
-    return deviceReference_ ? tr("Speaker audio") : tr("App audio only");
+    if (!capturing_ || !echoCancellation() || (!wantsCapture_ && microphone_ == squad::MicrophoneMode::LocalLevel)) return {};
+    return activity_.deviceReference ? tr("Speaker audio") : tr("App audio only");
 }
 
 bool AudioModel::microphonePermissionDenied() const {
@@ -812,118 +725,49 @@ bool AudioModel::openMicrophoneSettings() {
 bool AudioModel::stop() {
     wantsCapture_ = false;
     testingOutput_ = false;
-    if (sink_) sink_->reset();
-    sink_.reset(); tone_.close();
+    QMetaObject::invokeMethod(engine_,&AudioEngine::stopTest,Qt::QueuedConnection);
+    language_.suspend(!voiceActive_ || deafened_);
+    resetMeter();
     emit runningChanged();
     return ensureCapture();
-}
-
-void AudioModel::stopCapture() {
-    outputMonitor_.stop();
-    outputReferenceAt_ = -1; deviceReference_ = false;
-    echo_.reset();
-    meter_.stop();
-    capture_ = nullptr;
-    if (source_) {
-        source_->disconnect(this);
-        source_->stop();
-        source_.reset();
-    }
-    processor_.reset();
-    if (!input_.isNull()) filterResponse_ = squad::AudioProcessor(48000, profile_).filterResponse();
-    pending_.clear();
-    mixer_.resetCapture();
-    levels_ = {};
-    levels_.inputSpectrum.fill(-96);
-    levels_.outputSpectrum.fill(-96);
-    setStatus(tr("Microphone preview is off."));
-    emit runningChanged();
-    emit levelsChanged();
-    emit activityChanged();
 }
 
 bool AudioModel::testOutput() {
     if (!deviceAudioEnabled || deafened_ || output_.isNull()) return false;
     cancelNotifications();
-    if (sink_) sink_->reset();
-    sink_.reset();
-    tone_.close();
-    const auto format = output_.preferredFormat();
-    if (!format.isValid()) { setStatus(tr("The output provides no usable audio format."), false); return false; }
-    const auto frames = format.sampleRate() / 3;
-    QByteArray data(frames * format.bytesPerFrame(), '\0');
-    for (int frame = 0; frame < frames; ++frame) {
-        const auto edge = std::min({1.0, double(frame) / (format.sampleRate() * 0.02), double(frames - frame - 1) / (format.sampleRate() * 0.02)});
-        const auto value = 0.15 * edge * std::sin(2 * std::numbers::pi * 440 * frame / format.sampleRate());
-        for (int channel = 0; channel < format.channelCount(); ++channel) {
-            auto* dest = data.data() + frame * format.bytesPerFrame() + channel * format.bytesPerSample();
-            switch (format.sampleFormat()) {
-            case QAudioFormat::Float: { const float v = value; std::memcpy(dest, &v, sizeof(v)); break; }
-            case QAudioFormat::Int16: { const qint16 v = qRound(value * 32767); std::memcpy(dest, &v, sizeof(v)); break; }
-            case QAudioFormat::Int32: { const qint32 v = qRound64(value * 2147483647); std::memcpy(dest, &v, sizeof(v)); break; }
-            case QAudioFormat::UInt8: *dest = char(qRound((value + 1) * 127.5)); break;
-            default: setStatus(tr("The output format is not supported."), false); return false;
-            }
-        }
-    }
-    tone_.setData(data);
-    tone_.open(QIODevice::ReadOnly);
-    sink_ = std::make_unique<QAudioSink>(output_, format);
-    sink_->setVolume(deafened_ ? 0 : outputVolume_);
-    connect(sink_.get(), &QAudioSink::stateChanged, this, [this](QtAudio::State state) {
-        if (sink_ && state == QtAudio::StoppedState && sink_->error() != QtAudio::NoError)
-            setStatus(tr("The test tone could not be played."), false);
-    });
     testingOutput_ = true;
+    language_.suspend(true);
     emit runningChanged();
-    sink_->start(&tone_);
-    connect(sink_.get(), &QAudioSink::stateChanged, this, [this](QtAudio::State state) {
-        if (state == QtAudio::IdleState || state == QtAudio::StoppedState) {
-            testingOutput_ = false;
-            emit runningChanged();
-        }
-    });
+    QMetaObject::invokeMethod(engine_,[engine=engine_] {
+        if (!engine->testOutput()) emit engine->testingChanged(false);
+    }, Qt::QueuedConnection);
     return true;
 }
 
-void AudioModel::applyActivation() {
-    auto effective = activation_;
-    effective.enabled = !pushToTalk_;
-    mixer_.setVoiceActivation(effective);
-}
-
-bool AudioModel::setVoiceState(bool joined, bool transmit, bool pushToTalk, int packetLimit) {
-    if (!deviceAudioEnabled && joined) return false;
-    mixer_.setPacketLimit(packetLimit);
-    if (voiceActive_ == joined && transmitEnabled_ == transmit && pushToTalk_ == pushToTalk) return true;
-    const bool changedChannelState = voiceActive_ != joined;
+bool AudioModel::setVoiceState(bool joined, squad::MicrophoneMode microphone, bool pushToTalk, int packetLimit) {
+    if (packetLimit < 1 || packetLimit > 4000) return false;
+#ifdef QT_TESTLIB_LIB
+    if (!deviceAudioEnabled && joined && !testDevice_) return false;
+#endif
+    if (!joined) microphone = squad::MicrophoneMode::Off;
+    if (voiceActive_ == joined && microphone_ == microphone && pushToTalk_ == pushToTalk &&
+        packetLimit_ == packetLimit) return true;
+    ++transmission_;
+    if (voiceActive_ != joined) { ++route_; activity_ = {}; }
     voiceActive_ = joined;
-    transmitEnabled_ = transmit;
+    microphone_ = microphone;
+    activity_.local = activity_.transmit = 0;
+    activity_.sending = false;
+    packetLimit_ = packetLimit;
     pushToTalk_ = pushToTalk;
-    applyActivation();
-    mixer_.resetCapture();
-    if (changedChannelState) {
-        language_.suspend(!joined || deafened_ || testActive());
-        echo_.reset();
-        mixer_.resetPlayback();
-        if (!notificationsActive()) { closePlayback(); }
-        if (joined) { beginPlayback(); playbackTimer_.start(); }
-        else if (!notificationsActive()) playbackTimer_.stop();
-    }
+    language_.suspend(!joined || deafened_ || testActive());
     emit activityChanged();
+    if (needsInput() && !capturing_ && !permitted_) syncEngine();
     return ensureCapture();
 }
 
 bool AudioModel::setParticipants(const QVariantList& participants, const QString& channel) {
-    if (language_.channel() != channel) mixer_.resetCapture();
-    for (const auto& previous : participants_) {
-        const auto id = previous.toMap().value("id").toString();
-        const auto current = std::find_if(participants.begin(), participants.end(), [&](const auto& value) {
-            return value.toMap().value("id").toString() == id;
-        });
-        if (current == participants.end() || current->toMap().value("muted").toBool()
-            || !current->toMap().value("available").toBool()) mixer_.remove(id);
-    }
+    if (language_.channel() != channel) syncEngine(true);
     participants_ = participants;
     QVariantList translatedMembers;
     for (const auto& entry : participants) {
@@ -945,31 +789,34 @@ bool AudioModel::setParticipants(const QVariantList& participants, const QString
     } catch (const std::exception& error) { setStatus(tr(error.what()), false); return false; }
 }
 
+void AudioModel::monitorRadio(RadioPlayer& radio, const QString& id) {
+    if (monitoredId_ == id && (id.isEmpty() || radioMonitor_)) return;
+    disconnect(radioMonitor_);
+    monitoredId_ = id;
+    if (id.isEmpty()) return;
+    // Do not touch the model or the channel on the decoder thread. The engine
+    // checks membership and mute again when it actually consumes the packet.
+    radioMonitor_ = connect(&radio, &RadioPlayer::decodedPacket, engine_,
+        [engine=engine_,id](const QByteArray& packet) { engine->enqueue(id,packet,0,960,false); },
+        Qt::DirectConnection);
+}
+
 bool AudioModel::receiveAudio(const QString& peer, const QByteArray& packet, int missing, int missingFrameSamples, bool last) {
-    if (!voiceActive_ || deafened_) return false;
-    const bool permitted = std::any_of(participants_.begin(), participants_.end(), [&](const auto& value) {
-        const auto member = value.toMap();
-        return member.value("id").toString() == peer && member.value("available").toBool() && !member.value("muted").toBool();
-    });
-    if (!permitted) return false;
-    try { return mixer_.receive(peer, packet, clock_.elapsed(), missing, missingFrameSamples, last); }
-    catch (const std::exception& error) { setStatus(tr(error.what()), false); return false; }
+    if (!voiceActive_ || deafened_ || (radioMonitor_ && peer == monitoredId_)) return false;
+    if (!peers_.contains(peer) || packet.size()>4000 || (packet.isEmpty() && !last)) return false;
+    return engine_->enqueue(peer,packet,missing,missingFrameSamples,last);
 }
 
 QVariantMap AudioModel::playbackLevels() const {
     QVariantMap levels;
     if (!voiceActive_ || testingOutput_) return levels;
-    for (const auto& entry : participants_) {
-        const auto peer = entry.toMap();
-        if (peer.value("muted").toBool() || !peer.value("available").toBool()) continue;
-        const auto id = peer.value("id").toString();
-        levels.insert(id, mixer_.playbackLevel(id, clock_.elapsed()));
-    }
+    for (auto it=peers_.cbegin(); it!=peers_.cend(); ++it)
+        levels.insert(it.key(),activity_.levels.value(it.key(),0.));
     return levels;
 }
 
 double AudioModel::transmitLevel() const {
-    return voiceSending() && lastPacketAt_ >= 0 && clock_.elapsed() - lastPacketAt_ <= 120 ? mixer_.transmitLevel() : 0;
+    return voiceSending() ? activity_.transmit : 0.;
 }
 
 double AudioModel::participantVolume(const QString& peer) const {
@@ -977,6 +824,7 @@ double AudioModel::participantVolume(const QString& peer) const {
 }
 
 bool AudioModel::participantAutomatic(const QString& peer) {
+    if (peers_.contains(peer)) return peers_.value(peer).automatic;
     if (output_.isNull()) return automaticVolume_;
     try { return profiles_.automaticVolume(output_.id(), peer); }
     catch (const std::exception& error) { setStatus(tr(error.what()), false); return false; }
@@ -1035,12 +883,20 @@ bool AudioModel::saveChannelMusicVolume(const QString& source, std::optional<dou
 }
 
 void AudioModel::applyOutputVolumes() {
+    QHash<QString,AudioEngine::Peer> peers;
     for (const auto& value : participants_) {
         const auto member = value.toMap();
+        if (member.value("muted").toBool() || !member.value("available").toBool()) continue;
         const auto id = member.value("id").toString();
-        mixer_.setGain(id, participantVolumes_.value(id, 1.0)
-            * (member.value("music").toBool() ? channelMusicVolume(id) : outputVolume_));
-        mixer_.setAutomatic(output_.isNull() ? automaticVolume_ : profiles_.automaticVolume(output_.id(), id), id);
+        if (id.isEmpty()) continue;
+        const bool media = member.value("music").toBool();
+        const auto gain = participantVolumes_.value(id,1.) * (media ? channelMusicVolume(id) : outputVolume_);
+        const bool automatic = !media && (output_.isNull() ? automaticVolume_ : profiles_.automaticVolume(output_.id(),id));
+        peers.insert(id,{gain,automatic,media});
+    }
+    if (peers_ != peers) {
+        peers_ = peers;
+        QMetaObject::invokeMethod(engine_,[engine=engine_,peers] { engine->setPeers(peers); },Qt::QueuedConnection);
     }
     emit profileChanged();
 }
@@ -1050,108 +906,7 @@ bool AudioModel::setAutomaticVolume(bool value) {
     try {
         profiles_.saveAutomaticVolume(output_.id(), value);
         automaticVolume_ = value;
-        mixer_.setAutomatic(value);
         applyOutputVolumes();
         return true;
     } catch (const std::exception& error) { setStatus(tr(error.what()), false); return false; }
-}
-
-void AudioModel::beginPlayback() {
-    if (voiceSink_ || output_.isNull() || ((!voiceActive_ || deafened_) && !notificationsActive())) return;
-    playbackFormat_ = captureFormat(output_);
-    if (!playbackFormat_.isValid()) { outputFailed_ = true; setStatus(tr("No usable format for voice playback."), false); return; }
-    voiceSink_ = std::make_unique<QAudioSink>(output_, playbackFormat_);
-    voiceSink_->setBufferSize(playbackFormat_.bytesForDuration(80000));
-    voiceSink_->setVolume(1);
-    connect(voiceSink_.get(), &QAudioSink::stateChanged, this, [this](QtAudio::State state) {
-        if (voiceSink_ && state == QtAudio::StoppedState && voiceSink_->error() != QtAudio::NoError) {
-            const QPointer<QAudioSink> failed = voiceSink_.get();
-            QTimer::singleShot(0, this, [this, failed] {
-                if (!failed || failed != voiceSink_.get()) return;
-                outputFailed_ = true;
-                cancelNotifications();
-                echo_.reset();
-                closePlayback();
-                setStatus(tr("Voice playback could not be opened."), false);
-            });
-        }
-    });
-    playback_ = voiceSink_->start();
-    outputFailed_ = !playback_ || voiceSink_->error() != QtAudio::NoError;
-    if (!playback_ || voiceSink_->error() != QtAudio::NoError) {
-        cancelNotifications();
-        closePlayback();
-        setStatus(tr("Voice playback could not be opened."), false);
-    }
-    emit readinessChanged();
-}
-
-void AudioModel::closePlayback() {
-    // Destruction drains queued audio. Muting, cancelling and disconnecting
-    // must stop it immediately, including the native stream.
-    if (voiceSink_) voiceSink_->reset();
-    voiceSink_.reset();
-    playback_ = nullptr;
-}
-
-void AudioModel::playVoice() {
-    if (!voiceSink_ || !playback_) return;
-    if ((!voiceActive_ || deafened_) && !speech_.active()) {
-        // Drain the last announcement block, then release native output. Do not
-        // keep feeding silence while the conversation is muted.
-        if (voiceSink_->state() == QtAudio::IdleState) { closePlayback(); }
-        return;
-    }
-    const auto required = playbackFormat_.bytesForDuration(20000);
-    if (voiceSink_->bytesFree() < required) return;
-    try {
-        language_.suspend(deafened_ || testActive() || !voiceActive_);
-        squad::VoiceMixer::PlaybackFilter filter;
-        if (language_.voiceProcessing()) filter = [this](const QString& peer, std::span<float> frame, qint64 now) {
-            language_.processVoice(peer, frame, now, 2);
-        };
-        auto samples = mixer_.render(playbackFormat_.sampleRate(), clock_.elapsed(), filter);
-        if (deafened_ || !voiceActive_) std::fill(samples.begin(), samples.end(), 0);
-        speech_.mix(samples, notificationVolume_, 2);
-        if (testingOutput_) std::fill(samples.begin(), samples.end(), 0);
-        QByteArray data(qsizetype(samples.size() / 2) * playbackFormat_.bytesPerFrame(), '\0');
-        for (size_t frame = 0; frame < samples.size() / 2; ++frame) {
-            for (int channel = 0; channel < playbackFormat_.channelCount(); ++channel) {
-                const auto value = std::clamp(playbackFormat_.channelCount() == 1
-                    ? (samples[frame * 2] + samples[frame * 2 + 1]) * 0.5f
-                    : channel < 2 ? samples[frame * 2 + channel] : 0.0f, -1.0f, 1.0f);
-                auto* dest = data.data() + frame * playbackFormat_.bytesPerFrame() + channel * playbackFormat_.bytesPerSample();
-                switch (playbackFormat_.sampleFormat()) {
-                case QAudioFormat::Float: std::memcpy(dest, &value, sizeof(value)); break;
-                case QAudioFormat::Int16: { const qint16 v = qRound(value * 32767); std::memcpy(dest, &v, sizeof(v)); break; }
-                case QAudioFormat::Int32: { const qint32 v = qRound64(double(value) * 2147483647); std::memcpy(dest, &v, sizeof(v)); break; }
-                case QAudioFormat::UInt8: *dest = char(qRound((value + 1) * 127.5)); break;
-                default: throw std::runtime_error(QT_TRANSLATE_NOOP("AudioModel", "Unsupported voice output sample format"));
-                }
-            }
-        }
-        const auto queuedMs = int(std::clamp<qint64>(playbackFormat_.durationForBytes(
-            voiceSink_->bufferSize() - voiceSink_->bytesFree()) / 1000, 0, 500));
-        const auto written = playback_->write(data);
-        if (written != data.size()) {
-            echo_.reset();
-            setStatus(tr("Voice playback could not play the audio block completely."), false);
-        } else {
-            // Read back quantized PCM, then apply the same linear volume as
-            // QAudioSink. Unplayed/partial blocks never become a reference.
-            for (size_t frame = 0; frame < samples.size() / 2; ++frame)
-                for (int channel = 0; channel < 2; ++channel)
-                    samples[frame * 2 + channel] = playbackFormat_.normalizedSampleValue(data.constData()
-                        + frame * playbackFormat_.bytesPerFrame()
-                        + (playbackFormat_.channelCount() == 1 ? 0 : channel) * playbackFormat_.bytesPerSample());
-            if (source_ && !deviceReference_) echo_.render(samples, playbackFormat_.sampleRate(), clock_.elapsed(), queuedMs, 2);
-            else if (!source_) echo_.reset();
-        }
-    } catch (const std::exception& error) {
-        echo_.reset();
-        outputFailed_ = true;
-        cancelNotifications();
-        closePlayback(); playbackTimer_.stop();
-        setStatus(tr(error.what()), false);
-    }
 }

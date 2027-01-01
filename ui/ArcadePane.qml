@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Squad.Scene 1.0
 import "ArcadeInfo.js" as Info
 
 Item {
@@ -15,18 +16,19 @@ Item {
     readonly property bool owner: game.owner===pane.identity
     readonly property bool waiting: game.phase==="waiting"
     readonly property bool cancelled: game.phase==="cancelled"
-    readonly property bool terminal: cancelled || game.phase==="finished"
+    readonly property bool terminal: game.phase==="finished" || (cancelled && (!game.reconnecting || game.connected))
+    readonly property bool reconnecting: !!game.reconnecting && !ended
     readonly property bool ended: terminal && (!visible || finalFrame)
     property bool finalFrame: false
     Timer { id: lastAction; interval: 1350; onTriggered: root.finishBoard() }
     onTerminalChanged: {
         finalFrame=false
         lastAction.stop()
-        if(terminal && visible && game.phase==="finished") lastAction.start()
+        if(terminal && visible && (game.phase==="finished" || game.reconnecting)) lastAction.start()
         else if(terminal) Qt.callLater(finishBoard)
     }
     function finishBoard() {
-        if (!terminal || finalFrame || lastAction.running || field.loadedBoard?.effectRunning) return
+        if (!terminal || finalFrame || lastAction.running || (!cancelled && field.loadedBoard?.effectRunning)) return
         finalFrame=true
         if (pane.pendingResultId===game.id && game.phase==="finished") {
             pane.pendingResultId=""
@@ -40,25 +42,32 @@ Item {
     }
     Component.onCompleted: if(terminal) Qt.callLater(finishBoard)
     readonly property bool teams: game.teams<game.capacity
-    readonly property var sizes: waiting ? pane.network.arcadeRules[game.game].sizes : []
+    readonly property var lobbyRules: waiting ? pane.network.arcadeRules[game.game] : null
+    readonly property var sizes: lobbyRules?.sizes || []
     readonly property int sizeIndex: sizes.indexOf(game.capacity)
     readonly property var winner: players.find(p=>p.id===game.winner)
-    readonly property bool draw: !winner && game.game!=="echo" && !(game.game==="forest" && game.teams===1)
+    readonly property bool expedition:game.game==="echo" || game.game==="evac"
+    readonly property bool draw: !winner && !expedition && !(game.game==="forest" && game.teams===1)
     readonly property string resultCue: draw ? "game-draw" : !won(pane.me) ? "game-end" :
-        ["cloud","storm","frontier","forest","neon","convoy","echo","islands"].includes(game.game) ?
+        ["cloud","storm","frontier","forest","neon","convoy","echo","evac","islands"].includes(game.game) ?
             "game-triumph" : "game-win"
     readonly property bool grouped: teams && game.teams>1
-    // Relay shows team places throughout the match. Individual points still
-    // count towards the total and determine the order within a squad.
-    readonly property var relayTotals: {
-        if (!grouped || game.game!=="trail" || game.mode!=="baton") return null
+    // Relay ranks squads throughout the match. Word and sketch results
+    // compare means, so an extra player cannot decide the team standings.
+    readonly property var teamScores: {
+        if (!grouped || !(party && ended || game.game==="trail" && game.mode==="baton")) return null
         const totals=Array(game.teams).fill(0)
-        for(const p of players)totals[p.team]+=p.score
-        return totals
+        const counts=party ? Array(game.teams).fill(0) : null
+        for(const p of players) {
+            totals[p.team]+=p.score
+            if(counts)++counts[p.team]
+        }
+        return counts ? totals.map((total,i)=>total/Math.max(1,counts[i])) : totals
     }
     readonly property bool party: ["word","draw"].includes(game.game)
     property int swapSlot: -1
     property int dragSlot: -1
+    readonly property int movingSeat: dragSlot>=0 ? dragSlot : swapSlot
     property point dragPoint: Qt.point(0,0)
     readonly property bool canSwap: owner && waiting && players.length>1 && game.teams>1 && game.teams<game.capacity
     onCanSwapChanged: if (!canSwap) { swapSlot=-1; dragSlot=-1 }
@@ -92,25 +101,65 @@ Item {
         if (owner) {
             const config={id:"",round:0,game:game.game,capacity:game.capacity,teams:game.teams,
                           language:game.language,rematchOf:game.id}
-            if (game.duration) config.duration=game.duration
-            if (game.mode) config.mode=game.mode
+            if (game.mode && game.game!=="neon") config.mode=game.mode
             pane.act("start",config)
         } else replayRequested=!replayRequested
+    }
+    function specialistName(role) {
+        switch (role) {
+        case "medic": return qsTranslate("EchoBoard","Medic")
+        case "hacker": return qsTr("Hacker")
+        case "scout": return qsTranslate("EchoBoard","Scout")
+        case "guard": return qsTranslate("EchoBoard","Guard")
+        case "saboteur": return qsTr("Saboteur")
+        case "supplier": return qsTr("Supplier")
+        default: return ""
+        }
+    }
+    function specialistDescription(role) {
+        switch (role) {
+        case "medic": return qsTr("Revive at range")
+        case "hacker": return qsTr("Take over a sentry")
+        case "scout": return qsTr("Scan through walls")
+        case "guard": return qsTr("Shield the squad")
+        case "saboteur": return qsTr("Disable nearby sentries")
+        case "supplier": return qsTr("Restore energy and repairs")
+        default: return ""
+        }
     }
     function configure(values) { pane.act("resize",values) }
     function teamName(side) { return Info.teamName(game.id, side) }
     function resize(step) { configure({capacity:sizes[sizeIndex+step]}) }
+    SceneFrames { id: cueClock }
     property double lastCue: 0
     property double lastAmbient: 0
     property double lastWarning: 0
     property double lastBreach: 0
     property string lastSound: ""
+    readonly property bool cuesActive: visible && !terminal && !reconnecting && !waiting
     function feedback(kind, ambient = false, pan = 0) {
-        if (!visible || terminal || waiting) return
-        const now = Date.now(), id = game.game
+        // Let foreground contacts claim this update before the last nearby
+        // background sound. Qt coalesces calls to the same function.
+        if (ambient && kind!=="game-crystal") {
+            // Leave room for other materials instead of repeating one distant
+            // impact like a metronome. Personal actions bypass this filter.
+            if (cuesActive && cueClock.now()-lastAmbient >= (kind===lastSound ? 3000 : 1250))
+                Qt.callLater(deliverCue,kind,pan,game.id)
+        } else deliverCue(kind,pan)
+    }
+    function deliverCue(kind,pan,source) {
+        const ambient=source!==undefined
+        if (!cuesActive || (ambient && game.id!==source)) return
+        const now = cueClock.now(), id = game.game
         const failure = kind==="game-trap" || kind==="game-extinguish"
         // A click must not swallow a hit. Throttle repeated hits across a volley.
-        if (kind==="game-crystal") {
+        if (kind==="game-neon-shot" || kind==="game-evac-shot" || kind==="game-neon-hit") {
+            // The host already meters these by ammo, cooldown and hit count.
+            // A second wall-clock limiter drops quick confirmations and alternate shots.
+            lastCue = now
+        } else if (kind==="game-neon-damage" || kind==="game-neon-shield") {
+            lastWarning = lastCue = now
+        } else if (kind==="game-crystal") {
             // A breach is more important than a recent miss or any number of arrows.
             if (now-lastBreach<820) return
             lastBreach = lastWarning = lastCue = now
@@ -121,7 +170,10 @@ Item {
         } else {
             // The short selection click must not mute the ensuing contact.
             const gap=id==="trail" ? 1000 : kind===lastSound ? 600 : lastSound==="game-choose" ? 180 : 300
-            if (now-lastCue < gap) return
+            // An activated team skill can follow a card or a tower hit immediately.
+            // Keep the normal cooldown on repeats and after a damage warning.
+            const storm = id==="forest" && kind==="game-freeze" && kind!==lastSound
+            if (now-(storm ? lastWarning : lastCue) < gap) return
             if (ambient) {
                 if (now-lastAmbient < 1250) return
                 lastAmbient = now
@@ -159,6 +211,8 @@ Item {
             return [points,column("✓ "+qsTr("Areas"),i=>points.read(i)-(pending[i]||0),1,"arcade-territory"),
                     column(qsTranslate("FunkenBoard","At game end"),i=>pending[i]||0,0,"⌛")]
         }
+        case "evac": return [points,column(qsTranslate("EchoBoard","Supplies"),i=>d.pilots[i][12]),
+                           column(qsTr("Hits"),i=>d.pilots[i][10]),column(qsTr("Saves"),i=>d.pilots[i][13],1,"arcade-rescue")]
         case "echo": return [points,column(qsTranslate("EchoBoard","Clues"),i=>d.results[i][0]),
                             column(qsTranslate("EchoBoard","Rescue"),i=>d.results[i][1],1,"SOS"),
                             column(qsTranslate("EchoBoard","Relays"),i=>d.results[i][2]),
@@ -194,21 +248,41 @@ Item {
         }
     }
     component LobbyButton: ActionButton {
+        onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
         hints:false
-        background: ArcadeKey {
-            control: parent
-            surface: root.palette.button
-            ink: root.palette.highlight
-            filled: parent.primary
+        id: key
+        background: Rectangle {
+            radius: Theme.controlRadius
+            color: key.primary ? root.palette.highlight :
+                    Qt.alpha(root.palette.highlight,key.down ? .21 : key.hovered ? .12 : 0)
+            border.width: key.visualFocus ? 2 : 0
+            border.color: root.palette.windowText
         }
         Layout.minimumHeight: Theme.touchTarget
     }
     component LobbyChoice: LobbyButton {
+        id: choice
         Layout.fillWidth: true; Layout.preferredWidth: 1
-        flat: !primary
+        flat: true
+        font.bold: primary
+        palette.highlightedText: root.palette.highlight
+        background: Rectangle {
+            color: Qt.alpha(root.palette.highlight,choice.down ? .17 : choice.hovered ? .08 : 0)
+            radius: Theme.controlRadius
+            border.width: choice.visualFocus ? 2 : 0
+            border.color: root.palette.highlight
+            Rectangle {
+                anchors.bottom:parent.bottom; anchors.horizontalCenter:parent.horizontalCenter
+                width:parent.width; height:choice.primary ? 3 : 1; radius:1
+                color:choice.primary ? root.palette.highlight : Qt.alpha(root.palette.windowText,.2)
+            }
+        }
+        checkable: true
+        autoExclusive: true
+        checked: primary
         Accessible.role: Accessible.RadioButton
-        Accessible.checkable: true
-        Accessible.checked: primary
+        Accessible.checkable: choice.checkable
+        Accessible.checked: choice.checked
     }
     component PlayButton: LobbyButton {
         primary: true
@@ -240,7 +314,10 @@ Item {
                 Layout.fillWidth: true; Layout.preferredWidth: 1
                 // Let the options yield to the roster and Start. Crop the art
                 // before making any interactive settings scroll.
-                readonly property real artHeight: lobby.compact ? 0 : Math.min(170,root.height*.22)
+                // Keep all team headers in view before spending the remaining space on artwork.
+                readonly property real artHeight: lobby.compact ? 0 :
+                    slots.groups>slots.columns && root.grouped ? Math.min(126,root.height*.12) :
+                    Math.min(170,root.height*.22)
                 Layout.fillHeight: true
                 Layout.preferredHeight: settings.implicitHeight + (artHeight ? artHeight+lobby.rowSpacing : 0)
                 Layout.maximumHeight: lobby.split ? Number.POSITIVE_INFINITY : Layout.preferredHeight
@@ -249,7 +326,10 @@ Item {
                 clip: true
                 interactive: contentHeight>height
                 flickableDirection: Flickable.VerticalFlick
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: ScrollBar {
+                    id: optionBar
+                    policy: lobby.split && lobbyOptions.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
+                }
                 ArcadeBanner {
                     id: lobbyBanner
                     gameId: root.game.game || ""
@@ -262,7 +342,7 @@ Item {
                 ColumnLayout {
                     id: settings
                     y: lobbyBanner.visible ? lobbyBanner.height+lobby.rowSpacing : 0
-                    width: lobbyOptions.width
+                    width: lobbyOptions.width-(lobby.split ? optionBar.implicitWidth : 0)
                     spacing: lobby.rowSpacing
                     Label {
                         objectName:"echoBriefing"
@@ -299,7 +379,8 @@ Item {
                         id: formats
                         Layout.fillHeight: false
                         readonly property bool forest: root.game.game==="forest"
-                        visible: root.owner && (forest ? root.game.capacity>1 : root.game.game==="neon" && root.game.capacity>2)
+                        readonly property var options: root.lobbyRules?.formats?.[root.game.capacity] || []
+                        visible: root.owner && options.length>1
                         Layout.fillWidth: true
                         Label {
                             visible: formats.forest
@@ -309,11 +390,10 @@ Item {
                             elide: Text.ElideRight
                         }
                         Repeater {
-                            model: !formats.visible ? 0 : formats.forest ? Math.min(root.game.capacity,4) : 2
+                            model: formats.visible ? formats.options.length : 0
                             LobbyChoice {
                                 required property int index
-                                readonly property int count: formats.forest ? index+1
-                                    : index ? root.game.capacity : Math.max(2,Math.ceil(root.game.capacity/4))
+                                readonly property int count: formats.options[index] ?? 0
                                 objectName: formats.forest ? "forestTeams_"+count : index ? "neonSolo" : "neonSquads"
                                 Layout.minimumWidth: Theme.touchTarget
                                 Layout.fillHeight: true
@@ -329,10 +409,31 @@ Item {
                         }
                     }
                     RowLayout {
+                        visible: root.game.game==="evac" && root.seat>=0
+                        Layout.fillWidth: true
+                        Label { text: qsTr("Specialist"); color: root.palette.windowText }
+                        ChoiceBox {
+                            objectName: "blackoutSpecialist"
+                            Layout.fillWidth: true
+                            readonly property var roles: root.lobbyRules?.roles || []
+                            model: roles.map(role=>root.specialistName(role))
+                            currentIndex: Math.max(0,roles.indexOf(root.players[root.seat]?.role || ""))
+                            Accessible.name: qsTr("Specialist")
+                            Accessible.description: root.specialistDescription(roles[currentIndex])
+                            onActivated: index => root.pane.act("role",{role:roles[index]})
+                        }
+                    }
+                    Label {
+                        visible:root.game.game==="evac" && root.seat>=0
+                        Layout.fillWidth:true; wrapMode:Text.Wrap; color:root.palette.placeholderText
+                        text:root.specialistDescription(root.players[root.seat]?.role || "")
+                    }
+                    RowLayout {
                         visible: root.party
                         Layout.fillWidth: true
                         Label { text: qsTranslate("Channels","Language"); color: root.palette.windowText }
                         ChoiceBox {
+                            onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                             objectName: "arcadeLanguage"; enabled: root.owner
                             Layout.fillWidth: true; model: root.pane.voice.languages
                             textRole: "label"; valueRole: "code"
@@ -341,26 +442,46 @@ Item {
                             Accessible.name: qsTranslate("Channels","Language")
                         }
                     }
-                    RowLayout {
+                    GridLayout {
                         id: variants
-                        readonly property var options: root.pane.network.arcadeRules[root.game.game]?.modes || []
+                        readonly property var options: {
+                            if (root.game.game==="neon") return []
+                            const modes=root.lobbyRules?.modes || []
+                            return root.game.game==="word" ? modes.filter(mode=>label(mode)) : modes
+                        }
                         readonly property string current: root.game.mode || "classic"
-                        FontMetrics { id: modeFont; font.pixelSize: Theme.fontSize(13) }
-                        readonly property real widest: Math.max(0,...options.map(mode=>modeFont.advanceWidth(Info.variantName(mode,root.game.game))))
-                        readonly property bool labelled: width >= options.length * (widest + 44 + spacing)
+                        function label(mode) { return Info.variantName(mode,root.game.game,root.game.capacity) }
+                        // Measure the translated buttons, including glyphs and style padding.
+                        readonly property real widest: {
+                            let w=Theme.touchTarget
+                            for(let i=0;i<modeChoices.count;i++) {
+                                const key=modeChoices.itemAt(i)
+                                if(key) w=Math.max(w,key.implicitContentWidth+key.leftPadding+key.rightPadding)
+                            }
+                            return Math.ceil(w)
+                        }
+                        columns: Math.max(1,Math.min(options.length,
+                            Math.floor((settings.width+columnSpacing)/(widest+columnSpacing))))
                         visible: root.owner && options.length>1
-                        Layout.fillWidth: true; spacing: options.length>5 ? 2 : 4
+                        Layout.fillWidth: true; columnSpacing: 4; rowSpacing: 4
                         Repeater {
+                            id: modeChoices
                             model: variants.visible ? variants.options : []
                             LobbyChoice {
                                 required property string modelData
+                                required property int index
                                 objectName: "arcadeMode_"+modelData
-                                Layout.minimumWidth: 0
-                                padding: variants.labelled ? 8 : 2
-                                font: modeFont.font
-                                text: Info.variantName(modelData,root.game.game)
+                                Layout.columnSpan: index===variants.options.length-1 ? variants.columns-index%variants.columns : 1
+                                Layout.minimumWidth: Theme.touchTarget
+                                Layout.minimumHeight: Math.max(Theme.touchTarget,implicitHeight)
+                                Layout.fillHeight: true
+                                padding: 5
+                                horizontalPadding: padding
+                                font.pixelSize: Theme.fontSize(13)
+                                wrapMode: Text.Wrap
+                                text: modelData==="classic" && root.game.game==="trail"
+                                      ? qsTr("Points") : variants.label(modelData)
                                 glyph: "arcade-"+modelData
-                                iconOnly: !variants.labelled
                                 primary: variants.current===modelData
                                 onClicked: if (!primary) root.configure({mode:modelData})
                             }
@@ -368,49 +489,10 @@ Item {
                     }
                     Label {
                         objectName: "arcadeSelectedMode"
-                        visible: variants.options.length>1 && (!root.owner || !variants.labelled)
+                        visible: !root.owner && variants.options.length>1 && variants.current!=="classic"
                         Layout.fillWidth:true; horizontalAlignment:Text.AlignHCenter
-                        text:Info.variantName(variants.current,root.game.game)
+                        text:variants.label(variants.current)
                         color:root.palette.windowText; font.bold:true; elide:Text.ElideRight
-                    }
-                    RowLayout {
-                        objectName: "arcadeTimeLimit"
-                        visible: !!root.game.duration
-                        Layout.fillWidth: true
-                        spacing: 5
-                        Label {
-                            id: timeLabel
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            text: root.party ? qsTr("Time per round") : qsTr("Game time")
-                            color: root.palette.windowText
-                            wrapMode: Text.Wrap
-                        }
-                        Repeater {
-                            model: root.owner ? (root.game.durations?.length || 0) : 0
-                            LobbyButton {
-                                required property int index
-                                readonly property int seconds: root.game.durations?.[index] || 0
-                                objectName: "arcadeDuration_"+seconds
-                                Layout.preferredWidth: Math.min(82,settings.width*.21)
-                                Layout.minimumWidth: 52
-                                flat: !primary
-                                text: Info.clock(seconds)
-                                primary: root.game.duration===seconds
-                                Accessible.name: timeLabel.text+" "+text
-                                Accessible.role: Accessible.RadioButton
-                                Accessible.checkable: true
-                                Accessible.checked: primary
-                                onClicked: if (!primary) root.configure({duration:seconds})
-                            }
-                        }
-                        Label {
-                            objectName: "arcadeGuestTime"
-                            visible: !root.owner
-                            text: Info.clock(root.game.duration || 0)
-                            color: root.palette.windowText
-                            font.bold: true
-                        }
                     }
                 }
             }
@@ -421,7 +503,7 @@ Item {
                 Flickable {
                     id: lobbyScroll
                     objectName: "arcadeSlots"
-                    Layout.minimumHeight:Math.min(root.height*.24,root.grouped ? 88 : 50)
+                    Layout.minimumHeight: Math.min(root.height*.32, slots.playerHeight + (root.grouped ? slots.flagHeight+slots.spacing : 0))
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     contentHeight: slots.height+10
                     flickableDirection: Flickable.VerticalFlick
@@ -430,8 +512,10 @@ Item {
                         id: slots
                         spacing: 6
                         readonly property real widthLimit: Math.max(0,lobbyScroll.width-8)
-                        readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(140+spacing)))
-                        readonly property int groups: root.grouped ? root.game.teams||1 : Math.min(4,fit)
+                        // Only team play needs adjacent drop targets. Otherwise leave room for names.
+                        readonly property int seatWidth: root.grouped ? 140 : 4*Theme.touchTarget
+                        readonly property int fit: Math.max(1,Math.floor((widthLimit+spacing)/(seatWidth+spacing)))
+                        readonly property int groups: root.grouped ? root.game.teams||1 : Math.max(1,Math.min(4,fit,root.players.length))
                         // Neon can resize each team. Otherwise one drop target per team suffices.
                         readonly property bool moveVacancy: root.owner && root.teams && root.game.game==="neon"
                         readonly property var seatsByColumn: {
@@ -443,6 +527,16 @@ Item {
                         }
                         // Keep four teams in two balanced rows when only three columns fit.
                         columns: groups===4 && fit===3 ? 2 : Math.min(groups,fit)
+                        readonly property real groupWidth: (widthLimit-(columns-1)*spacing)/Math.max(1,columns)
+                        readonly property real flagHeight: root.canSwap ? Theme.touchTarget : 32
+                        readonly property bool narrow: root.grouped && groupWidth<Math.max(184,Theme.fontSize(130))
+                        // Give a small party room for full portraits without moving
+                        // the drop targets as guests arrive or depart.
+                        readonly property bool spacious: root.game.capacity<=4 && root.height>=570 && groupWidth>=150
+                        readonly property real playerHeight: spacious ? Math.min(92,Math.round(root.height*.14)) :
+                            narrow ? Math.max(62,Math.min(78,Theme.fontSize(46))) : seatHeight
+                        readonly property real seatHeight: Math.max(root.game.capacity>=10 ? 46 : 49,
+                                                                   Math.min(78,Math.round(root.height*.083),groupWidth*.32))
                         Repeater {
                             id: groupRepeater
                             model: slots.groups
@@ -451,9 +545,15 @@ Item {
                                 required property int index
                                 readonly property var seats: slots.seatsByColumn[index] || []
                                 readonly property int occupied: seats.filter(s=>s<root.players.length).length
-                                width: (slots.widthLimit-(slots.columns-1)*slots.spacing)/slots.columns
-                                spacing: 6
+                                // Players precede vacancies in each team. A flag never displaces a person.
+                                readonly property int vacancy: root.movingSeat>=0 && root.game.sides[root.movingSeat]!==index
+                                    ? seats[occupied] ?? -1 : -1
+                                width: slots.groupWidth
+                                spacing: slots.spacing
                                 function slotAt(scenePoint) {
+                                    const point=group.mapFromItem(null,scenePoint.x,scenePoint.y)
+                                    if (point.x<0 || point.x>=width || point.y<0 || point.y>=height) return -1
+                                    if (point.y<flag.height+spacing) return vacancy
                                     for (let i=0;i<places.count;++i) {
                                         const p=places.itemAt(i)
                                         if (!p || !p.visible) continue
@@ -462,11 +562,33 @@ Item {
                                     }
                                     return -1
                                 }
-                                TeamLabel {
+                                Button {
+                                    id: flag
+                                    onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                                     objectName: "arcadeLobbyTeam_"+group.index
-                                    width: group.width; height: 32; visible: root.grouped
-                                    team: group.index
-                                    label: root.teamName(group.index)+"  "+group.occupied+"/"+group.seats.length
+                                    readonly property string label: root.teamName(group.index)+"  "+group.occupied+"/"+group.seats.length
+                                    width: group.width; height: slots.flagHeight
+                                    visible: root.grouped
+                                    enabled: group.vacancy>=0
+                                    Accessible.name: label
+                                    Accessible.role: enabled ? Accessible.Button : Accessible.StaticText
+                                    onClicked: root.chooseSlot(group.vacancy)
+                                    padding: 3
+                                    background: Rectangle {
+                                        visible: flag.enabled
+                                        radius: Theme.controlRadius
+                                        color: Qt.alpha(Info.color(group.index),flag.down || flag.hovered ? .33 : .18)
+                                        border.color: flag.visualFocus ? root.palette.highlight : Info.color(group.index)
+                                        border.width: flag.visualFocus ? 2 : 1
+                                    }
+                                    contentItem: TeamLabel {
+                                        team: group.index; label: flag.label
+                                        Glyph {
+                                            visible: flag.enabled; symbol: "plus"; color: root.palette.windowText
+                                            Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                                            Accessible.ignored: true
+                                        }
+                                    }
                                 }
                                 Repeater {
                                     id: places
@@ -474,15 +596,18 @@ Item {
                                            Math.min(group.seats.length,group.occupied+(root.canSwap ? 1 : 0))
                                     Button {
                                         id: place
+                                        onVisualFocusChanged: if(visualFocus)Theme.revealVertical(this)
                                         required property int index
                                         readonly property int seatId: group.seats[index] ?? -1
                                         objectName: "arcadeSlot_"+seatId
                                         readonly property var player: root.players[seatId]
                                         readonly property int side: root.grouped ? group.index : 0
                                         width: group?.width ?? 0
-                                        height: Math.max(root.game.capacity>=10?46:49, Math.min(78,Math.round(root.height*.083),width*.32))
-                                        readonly property bool destination: !player && (root.swapSlot>=0 || root.dragSlot>=0)
-                                            && root.game.sides[Math.max(root.swapSlot,root.dragSlot)]!==side
+                                        // Keep both teams side by side. Give the name the space beside the portrait.
+                                        readonly property bool narrow: !!player && slots.narrow
+                                        height: player ? slots.playerHeight : slots.seatHeight
+                                        readonly property bool destination: !player && group.vacancy>=0
+                                        readonly property bool selected: root.movingSeat===seatId
                                         enabled: player ? root.canSwap : destination || slots.moveVacancy
                                         onClicked: {
                                             if (player || root.swapSlot>=0) root.chooseSlot(seatId)
@@ -495,9 +620,10 @@ Item {
                                         padding: 4
                                         background: Rectangle {
                                             radius: Theme.controlRadius
-                                            color: place.hovered || place.down ? root.palette.button : place.mine ? Qt.alpha(root.grouped ? Info.color(place.side) : root.palette.highlight,.14) : "transparent"
-                                            border.width: root.swapSlot===place.seatId || root.dragSlot===place.seatId || place.destination || place.visualFocus ? 2 : 0
-                                            border.color: root.palette.highlight
+                                            color: place.selected ? Qt.alpha(root.palette.highlight,.25) :
+                                                   place.hovered || place.down ? root.palette.button : place.mine ? Qt.alpha(root.grouped ? Info.color(place.side) : root.palette.highlight,.14) : "transparent"
+                                            border.width: place.selected || place.destination || place.visualFocus ? 2 : 0
+                                            border.color: place.destination ? Info.color(place.side) : root.palette.highlight
                                             Rectangle {
                                                 width: root.grouped ? 3 : parent.width; height: root.grouped ? parent.height-6 : 1
                                                 y: root.grouped ? 3 : 0; radius: 1
@@ -526,21 +652,33 @@ Item {
                                                 }
                                             }
                                         }
-                                        contentItem: RowLayout {
+                                        contentItem: GridLayout {
+                                            columnSpacing:4; rowSpacing:0
                                             Loader {
                                                 active: place.visible && !!place.player
-                                                Layout.preferredWidth: place.height*.69; Layout.preferredHeight: place.height*.69
+                                                Layout.row:0; Layout.column:0
+                                                Layout.preferredWidth: place.narrow ? (slots.spacious && place.player ? 48 : 32) : place.height*.69
+                                                Layout.preferredHeight: Layout.preferredWidth
                                                 sourceComponent: Portrait { pos: place.seatId }
                                                 Glyph { visible: !parent.active; anchors.centerIn: parent; symbol: "person"; color: root.palette.placeholderText; description: place.text }
                                             }
                                             ArcadeIdentity {
+                                                Layout.row:0; Layout.column:1; Layout.rowSpan:place.narrow ? 2 : 1
                                                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0
                                                 seat: place.seatId; mine: place.mine; name: place.text; occupied: !!place.player
+                                                subtitle: root.specialistName(place.player?.role)
                                                 match: root.game.id
-                                                team: root.grouped && (place.player || lobbyScroll.contentHeight>lobbyScroll.height) ? place.side : -1
+                                                team: root.grouped && lobbyScroll.contentHeight>lobbyScroll.height ? place.side : -1
                                                 nameSize: Math.min(18,Math.max(13,Math.round(place.width/14)))
                                             }
-                                            Label { visible: place.enabled; text: place.player ? "⇄" : place.destination ? "+" : "↻"; color: root.palette.windowText }
+                                            Label {
+                                                visible:place.enabled
+                                                Layout.row:place.narrow ? 1 : 0; Layout.column:place.narrow ? 0 : 2
+                                                Layout.alignment:Qt.AlignCenter
+                                                font.pixelSize:Math.min(18,Theme.fontSize(15))
+                                                text:place.selected ? "✓" : place.player ? "⇄" : place.destination ? "+" : "↻"
+                                                color:root.palette.windowText
+                                            }
                                         }
                                     }
                                 }
@@ -576,14 +714,18 @@ Item {
     }
     Loader {
         id: field
+        // Hiding a window leaves its items visible in Qt Quick. Keep the match
+        // and selection loaded, but let boards retire their transient effects.
+        visible: Theme.windowPresented(Window.visibility)
         anchors.fill: parent
         clip: true
-        enabled: !root.terminal
+        enabled: !root.terminal && !root.reconnecting
         opacity: root.ended ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 670; easing.type: Easing.InOutQuad } }
         // Let the final move start its animation before releasing the board.
-        readonly property bool hasBoard: !root.waiting && !root.cancelled && root.seat>=0
-        Binding on active { delayed: true; value: field.hasBoard && (!root.ended || field.opacity>0) }
+        readonly property bool hasBoard: root.game.phase!=="waiting" && root.seat>=0 &&
+                                        (root.game.phase!=="cancelled" || !!root.game.reconnecting)
+        active: hasBoard && (!root.ended || opacity>0)
         readonly property var loadedBoard: item
         readonly property string title: active && hasBoard ? root.game.game || "" : ""
         objectName: status===Loader.Ready && title!=="elements" ? "board_"+title : ""
@@ -598,15 +740,38 @@ Item {
         onLoaded: (item as Item).focus = true
     }
     Loader {
+        anchors.fill: parent
+        active: root.reconnecting
+        sourceComponent: Rectangle {
+            objectName: "arcadeReconnecting"
+            color: Qt.alpha(root.palette.window,.64)
+            Accessible.role: Accessible.ProgressBar
+            Accessible.name: qsTranslate("LocalChannel", "Connection interrupted. Retrying.")
+            BusyIndicator {
+                anchors.centerIn: parent
+                width: 72; height: width
+                running: visible
+                palette.dark: root.pane.accent
+            }
+            Glyph {
+                anchors.centerIn: parent
+                symbol: "signal"
+                color: root.pane.ink
+            }
+        }
+    }
+    Loader {
         id: resultScreen
         anchors.fill: parent; active: root.ended
+        // A final board tap must not start a rematch through the crossfade.
+        enabled: opacity >= 0.5
         opacity: root.ended ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: root.cancelled ? 180 : 760; easing.type: Easing.InOutQuad } }
         sourceComponent: ColumnLayout {
             objectName: "arcadeResults"
             readonly property var rows: {
                 if(root.cancelled)return []
-                const totals=root.relayTotals
+                const totals=root.teamScores
                 // In a drawn duel, bonus points distinguish performance, not placement.
                 const tiedDuel=root.draw && !root.teams && root.players.length===2
                 const entries=root.players.map((p,i)=>({player:p,pos:i,won:root.won(p),
@@ -683,12 +848,16 @@ Item {
                 Row {
                     id: laureates
                     readonly property real space: parent.height-title.implicitHeight-14
-                    readonly property real diameter: summary.inlineWinner ? summary.inlineDiameter : Math.max(0,Math.min(126,space*.83,
-                        (parent.width-22)/Math.max(1,podium.champions.length)-5))
+                    readonly property real slotWidth: (parent.width-22)/Math.max(1,podium.champions.length)-5
+                    readonly property int nameSize: Theme.fontSize(Math.min(17,Math.max(13,space*.085)))
+                    readonly property real caption: podium.champions.length>1 && slotWidth>=56 && space>=52+nameSize*1.5
+                        ? Math.ceil(nameSize*1.5) : 0
+                    readonly property real diameter: summary.inlineWinner ? summary.inlineDiameter :
+                        Math.max(0,Math.min(126,caption ? (space-caption)*.9 : space*.83,slotWidth))
                     visible: (summary.art || summary.inlineWinner) && diameter>=28
                     spacing: 5
                     x: (parent.width-width-(summary.inlineWinner ? title.paintedWidth+8 : 0))/2
-                    y: summary.inlineWinner ? (parent.height-height)/2 : (space-height)/2+4
+                    y: summary.inlineWinner ? (parent.height-height)/2 : (space-height-caption)/2+(caption ? 0 : 4)
                     Repeater {
                         model: podium.champions
                         delegate: Rectangle {
@@ -705,6 +874,17 @@ Item {
                                 objectName:"arcadeChampion_"+pos
                                 pos: medal.modelData.pos
                                 anchors.centerIn: parent; width:Math.max(0,parent.width-7); height:width
+                            }
+                            Text {
+                                objectName: "arcadeChampionName_"+medal.modelData.pos
+                                visible: laureates.caption>0
+                                anchors.top: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width; height: laureates.caption
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                text: visible ? Info.fieldName(medal.modelData.player,root.players) : ""
+                                textFormat: Text.PlainText; elide: Text.ElideMiddle
+                                style: Text.Raised; styleColor: "#151226"
+                                color: "white"; font.bold: true; font.pixelSize: laureates.nameSize
                             }
                         }
                     }
@@ -724,7 +904,7 @@ Item {
                     fontSizeMode: Text.Fit; minimumPixelSize: Theme.fontSize(14); maximumLineCount: 2
                     elide: Text.ElideRight
                     text: root.cancelled ? qsTranslate("GameCard","Game ended") :
-                        podium.echo ? (root.winner ? qsTranslate("GamePane","Victory") : qsTranslate("GamePane","Defeat")) :
+                        root.expedition ? (root.winner ? qsTranslate("GamePane","Victory") : qsTranslate("GamePane","Defeat")) :
                         !root.winner ? (root.draw ? qsTr("Draw") : qsTranslate("GamePane","Defeat")) :
                         qsTranslate("GameCard","%1 wins!").arg(root.teams ? root.teamName(root.winner.team) : root.winner.name)
                 }
@@ -765,7 +945,7 @@ Item {
                     model: {
                         if(!standings.visible)return []
                         const order=Array.from({length:root.game.teams},(_,i)=>i)
-                        return root.relayTotals ? order.sort((a,b)=>root.relayTotals[b]-root.relayTotals[a]) : order
+                        return root.teamScores ? order.sort((a,b)=>root.teamScores[b]-root.teamScores[a]) : order
                     }
                     TeamLabel {
                         required property int modelData
@@ -774,14 +954,14 @@ Item {
                         champion: !!root.winner && root.winner.team===team
                         // Bridge credits are rounded per seat. Only the host's
                         // team counter preserves points split across players.
-                        readonly property int total: root.game.game==="storm" ? root.dataState.points[team]
-                            : root.relayTotals?.[team] ?? seats.reduce((s,p)=>s+p.score,0)
+                        readonly property real total: root.game.game==="storm" ? root.dataState.points[team]
+                            : root.teamScores?.[team] ?? seats.reduce((s,p)=>s+p.score,0)
                         team: modelData; height: 28
                         width: Math.min(root.width-6,implicitWidth+12)
                         label: !seats.length ? "" : (champion && standings.compact
                             ? qsTranslate("GameCard","%1 wins!").arg(root.teamName(team))
                             : root.teamName(team)) +
-                            (root.party ? "  Ø "+(total/seats.length).toFixed(1) : "  "+total+(root.game.game==="relic"?"/2":" ★"))
+                            (root.party ? "  Ø "+total.toLocaleString(Qt.locale(),"f",Number.isInteger(total*10)?1:2) : "  "+total+(root.game.game==="relic"?"/2":" ★"))
                     }
                 }
             }
@@ -793,6 +973,9 @@ Item {
             }
             PlayButton {
                 objectName: "arcadeRematch"
+                // Only the creator starts a new match. Everyone else requests a seat.
+                enabled: root.terminal && root.game.connected!==false &&
+                         (!root.owner || root.pane.network.roomManagement(root.pane.hostId).games!==false)
                 primary: !root.replayRequested
                 glyph: root.replayRequested ? "check" : "arcade-clockwise"
                 text: root.replayRequested ? qsTranslate("GamePane","Waiting for the other player") : qsTr("Play again")

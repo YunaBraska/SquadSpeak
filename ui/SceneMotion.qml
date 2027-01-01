@@ -20,7 +20,12 @@ Item {
     property double ambientTime: 0
     property double petTime: 0
     property double frameTime: 0
-    property double movingUntil: 0
+    property double effectsUntil: 0
+    property double travelUntil: 0
+    readonly property double movingUntil: Math.max(effectsUntil,travelUntil)
+    // Hiding the scene finishes current travel immediately. Carry that
+    // skipped distance in time forward so the next, shorter trip can start.
+    property double skipped: 0
     // Reuse the scene clock to detect sustained late frames. One slow frame
     // (for example opening the board) must not change the visual quality.
     property int motionInterval: 33
@@ -28,18 +33,37 @@ Item {
     readonly property int effectInterval: busy ? 67 : 50
     // One eight-pose cadence per scene. No per-unit timers.
     readonly property SceneFrames frames: SceneFrames {}
-    onFrameTimeChanged: frames.advanced(frameTime)
-    readonly property int stepFrame: travelActive ? Math.floor((Math.max(frameTime,ambientTime)%920)/115) : 0
+    onFrameTimeChanged: {
+        frames.advanced(frameTime)
+        if (travelUntil && !frames.hasTravellers()) travelUntil=0
+    }
+    readonly property int stepFrame: travelActive ? Math.floor(((ticker.moving ? frameTime : ambientTime)%920)/115) : 0
     function phase(period) { return activeScene ? (ambientTime%period)/period : 0 }
     function pulse(period) { return .5-.5*Math.cos(phase(period)*2*Math.PI) }
-    function animateFor(ms) {
+    function animateFor(ms, travel=false) {
         if(!travelActive)return 0
-        const now=Date.now()
-        movingUntil=Math.max(movingUntil,now+ms)
+        const now=frames.now()+skipped
+        if (travel) travelUntil=Math.max(travelUntil,now+ms)
+        else effectsUntil=Math.max(effectsUntil,now+ms)
         return now
     }
     function fraction(start,ms) {
         return start && travelActive ? Math.min(1,Math.max(0,(frameTime-start)/ms)) : 1
+    }
+    // For effects created on demand. Share scene time with their actors and
+    // retire them when the board is hidden, including during preparation.
+    component Transient: Item {
+        required property SceneMotion clock
+        required property int duration
+        property int windup: 0
+        property double launched: 0
+        readonly property real progress: launched ? clock.fraction(launched+windup,duration) : 0
+        enabled: false
+        Component.onCompleted: {
+            launched=clock.animateFor(windup+duration)
+            if (!launched) destroy()
+        }
+        onProgressChanged: if (progress>=1) destroy()
     }
     // Flames, sparks and downwind smoke use the existing ambient clock.
     component Blaze: Item {
@@ -182,10 +206,11 @@ Item {
         signal indicated()
         readonly property bool active: linger.running || fade.running
         Component.onCompleted: previous=value
-        function display(delta) {
+        function display(delta, duration=1100) {
             amount=delta
             fade.stop()
             opacity=1
+            linger.interval=duration
             linger.restart()
         }
         onValueChanged: {
@@ -207,7 +232,7 @@ Item {
         color: amount<0 ? "#ffac91" : "#ffdf80"
         style: Text.Outline; styleColor: "#20182e"
         Timer {
-            id: linger; interval: 1100
+            id: linger
             onTriggered: if (change.parent.visible) fade.start()
         }
         NumberAnimation { id: fade; target: change; property:"opacity"; to:0; duration:320 }
@@ -232,6 +257,7 @@ Item {
     // One cached light per active target. Only the handover animates.
     component TurnLight: Loader {
         id: halo
+        property bool portrait: false
         active: visible
         anchors.centerIn: parent
         width: 80; height: width
@@ -242,12 +268,40 @@ Item {
                 const c=getContext("2d"); c.reset()
                 Scenery.glow(c,40,40,40,40,"#ffbf35",1)
                 Scenery.glow(c,40,51,36,22,"#fff4aa",.95)
+                // Broken sunburst behind the acting portrait. A distinct
+                // silhouette also works without colour or a moving marker.
+                if(!halo.portrait)return
+                c.translate(40,40)
+                for(let i=0;i<12;i++) {
+                    c.rotate(Math.PI/6)
+                    Scenery.polygon(c,i%2?"#a8ffe298":"#ffffedac",[-2.25,-23,0,i%2?-28:-34,2.25,-23])
+                }
             }
             SequentialAnimation on scale {
                 running: visible
                 NumberAnimation { from:.72; to:1.28; duration:260; easing.type:Easing.OutCubic }
                 NumberAnimation { to:1; duration:380; easing.type:Easing.InOutSine }
             }
+        }
+    }
+    // One static outline for a tapped portrait or an office device. Keep the
+    // corners equally thick on a square avatar and on a wide or tall fixture.
+    component Focus: SceneCanvas {
+        objectName:"focusBrackets"
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint:{
+            const c=getContext("2d");c.reset()
+            const arm=Math.min(11,Math.min(width,height)*.23)
+            c.beginPath()
+            for(const x of [2,width-2]) for(const y of [2,height-2]) {
+                c.moveTo(x+(x===2?arm:-arm),y)
+                c.lineTo(x,y)
+                c.lineTo(x,y+(y===2?arm:-arm))
+            }
+            c.lineJoin="round";c.lineCap="round"
+            c.lineWidth=4;c.strokeStyle="#151321";c.stroke()
+            c.lineWidth=2;c.strokeStyle="#ffdf74";c.stroke()
         }
     }
     component TurnMarker: Rectangle {
@@ -307,6 +361,10 @@ Item {
         readonly property bool running: move.running
         signal landed()
         visible: running
+        // Visibility depends on running. End the flight from its surroundings
+        // instead, so completion cannot recursively change its own visibility.
+        property bool inView: !!parent?.visible
+        onInViewChanged: if (!inView && move.running) move.complete()
         x: from.x+(to.x-from.x)*progress-width/2
         readonly property real arc: 4*progress*(1-progress)
         y: from.y+(to.y-from.y)*progress-height/2-arc*lift
@@ -319,7 +377,7 @@ Item {
             y:flight.height*.8+elevation/flight.scale
         }
         function launch() {
-            if (!parent.visible) { landed(); return }
+            if (!inView) { landed(); return }
             move.restart()
         }
         NumberAnimation {
@@ -336,24 +394,43 @@ Item {
         property int duration: 0
         property real speed: 0
         property bool smooth:false
+        property var routeTo:null
         property bool animate:true
         property bool ready:false
         function stopOutsideView() { if (!animate && moving) finish() }
         onAnimateChanged: if (!animate && moving) Qt.callLater(stopOutsideView)
-        onDestinationChanged: if (ready) {
-            const distance=Math.hypot(destination.x-cx,destination.y-cy)
+        // An arrival starts just outside the walkable grid. Only its last
+        // step is visible, so it needs no route through the destination room.
+        function enterFrom(point) {
+            travel(clock.frames,point,0,0,false)
+            advanceToDestination(null)
+        }
+        onDestinationChanged: if (ready)
+            advanceToDestination(animate && routeTo ? routeTo(Qt.point(cx,cy),destination) : null)
+        function advanceToDestination(turns) {
+            const direct=destination.x!==cx || destination.y!==cy
+            if (!direct && !moving)return
+            let distance=0
+            if (speed>0 && turns?.length) {
+                let x=cx,y=cy
+                for(const point of turns) {
+                    distance+=Math.hypot(point.x-x,point.y-y)
+                    x=point.x;y=point.y
+                }
+            } else if (speed>0) distance=Math.hypot(destination.x-cx,destination.y-cy)
             const ms=speed>0 ? Math.ceil(1000*distance/speed)+120 : duration
-            const start=animate && distance>0 ? clock.animateFor(ms) : 0
-            travel(clock.frames,destination,start,ms,smooth)
+            const start=animate && direct && ms>0 ? clock.animateFor(ms,true) : 0
+            if(turns?.length)travel(clock.frames,destination,start,ms,smooth,turns)
+            else travel(clock.frames,destination,start,ms,smooth)
         }
         Component.onCompleted: {
             travel(clock.frames,destination,0,0,false)
             ready=true
         }
     }
-    onTravelActiveChanged: if(!travelActive) {
-        frameTime=Math.max(frameTime,movingUntil)
-        movingUntil=0
+    onTravelActiveChanged: if(!travelActive && movingUntil>frameTime) {
+        skipped=Math.max(skipped,movingUntil-frames.now())
+        frameTime=movingUntil
     }
     Timer {
         id: ticker
@@ -370,14 +447,14 @@ Item {
         interval:moving ? (busy ? 50 : root.motionInterval) : root.petsWalking ? (busy?67:50) : (busy?125:83)
         running:(root.travelActive && moving) || (root.activeScene && (root.ambience || root.petsWalking))
         onTriggered:{
-            const now=Date.now()
+            const now=root.frames.now()
             if(due) {
                 pressure=Math.min(24,Math.max(0,pressure+(now-due>14?4:-1)))
                 if(pressure>=20)busy=true
                 else if(!pressure)busy=false
             }
             due=now+interval
-            if(moving)root.frameTime=now
+            if(moving)root.frameTime=now+root.skipped
             if(!root.activeScene)return
             // The animation driver can fire slightly early. Only skip ticks
             // when a faster source is already driving the scene.

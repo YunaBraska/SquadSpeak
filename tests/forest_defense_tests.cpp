@@ -238,6 +238,46 @@ private slots:
         QCOMPARE(paths.size(),2);
     }
 
+    void duelOpeningLetsBothPlayersRecoverAfterMissingAnApproach() {
+        ForestDefense game;
+        game.start(51,2,2,2);
+        // Even with no towers, both teams should be able to defend the first boss.
+        for(int wave=1;wave<=2;++wave) {
+            const int count=game.view(0)["total"].toInt();
+            for(int s=0;s<2;++s)QVERIFY(game.act(s,{{"op","ready"}}));
+            game.tick();
+            QCOMPARE(game.view(0)["total"].toInt(),count);
+            for(int step=0;step<800 && game.pending();++step)game.tick();
+            const auto view=game.view(0);
+            QCOMPARE(view["phase"].toString(),QString("build"));
+            QCOMPARE(view["lives"].toArray()[0],view["lives"].toArray()[1]);
+            QVERIFY(view["lives"].toArray()[0].toInt()>0);
+        }
+        QCOMPARE(game.view(0)["formation"].toArray()[4].toInt(),2);
+    }
+
+    void teamBossWaveGivesBothApproachesAThreatAfterTheFirstBoss() {
+        ForestDefense game;
+        game.start(51,12,4,1);
+        game.control(0,true);
+        QSet<int> approaches;
+        int announced=0;
+        for(int step=0;step<4000 && !game.finished();++step) {
+            const auto v=game.view(0);
+            if(v["wave"]==5 && v["phase"]=="build")announced=v["formation"].toArray()[4].toInt();
+            if(v["wave"]==6) {
+                for(auto entry:v["mobs"].toArray()) {
+                    const auto mob=entry.toObject();
+                    if(mob["type"]==4)approaches.insert(mob["path"].toInt());
+                }
+            }
+            if(v["wave"]==7)break;
+            game.tick();
+        }
+        QCOMPARE(announced,8);
+        QCOMPARE(approaches.size(),announced);
+    }
+
     void botOpeningsVaryByMatchAndRepeatForTheSameSeed() {
         QSet<QString> kinds;
         for (int seed=1; seed<=24; ++seed) {

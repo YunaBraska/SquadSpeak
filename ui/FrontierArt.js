@@ -30,23 +30,7 @@ function sails(c,x,y,scale) {
     oval(c,"#ffc561",-1,-1,3,3)
     c.restore()
 }
-function joinGates(c,edges,width,height) {
-    c.reset()
-    c.scale(width/152,height/162)
-    for(let axis=0;axis<2;axis++) if(edges&(1<<axis)) {
-        c.save()
-        if(axis)c.transform(0,1,1,0,0,0)
-        for(const [color,y,h] of [["#6a543e",4,57],["#a17e59",6,50],["#f2cd88",6,10]]) {
-            c.fillStyle=color;c.fillRect(10,y,106,h)
-        }
-        for(let i=0;i<5;i++){
-            c.fillStyle="#e0b780";c.fillRect(14+i*21,0,13,9)
-            c.fillStyle="#c59d6d";c.fillRect(14+i*21,18,19,15)
-        }
-        c.restore()
-    }
-}
-function house(c,k,x,y,w,ink,separateSails=false) {
+function house(c,k,x,y,w,ink,separateSails=false,links=0) {
     c.save(); c.translate(x,y); c.scale(w/96,w/96)
     c.lineJoin="round"; c.lineCap="round"
     function arch(x,y,w,h,fill) {
@@ -67,6 +51,37 @@ function house(c,k,x,y,w,ink,separateSails=false) {
         poly(c,"#604a32",[-9,-10,0,-12,9,-10,8,2,0,9,-8,2])
         poly(c,ink,[-7,-9,0,-10,7,-9,6,1,0,7,-6,1])
         poly(c,"#ffdf84",[0,-7,4,-2,0,3,-4,-2]);c.restore()
+    }
+    if(k===10 && links) {
+        // Meet the adjacent gate halfway in the same texture as the tower.
+        // Leave one paint unit of overlap for fractional camera scales.
+        const right=links&1, south=links&2, left=links&4, north=links&8
+        if(north || south) {
+            const top=north?-45:0, bottom=south?45:0
+            c.fillStyle="#4a3b36";c.fillRect(-15,top,33,bottom-top)
+            c.fillStyle="#967554";c.fillRect(6,top,9,bottom-top)
+            c.fillStyle="#e1c192";c.fillRect(-13,top,19,bottom-top)
+            c.fillStyle="#ffeaac";c.fillRect(-13,top,4,bottom-top)
+            for(let y=top+3;y<bottom;y+=11) {
+                line(c,[-12,y,6,y,15,y+3],"#876446",1.3)
+                c.fillStyle="#f5d490";c.fillRect(5,y-3,6,6)
+            }
+        }
+        if(left || right) {
+            const start=left?-55:0, span=(right?55:0)-start
+            battlement(start,14,span)
+            line(c,[start,15,start+span,15],"#5c4135",3)
+        }
+        if(left && right && !south && !north) {
+            arch(0,14,23,26,"#443630")
+            arch(0,14,17,21,"#a37549")
+            shield(0,-7,.78)
+        } else {
+            spire(0,15,.9)
+            shield(0,1,.71)
+        }
+        c.restore()
+        return
     }
     // Stone apron and the soft cast shadow anchor every structure to the ground.
     poly(c,"#59143438",[-43,22,-18,-5,27,-11,53,8,43,33,12,41,-24,36])

@@ -12,10 +12,6 @@
             <translation>Звук није могуће обрадити за поништавање одјека</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Дисплеј микрофона је искључен.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Излаз не даје употребљив аудио формат.</translation>
         </message>
@@ -502,7 +498,7 @@
             <translation>Приступ Интернету</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
             <translation>Поделите ДНС име као што је ми-цханнел.дуцкднс.орг:%1. Ваш рутер или ДДНС провајдер одржава своју ИП адресу ажурираном; СкуадСпеак поново решава име када се поново повезује.</translation>
         </message>
         <message>
@@ -654,8 +650,8 @@
             <translation>Смањи кретање</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Анимирајте портрете</translation>
+            <source>Export</source>
+            <translation>Извези</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Слика не одговара потврди пријема сервера.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Слика је истекла или није присутна у каналу.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Није могуће направити складиште слика.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Неисправан блокирани уређај.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Неисправно трајање порука канала.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Сачувано даљинско управљање је неисправно.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Локални канал није спреман.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Специјалиста</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Хакер</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Саботер</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Снабдевач</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Оживи издалека</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Преузми топ</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Скенирај кроз зидове</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Заштити тим штитом</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Онемогући оближње топове</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Обнови енергију и поправке</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Грађевине</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Размена</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Сваки играч размењује по једну насумично изабрану карту.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Понестаје хране. Шта нас чека напољу?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Реци бројеве и симболе</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Понови бљескове</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Онеспособи означени топ</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Пришуњај се и разоружај. Пуцњи привлаче дронове.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Окрени</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Крећи се, нишани и додирни да означиш противника</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Првим хицем губиш заштиту</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Гардероба</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Аватар</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Одећа</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Главна боја</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Друга боја</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Боја коже</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Додаци</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Оловка</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Све</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Интерактивни намештај</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Област заузета</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Враћени чувари</translation>
         </message>
         <message>
             <source>All guards in use</source>

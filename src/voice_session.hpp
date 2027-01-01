@@ -12,7 +12,6 @@
 class VoiceSession final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString motionMode READ motionMode NOTIFY preferencesChanged)
-    Q_PROPERTY(QString avatarAnimation READ avatarAnimation NOTIFY preferencesChanged)
     Q_PROPERTY(QString avatar READ avatar NOTIFY preferencesChanged)
     Q_PROPERTY(QStringList avatars READ avatars CONSTANT)
     Q_PROPERTY(bool supporterEnabled READ supporterEnabled NOTIFY preferencesChanged)
@@ -43,8 +42,6 @@ public:
     explicit VoiceSession(QString settingsFile = {}, QObject* parent = nullptr);
     [[nodiscard]] QString motionMode() const { return preferences_.value("motionMode").toString(); }
     Q_INVOKABLE bool setMotionMode(const QString& mode);
-    [[nodiscard]] QString avatarAnimation() const { return preferences_.value("avatarAnimation").toString(); }
-    Q_INVOKABLE bool setAvatarAnimation(const QString& mode);
     [[nodiscard]] QString avatar() const;
     [[nodiscard]] bool supporterEnabled() const { return supporterEnabled_; }
     // Runtime entitlement only; imported profile preferences cannot grant it.
@@ -78,7 +75,7 @@ public:
     [[nodiscard]] QString userName() const { return preferences_.value("userName").toString(); }
     [[nodiscard]] static QString suggestedName(bool channel);
     [[nodiscard]] QString legacyChannelName() const { return legacyChannelName_; }
-    [[nodiscard]] bool muted() const { return restInput_ || preferences_.value("muted").toBool(); }
+    [[nodiscard]] bool muted() const { return restInput_ || arcadeMute_ || preferences_.value("muted").toBool(); }
     [[nodiscard]] bool pushToTalk() const { return preferences_.value("pushToTalk").toBool(); }
     [[nodiscard]] bool pttButtonHeld() const { return preferences_.value("pttButtonHeld").toBool(); }
     [[nodiscard]] bool pttKeyHeld() const { return preferences_.value("pttKeyHeld").toBool(); }
@@ -102,6 +99,7 @@ public:
     bool applyPreferences(const QJsonObject& values);
     Q_INVOKABLE bool setMuted(bool muted);
     void setBedRest(bool resting);
+    void setArcadeMute(bool muted);
     Q_INVOKABLE bool setPushToTalk(bool enabled);
     Q_INVOKABLE bool setPttButtonHeld(bool held);
     bool setPttKeyHeld(bool held);
@@ -126,11 +124,12 @@ private:
     QString legacyChannelName_;
     QJsonObject preferences_{{"version", 2}, {"userName", "Member"},
         {"theme", "system"}, {"palette", "plum"}, {"language", "en"}, {"deafened", false}, {"eventSounds", true}, {"showAddresses", false},
-        {"muted", true}, {"motionMode", "system"}, {"avatarAnimation", "system"}, {"pushToTalk", false}, {"pttButtonHeld", false}, {"pttKeyHeld", false},
+        {"muted", true}, {"motionMode", "system"}, {"pushToTalk", false}, {"pttButtonHeld", false}, {"pttKeyHeld", false},
         {"pttKeyCode", -1}, {"pttKeyName", ""}, {"pttRevision", 0},
         {"pttKeyCodes", QJsonArray{}}, {"pttKeyNames", QJsonArray{}}};
     QString error_;
     bool inBed_ = false;
+    bool arcadeMute_ = false;
     bool restInput_ = false;
     bool restOutput_ = false;
     bool remotePttHeld_ = false;

@@ -12,10 +12,6 @@
             <translation>Lyden kunne ikke behandles til ekkoreduktion</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Mikrofonvisningen er slået fra.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Outputtet har intet brugbart lydformat.</translation>
         </message>
@@ -502,7 +498,7 @@
             <translation>Internetadgang</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
             <translation>Del et DNS-navn som min-kanal.duckdns.org:%1. Din router eller DDNS-udbyder holder IP-adressen opdateret; SquadSpeak slår navnet op igen ved genforbindelse.</translation>
         </message>
         <message>
@@ -654,8 +650,8 @@
             <translation>Reducer bevægelse</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animer portrætter</translation>
+            <source>Export</source>
+            <translation>Eksportér</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Billedet stemmer ikke overens med værtens modtagelsesbekræftelse.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Billedet er udløbet eller findes ikke i kanalen.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Billedlageret kunne ikke oprettes.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Ugyldig blokeret enhed.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Ugyldig levetid for kanalbeskeder.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Den gemte fjernstyring er ugyldig.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Den lokale kanal er ikke klar.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotør</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Forsyner</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Genopliv på afstand</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Overtag et kanontårn</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scan gennem vægge</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Beskyt holdet med skjold</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Deaktiver kanontårne i nærheden</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Genopfyld energi og reparationer</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Bygninger</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Bytte</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hver spiller bytter ét tilfældigt kort.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Maden slipper op. Hvad venter os udenfor?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sig tallene og symbolerne</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Gentag lysglimtene</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Sæt det markerede tårn ud af spil</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Snig dig ind og afvæbn. Skud tiltrækker droner.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Drej</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Bevæg dig, sigt og tryk for at markere en modstander</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Dit første skud ophæver beskyttelsen</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Garderobe</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Tøj</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Primær farve</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Sekundær farve</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Hudfarve</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Tilbehør</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pen</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Alle</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Interaktive møbler</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Området er optaget</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Vagter tilbage</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -12,10 +12,6 @@
             <translation>Audio tidak dapat diproses untuk pembatalan gema</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Tampilan mikrofon mati.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Output tidak menyediakan format audio yang dapat digunakan.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Akses Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Bagikan nama DNS seperti my-channel.duckdns.org:%1. Router atau penyedia DDNS memperbarui alamat IP-nya; SquadSpeak mencari alamat nama tersebut lagi saat menyambung ulang.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Bagikan nama DNS seperti my-room.duckdns.org:%1. Router atau penyedia DDNS memperbarui alamat IP-nya; SquadSpeak mencari alamat nama tersebut lagi saat menyambung ulang.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Kurangi gerakan</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animasikan potret</translation>
+            <source>Export</source>
+            <translation>Ekspor</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Gambar tidak cocok dengan tanda terima host.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Gambar telah kedaluwarsa atau tidak ada di kanal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Penyimpanan gambar tidak dapat dibuat.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Perangkat yang diblokir tidak valid.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Masa berlaku pesan kanal tidak valid.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Kontrol jarak jauh tersimpan tidak valid.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kanal lokal belum siap.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Spesialis</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Peretas</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Penyabot</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Pemasok</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Hidupkan rekan dari jauh</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Ambil alih menara senjata</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Pindai menembus dinding</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Lindungi tim dengan perisai</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Nonaktifkan menara terdekat</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Pulihkan energi dan perbaikan</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Bangunan</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Tukar</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Setiap pemain menukarkan satu kartu yang dipilih secara acak.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Makanan menipis. Apa yang menanti di luar?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Sebutkan angka dan simbolnya</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ulangi kilatan cahaya</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Lumpuhkan menara yang ditandai</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Mengendap untuk melucuti. Tembakan memancing drone.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Putar</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Bergerak, bidik, lalu ketuk untuk menandai lawan</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Tembakan pertamamu mengakhiri perlindungan</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Lemari pakaian</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Pakaian</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Warna utama</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Warna sekunder</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Warna kulit</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksesori</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pena</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Semua</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Furnitur interaktif</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Wilayah ditempati</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Penjaga yang kembali</translation>
         </message>
         <message>
             <source>All guards in use</source>

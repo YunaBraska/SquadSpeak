@@ -12,10 +12,6 @@
             <translation>Nepavyko apdoroti garso aidui slopinti</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>mikrofono ekranas išjungtas.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Išvestis nesuteikia tinkamo garso formato.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>interneto prieiga</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Bendrinkite DNS pavadinimą, pvz., my-channel.duckdns.org:%1. Jūsų maršrutizatorius arba DDNS teikėjas nuolat atnaujina savo IP adresą; SquadSpeak vėl nustato pavadinimą, kai prisijungia iš naujo.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Bendrinkite DNS pavadinimą, pvz., my-room.duckdns.org:%1. Jūsų maršrutizatorius arba DDNS teikėjas nuolat atnaujina savo IP adresą; SquadSpeak vėl nustato pavadinimą, kai prisijungia iš naujo.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Sumažinti judesį</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animuokite portretus</translation>
+            <source>Export</source>
+            <translation>Eksportuoti</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Paveikslėlis neatitinka serverio gavimo patvirtinimo.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Paveikslėlis nebegalioja arba jo nėra kanale.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Nepavyko sukurti paveikslėlių saugyklos.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Netinkamas užblokuotas įrenginys.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Netinkamas kanalo pranešimų galiojimo laikas.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Išsaugotas nuotolinis valdymas netinkamas.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Vietinis kanalas neparuoštas.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialistas</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Programišius</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Diversantas</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Tiekėjas</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Atgaivinti per atstumą</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Perimti bokštelį</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skenuoti per sienas</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Uždengti būrį skydu</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Išjungti netoliese esančius bokštelius</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Atkurti energiją ir taisymą</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Pastatai</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Mainai</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Kiekvienas žaidėjas mainosi viena atsitiktinai parinkta korta.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Maistas baigiasi. Kas mūsų laukia lauke?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Pasakyk skaičius ir simbolius</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Pakartok šviesos blyksnius</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Išjunk pažymėtą pabūklą</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Prisėlink ir išjunk. Šūviai privilioja dronus.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Pasukti</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Judėk, taikykis ir bakstelėk, kad pažymėtum priešininką</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Pirmas tavo šūvis panaikina apsaugą</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Spinta</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avataras</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Apranga</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Pagrindinė spalva</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Papildoma spalva</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Odos atspalvis</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aksesuarai</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Rašiklis</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Visi</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Interaktyvūs baldai</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Sritis užimta</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Sugrįžę sargai</translation>
         </message>
         <message>
             <source>All guards in use</source>

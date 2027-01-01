@@ -100,6 +100,9 @@ qt_add_resources(squad_audio event_sounds PREFIX /qt/qml/SquadSpeak/ui BASE ui
           ui/sounds/game-coins-left.wav ui/sounds/game-coins-right.wav
           ui/sounds/game-spark-left.wav ui/sounds/game-spark-right.wav
           ui/sounds/game-rigging-left.wav ui/sounds/game-rigging-right.wav
+          ui/sounds/game-neon-shot.wav ui/sounds/game-evac-shot.wav ui/sounds/game-neon-hit.wav
+          ui/sounds/game-neon-shield.wav ui/sounds/game-neon-shield-left.wav ui/sounds/game-neon-shield-right.wav
+          ui/sounds/game-neon-damage.wav ui/sounds/game-neon-damage-left.wav ui/sounds/game-neon-damage-right.wav
           ui/sounds/game-sprout.wav
           ui/sounds/game-mist.wav
           ui/sounds/game-reef.wav
@@ -124,7 +127,7 @@ include(cmake/TeamSpeak.cmake)
 
 set(squad_game_files src/bot_profile.hpp src/channel_game.cpp src/channel_game.hpp src/arcade.cpp src/arcade.hpp
     src/display_name.hpp src/party_deck.hpp src/party_lexicons.hpp src/arcade_strategy.cpp src/funken.cpp src/convoy.cpp src/convoy.hpp src/frontier.cpp src/frontier.hpp src/echo_expedition.cpp src/echo_expedition.hpp src/arcade_action.cpp src/arcade_party.cpp src/forest_defense.cpp src/forest_defense.hpp)
-add_library(squad_session ${squad_game_files} src/local_channel_game.cpp src/local_channel_office.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/channel_wire.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
+add_library(squad_session ${squad_game_files} src/local_channel_game.cpp src/local_channel_office.cpp src/local_channel_external.cpp src/voice_session.cpp src/voice_session.hpp src/tls_identity.cpp src/tls_identity.hpp src/room_socket.cpp src/room_socket.hpp src/local_channel.cpp src/local_channel_chat.cpp src/local_channel_private.cpp src/local_channel_control.cpp src/local_channel_discovery.cpp src/local_channel_video.cpp src/local_channel.hpp src/channel_wire.hpp src/media_transport.cpp src/media_transport.hpp src/chat_history.cpp src/chat_history.hpp src/license.cpp src/license.hpp)
 target_include_directories(squad_session PUBLIC src)
 # Version changes only rebuild entrypoints that report the version.
 set_source_files_properties(src/headless.cpp tests/headless_tests.cpp PROPERTIES
@@ -321,6 +324,12 @@ if(ANDROID)
         "${squad_android_package}/src/app/squadspeak/Notifications.java" COPYONLY)
     configure_file(ui/android/res/drawable/notification.xml
         "${squad_android_package}/res/drawable/notification.xml" COPYONLY)
+endif()
+if(SQUADSPEAK_IOS)
+    # Keep Qt's native accessibility bridge isolated from the portable UI.
+    find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+    add_library(squad_ios_accessibility STATIC src/ios_accessibility.cpp)
+    target_link_libraries(squad_ios_accessibility PRIVATE Qt6::GuiPrivate)
 endif()
 add_subdirectory(ui)
 
@@ -639,6 +648,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_settingsContainProfileAndAudioInTheChannelWindow
             DirectChannelControls::test_scrollLoadsOlderMessagesWithoutDownloadingThemAtOpen
             DirectChannelControls::test_scrollbarTracksLoadedMessagesWithoutResizing
+            DirectChannelControls::test_returnToLatestKeepsTheChatViewportStable
             DirectChannelControls::test_chatKeepsReadingPositionAcrossResize
             DirectChannelControls::test_wheelScrollsInsideOversizedMessage
             DirectChannelControls::test_touchScrollsChatAndReleasesPtt)
@@ -683,7 +693,12 @@ if(BUILD_TESTING)
                 # Notification contracts do not link the media or TLS libraries.
                 set_property(TARGET ${target} PROPERTY QT_ANDROID_EXTRA_LIBS "")
             endif()
-            if(NOT target STREQUAL "controls_tests")
+            if(target STREQUAL "controls_tests")
+                # 63 TLS joins plus orientation and keyboard changes take over
+                # three minutes on a two-core emulator with software rendering.
+                set(runner_timeout 240)
+            else()
+                set(runner_timeout 180)
                 set_property(TARGET ${target} PROPERTY QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
             endif()
             set(pre_test_adb)
@@ -698,11 +713,14 @@ if(BUILD_TESTING)
                 --adb "${SQUAD_ADB}" --package "app.squadspeak.${package_name}"
                 --log "${CMAKE_BINARY_DIR}/android-logs/${test_name}.log"
                 "${SQUAD_ANDROID_TEST_RUNNER}"
-                --path "${package}" --adb "${SQUAD_ADB}" --timeout 180
+                --path "${package}" --adb "${SQUAD_ADB}" --timeout ${runner_timeout}
                 --apk "${package}/${target}.apk" --show-logcat --skip-install-root ${pre_test_adb}
                 --make "\"${CMAKE_COMMAND}\" --build \"${CMAKE_BINARY_DIR}\" --target ${target}_make_apk"
                 -- ${ARGN})
+            # androidtestrunner forwards Qt variables from the host. Native taps
+            # require Android windows, even when desktop tests run offscreen.
             set_tests_properties(${test_name} PROPERTIES TIMEOUT 300 RESOURCE_LOCK android_emulator
+                ENVIRONMENT_MODIFICATION "QT_QPA_PLATFORM=unset:"
                 FAIL_REGULAR_EXPRESSION "FAIL!|QFATAL|FORTIFY:|Fatal signal")
         endfunction()
         squad_add_android_test(notification_tests desktop_notifications)
@@ -718,6 +736,7 @@ if(BUILD_TESTING)
             DirectChannelControls::test_settingsContainProfileAndAudioInTheChannelWindow
             DirectChannelControls::test_scrollLoadsOlderMessagesWithoutDownloadingThemAtOpen
             DirectChannelControls::test_scrollbarTracksLoadedMessagesWithoutResizing
+            DirectChannelControls::test_returnToLatestKeepsTheChatViewportStable
             DirectChannelControls::test_chatKeepsReadingPositionAcrossResize
             DirectChannelControls::test_wheelScrollsInsideOversizedMessage
             DirectChannelControls::test_gameBoardVoiceJourney:compact

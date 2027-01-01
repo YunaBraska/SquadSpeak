@@ -1,12 +1,12 @@
 set_source_files_properties(../src/main.cpp ../src/headless.cpp PROPERTIES
     COMPILE_DEFINITIONS "SQUADSPEAK_VERSION=\"${SQUADSPEAK_VERSION}\"")
-qt_add_executable(squadspeak MACOSX_BUNDLE ../src/main.cpp ../src/scene_batch.cpp ../src/headless.cpp ../src/headless.hpp ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp ../src/ptt_key.cpp ../src/ptt_key.hpp ../src/tray_menu.cpp ../src/tray_menu.hpp)
+qt_add_executable(squadspeak MACOSX_BUNDLE ../src/main.cpp ../src/scene_batch.cpp ../src/headless.cpp ../src/headless.hpp ../src/audio_engine.cpp ../src/audio_engine.hpp ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp ../src/ptt_key.cpp ../src/ptt_key.hpp ../src/tray_menu.cpp ../src/tray_menu.hpp)
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     set_source_files_properties(../src/main.cpp PROPERTIES LANGUAGE OBJCXX)
     target_link_libraries(squadspeak PRIVATE "-framework AppKit")
 endif()
 set_target_properties(squadspeak PROPERTIES LINKER_LANGUAGE CXX)
-set(squad_qml_files Theme.qml PanelWindow.qml PanelDialog.qml TextToolTip.qml ActionButton.qml MenuAction.qml EntryField.qml ChoiceBox.qml OptionCheck.qml Glyph.qml ProviderIcon.qml AudioSettings.qml Channels.qml Studio.qml StudioButton.qml StudioBuilder.qml StudioPets.qml StudioArt.js SceneCanvas.qml SceneMotion.qml ChatPanel.qml GameCard.qml GamePane.qml GameHelp.qml GameExample.qml GameBoard.qml ArcadeInfo.js ArcadeFunkenArt.js ArcadeScenery.js ArcadeAvatar.qml ArcadeIdentity.qml ArcadeBoard.qml ArcadeKey.qml CardFrame.qml ArcadeToken.qml ArcadeBurst.qml StrategyUnit.qml ArcadeFigure.qml ArcadeFigures.js UnitHealth.qml ElementsBoard.qml ArcadeViewport.qml ArcadeLandscape.qml TreasureTable.qml ArcadePane.qml ArcadeResults.qml ArcadePicker.qml ArcadeBanner.qml ArcadeCorners.qml CloudBoard.qml FrontierBoard.qml FrontierArt.js FrontierTerrain.js StormBoard.qml StormScenery.js EchoBoard.qml FunkenBoard.qml ConvoyBoard.qml ConvoyArt.js EchoPuzzle.qml IslandScenery.js IslandBoard.qml ForestBoard.qml CrystalHealth.qml LootBoard.qml LootCard.qml TrailBoard.qml NeonBoard.qml RelicBoard.qml SketchPaper.qml PartyBoard.qml ElementsIcon.qml VoiceAvatar.qml AvatarAtlas.js SettingSlider.qml SettingToggle.qml SpectrumView.qml ScreenPanel.qml)
+set(squad_qml_files Theme.qml PanelWindow.qml PanelDialog.qml TextToolTip.qml ActionButton.qml MenuAction.qml EntryField.qml ChoiceBox.qml OptionCheck.qml Glyph.qml ProviderIcon.qml AudioSettings.qml Channels.qml Studio.qml StudioButton.qml StudioPickerRow.qml StudioBuilder.qml StudioPets.qml StudioArt.js SceneCanvas.qml SceneMotion.qml ChatPanel.qml GameCard.qml GamePane.qml GameHelp.qml GameExample.qml GameBoard.qml ArcadeInfo.js ArcadeFunkenArt.js ArcadeScenery.js ArcadeAvatar.qml ArcadeIdentity.qml ArcadeBoard.qml ArcadeKey.qml CardFrame.qml ArcadeToken.qml ArcadeBurst.qml StrategyUnit.qml ArcadeFigure.qml ArcadeFigures.js UnitHealth.qml ElementsBoard.qml ArcadeViewport.qml ArcadeLandscape.qml TreasureTable.qml ArcadePane.qml ArcadeResults.qml ArcadePicker.qml ArcadeBanner.qml ArcadeCorners.qml CloudBoard.qml FrontierBoard.qml FrontierArt.js FrontierTerrain.js StormBoard.qml StormScenery.js EchoBoard.qml FunkenBoard.qml ConvoyBoard.qml ConvoyArt.js EchoPuzzle.qml IslandScenery.js IslandBoard.qml ForestBoard.qml CrystalHealth.qml LootBoard.qml LootCard.qml TrailBoard.qml NeonBoard.qml PulseArt.js BlackoutArt.js ArenaArt.js RelicBoard.qml SketchPaper.qml PartyBoard.qml ElementsIcon.qml VoiceAvatar.qml AvatarAtlas.js SettingSlider.qml SettingToggle.qml SpectrumView.qml ScreenPanel.qml)
 set(squad_resource_files icons/app.png icons/teamspeak.png icons/mumble.png avatars/mossling.png avatars/courier.png avatars/mechanic.png avatars/system.png avatars/system-animated.png
     avatars/ember-dragon.png
     avatars/moon-owl.png
@@ -60,7 +60,7 @@ if(IOS OR ANDROID)
     target_sources(squadspeak PRIVATE ../src/arcade_tilt.cpp ../src/arcade_tilt.hpp)
     if(IOS)
         set_source_files_properties(../src/arcade_tilt.cpp PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-fobjc-arc")
-        target_link_libraries(squadspeak PRIVATE "-framework CoreMotion")
+        target_link_libraries(squadspeak PRIVATE squad_ios_accessibility "-framework CoreMotion")
     endif()
 endif()
 if(NOT IOS)

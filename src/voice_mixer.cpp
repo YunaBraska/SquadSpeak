@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <stdexcept>
 
 namespace squad {
@@ -121,11 +122,25 @@ QList<QByteArray> VoiceMixer::encode(std::span<const float> samples, int sampleR
             // RNNoise holds its recurrent state during digital silence. Forget
             // stale loud-speech history after a quiet second, before a softer onset.
             silenceFrames_ = activationLevelDb_ < -80 ? std::min(51, silenceFrames_ + 1) : 0;
-            if (silenceFrames_ == 50)
+            if (silenceFrames_ == 50) {
+                independentDenoisers_ = false;
                 for (int channel = 0; channel < channels_; ++channel)
                     rnnoise_init(denoisers_[size_t(channel)].get(), nullptr);
+            }
+            // A mono microphone often supplies two identical channels. Check after
+            // echo cancellation and EQ. Once split, histories stay independent until reset.
+            if (channels_ == 2 && !independentDenoisers_) {
+                for (size_t i = 0; i < frameSamples; i += 2) {
+                    if (frame[i] == frame[i + 1]) continue;
+                    // Pinned RNNoise 70f1d25 stores history inline and borrows only
+                    // immutable built-in weights. Recheck this on dependency upgrades.
+                    std::memcpy(denoisers_[1].get(), denoisers_[0].get(), size_t(rnnoise_get_size()));
+                    independentDenoisers_ = true;
+                    break;
+                }
+            }
             std::array<float, 480> input{};
-            for (int channel = 0; channel < channels_; ++channel) {
+            for (int channel = 0; channel < (independentDenoisers_ ? 2 : 1); ++channel) {
                 for (size_t i = 0; i < 480; ++i)
                     input[i] = std::clamp(frame[i * size_t(channels_) + size_t(channel)], -1.0f, 1.0f) * 32768.0f;
                 const auto firstProbability = rnnoise_process_frame(denoisers_[size_t(channel)].get(), input.data(), input.data());
@@ -141,6 +156,8 @@ QList<QByteArray> VoiceMixer::encode(std::span<const float> samples, int sampleR
                 speechProbability = std::max(speechProbability, double(std::max(firstProbability, secondProbability)));
                 speechConfidence = std::max(speechConfidence, double(std::min(firstProbability, secondProbability)));
             }
+            if (channels_ == 2 && !independentDenoisers_)
+                for (size_t i = 0; i < frameSamples; i += 2) suppressed[i + 1] = suppressed[i];
             speechFrame = speechConfidence >= 0.6;
         }
         if (noiseSuppression_ > 0) {
@@ -195,9 +212,17 @@ QList<QByteArray> VoiceMixer::encode(std::span<const float> samples, int sampleR
             observer(std::span(noiseSuppression_ > 0 ? alignedPreview : original).first(frameSamples),
                 std::span(frame, frameSamples));
         }
-        if (activation_.enabled && activation_.automatic && speechProbability < 0.2 && !speechFrame) {
-            const auto target = std::clamp(speechLevelDb + 10, -70.0, -20.0);
-            activationThresholdDb_ += std::clamp(target - activationThresholdDb_, -0.12, 0.02);
+        if (activation_.enabled && activation_.automatic) {
+            if (speechProbability < 0.2 && !speechFrame) {
+                const auto target = std::clamp(speechLevelDb + 10, -70.0, -20.0);
+                activationThresholdDb_ += std::clamp(target - activationThresholdDb_, -0.12, 0.02);
+            } else if (speechConfidence >= 0.8 && speechLevelDb >= VoiceActivation{}.thresholdDb
+                       && speechLevelDb < activationThresholdDb_) {
+                // Learning stops during speech. When both 10 ms halves confirm
+                // speech audible at the default level, undo a stale noise rise.
+                // The user's explicit minimum is still applied below.
+                activationThresholdDb_ = VoiceActivation{}.thresholdDb;
+            }
         }
         if (activation_.automatic && activation_.minimumEnabled)
             activationThresholdDb_ = std::max(activationThresholdDb_, activation_.minimumDb);
@@ -380,7 +405,7 @@ std::vector<float> VoiceMixer::render(int sampleRate, qint64 now, const Playback
         const auto rms = std::sqrt(energy / frameSamples);
         stream.level = rms; stream.played = now;
         const auto previousGain = stream.automaticGain;
-        const auto automatic = automaticPeers_.value(id, automatic_);
+        const auto automatic = automaticLevel(id);
         if (automatic && rms > 0.0032) {
             // Follow sustained speaker levels, not individual quiet syllables.
             // Hold the last 400 ms of active audio, with fast loudness reduction.
@@ -479,6 +504,7 @@ VoiceMixer& VoiceMixer::resetCapture() {
     voiceActive_ = false;
     activationLevelDb_ = -96;
     transmitLevel_ = 0;
+    independentDenoisers_ = false;
     for (int channel = 0; channel < channels_; ++channel)
         rnnoise_init(denoisers_[size_t(channel)].get(), nullptr);
     inputRate_ = 0;

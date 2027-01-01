@@ -10,6 +10,7 @@
 #include <QtEndian>
 #include <rtc/rtc.hpp>
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <condition_variable>
 #include <deque>
@@ -23,12 +24,30 @@ namespace squad {
 namespace {
 Q_LOGGING_CATEGORY(mediaTransportLog, "squadspeak.media.transport", QtWarningMsg)
 Q_LOGGING_CATEGORY(mediaSenderLog, "squadspeak.media.sender", QtWarningMsg)
+// ICE collapses socket errors into "Failed to gather local ICE candidates".
+// Keep just the native error number. Other RTC diagnostics can contain
+// addresses, candidates and connection details and must remain private.
+void installSocketDiagnostics() {
+    rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel level, const std::string& message) {
+        // libjuice inserts the source file and line before the warning in debug builds.
+        if (level > rtc::LogLevel::Warning || message.find("UDP socket binding failed") == std::string::npos) return;
+        const auto pos = message.rfind("errno=");
+        if (pos == std::string::npos) return;
+        int code;
+        if (std::from_chars(message.data() + pos + 6, message.data() + message.size(), code).ec == std::errc{})
+            qCWarning(mediaTransportLog, "UDP bind failed, errno=%d", code);
+    });
+}
+Q_COREAPP_STARTUP_FUNCTION(installSocketDiagnostics)
+
 // Bound authenticated source metadata separately from queued audio bytes.
 // A 2 MiB roster cannot contain more distinct 64-byte device IDs.
 constexpr int maximumSources = 2 * 1024 * 1024 / 64;
 constexpr qsizetype maximumPendingAudio = 512 * 1024;
 constexpr int maximumOpus = 4000;
 constexpr int maximumDatagram = 1200;
+constexpr int probeInterval = 100, probeDeadline = 300;
+constexpr int quietInterval = 1000, quietDeadline = 1500;
 bool sourceId(const QString& id) {
     return id.size() == 64 && std::all_of(id.begin(), id.end(), [](QChar c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
@@ -49,7 +68,7 @@ struct MediaTransport::State final {
         quint16 sequence = 0, start = 0;
         quint32 timestamp = 0;
         qint64 highest = -1, delivered = -1;
-        struct Frame { QByteArray bytes; qint64 due; };
+        struct Frame { QByteArray bytes; qint64 due; bool reliable; };
         std::map<qint64, Frame> pending;
     };
     MediaTransport* owner;
@@ -62,9 +81,14 @@ struct MediaTransport::State final {
     QHash<quint32, Stream> outgoing, incoming;
     QElapsedTimer clock;
     qint64 acknowledged = -10000, probeAt = -1, probeSent = -1000, qualityAt = 0;
+    // Idle links send fewer probes. Never extend the active loss deadline.
+    qint64 lastVoice = 0;
+    bool quiet(qint64 now) const {
+        return medium == Medium::Audio && acknowledged >= lastVoice && now - lastVoice >= quietInterval;
+    }
     quint32 probe = 0, received = 0, expected = 0;
     quint64 reportedReceived = 0, reportedExpected = 0;
-    bool descriptionSeen = false, failed = false, playoutQueued = false;
+    bool descriptionSeen = false, failed = false, tickQueued = false;
     quint32 epoch = 0;
     quint64 generation = 0;
     std::chrono::nanoseconds attempted{};
@@ -76,6 +100,16 @@ struct MediaTransport::State final {
 
     State(MediaTransport* value, bool offer, quint16 port, QHostAddress address, quint16 remote, Medium mode)
         : owner(value), offerer(offer), medium(mode), localPort(port), remotePort(remote), remoteAddress(std::move(address)) { clock.start(); }
+
+    // Both directions can wake the same idle link within one event turn.
+    void requestTick() {
+        if (tickQueued) return;
+        tickQueued = true;
+        QTimer::singleShot(0, owner, [transport=owner] {
+            transport->state_->tickQueued = false;
+            transport->tick();
+        });
+    }
 
     // Hold the mutex through invokeMethod: destruction invalidates owner under
     // this same lock. Queued lambdas cannot outlive the QObject receiver.
@@ -101,7 +135,7 @@ struct MediaTransport::State final {
             }
         }, Qt::QueuedConnection);
     }
-    bool write(const std::shared_ptr<State>& self, const QByteArray& bytes);
+    bool write(const std::shared_ptr<State>& self, const QByteArray& bytes, bool relayBurst = false);
 };
 
 // Track::send encrypts and writes synchronously. Normally one worker drains the
@@ -116,8 +150,24 @@ struct MediaTransport::State::Sender final {
         std::shared_ptr<rtc::Channel> channel;
         QByteArray bytes;
         quint32 ssrc;
-        Clock::time_point expires;
-        std::function<void(bool)> failed;
+        std::weak_ptr<State> owner;
+        quint64 generation;
+        QString source;
+        quint16 start;
+        Clock::time_point expires{};
+
+        // Only a failed send needs a queued callback. Keep the original source
+        // binding so a late failure cannot replay audio from a reused slot.
+        void failed(bool fatal) const {
+            State::post(owner, generation, bytes.size(), [bytes=bytes, ssrc=ssrc, source=source, start=start, fatal](State& s) {
+                s.failed |= fatal;
+                const auto stream = s.outgoing.constFind(ssrc);
+                if (ssrc && stream != s.outgoing.cend() && stream->source == source && stream->start == start)
+                    emit s.owner->signaling({{"kind", "frame"}, {"ssrc", double(ssrc)},
+                        {"sequence", qFromBigEndian<quint16>(bytes.constData() + 2)},
+                        {"data", QString::fromLatin1(bytes.mid(12).toBase64())}});
+            });
+        }
     };
     std::mutex mutex;
     std::condition_variable changed, backupChanged;
@@ -127,7 +177,6 @@ struct MediaTransport::State::Sender final {
     size_t processedCount = 0, expiredCount = 0, shedCount = 0, failureCount = 0, maximumQueued = 0, detailedCount = 0;
     Clock::time_point reportAt = Clock::now(), overloadedUntil{};
     long long sendMicros = 0, maximumSendMicros = 0;
-    std::map<std::pair<quintptr, quint32>, int> counts;
     std::array<rtc::Channel*, 2> active{};
     Clock::time_point primaryStarted{};
     bool backupWaiting = false;
@@ -201,7 +250,6 @@ struct MediaTransport::State::Sender final {
             auto& queue = current->second;
             const auto dequeuedAt = Clock::now();
             if (queue.front().expires <= dequeuedAt) samplePressure();
-            uncount(queue.front());
             auto packet = std::move(queue.front()); queue.pop_front(); --queued;
             removeEmpty(current);
             active[worker] = packet.channel.get();
@@ -258,12 +306,8 @@ struct MediaTransport::State::Sender final {
         }
         if (turn == queues.end()) turn = queues.begin();
     }
-    void uncount(const Packet& packet) {
-        const auto it = counts.find({quintptr(packet.channel.get()), packet.ssrc});
-        if (--it->second == 0) counts.erase(it);
-    }
     void stop() {
-        { std::lock_guard lock(mutex); stopping = true; queues.clear(); turn = queues.end(); queued = 0; counts.clear(); }
+        { std::lock_guard lock(mutex); stopping = true; queues.clear(); turn = queues.end(); queued = 0; }
         changed.notify_all();
         backupChanged.notify_one();
         for (auto& worker : workers) if (worker.joinable()) worker.join();
@@ -274,7 +318,7 @@ struct MediaTransport::State::Sender final {
         if (current != queues.end()) {
             std::erase_if(current->second, [&](const Packet& packet) {
                 if (ssrc && packet.ssrc != *ssrc) return false;
-                uncount(packet); --queued; return true;
+                --queued; return true;
             });
             removeEmpty(current);
         }
@@ -282,34 +326,48 @@ struct MediaTransport::State::Sender final {
         // track/connection concurrently with encryption or socket access.
         if (!ssrc) changed.wait(lock, [&] { return !busy(channel.get()); });
     }
-    bool enqueue(const std::shared_ptr<rtc::Channel>& channel, QByteArray bytes, std::function<void(bool)> failed) {
-        const auto ssrc = quint8(bytes.constData()[1]) == 111 ? qFromBigEndian<quint32>(bytes.constData() + 8) : 0;
+    bool enqueue(Packet packet, bool relayBurst) {
+        const auto& channel = packet.channel;
+        const auto ssrc = packet.ssrc;
         std::lock_guard lock(mutex);
         if (stopping) return false;
-        const auto key = std::pair{quintptr(channel.get()), ssrc};
-        const auto count = counts.find(key);
-        if (count != counts.end() && count->second == 6) {
-            samplePressure();
-            auto& queue = queues.at(channel.get());
-            const auto oldest = std::find_if(queue.begin(), queue.end(), [&](const Packet& packet) {
-                return packet.ssrc == ssrc;
-            });
-            uncount(*oldest); queue.erase(oldest); --queued; ++shedCount;
+        const auto current = queues.find(channel.get());
+        // Ordered microphone frames may arrive together after unmute. Relay
+        // them on the same UDP path as the next syllable, without relaxing
+        // the 120 ms send deadline or the shared queue bound.
+        const int limit = relayBurst ? 16 : 6;
+        // A short destination queue cannot overflow a per-source budget.
+        // Inspect only that destination on bursts instead of indexing every
+        // packet twice, including packets which leave the queue immediately.
+        if (current != queues.end() && current->second.size() >= size_t(limit)) {
+            auto& queue = current->second;
+            auto oldest = queue.end();
+            int found = 0;
+            for (auto it = queue.begin(); it != queue.end(); ++it) {
+                if (it->ssrc != ssrc) continue;
+                if (!found) oldest = it;
+                if (++found == limit) {
+                    samplePressure();
+                    queue.erase(oldest); --queued; ++shedCount;
+                    break;
+                }
+            }
         }
-        // Six 20 ms frames per source, at most 4096 small RTP packets globally.
+        // At most 4096 small RTP packets globally.
         // Shed old speech under overload instead of growing latency or TLS work.
         if (queued == 4096) {
             const auto oldest = std::min_element(queues.begin(), queues.end(), [](const auto& a, const auto& b) {
                 return a.second.front().expires < b.second.front().expires;
             });
             auto& queue = oldest->second;
-            uncount(queue.front()); queue.pop_front(); --queued; ++shedCount;
+            queue.pop_front(); --queued; ++shedCount;
             removeEmpty(oldest);
         }
-        const auto [current, added] = queues.try_emplace(channel.get());
-        if (turn == queues.end()) turn = current;
-        ++counts[key]; ++queued; maximumQueued = std::max(maximumQueued, queued);
-        current->second.push_back({channel, std::move(bytes), ssrc, Clock::now() + packetLifetime, std::move(failed)});
+        const auto [destination, added] = queues.try_emplace(channel.get());
+        if (turn == queues.end()) turn = destination;
+        ++queued; maximumQueued = std::max(maximumQueued, queued);
+        packet.expires = Clock::now() + packetLifetime;
+        destination->second.push_back(std::move(packet));
         if (added) {
             // An in-flight primary rechecks the queue under this mutex.
             if (!active[0]) changed.notify_all();
@@ -324,22 +382,14 @@ MediaTransport::State::Sender& MediaTransport::State::sender() {
     return instance;
 }
 
-bool MediaTransport::State::write(const std::shared_ptr<State>& self, const QByteArray& bytes) {
+bool MediaTransport::State::write(const std::shared_ptr<State>& self, const QByteArray& bytes, bool relayBurst) {
     if (!channel || !channel->isOpen() || (medium == Medium::Data && channel->bufferedAmount() > 32768)) return false;
     if (medium == Medium::Audio) {
         const auto ssrc = quint8(bytes[1]) == 111 ? qFromBigEndian<quint32>(bytes.constData() + 8) : 0;
-        const auto stream = outgoing.value(ssrc);
-        return sender().enqueue(channel, bytes, [weak = std::weak_ptr(self), epoch = generation, bytes, ssrc,
-                                                source = stream.source, start = stream.start](bool fatal) {
-            State::post(weak, epoch, bytes.size(), [bytes, ssrc, source, start, fatal](State& s) {
-                s.failed |= fatal;
-                const auto stream = s.outgoing.constFind(ssrc);
-                if (ssrc && stream != s.outgoing.cend() && stream->source == source && stream->start == start)
-                    emit s.owner->signaling({{"kind", "frame"}, {"ssrc", double(ssrc)},
-                        {"sequence", qFromBigEndian<quint16>(bytes.constData() + 2)},
-                        {"data", QString::fromLatin1(bytes.mid(12).toBase64())}});
-            });
-        });
+        const auto stream = outgoing.constFind(ssrc);
+        const bool bound = stream != outgoing.cend();
+        return sender().enqueue({channel, bytes, ssrc, self, generation,
+                                 bound ? stream->source : QString{}, bound ? stream->start : quint16{}}, relayBurst);
     }
     try {
         channel->send(reinterpret_cast<const rtc::byte*>(bytes.constData()), size_t(bytes.size()));
@@ -360,7 +410,8 @@ MediaTransport::MediaTransport(bool offerer, quint16 localPort, QHostAddress add
     Q_UNUSED(runtime);
     timer_.setInterval(100);
     connect(&timer_, &QTimer::timeout, this, &MediaTransport::tick);
-    timer_.start();
+    // An active timer cannot migrate safely when the peer is dropped
+    // during the hand-off. Start it only on the final transport thread.
     QTimer::singleShot(0, this, &MediaTransport::start);
 }
 
@@ -376,6 +427,7 @@ MediaTransport::~MediaTransport() {
 }
 
 void MediaTransport::stopUdp() {
+    connected_.store(false);
     auto& s = *state_;
     ++s.generation;
     s.failed = true; s.acknowledged = -10000;
@@ -389,6 +441,7 @@ void MediaTransport::stopUdp() {
 void MediaTransport::start() {
     auto& s = *state_;
     if (s.connection || s.failed) return;
+    timer_.start();
     s.attempted = s.clock.durationElapsed();
     try {
         rtc::Configuration config;
@@ -442,7 +495,6 @@ void MediaTransport::start() {
             State::post(weak, generation, size, [packet = std::move(packet), arrived](State& s) { s.owner->packet(packet, arrived); });
         });
         if (s.offerer) s.connection->setLocalDescription(rtc::Description::Type::Offer);
-        timer_.start();
     } catch (const std::exception& error) {
         qCWarning(mediaTransportLog) << "UDP initialization failed; retaining TLS:" << error.what(); stopUdp();
     }
@@ -456,11 +508,23 @@ void MediaTransport::restartUdp() {
 }
 
 bool MediaTransport::udpActive() const {
+    if (QThread::currentThread()!=thread()) return connected_.load();
     const auto& s = *state_;
-    return !s.failed && s.channel && s.channel->isOpen() && s.clock.elapsed() - s.acknowledged < 300;
+    const auto now = s.clock.elapsed();
+    return !s.failed && s.channel && s.channel->isOpen() &&
+           now - s.acknowledged < (s.quiet(now) ? quietDeadline : probeDeadline);
 }
 
 bool MediaTransport::receive(const QJsonObject& message) {
+    if (QThread::currentThread()!=thread()) {
+        // Queue control and TLS fallback in wire order. Invalid signaling must
+        // close the same admitted connection, even if a new one took its place.
+        if (posted_.fetch_add(1)>=256) { --posted_; return false; }
+        return QMetaObject::invokeMethod(this,[this,message] {
+            --posted_;
+            if (!receive(message)) emit invalidMessage();
+        },Qt::QueuedConnection);
+    }
     const auto keepAlive = state_;
     auto& s = *state_;
     const auto kind = message.value("kind").toString();
@@ -537,8 +601,15 @@ bool MediaTransport::receive(const QJsonObject& message) {
     return true;
 }
 
-bool MediaTransport::send(const QString& source, const QByteArray& opus, int missing) {
+bool MediaTransport::send(const QString& source, const QByteArray& opus, int missing, Delivery delivery) {
     if (state_->medium != Medium::Audio || !sourceId(source) || !validOpus(opus) || missing < 0 || missing > 6) return false;
+    if (QThread::currentThread()!=thread()) {
+        if (posted_.fetch_add(1)>=256) { --posted_; return false; }
+        return QMetaObject::invokeMethod(this,[this,source,opus,missing,delivery,at=state_->clock.elapsed()] {
+            --posted_;
+            if (state_->clock.elapsed()-at<=120) send(source,opus,missing,delivery);
+        },Qt::QueuedConnection);
+    }
     const auto keepAlive = state_;
     auto& s = *keepAlive;
     auto found = std::find_if(s.outgoing.begin(), s.outgoing.end(), [&](const auto& entry) { return entry.source == source; });
@@ -561,13 +632,21 @@ bool MediaTransport::send(const QString& source, const QByteArray& opus, int mis
         found = s.outgoing.find(ssrc);
         if (found == s.outgoing.end() || found->source != source) return false;
     }
+    const auto now = s.clock.elapsed();
+    // A healthy idle link can be between probes. Race only the first
+    // frame against TLS until a fresh probe confirms the path. Both copies
+    // share the sequence number, so accept() plays the earliest one once.
+    const bool waking = s.quiet(now);
+    const bool bridge = waking && now - s.acknowledged >= probeDeadline && udpActive();
+    if (waking && !s.failed) s.requestTick();
+    s.lastVoice = now;
     auto& stream = *found;
     stream.sequence = quint16(stream.sequence + missing + 1); stream.timestamp += quint32(missing + 1) * 960;
-    if (stream.confirmed && udpActive() && opus.size() + 12 <= maximumDatagram) {
+    if (delivery != Delivery::Ordered && stream.confirmed && (bridge || udpActive()) && opus.size() + 12 <= maximumDatagram) {
         QByteArray bytes(12, '\0'); bytes[0] = char(0x80); bytes[1] = 111;
         qToBigEndian(stream.sequence, bytes.data() + 2); qToBigEndian(stream.timestamp, bytes.data() + 4);
         qToBigEndian(found.key(), bytes.data() + 8); bytes.append(opus);
-        if (s.write(keepAlive, bytes)) return true;
+        if (s.write(keepAlive, bytes, delivery == Delivery::RelayBurst) && !bridge) return true;
     }
     emit signaling({{"kind", "frame"}, {"ssrc", double(found.key())}, {"sequence", stream.sequence}, {"data", QString::fromLatin1(opus.toBase64())}});
     return true;
@@ -581,6 +660,10 @@ bool MediaTransport::sendDatagram(const QByteArray& bytes) {
 }
 
 void MediaTransport::retainSources(const QStringList& sources) {
+    if (QThread::currentThread()!=thread()) {
+        QMetaObject::invokeMethod(this,[this,sources]{retainSources(sources);},Qt::QueuedConnection);
+        return;
+    }
     auto& s = *state_;
     if (s.medium == Medium::Audio && s.channel)
         for (auto it = s.outgoing.cbegin(); it != s.outgoing.cend(); ++it)
@@ -610,6 +693,7 @@ void MediaTransport::accept(quint32 ssrc, quint16 sequence, const QByteArray& op
     if (serial <= stream.delivered || stream.pending.contains(serial) || (stream.highest >= 0 && serial < stream.highest - 6)) {
         ++s.lateFrames; return;
     }
+    s.lastVoice = s.clock.elapsed();
     if (datagram) { ++s.received; s.expected += quint32(stream.highest < 0 ? 1 : std::max<qint64>(0, serial - stream.highest)); }
     stream.highest = std::max(stream.highest, serial);
     if (stream.pending.size() == 6) {
@@ -619,13 +703,8 @@ void MediaTransport::accept(quint32 ssrc, quint16 sequence, const QByteArray& op
     if (s.pendingBytes + opus.size() > maximumPendingAudio) { ++s.pendingDrops; return; }
     s.pendingBytes += opus.size();
     // Owner-thread stalls must not restart the network reorder interval.
-    stream.pending.emplace(serial, State::Stream::Frame{opus, arrived + (datagram ? 20 : 0)});
-    // Drain each batch on the next event turn. Only a sequence gap needs
-    // a reorder timer, not every listener receiving contiguous speech.
-    if (!s.playoutQueued) {
-        s.playoutQueued = true;
-        QTimer::singleShot(0, this, [this] { state_->playoutQueued = false; tick(); });
-    }
+    stream.pending.emplace(serial, State::Stream::Frame{opus, arrived + (datagram ? 20 : 0), !datagram});
+    s.requestTick();
 }
 
 void MediaTransport::packet(const QByteArray& bytes, qint64 arrived) {
@@ -640,7 +719,7 @@ void MediaTransport::packet(const QByteArray& bytes, qint64 arrived) {
             s.received = s.expected = 0; s.write(keepAlive, answer);
         } else if (quint8(bytes[7]) == 1 && serial == s.probe && s.probeAt >= 0) {
             const auto now = s.clock.elapsed(), rtt = now - s.probeAt;
-            const bool recovered = now - s.acknowledged >= 300;
+            const bool recovered = now - s.acknowledged >= probeDeadline;
             s.acknowledged = now; s.probeAt = -1;
             s.reportedReceived += qFromBigEndian<quint32>(bytes.constData() + 16);
             s.reportedExpected += qFromBigEndian<quint32>(bytes.constData() + 20);
@@ -665,6 +744,7 @@ void MediaTransport::tick() {
     auto& s = *keepAlive;
     const auto now = s.clock.elapsed();
     const bool active = udpActive();
+    connected_.store(active);
     if (active) s.retryDelay = 5000;
     // Recover an initially stalled handshake promptly, without hammering a
     // persistently unreachable endpoint. A confirmed path resets the backoff.
@@ -677,9 +757,10 @@ void MediaTransport::tick() {
         if (!s.owner) return;
         restartUdp(); return;
     }
-    struct Ready { quint32 ssrc; QString source; QByteArray bytes; int missing; };
+    struct Ready { quint32 ssrc; QString source; QByteArray bytes; int missing; bool reliable; };
     QList<Ready> ready;
-    bool pending = false;
+    const bool quiet = active && s.quiet(now);
+    int interval = quiet ? 250 : probeInterval;
     for (auto it = s.incoming.begin(); it != s.incoming.end(); ++it) {
         auto& stream = *it;
         while (!stream.pending.empty() && (stream.pending.size() == 6
@@ -689,25 +770,34 @@ void MediaTransport::tick() {
             s.pendingBytes -= node.mapped().bytes.size();
             const auto missing = stream.delivered < 0 ? 0 : int(std::min<qint64>(6, node.key() - stream.delivered - 1));
             stream.delivered = node.key();
-            ready.append({it.key(), stream.source, std::move(node.mapped().bytes), missing});
+            ready.append({it.key(), stream.source, std::move(node.mapped().bytes), missing, node.mapped().reliable});
         }
-        pending |= !stream.pending.empty();
+        // Wake just past the earliest gap deadline. Polling every 5 ms
+        // exhausted the pool of precise timers on busy Windows hosts.
+        if (!stream.pending.empty())
+            interval = std::min(interval, int(stream.pending.begin()->second.due - now + 1));
     }
-    const int interval = pending ? 5 : 100;
     if (timer_.interval() != interval) timer_.start(interval);
     for (const auto& frame : ready) {
         const auto stream = s.incoming.constFind(frame.ssrc);
-        if (stream != s.incoming.cend() && stream->source == frame.source)
-            emit audio(frame.source, frame.bytes, frame.missing);
+        if (stream != s.incoming.cend() && stream->source == frame.source) {
+            std::shared_ptr<Route> route;
+            {
+                const std::lock_guard lock(routeLock_);
+                route=route_;
+            }
+            if (!route || !(*route)(frame.source,frame.bytes,frame.missing,frame.reliable))
+                emit audio(frame.source, frame.bytes, frame.missing, frame.reliable);
+        }
         if (!s.owner) return;
     }
     if (s.failed || !s.channel || !s.channel->isOpen()) {
         if (!s.offerer && s.failed && std::all_of(s.incoming.begin(), s.incoming.end(), [](const auto& stream) { return stream.pending.empty(); })) timer_.stop();
         return;
     }
-    if (s.probeAt >= 0 && now - s.probeAt < 300) return;
-    if (now - s.probeSent < 100) return;
-    if (now - s.acknowledged >= 300 && now - s.qualityAt >= 750) { s.qualityAt = now; emit quality(-1); if (!s.owner) return; }
+    if (s.probeAt >= 0 && now - s.probeAt < probeDeadline) return;
+    if (now - s.probeSent < (quiet && s.probeAt < 0 ? quietInterval : probeInterval)) return;
+    if (!active && s.probeAt >= 0 && now - s.qualityAt >= 750) { s.qualityAt = now; emit quality(-1); if (!s.owner) return; }
     s.probeAt = s.probeSent = now;
     QByteArray probe(24, '\0'); probe[0] = char(0x80); probe[1] = char(204);
     qToBigEndian<quint16>(5, probe.data() + 2); probe.replace(8, 4, "SQSP");

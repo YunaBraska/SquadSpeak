@@ -55,6 +55,8 @@ ArcadeBoard {
     readonly property int seatCount: pane.players.length
     readonly property var inks: Array.from({length:seatCount},(_,i)=>Info.playerColor(i))
     readonly property bool tall: height>width
+    onTallChanged: if (ocean.manualView && ocean.enlarged)
+        ocean.centerAt(Qt.point(ocean.manualCenter.y,ocean.manualCenter.x))
     readonly property bool compactChart: size<44 && chart.length>0
     readonly property bool effectRunning: effects.running || wake.running
     Timer { id: effects; interval: 750 }
@@ -62,7 +64,7 @@ ArcadeBoard {
     property var ships: []
     property double departure: 0
     readonly property real fraction: scenery.fraction(departure,100)
-    function updateFleet() { fleet.snapshot(ships,chart,inks,selected) }
+    function updateFleet() { if(visible)fleet.snapshot(ships,chart,inks,selected) }
     Timer {
         id:reframe;interval:0
         onTriggered:if(root.visible && ocean.startClose && !ocean.manualView && root.chart.length)ocean.frame(true)
@@ -81,12 +83,17 @@ ArcadeBoard {
         if(compactChart && visible && chart.length)reframe.restart()
     }
     onInksChanged: if(fleet && ships.length) updateFleet()
-    onDChanged: {
-        if(oldTide>=0 && oldTide!==d.tide) effects.restart()
+    onVisibleChanged:if(!visible) {
+        effects.stop()
+        bearingTime.stop()
+    } else present(false)
+    onDChanged:if(visible)present(true)
+    function present(animate) {
+        if(animate && oldTide>=0 && oldTide!==d.tide) effects.restart()
         oldTide=d.tide ?? -1
         // Pair in travel order on each route. Arrivals leave from the front of the queue.
         const prev=new Map()
-        for (const boat of ships) {
+        if(animate)for (const boat of ships) {
             const key=(boat[0]*root.ports.length+boat[1])*root.game.capacity+boat[2]
             if (!prev.has(key)) prev.set(key,[])
             prev.get(key).push(boat[3])
@@ -96,7 +103,7 @@ ArcadeBoard {
             while(queue?.length && queue[0]>boat[3])queue.shift()
             return [boat[0],boat[1],boat[2],boat[3],queue?.shift() ?? boat[3]]
         })
-        departure=ships.length && visible ? scenery.animateFor(100) : 0
+        departure=ships.length && animate ? scenery.animateFor(100) : 0
         updateFleet()
     }
     function px(i) { return chart[i]?.x ?? 0 }
@@ -161,9 +168,11 @@ ArcadeBoard {
             cue("game-move")
             wake.startPort=from
             wake.goalPort=to
-            wake.launch()
             bearingTime.restart()
+            wake.launch()
         } else if(ports[to]?.[2]===seat)selected=to
+        if(from>=0 && selected<0 && harbours.itemAt(to)?.activeFocus)
+            harbours.itemAt(from)?.forceActiveFocus(Qt.TabFocusReason)
     }
     function routeAt(x,y) {
         let best=13/ocean.zoom, result=null
@@ -254,8 +263,8 @@ ArcadeBoard {
                         const held=lane.route && lane.route[0]===i && lane.route[1]===j
                         const focus=lane.route ? held : root.selected<0 || active || j===root.selected
                         c.globalAlpha=focus ? 1 : .24
-                        const ink=held?removed.ink:!open?"#b8c5d5":!established?"#ffdc62":own?"#8ffff4":root.inks[p[2]]
-                        const weight=held?5:established?3.5:2.4
+                        const ink=held?removed.ink:!open?"#b8c5d5":!established?"#ffdc62":root.inks[p[2]]
+                        const weight=held?5:established && own?3.5:2.4
                         const dash=!established?8:open?0:4
                         c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+dy)
                         // Qt measures dash lengths in pen widths. Keep the two
@@ -299,7 +308,7 @@ ArcadeBoard {
             height:5/ocean.zoom;radius:height/2
             transformOrigin:Item.Left
             rotation:Math.atan2(end.y-root.py(source),end.x-x)*180/Math.PI
-            color:destination>=0?"#8ffff4":"#ffe68f"
+            color:destination>=0?root.inks[root.seat]:"#ffe68f"
             border.width:1/ocean.zoom;border.color:"#163856"
         }
         Rectangle {
@@ -342,7 +351,7 @@ ArcadeBoard {
             lift: 0; duration: 950; z: 4
             rotation: Math.atan2(to.y-from.y,to.x-from.x)*180/Math.PI
             width: 36; height: 28
-            visible: running && bearingTime.running
+            inView: !!parent?.visible && bearingTime.running
             opacity: Math.min(1,progress*6,(1-progress)*5)
             Rectangle {
                 height: 5; radius: 2.5; width: 26
@@ -361,6 +370,7 @@ ArcadeBoard {
             time: root.fraction
         }
         Repeater {
+            id: harbours
             model: root.ports.length
             Item {
                 id: port; objectName: "port_"+index
@@ -424,7 +434,7 @@ ArcadeBoard {
                 }
                 property int previousOwner:-1
                 onOwnerChanged: {
-                    if (owner>=0 && root.d.started) {
+                    if (root.visible && owner>=0 && root.d.started) {
                         if(port.initialized){effects.restart();capture.restart();flag.restart()}
                         if (initialized && (owner===root.seat || previousOwner===root.seat))
                             root.cueAt(owner===root.seat?"piece-core":"game-extinguish",port,width/2,height/2)
@@ -448,6 +458,11 @@ ArcadeBoard {
                 ArcadeBurst {
                     id: capture; anchors.centerIn:parent; width:port.width*2; height:width
                     ink:port.ink
+                }
+                // The captain, garrison and route symbol stay legible in front of the focus ring.
+                Rectangle {
+                    anchors.fill:parent;radius:width/2;color:"transparent";visible:port.activeFocus
+                    border.color:"#fffbc9";border.width:2
                 }
                 Loader {
                     active: port.owner>=0 && root.flagships[port.owner]===port.index
@@ -512,7 +527,7 @@ ArcadeBoard {
                     }
                 }
                 readonly property bool actionable:target || connected || owner===root.seat
-                activeFocusOnTab:actionable
+                activeFocusOnTab:actionable || activeFocus
                 Accessible.role:Accessible.Button
                 Accessible.ignored:!actionable
                 Accessible.name:qsTranslate("ArcadePane","Islands")+" "+(index+1)
@@ -521,14 +536,12 @@ ArcadeBoard {
                     +(connected?" · "+qsTranslate("Channels","Remove"):target?" · "+qsTranslate("Channels","Add"):"")
                 Accessible.selected:chosen
                 Accessible.onPressAction:if(actionable)root.choose(index)
-                Keys.onSpacePressed:if(actionable)root.choose(index)
-                Keys.onReturnPressed:if(actionable)root.choose(index)
-                onActiveFocusChanged:if(activeFocus && ocean.enlarged && !ocean.inView(root.px(index),root.py(index)))
-                    ocean.reveal(root.chart[index])
-                Rectangle {
-                    anchors.fill:parent;radius:width/2;color:"transparent";visible:port.activeFocus
-                    border.color:"#fffbc9";border.width:2
+                Keys.onPressed: event=>{
+                    if(!actionable || (event.key!==Qt.Key_Space && event.key!==Qt.Key_Return && event.key!==Qt.Key_Enter))return
+                    event.accepted=true
+                    if(!event.isAutoRepeat)root.choose(index)
                 }
+                onActiveFocusChanged:if(activeFocus)ocean.revealControl(port)
                 MouseArea {
                     anchors.fill: parent
                     enabled:port.actionable

@@ -1,4 +1,7 @@
 #include <QOperatingSystemVersion>
+#ifdef Q_OS_IOS
+#include "ios_accessibility.hpp"
+#endif
 #include "audio_processor.hpp"
 #include "audio_model.hpp"
 #include "app_feedback.hpp"
@@ -7,6 +10,7 @@
 #include "identity_fixture.hpp"
 #include "local_channel.hpp"
 #include "office_image.hpp"
+#include "portrait_image.hpp"
 #include "channel_game.hpp"
 #include "voice_join.hpp"
 #include "chat_content.hpp"
@@ -18,11 +22,12 @@
 #include "voice_mixer.hpp"
 #include <QNetworkInterface>
 #include <QSignalSpy>
+#include <QSemaphore>
 #include <QThread>
 #include <QtQuickTest/quicktest.h>
 #include <QQmlEngine>
 #include <QQmlContext>
-#include <QQmlPropertyMap>
+#include "system_appearance.hpp"
 #include <QDir>
 #include <QQuickWindow>
 #include <QQuickStyle>
@@ -82,9 +87,30 @@ void failOnQuickTestStartupWarning(QtMsgType type, const QMessageLogContext& con
 }
 }
 
+// Some Android backends return physical pixels without a device pixel ratio.
+// Use the actual window extent for one pixel or a whole contrast measurement.
+struct WindowPixels {
+    Q_GADGET
+public:
+    QSize logical;
+    QImage image;
+
+    Q_INVOKABLE QColor pixel(qreal x, qreal y) const {
+        if (logical.isEmpty() || image.isNull()) return {};
+        const QPoint point(qFloor(x * image.width() / logical.width()),
+                           qFloor(y * image.height() / logical.height()));
+        return image.rect().contains(point) ? image.pixelColor(point) : QColor{};
+    }
+};
+
 class AudioFixtures final : public QObject {
     Q_OBJECT
     QTemporaryDir folder_;
+#ifdef Q_OS_ANDROID
+    const QDir portraits_{QStringLiteral(":/ui/avatars")};
+#else
+    const QDir portraits_{QFileInfo(QString::fromUtf8(__FILE__)).dir().filePath("../ui/avatars")};
+#endif
     qint64 now_ = 1700000000000;
     std::unique_ptr<VoiceSession> session_;
     std::unique_ptr<License> license_;
@@ -121,7 +147,7 @@ class AudioFixtures final : public QObject {
     std::array<VideoCodec, 4> videoEncoders_;
     QTranslator translation_;
     QString appliedLanguage_ = "en";
-    QQmlPropertyMap systemAppearance_;
+    SystemAppearance systemAppearance_;
 public slots:
     bool bindFeedback() {
         if (feedback_) return false;
@@ -161,15 +187,22 @@ public slots:
         if (file.write(data) != data.size()) return {};
         return QUrl::fromLocalFile(path);
     }
+    void useOfficeMicrophone(bool on) {
+        if (!on) { audio_->useTestDevice({}, {}, {}); return; }
+        audio_->useTestDevice([](std::span<float> pcm) {
+            for (size_t i=0; i<pcm.size(); ++i) pcm[i]=(i%192<96) ? .125f : -.125f;
+        }, [](std::span<const float>) {}, {});
+    }
     bool bindAudioToChannel() {
         if (!audio_ || !channel_ || !audioChannelConnections_.isEmpty()) return false;
         const auto updateVoice = [this] {
             audio_->setVoiceState(channel_->joined() || !channel_->audioSources().isEmpty(),
-                channel_->joined() && session_->transmissionAllowed(), session_->pushToTalk(), channel_->audioPacketLimit());
+                channel_->microphoneMode(), session_->pushToTalk(), channel_->audioPacketLimit());
             audio_->setDeafened(session_->deafened());
         };
         audioChannelConnections_.append(connect(channel_.get(), &LocalChannel::stateChanged, audio_.get(), updateVoice));
         audioChannelConnections_.append(connect(session_.get(), &VoiceSession::presenceChanged, audio_.get(), updateVoice));
+        audioChannelConnections_.append(connect(channel_.get(), &LocalChannel::participantsChanged, audio_.get(), updateVoice));
         updateVoice();
         return true;
     }
@@ -177,7 +210,7 @@ public slots:
         for (const auto& connection : audioChannelConnections_) disconnect(connection);
         audioChannelConnections_.clear();
         if (audio_) {
-            audio_->setVoiceState(false, false);
+            audio_->setVoiceState(false, squad::MicrophoneMode::Off);
             audio_->setParticipants({});
         }
         audioTestParticipantReady_ = false;
@@ -258,11 +291,13 @@ public slots:
         const auto path = folder_.filePath("disconnected-output.ini");
         squad::AudioProfiles(path).select(false, "disconnected-test-output");
         AudioModel model(path);
-        const QVariantList members{QVariantMap{{"id", "peer"}, {"available", true}}};
+        const QVariantList members{QVariantMap{{"id", "peer"}, {"available", true}},
+                                   QVariantMap{{"id", "radio"}, {"available", true}, {"music", true}}};
         const auto accepted = model.setParticipants(members);
         const auto repeated = model.setParticipants(members);
         return {{"outputAvailable", model.outputAvailable()}, {"accepted", accepted},
             {"repeated", repeated}, {"automatic", model.participantAutomatic("peer")},
+            {"radioAutomatic", model.participantAutomatic("radio")},
             {"editAccepted", model.setParticipantAutomatic("peer", false)},
             {"cleared", model.setParticipants({})}, {"status", model.outputStatus()}};
     }
@@ -272,7 +307,9 @@ public slots:
         QVariantList clients;
         for (int i=0; i<count; ++i) {
             auto& guest=*officeGuests_.emplace_back(std::make_unique<Guest>(folder_.filePath(QString("guest-%1").arg(i))));
-            if (!guest.session.setUserName(QString("Guest %1").arg(i+1))) return {};
+            // These clients join directly without starting their own room.
+            if (!guest.session.initializeAvatar(guest.channel.ownId()) ||
+                !guest.session.setUserName(QString("Guest %1").arg(i+1))) return {};
             QQmlEngine::setObjectOwnership(&guest.channel, QQmlEngine::CppOwnership);
             clients.append(QVariant::fromValue(static_cast<QObject*>(&guest.channel)));
         }
@@ -427,7 +464,185 @@ public slots:
         return {{"accepted", accepted}, {"testing", testing}, {"capturing", audio_->running()}};
     }
     bool setAudioVoiceState(bool joined, bool transmit) {
-        return audio_->setVoiceState(joined, transmit, true);
+        return audio_->setVoiceState(joined, transmit ? squad::MicrophoneMode::Send : squad::MicrophoneMode::Off, true);
+    }
+    bool cuesThroughSharedAudioOutput() {
+        QTemporaryDir dir;
+        QSemaphore heard;
+        AudioModel model(dir.filePath("cues.ini"));
+        model.useTestDevice([](std::span<float>){},[&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(),pcm.end(),[](float v){return std::abs(v)>.001;})) heard.release();
+        },{});
+        // No physical device and no UI dispatch. Room and stereo game effects
+        // must use the same output as voice, even between conversations.
+        if (!model.previewOutput(.55,false) || !heard.tryAcquire(2,700)) return false;
+        if (!QTest::qWaitFor([&]{return !model.notificationsActive();},2200)) return false;
+        if (!model.setVoiceState(true, squad::MicrophoneMode::Off)) return false;
+        heard.tryAcquire(heard.available());
+        if (!model.playEvent("game-tower",{},"game-tower-left") || !heard.tryAcquire(2,700)) return false;
+        model.cancelNotifications();
+        return true;
+    }
+    bool localRadioDuringBlockedUi(bool remote = false) {
+        QTemporaryDir dir;
+        QSemaphore audible;
+        AudioModel model(dir.filePath("local-radio.ini"));
+        RadioStation station;
+        RadioPlayer radio(dir.filePath("radio.json"));
+        model.useTestDevice([](std::span<float>) {}, [&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(), pcm.end(), [](float v) { return std::abs(v)>.002; }))
+                audible.release();
+        }, {});
+        const QVariantList sources{QVariantMap{{"id","radio"},{"available",true},{"music",true}}};
+        if (!model.setParticipants(sources) || !model.setVoiceState(true, squad::MicrophoneMode::Off)) return false;
+        Guest host(dir.filePath("host")), listener(dir.filePath("visitor"));
+        if (remote) {
+            if (!listenTestChannel(host.channel) || !radio.bind(host.channel) ||
+                !host.channel.decide(listener.channel.ownId(),true) ||
+                !listener.channel.join(host.channel.ownId(),"127.0.0.1",host.channel.port()) ||
+                !::waitForVoiceJoin(listener.channel,host.channel.ownId())) return false;
+            model.bindTransport(listener.channel);
+            connect(&listener.channel,&LocalChannel::participantsChanged,&model,[&]{
+                model.setParticipants(listener.channel.audioSources(),listener.channel.joinedHostId());
+            });
+        } else model.monitorRadio(radio,"radio");
+        int duplicates=0;
+        connect(&radio,&RadioPlayer::audioPacket,&model,[&](const QByteArray& p) {
+            if (!remote && model.receiveAudio("radio",p)) ++duplicates;
+        });
+        QSignalSpy saved(&radio,&RadioPlayer::stationSaved);
+        if (!radio.setAvailable(true) || !radio.saveStation({},"Loopback",station.url()) ||
+            !saved.wait(17000) || radio.stations().isEmpty() ||
+            !radio.play(radio.stations().first().toMap().value("id").toString())) return false;
+        if (!QTest::qWaitFor([&] { return audible.available()>=(remote ? 65 : 3); },10000)) return false;
+        // The loopback server normally runs on this thread. Feed the HTTP
+        // decoder another second of non-silent PCM before stopping UI events.
+        QByteArray pcm(96000,0);
+        for (int i=0; i<48000; ++i) qToLittleEndian<qint16>(i%96<48 ? 6000 : -6000,pcm.data()+2*i);
+        for (auto* socket:station.sockets) if (socket->state()==QAbstractSocket::ConnectedState) {
+            socket->write(pcm);
+            socket->flush();
+        }
+        audible.tryAcquire(audible.available());
+        const bool continuous = audible.tryAcquire(16, 850);
+        if (remote) {
+            radio.stop();
+            if (!continuous) qWarning()<<"Radio frames during UI stall"<<audible.available();
+            return continuous;
+        }
+        if (duplicates) return false;
+        model.monitorRadio(radio,{});
+        const bool resumed=QTest::qWaitFor([&] { return duplicates>0; },3000);
+        radio.stop();
+        return continuous && resumed;
+    }
+    bool handshakeDuringBlockedUi() {
+        QTemporaryDir dir;
+        Guest host(dir.filePath("host"));
+        if (!listenTestChannel(host.channel)) return false;
+        QSslSocket peer;
+        peer.setSslConfiguration(TlsIdentity::create().configuration());
+        connect(&peer, &QSslSocket::sslErrors, &peer, [&](const QList<QSslError>& errors) {
+            if (TlsIdentity::peerId(peer.peerCertificate()) == host.channel.ownId()) peer.ignoreSslErrors(errors);
+        });
+        peer.connectToHostEncrypted("127.0.0.1", host.channel.port());
+        // No event processing on the host's UI while the real peer negotiates.
+        return peer.waitForEncrypted(1600) && TlsIdentity::peerId(peer.peerCertificate()) == host.channel.ownId();
+    }
+    bool conversationDuringBlockedUi(bool reserveUdp = false, bool firstWord = false) {
+        QTemporaryDir dir;
+        QSemaphore heard;
+        AudioModel input(dir.filePath("input.ini")), output(dir.filePath("output.ini"));
+        Guest host(dir.filePath("host")), source(dir.filePath("source")), listener(dir.filePath("listener"));
+        QTcpServer tcp;
+        QUdpSocket udp;
+        if (reserveUdp) {
+            if (!listenWithReservedUdp(tcp, udp)) return false;
+            const auto port = tcp.serverPort();
+            tcp.close();
+            if (!host.channel.listen(QHostAddress::LocalHost, port)) return false;
+        } else if (!listenTestChannel(host.channel)) return false;
+        for (auto* guest : {&source, &listener}) {
+            if (!host.channel.decide(guest->channel.ownId(),true) ||
+                !guest->channel.join(host.channel.ownId(),"127.0.0.1",host.channel.port()) ||
+                !::waitForVoiceJoin(guest->channel,host.channel.ownId())) return false;
+        }
+        source.session.setMuted(false);
+        if (!QTest::qWaitFor([&] {
+            for (const auto& member : listener.channel.participants())
+                if (member.toMap().value("id")==source.channel.ownId())
+                    return !member.toMap().value("muted").toBool();
+            return false;
+        },5000)) return false;
+        input.useTestDevice([](std::span<float> pcm) {
+            for (size_t i=0; i<pcm.size(); ++i) pcm[i]=(i%96 < 48) ? .15f : -.15f;
+        }, [](std::span<const float>) {}, {});
+        output.useTestDevice([](std::span<float>) {}, [&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(),pcm.end(),[](float v){return std::abs(v)>.002;})) heard.release();
+        }, {});
+        input.bindTransport(source.channel);
+        output.bindTransport(listener.channel);
+        if (!output.setParticipants(listener.channel.audioSources(),listener.channel.joinedHostId()) ||
+            !output.setVoiceState(true, squad::MicrophoneMode::Off)) return false;
+        // Let membership settle before the first capture. There is no
+        // microphone SSRC yet and the UI cannot negotiate it for us.
+        if (firstWord) QTest::qWait(250);
+        if (!input.setVoiceState(true, squad::MicrophoneMode::Send, true)) return false;
+        // Allow both local ICE links to warm up. All three windows share the
+        // blocked dispatcher. No timer or buffered tail can fake a conversation.
+        if (!firstWord && !QTest::qWaitFor([&]{return heard.available()>=65;},7000)) {
+            qWarning()<<"Voice warmup failed"<<heard.available(); return false;
+        }
+        heard.tryAcquire(heard.available());
+        if (!heard.tryAcquire(30,1400)) {
+            qWarning()<<"Decoded frames during UI stall"<<heard.available(); return false;
+        }
+        source.session.setMuted(true);
+        QTest::qWait(350);
+        heard.tryAcquire(heard.available());
+        return !heard.tryAcquire(3,250);
+    }
+    bool duplexDuringBlockedUi() {
+        // Only the external devices are substituted. Exercise the real 48 kHz
+        // encoder, ingress, mix, output clock and shutdown with no system I/O.
+        QSemaphore writes, captures;
+        std::atomic_int serial{0};
+        AudioModel model(folder_.filePath("duplex.ini"));
+        QSignalSpy sent(&model, &AudioModel::audioPacket);
+        model.useTestDevice([&](std::span<float> pcm) {
+            for (float& sample : pcm) sample = (++serial % 96 < 48) ? .15f : -.15f;
+        }, [&](std::span<const float> pcm) {
+            if (std::any_of(pcm.begin(), pcm.end(), [](float v) { return std::abs(v) > .001; }))
+                writes.release();
+        }, [&](const QByteArray& p) {
+            if (!p.isEmpty()) captures.release();
+        });
+        const QVariantList peers{QVariantMap{{"id", "peer"}, {"available", true}}};
+        if (!model.setParticipants(peers) || !model.setVoiceState(true, squad::MicrophoneMode::Send, true)) return false;
+        squad::VoiceMixer sender(2);
+        std::array<float, 1920> data{};
+        for (size_t i=0; i<data.size(); ++i) data[i] = i%96 < 48 ? .12f : -.12f;
+        auto feed = [&] {
+            for (int i=0; i<10; ++i)
+                if (!model.receiveAudio("peer", sender.encode(data,48000).first())) return false;
+            return true;
+        };
+        // Do not process a single GUI event while waiting for both directions.
+        if (!feed() || !writes.tryAcquire(4, 800) || !captures.tryAcquire(10, 800)) return false;
+        // A slow dispatcher must retain only fresh packets. Muting before it
+        // catches up must invalidate even packets encoded in the same room.
+        QCoreApplication::sendPostedEvents(&model, QEvent::MetaCall);
+        if (sent.isEmpty() || sent.size()>6) return false;
+        sent.clear();
+        if (!captures.tryAcquire(3, 500) || !model.setVoiceState(true, squad::MicrophoneMode::Off, true)) return false;
+        QCoreApplication::sendPostedEvents(&model, QEvent::MetaCall);
+        if (!sent.isEmpty()) return false;
+        if (!model.setDeafened(true) || model.receiveAudio("peer", sender.encode(data,48000).first())) return false;
+        if (!model.setVoiceState(false, squad::MicrophoneMode::Off) || !model.setDeafened(false)) return false;
+        if (!model.setVoiceState(true, squad::MicrophoneMode::Send, true)) return false;
+        writes.tryAcquire(writes.available());
+        captures.tryAcquire(captures.available());
+        return feed() && writes.tryAcquire(4, 800) && captures.tryAcquire(3, 500);
     }
     bool captureSurvivesCallbackPauses() {
         QSignalSpy packets(audio_.get(), &AudioModel::audioPacket);
@@ -451,11 +666,11 @@ public slots:
     }
     bool acceptsBotMessage(const QString& text, bool joined, bool deafened) {
         const auto previous = audio_->deafened();
-        audio_->setVoiceState(joined, false);
+        audio_->setVoiceState(joined, squad::MicrophoneMode::Off);
         audio_->setDeafened(deafened);
         const bool accepted = audio_->readBotMessage(text);
         audio_->cancelNotifications();
-        audio_->setVoiceState(false, false);
+        audio_->setVoiceState(false, squad::MicrophoneMode::Off);
         audio_->setDeafened(previous);
         return accepted;
     }
@@ -537,19 +752,23 @@ public slots:
         return {{"role", int(accessible->role())}, {"checked", bool(accessible->state().checked)},
             {"checkable", bool(accessible->state().checkable)}};
     }
-    bool pressAccessible(QObject* object) {
+    bool performAccessible(QObject* object, const QString& name) {
         auto* accessible = QAccessible::queryAccessibleInterface(object);
         auto* action = accessible ? accessible->actionInterface() : nullptr;
-        if (!action || !action->actionNames().contains(QAccessibleActionInterface::pressAction())) return false;
-        action->doAction(QAccessibleActionInterface::pressAction());
+        if (!action || !action->actionNames().contains(name)) return false;
+        action->doAction(name);
         return true;
     }
-    bool toggleAccessible(QObject* object) {
-        auto* accessible = QAccessible::queryAccessibleInterface(object);
-        auto* action = accessible ? accessible->actionInterface() : nullptr;
-        if (!action || !action->actionNames().contains(QAccessibleActionInterface::toggleAction())) return false;
-        action->doAction(QAccessibleActionInterface::toggleAction());
-        return true;
+    bool pressAccessible(QObject* object) { return performAccessible(object, QAccessibleActionInterface::pressAction()); }
+    bool toggleAccessible(QObject* object) { return performAccessible(object, QAccessibleActionInterface::toggleAction()); }
+    bool scrollAccessible(QObject* object, int key) {
+        switch (key) {
+        case Qt::Key_Left: return performAccessible(object, QAccessibleActionInterface::scrollLeftAction());
+        case Qt::Key_Right: return performAccessible(object, QAccessibleActionInterface::scrollRightAction());
+        case Qt::Key_Up: return performAccessible(object, QAccessibleActionInterface::scrollUpAction());
+        case Qt::Key_Down: return performAccessible(object, QAccessibleActionInterface::scrollDownAction());
+        default: return false;
+        }
     }
     bool advanceTime() { now_ += 600001; return true; }
     bool setSupporter(bool enabled, bool remote = false) {
@@ -592,6 +811,10 @@ public slots:
         }
         return accepted;
     }
+    WindowPixels windowPixels(QQuickWindow* window) {
+        if (!window) return {};
+        return {window->size(), window->grabWindow()};
+    }
     QColor renderedColor(QObject* object, qreal x, qreal y) {
         return renderedColors(object, {QPointF(x, y)}).value(0);
     }
@@ -599,16 +822,12 @@ public slots:
     // physical bitmap to the item's logical size on high-DPI displays.
     QList<QColor> renderedColors(QObject* object, const QList<QPointF>& positions) {
         auto* item = qobject_cast<QQuickItem*>(object);
-        if (!item || !item->window() || !item->window()->width()) return {};
-        const auto width = item->window()->width();
-        QList<QPointF> mapped;
-        for (const auto& position : positions) mapped.append(item->mapToScene(position));
-        const auto image = item->window()->grabWindow();
-        const auto scale = qreal(image.width()) / width;
+        if (!item || !item->window()) return {};
+        const auto frame = windowPixels(item->window());
         QList<QColor> colors;
-        for (const auto& position : mapped) {
-            const auto point = (position * scale).toPoint();
-            colors.append(image.rect().contains(point) ? image.pixelColor(point) : QColor{});
+        for (const auto& position : positions) {
+            const auto mapped = item->mapToScene(position);
+            colors.append(frame.pixel(mapped.x(), mapped.y()));
         }
         return colors;
     }
@@ -616,7 +835,7 @@ public slots:
         return portraitsHaveDetail({object}, grayscale);
     }
     QVariantMap avatarFrameDefects(const QUrl& source, const QVariantList& crops) {
-        const QImage image(source.isLocalFile() ? source.toLocalFile() : ":" + source.path());
+        const QImage image(portraits_.filePath(source.fileName()));
         if (image.isNull() || crops.isEmpty()) return {{"valid", false}};
         int worstDetached = 0, worstBoundary = 0;
         for (const auto& crop : crops) {
@@ -652,6 +871,16 @@ public slots:
         return {{"valid", true}, {"boundaryPixels", worstBoundary}, {"detachedPixels", worstDetached}};
     }
     bool portraitsHaveDetail(const QList<QObject*>& objects, bool grayscale = false) {
+        // Initials also have strong contrast. Wait for the artwork before
+        // evaluating its detail or saving a gallery of animation frames.
+        for (auto* object : objects) {
+            if (!object) return false;
+            const auto* placeholder = object->findChild<QQuickItem*>("portraitFallback");
+            if (placeholder && placeholder->isVisible()) return false;
+        }
+        return portraitRegionsHaveContrast(objects, grayscale);
+    }
+    bool portraitRegionsHaveContrast(const QList<QObject*>& objects, bool grayscale = false) {
         if (objects.isEmpty()) return false;
         QQuickWindow* window = nullptr;
         QList<QRectF> areas;
@@ -722,7 +951,7 @@ public slots:
             }
         return sampled > 30 ? double(mismatched) / sampled : 1;
     }
-    bool startRemoteHost() { return remoteChannel_->listen(QHostAddress::LocalHost); }
+    bool startRemoteHost() { return listenTestChannel(*remoteChannel_); }
     bool publishLevels(const QVariantMap& levels) { return channel_->publishLevels(levels); }
     bool publishSystem(const QString& text) { return channel_->sendSystemMessage(text); }
     bool setBotMusicState(const QString& name, const QString& state, bool active, const QString& host = {}) {
@@ -731,6 +960,47 @@ public slots:
     }
     QString botId() const { return channel_ ? channel_->musicId() : QString{}; }
     // Run the real host to completion without waiting minutes for its wall clock.
+    // A real five-seat match. Three players collect more points in total, but
+    // the two-player team solves faster or misses less often in the first round.
+    Q_INVOKABLE QVariantMap partyResult(bool drawing, bool tie) const {
+        ChannelGame match(73);
+        const auto host=channel_->ownId();
+        const QStringList ids{host,QString(64,'b'),QString(64,'c'),QString(64,'d'),QString(64,'e')};
+        if(!match.start(host,"Mira",0,500,{{"game",drawing?"draw":"word"},{"teams",2},{"capacity",ids.size()}})) return {};
+        const auto id=match.view(host)["id"].toString();
+        int now=0;
+        auto act=[&](int i,const QString& action,QJsonObject input={}) {
+            return match.act(id,match.view(ids[i])["round"].toInt(),ids[i],
+                             QString("Fox %1").arg(i),action,input,++now).accepted;
+        };
+        auto advance=[&](int ticks) {
+            for(int i=0;i<ticks;++i)
+                if(!match.advanceComputer(now+=match.interval()).accepted) return false;
+            return true;
+        };
+        for(int i=1;i<ids.size();++i) if(!act(i,"join")) return {};
+        if(!act(0,"launch")) return {};
+        for(int round=0;round<ids.size();++round) {
+            const int author=match.view(host)["data"].toObject()["author"].toInt(-1);
+            if(author<0 || author>=ids.size() || !act(author,"play",{{"op","select"},{"index",0}})) return {};
+            const auto answer=match.view(ids[author])["data"].toObject()["mask"].toString();
+            const QJsonObject solve{{"op","guess"},{"text",answer}};
+            if(!drawing) {
+                if(!tie && round==0 && !act(round,"play",{{"op","guess"},{"text","Unlikely"}})) return {};
+                if(!act(round,"play",solve)) return {};
+            } else {
+                if(!act(author,"play",{{"op","ink"},{"points",QJsonArray{-1,5001}}})) return {};
+                for(int team:{1,0}) {
+                    if(!tie && round==0 && team==0 && !advance(20)) return {};
+                    for(int i=team;i<ids.size();i+=2)
+                        if(i!=author && !act(i,"play",solve)) return {};
+                }
+            }
+            if(!advance(48)) return {};
+        }
+        return match.view(host).toVariantMap();
+    }
+
     Q_INVOKABLE QVariantMap strategyResult(const QString& game) const {
         ChannelGame match(57);
         const auto host = channel_->ownId();
@@ -746,24 +1016,64 @@ public slots:
         return match.view(host).toVariantMap();
     }
 
+    Q_INVOKABLE QVariantMap neonConcourse(int ticks) const {
+        // The west pad faces the full length of the central corridor.
+        ChannelGame match(13);
+        const auto host = channel_->ownId();
+        if (!match.start(host,"Mira",0,500,{{"game","neon"},{"capacity",14},{"teams",14}})) return {};
+        const auto id = match.view(host)["id"].toString();
+        int now = 1;
+        if (!match.act(id,1,host,"Mira","launch",{},now).accepted) return {};
+        for (int i=0; i<ticks; ++i) {
+            if (i%4==0 && !match.act(id,match.view(host)["round"].toInt(),host,"Mira","play",
+                    {{"op","walk"},{"x",0},{"y",1},{"angle",0}},++now).accepted) return {};
+            if (!match.advanceComputer(now+=match.interval()).accepted) return {};
+        }
+        return match.view(host).toVariantMap();
+    }
+
+    Q_INVOKABLE QVariantMap frontierCrossing(int seed, int ticks) const {
+        ChannelGame match(seed);
+        const auto host=channel_->ownId(), guest=remoteChannel_->ownId();
+        if (!match.start(host,"Mira",0,500,{{"game","frontier"},{"capacity",2},{"teams",2}})) return {};
+        const auto id=match.view(host)["id"].toString();
+        int now=0;
+        const auto act=[&](const QString& who,const QString& op,const QJsonObject& data={}) {
+            return match.act(id,match.view(who)["round"].toInt(),who,who==host?"Mira":"Robin",op,data,++now).accepted;
+        };
+        if (!act(guest,"join") || !act(host,"launch")) return {};
+        const auto data=match.view(host)["data"].toObject();
+        for (const auto& who:{host,guest}) {
+            const int goal=who==host ? data["monument"].toArray()[0].toInt() : data["home"].toInt();
+            if (!act(who,"play",{{"op","move"},{"kind",0},{"id",0},{"cell",goal}})) return {};
+        }
+        for (int i=0;i<ticks;++i)
+            if (!match.advanceComputer(now+=match.interval()).accepted) return {};
+        return match.view(host).toVariantMap();
+    }
+
     Q_INVOKABLE QVariantList forestBreakthrough() const {
-        // Keep the approach and the first actual home breach from one real
-        // twelve-seat match. No synthetic enemies or timeouts in the UI test.
-        ChannelGame match(1);
+        // Keep 300 ms of lead-in to a real runner crossing. A change to an
+        // earlier wave must not invalidate an absolute recording timestamp.
+        ChannelGame match(40);
         const auto host=channel_->ownId();
-        if (!match.start(host,"Mira",0,500,{{"game","forest"},{"capacity",12},{"teams",4}})) return {};
+        if (!match.start(host,"Mira",0,500,{{"game","forest"},{"capacity",8},{"teams",4}})) return {};
         const auto id=match.view(host)["id"].toString();
         int now=1;
         if (!match.act(id,1,host,"Mira","launch",{},now).accepted) return {};
-        QVariantList frames;
+        std::array<QJsonObject,3> history;
+        int next=0;
         while (match.active() && now<400000) {
             const auto view=match.view(host);
             const auto data=view["data"].toObject();
-            if (data["tick"].toInt()==3670) frames.append(view.toVariantMap());
-            if (data["lives"].toArray().first().toInt()<12) {
-                frames.append(view.toVariantMap());
-                return frames;
+            const int w=data["width"].toInt();
+            for(const auto& entry:data["mobs"].toArray()) {
+                const auto mob=entry.toObject();
+                if(mob["type"]==1 && mob["path"]==3 && mob["cell"]==w*w/2 && mob["part"]==0)
+                    return {history[next].toVariantMap(),view.toVariantMap()};
             }
+            history[next]=view;
+            next=(next+1)%int(history.size());
             if (data["phase"]=="build" && data["ready"].toArray().first()==0) {
                 if (!match.act(id,view["round"].toInt(),host,"Mira","play",{{"op","ready"}},++now).accepted) return {};
             } else if (!match.computerPending() || !match.advanceComputer(now+=match.interval()).accepted) return {};
@@ -771,12 +1081,12 @@ public slots:
         return {};
     }
 
-    Q_INVOKABLE QVariantMap relayFrame(int ticks) const {
-        // A straight run into the carrier near the lower corner on a phone.
+    Q_INVOKABLE QVariantMap trailFrame(int ticks, const QString& mode) const {
+        // This seed includes a relay collision near the lower corner on a phone.
         ChannelGame match(128);
         const auto host=channel_->ownId();
-        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",16},{"teams",4},
-                                           {"duration",90},{"mode","baton"}})) return {};
+        if (!match.start(host,"Host",0,500,{{"game","trail"},{"capacity",16},{"teams",16},
+                                           {"duration",90},{"mode",mode}})) return {};
         const auto lobby=match.view(host);
         const auto id=lobby["id"].toString();
         if (!match.act(id,lobby["round"].toInt(),host,"Host","launch",{},1).accepted ||
@@ -833,13 +1143,23 @@ public slots:
         return snapshots;
     }
 
-    Q_INVOKABLE bool startHost() { return channel_->listen(QHostAddress::LocalHost); }
+    Q_INVOKABLE bool interruptGuestConnection() {
+        // Drop the loopback transport. Both peers must recover through their normal socket handlers.
+        for (auto* socket : remoteChannel_->findChildren<RoomSocket*>()) {
+            if (socket->peerPort() != channel_->port() || !socket->peerAddress().isLoopback() || !socket->isEncrypted()) continue;
+            socket->abort();
+            return true;
+        }
+        return false;
+    }
+    Q_INVOKABLE bool startHost() { return listenTestChannel(*channel_); }
     bool waitForVoiceJoin(const QString& hostId) { return ::waitForVoiceJoin(*channel_, hostId); }
     bool joinSavedVoice(const QString& hostId) {
         return ::joinSavedVoice(*channel_, hostId);
     }
     void qmlEngineAvailable(QQmlEngine* engine) {
         engine->addImageProvider("office", new OfficeImageProvider);
+        engine->addImageProvider("portraits", new PortraitImageProvider(portraits_));
         QDesktopServices::setUrlHandler("https", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("x-apple.systempreferences", this, "captureOpenedUrl");
         QDesktopServices::setUrlHandler("app-settings", this, "captureOpenedUrl");
@@ -987,6 +1307,9 @@ int main(int argc, char** argv) {
     QTEST_SET_MAIN_SOURCE_PATH
     QQuickStyle::setStyle("Basic");
     QGuiApplication app(argc, argv);
+#ifdef Q_OS_IOS
+    connectIosAccessibility();
+#endif
     previousMessageHandler = qInstallMessageHandler(failOnQuickTestStartupWarning);
     // Audio and network fixtures must be destroyed before Qt's application services.
     AudioFixtures setup;

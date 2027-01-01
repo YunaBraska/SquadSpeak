@@ -12,10 +12,6 @@
             <translation>گونج ختم کرنے کے لیے آڈیو پر کارروائی نہیں ہو سکی</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>مائیکروفون ڈسپلے آف ہے۔</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>آؤٹ پٹ کوئی قابل استعمال آڈیو فارمیٹ فراہم نہیں کرتا ہے۔</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>انٹرنیٹ تک رسائی</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>DNS نام کا اشتراک کریں جیسے my-channel.duckdns.org:%1۔ آپ کا راؤٹر یا DDNS فراہم کنندہ اپنا IP پتہ اپ ڈیٹ رکھتا ہے۔ دوبارہ منسلک ہونے پر اسکواڈ اسپیک نام کو دوبارہ حل کرتا ہے۔</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>DNS نام کا اشتراک کریں جیسے my-room.duckdns.org:%1۔ آپ کا راؤٹر یا DDNS فراہم کنندہ اپنا IP پتہ اپ ڈیٹ رکھتا ہے۔ دوبارہ منسلک ہونے پر اسکواڈ اسپیک نام کو دوبارہ حل کرتا ہے۔</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>حرکت کم کریں</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>متحرک پورٹریٹ</translation>
+            <source>Export</source>
+            <translation>برآمد کریں</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>تصویر میزبان کی رسید سے مطابقت نہیں رکھتی۔</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>تصویر کی میعاد ختم ہو گئی ہے یا چینل میں موجود نہیں ہے۔</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>تصاویر کا اسٹوریج نہیں بنایا جا سکا۔</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>غلط مسدود آلہ۔</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>چینل پیغام کی غلط مدت۔</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>محفوظ شدہ ریموٹ کنٹرول غلط ہے۔</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>مقامی چینل تیار نہیں ہے۔</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>ماہر</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>ہیکر</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>تخریب کار</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>رسد فراہم کنندہ</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>دور سے بحال کریں</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>نگران توپ کا کنٹرول سنبھالیں</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>دیواروں کے پار اسکین کریں</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>ٹیم کو ڈھال دیں</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>قریبی توپیں بند کریں</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>توانائی اور مرمت بحال کریں</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>عمارتیں</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>تبادلہ</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>ہر کھلاڑی اتفاقی طور پر منتخب کیا گیا ایک پتّا بدلتا ہے۔</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>کھانا ختم ہو رہا ہے۔ باہر ہمارا کیا انتظار کر رہا ہے؟</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>اعداد اور نشان بتائیں</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>روشنی کی چمکیں دہراؤ</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>نشان زدہ توپ کو غیر فعال کریں</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>دبے پاؤں قریب جا کر ناکارہ بنائیں۔ گولی چلانے سے ڈرون آتے ہیں۔</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>گھمائیں</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>چلو، نشانہ لگاؤ اور حریف کو نشان زد کرنے کے لیے ٹیپ کرو</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>پہلی گولی چلاتے ہی آپ کا تحفظ ختم ہو جاتا ہے</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>الماری</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>اوتار</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>لباس</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>بنیادی رنگ</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>دوسرا رنگ</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>جلد کی رنگت</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>لوازمات</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>قلم</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>سب</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>انٹرایکٹو فرنیچر</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>علاقہ زیر قبضہ ہے</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>واپس آنے والے پہرے دار</translation>
         </message>
         <message>
             <source>All guards in use</source>

@@ -12,7 +12,7 @@ const QList<Arcade::Title>& Arcade::titles() {
         {"neon","Neon",1,{120,180,240},{"core","escort","control","rescue"}},
         {"elements","Elements"}, {"relic","Relic"},
         {"word","Party",1,{60,90,120},{"hints"}}, {"draw","Party",1,{30,45,60},{"relay","flip"}},
-        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}
+        {"storm","Storm"}, {"echo","Echo",1,{},{"radio"}}, {"frontier","Frontier",2}, {"funken","Funken",2}, {"convoy","Convoy"}, {"evac","Neon",4,{600,1200,1800}}
     };
     return all;
 }
@@ -32,9 +32,23 @@ QJsonArray Arcade::durations(const QString& game) {
     return {};
 }
 
+int Arcade::roundSeconds() const {
+    // The host chooses the budget once. A larger playfield or a multi-step
+    // objective needs more time. Party clocks apply to a single turn.
+    const auto times = durations(game);
+    if (times.isEmpty()) return 0;
+    const bool complex = (!mode.isEmpty() && mode != "classic") || capacity > 8;
+    return times[complex ? 2 : 1].toInt();
+}
+
 QStringList Arcade::modes(const QString& game) {
     for(const auto& title : titles()) if(title.id==game) return QStringList{"classic"} + title.variants;
     return {};
+}
+
+const QStringList& Arcade::specialistRoles() {
+    static const QStringList roles{"medic","hacker","scout","guard","saboteur","supplier"};
+    return roles;
 }
 
 int Arcade::high() const {
@@ -43,25 +57,27 @@ int Arcade::high() const {
 }
 
 int Arcade::teamCount(const QString& game, int n, int previous, bool solo) {
-    if (game == "echo") return 1;
+    if (game == "echo" || game == "evac") return 1;
     if (game == "funken") return n;
     if (game == "forest") return std::min(n,previous);
-    if (game == "word" || game == "draw" || (game == "neon" && !solo)) return groups(n);
+    if (game == "neon") return solo ? n : squads(n);
+    if (game == "word" || game == "draw") return groups(n);
     if (game == "relic") return std::max(2,n / 2);
     if (game == "elements" || game == "cloud" || game == "storm" || game == "frontier" || game == "convoy") return 2;
     return n;
 }
 
 bool Arcade::supported(const QString& game, int capacity, int teams, const QString& mode) {
-    if (capacity < 1 || capacity > 16 || teams < 1 || teams > capacity) return false;
+    if (capacity < 1 || capacity > maxSeats || teams < 1 || teams > capacity) return false;
     if (game == "forest") return capacity <= 12 && teams <= 4;
+    if (game == "evac") return capacity >= 2 && teams == 1;
     if (game == "echo") return capacity <= 4 && teams == 1;
     if (game == "funken") return capacity <= 8 && teams == capacity;
     if (game == "storm" || game == "frontier" || game == "convoy") return capacity <= 12 && teams == 2 && capacity % 2 == 0;
     if (capacity < 2) return false;
     if (game == "elements") return (capacity == 2 || capacity == 4 || capacity == 8) && teams == 2;
     if (game == "cloud") return teams == 2 && capacity % 2 == 0;
-    if (game == "neon") return teams == capacity || teams == std::max(2, (capacity + 3) / 4);
+    if (game == "neon") return teams == capacity || teams == squads(capacity);
     if (game == "draw" || game == "word") return teams == groups(capacity);
     if (game == "relic") return capacity <= 8 && capacity % 2 == 0 && teams == std::max(2, capacity / 2);
     if (game == "trail") return teams == (mode == "baton" ? groups(capacity) : capacity);
@@ -74,6 +90,7 @@ bool Arcade::supported(const QString& game, int capacity, int teams, const QStri
 bool Arcade::arrangeSeats(int seats, int groupCount) {
     if (game == "trail" && mode == "baton" && groupCount == seats) groupCount = groups(seats);
     if (!supported(game, seats, groupCount, mode)) return false;
+    if (game == "neon" && (capacity == 0 || seats > 2)) neonSolo = groupCount == seats;
     capacity = seats;
     teams = groupCount;
     sides.resize(capacity);
@@ -88,6 +105,7 @@ void Arcade::launch(int people, quint32 seed) {
 }
 
 void Arcade::launch(const QVector<bool>& computers, quint32 seed) {
+    if (!duration) duration = roundSeconds();
     substitutes.clear();
     computerSeats = computers;
     humans = int(computers.count(false));
@@ -104,7 +122,7 @@ void Arcade::launch(const QVector<bool>& computers, quint32 seed) {
     if (game == "islands") board.emplace<Islands>().setup(*this);
     if (game == "loot") board.emplace<Loot>().deal(*this);
     if (game == "trail") board.emplace<Trail>().setup(*this);
-    if (game == "neon") board.emplace<Neon>().setup(*this);
+    if (game == "neon" || game == "evac") board.emplace<Neon>().setup(*this);
     if (game == "relic") board.emplace<Relic>().setup(*this);
     if (game == "draw" || game == "word") board.emplace<Party>().deal(*this);
 }
@@ -406,7 +424,7 @@ bool Arcade::valid(const QJsonObject& state) {
         }
         return true;
     }
-    if (game == "neon") {
+    if (game == "neon" || game == "evac") {
         const auto m = data.value("map").toArray();
         if (state.contains("mode") && state["mode"] != "classic") {
             const auto o = data["objective"].toArray();
@@ -414,12 +432,87 @@ bool Arcade::valid(const QJsonObject& state) {
             for (int i : {0, 1})
                 if (!o[i].isDouble() || o[i].toDouble() < -1 || o[i].toDouble() >= m.size()) return false;
         }
-        if ((data.contains("goal") && !integer(data.value("goal"), 8, 64)) ||
+        if (game == "evac") {
+            const int goal = 3 + n/2;
+            if (data["goal"] != goal || !integer(data["cargo"], 0, goal) || !integer(data["returned"], 0, n) ||
+                !rows("stations", goal, goal, 4) || !list("objective", 4, 4) ||
+                !integer(data["heading"], -315, 315) || data.contains("radar") ||
+                (data.contains("atExit") && !data["atExit"].isBool()) ||
+                (data.contains("alarm") && !integer(data["alarm"], 0, goal-1))) return false;
+            if (data.contains("noise") && !integer(data["noise"],1,100)) return false;
+            if (data.contains("drones")) {
+                if (!rows("drones",1,3*Neon::waveSize(n),6)) return false;
+                for (const auto& s:data["drones"].toArray()) {
+                    const auto t=s.toArray();
+                    for (int i : {0,1})
+                        if (t[i].toDouble(-1)<1 || t[i].toDouble()>=m.size()-1) return false;
+                    if (!integer(t[2],1,2) || !integer(t[3],0,19) || !integer(t[4],0,80) ||
+                        !integer(t[5],0,100) || (t[4].toInt() && t[5].toInt())) return false;
+                }
+            }
+            const auto contract=data["contract"].toArray();
+            if (contract.size()!=9 || !integer(contract[0],1,state["duration"].toInt()/120) ||
+                contract[1]!=state["duration"].toInt()/120 || !integer(contract[2],0,4) ||
+                !integer(contract[3],0,200) || !integer(contract[4],0,200) ||
+                !integer(contract[5],-1,n-1) || !integer(contract[6],0,5)) return false;
+            const int phase=contract[2].toInt(), kind=contract[6].toInt(), carrier=contract[5].toInt();
+            const bool person=kind==0 || kind==2 || kind==5;
+            const bool carrying=(kind==0 && phase==3) || (kind==2 && (phase==2 || phase==3)) || (kind==5 && phase==4);
+            if ((phase==1 && !person) || (phase==2 && kind!=1 && kind!=2) || (phase==4 && kind!=5) ||
+                (phase==2 ? contract[4]!=200 : contract[3]!=0 || contract[4]!=0) ||
+                (carrying ? carrier<0 : carrier!=-1) ||
+                (phase!=3 && (data.contains("atExit") || data["returned"]!=0))) return false;
+            const bool marker=person && !(kind==5 && phase==3);
+            for (int axis : {7,8}) {
+                const auto position=contract[axis];
+                if (!position.isDouble() || (!marker ? position.toDouble()!=-1 :
+                    position.toDouble()<1 || position.toDouble()>=m.size()-1)) return false;
+            }
+            const auto side=data["side"].toArray();
+            if (side.size()!=4 || !side[0].isDouble() || !side[1].isDouble() || !side[2].isBool() || side[3]!=10 ||
+                side[0].toDouble()<1 || side[0].toDouble()>=m.size()-1 || side[1].toDouble()<1 || side[1].toDouble()>=m.size()-1 ||
+                !rows("supply",1,3,3)) return false;
+            for (const auto& value:data["supply"].toArray()) {
+                const auto supply=value.toArray();
+                if (!supply[0].isDouble() || !supply[1].isDouble() ||
+                    supply[0].toDouble()<1 || supply[0].toDouble()>=m.size()-1 ||
+                    supply[1].toDouble()<1 || supply[1].toDouble()>=m.size()-1 || !integer(supply[2],0,70)) return false;
+            }
+            const auto ability=data["ability"].toArray();
+            if (ability.size()!=3 || !integer(ability[0],0,150) || ability[1]!=150 || !ability[2].isBool() ||
+                (ability[0].toInt()>0 && ability[2].toBool()) ||
+                !integer(data["reveal"],0,100) || !rows("shields",0,n,3) || !rows("effects",goal,goal,2)) return false;
+            for (const auto& value:data["shields"].toArray()) {
+                const auto shield=value.toArray();
+                for (int axis : {0,1})
+                    if (!shield[axis].isDouble() || shield[axis].toDouble()<0 || shield[axis].toDouble()>=m.size()) return false;
+                if (!integer(shield[2],1,100)) return false;
+            }
+            for (const auto& value:data["effects"].toArray()) {
+                const auto effect=value.toArray();
+                if (!integer(effect[0],0,80) || !integer(effect[1],0,100) || (effect[0].toInt() && effect[1].toInt())) return false;
+            }
+            const auto o = data["objective"].toArray();
+            if (data.contains("keySite") && (data["keySite"]!=0 || phase!=0 ||
+                data["stations"].toArray().at(0).toArray().at(2).toInt()<=0 ||
+                data["effects"].toArray().at(0).toArray().at(1)!=0)) return false;
+            if (!integer(o[2],-1,n-1) || o[3] != 0) return false;
+            for (int i : {0, 1})
+                if (o[i].toDouble(-1) < 1 || o[i].toDouble() >= m.size()-1) return false;
+            for (const auto& value : data["stations"].toArray()) {
+                const auto station = value.toArray();
+                if (!integer(station[2], -1, 5) || !integer(station[3], 0, 20)) return false;
+                for (int i : {0, 1})
+                    if (station[i].toDouble(-1) < 1 || station[i].toDouble() >= m.size()-1) return false;
+            }
+        }
+        if ((data.contains("maxLives") && !integer(data.value("maxLives"), 2, 6)) ||
+            (game != "evac" && data.contains("goal") && !integer(data.value("goal"), 8, 64)) ||
             (data.contains("repair") && !integer(data["repair"], 0, n-1)) ||
             (data.contains("wards") && (!list("wards", 1, n) || !ints(data["wards"].toArray(), 0, n-1))) ||
             (data.contains("incoming") && !integer(data.value("incoming"), 0, 7)) ||
             m.size() < 17 || m.size() > 49 || !rows("pilots", n, n, 14) || !rows("gems", 0, 48, 3) ||
-            !list("radar", n, n) || !integer(data.value("theme"), 0, 3))
+            (game != "evac" && !list("radar", n, n)) || !integer(data.value("theme"), 0, 3))
             return false;
         for (auto row : m)
             if (row.toString().size() != m.size()) return false;

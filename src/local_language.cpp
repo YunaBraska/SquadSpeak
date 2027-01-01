@@ -9,6 +9,11 @@
 #include <QRegularExpression>
 #include <QDesktopServices>
 #include <QGuiApplication>
+#ifdef Q_OS_DARWIN
+#include <QFuture>
+#include <QPromise>
+#include <dispatch/dispatch.h>
+#endif
 #include <algorithm>
 #include <cmath>
 #if defined(SQUAD_LOCAL_LANGUAGE_NATIVE)
@@ -83,6 +88,11 @@ LocalLanguage::LocalLanguage(QString settingsFile, QObject* parent, std::functio
         connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
             if (state == Qt::ApplicationActive) { refresh(); refreshVoices(); }
         });
+#ifdef Q_OS_DARWIN
+    refreshVoices();
+#else
+    voices_ = SpeechOutput::voices();
+#endif
     deadline_.setInterval(250);
     connect(&deadline_, &QTimer::timeout, this, [this] {
         QList<qint64> expired;
@@ -91,7 +101,7 @@ LocalLanguage::LocalLanguage(QString settingsFile, QObject* parent, std::functio
         QStringList failed;
         for (const auto& [id, voice] : active_)
             if (voice->request && ((voice->waitingSince >= 0 && clock_.elapsed() - voice->waitingSince > 10000)
-                    || voice->output.failed())) failed.append(id);
+                    || voice->output->failed())) failed.append(id);
         for (const auto& id : failed) failMember(id);
         if (translations_.empty() && std::none_of(active_.begin(), active_.end(), [](const auto& item) { return item.second->request != 0; })) deadline_.stop();
     });
@@ -181,12 +191,32 @@ void LocalLanguage::refresh() {
 #endif
 }
 void LocalLanguage::refreshVoices() {
-    const auto voices = SpeechOutput::voices();
-    if (voices == voices_) return;
-    voices_ = voices;
-    restartMembers();
-    emit capabilitiesChanged();
-    notify();
+    const auto update = [this](const QVariantList& voices) {
+        if (voices == voices_) return;
+        voices_ = voices;
+        restartMembers();
+        emit capabilitiesChanged();
+        notify();
+    };
+#ifdef Q_OS_DARWIN
+    // AVSpeechSynthesisVoice can wait for an OS service on first launch.
+    // Qt delivers the result to the owning event loop, even offscreen,
+    // and cancels this continuation if the model has been destroyed.
+    if (fetchingVoices_) return;
+    fetchingVoices_ = true;
+    const auto request = std::make_shared<QPromise<QVariantList>>();
+    request->start();
+    request->future().then(this, [this, update](const QVariantList& voices) {
+        fetchingVoices_ = false;
+        update(voices);
+    });
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        request->addResult(SpeechOutput::voices());
+        request->finish();
+    });
+#else
+    update(SpeechOutput::voices());
+#endif
 }
 bool LocalLanguage::openSettings(bool speech) {
 #if defined(Q_OS_MACOS)
@@ -335,9 +365,11 @@ void LocalLanguage::event(qint64 request, const QJsonObject& event) {
                 const auto peer = job.peer;
                 auto voice = active_.find(peer);
                 if (voice != active_.end()) {
-                    if (!voice->second->output.start(text, 48000, member(peer).value("voice").toString())) {
+                    auto replacement = std::make_shared<SpeechOutput>();
+                    if (!replacement->start(text, 48000, member(peer).value("voice").toString())) {
                         translations_.erase(it); failMember(peer); return;
                     }
+                    voice->second->output = std::move(replacement);
                     voice->second->status.clear();
                 }
                 translations_.erase(it); notify(); return;
@@ -385,7 +417,7 @@ void LocalLanguage::event(qint64 request, const QJsonObject& event) {
         if (!event.value("final").toBool()) return;
         const auto text = event.value("text").toString().trimmed();
         if (text.isEmpty()) return;
-        if (text.size() > 400 || voice->output.active() || translations_.size() >= 4
+        if (text.size() > 400 || voice->output->active() || translations_.size() >= 4
             || std::any_of(translations_.begin(), translations_.end(), [&](const auto& item) { return item.second.peer == id; })) {
             failMember(id); return;
         }
@@ -478,26 +510,71 @@ void LocalLanguage::suspend(bool suspended) {
 bool LocalLanguage::voiceProcessing() const {
     return !suspended_ && std::any_of(active_.begin(), active_.end(), [](const auto& item) { return item.second->ready; });
 }
+void LocalLanguage::submitVoice(const QString& id, qint64 request, std::span<const float> mono, bool playing) {
+    const auto valid = [&] {
+        const auto it = active_.find(id);
+        return !suspended_ && it!=active_.end() && it->second->request==request && it->second->ready;
+    };
+    if (!valid()) return;
+#if defined(SQUAD_LOCAL_LANGUAGE_NATIVE)
+    squad_language_audio(native_,request,mono.data(),int(mono.size()));
+    // A native failure can synchronously close the stream.
+    if (!valid()) return;
+#endif
+    auto& voice = *active_.at(id);
+    if (playing) voice.waitingSince = -1;
+    else if (voice.waitingSince < 0 && !voice.output->active()) {
+        double energy = 0;
+        for (auto sample : mono) energy += double(sample) * sample;
+        if (energy > .00001 * mono.size()) voice.waitingSince = clock_.elapsed();
+    }
+}
+
+LocalLanguage::PlaybackFilter LocalLanguage::playbackFilter() {
+    if (!voiceProcessing()) return {};
+    struct Target {
+        qint64 request;
+        std::shared_ptr<SpeechOutput> output;
+        std::shared_ptr<std::atomic_int> queued;
+    };
+    QHash<QString,Target> targets;
+    for (const auto& [id, voice] : active_)
+        if (voice->ready) targets.insert(id,{voice->request,voice->output,voice->queued});
+    return [this, targets=std::move(targets)](const QString& id, std::span<float> frame, qint64) {
+        const auto it = targets.constFind(id);
+        if (it==targets.cend()) return;
+        // Six 20 ms frames per speaker. Never block playback or transcribe
+        // a growing backlog after the application has been suspended.
+        const bool send = it->queued->load()<6;
+        std::vector<float> mono;
+        if (send) {
+            mono.resize(frame.size()/2);
+            for (size_t i=0; i<mono.size(); ++i) mono[i]=(frame[2*i]+frame[2*i+1])*.5f;
+        }
+        std::fill(frame.begin(),frame.end(),0);
+        const bool playing = it->output->mix(frame,1,2);
+        if (!send) return;
+        ++*it->queued;
+        QMetaObject::invokeMethod(this,[this,id,request=it->request,pending=it->queued,playing,mono=std::move(mono)] {
+            --*pending;
+            submitVoice(id,request,mono,playing);
+        },Qt::QueuedConnection);
+    };
+}
+
 void LocalLanguage::processVoice(const QString& id, std::span<float> samples, qint64, int channels) {
     if ((channels != 1 && channels != 2) || samples.size() % size_t(channels)) return;
     const auto it = active_.find(id);
     if (it == active_.end() || !it->second->ready || suspended_) return;
     const auto request = it->second->request;
-#if defined(SQUAD_LOCAL_LANGUAGE_NATIVE)
-    if (channels == 1) squad_language_audio(native_, request, samples.data(), int(samples.size()));
-    else {
-        std::vector<float> mono(samples.size() / 2);
-        for (size_t i = 0; i < mono.size(); ++i) mono[i] = (samples[i * 2] + samples[i * 2 + 1]) * .5f;
-        squad_language_audio(native_, request, mono.data(), int(mono.size()));
+    std::vector<float> mono;
+    if (channels == 2) {
+        mono.resize(samples.size()/2);
+        for (size_t i=0; i<mono.size(); ++i) mono[i]=(samples[2*i]+samples[2*i+1])*.5f;
     }
-#endif
-    // Native ingress may synchronously cancel and replace the stream on failure.
+    submitVoice(id,request,channels==1 ? std::span<const float>(samples) : std::span<const float>(mono),false);
     const auto current = active_.find(id);
-    if (current == active_.end() || current->second->request != request || !current->second->ready) return;
-    auto& voice = *current->second;
-    double energy = 0;
-    for (auto sample : samples) energy += double(sample) * sample;
-    if (energy > 0.00001 * samples.size() && voice.waitingSince < 0 && !voice.output.active()) voice.waitingSince = clock_.elapsed();
-    std::fill(samples.begin(), samples.end(), 0);
-    if (voice.output.mix(samples, 1, channels)) voice.waitingSince = -1;
+    if (current==active_.end() || current->second->request!=request || !current->second->ready) return;
+    std::fill(samples.begin(),samples.end(),0);
+    if (current->second->output->mix(samples,1,channels)) current->second->waitingSince = -1;
 }

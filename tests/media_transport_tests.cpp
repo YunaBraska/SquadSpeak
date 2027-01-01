@@ -49,7 +49,7 @@ class DatagramLink final : public QObject {
     quint16 target_ = 0, client_ = 0;
 public:
     bool blocked = false, corrupt = false;
-    int audioPackets = 0, dropEvery = 0;
+    int audioPackets = 0, dropEvery = 0, controlPackets = 0;
     bool bindingAnswered = false;
     QByteArray lastAudio, lastBinding;
     // Bind every relay before probing the host port so it cannot take that port itself.
@@ -62,6 +62,7 @@ public:
                 if (!downstream) client_ = quint16(datagram.senderPort());
                 if (blocked) continue;
                 auto bytes = datagram.data();
+                if (bytes.size() >= 8 && quint8(bytes[1]) == 204) ++controlPackets;
                 if (downstream && bytes.size() >= 20 && bytes.first(2) == QByteArray::fromHex("0101"))
                     bindingAnswered = true;
                 if (!downstream && bytes.size() >= 20 && bytes.first(2) == QByteArray::fromHex("0001"))
@@ -154,9 +155,9 @@ public:
     static void initialize() {
         // Printing every verbose RTP event adds unmeasured, serialized console
         // I/O to timed sends. Keep warnings and observe native boundaries directly.
-        rtc::InitLogger(rtc::LogLevel::Info, [](rtc::LogLevel level, std::string message) {
-            if (level <= rtc::LogLevel::Warning) qWarning().noquote() << QString::fromStdString(message);
-        });
+        // Keep the application's filtered socket diagnostics. Raw ICE
+        // warnings can include credentials, even when running locally.
+        plog::get()->setMaxSeverity(plog::info);
         plog::get()->addAppender(&observer());
     }
     explicit SendGate(std::string boundary = "Protected SRTP packet, size=", int blockedSenders = 1) {
@@ -535,22 +536,42 @@ private slots:
         link.blocked = false; QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 5000);
         QVERIFY(host.send(first, packet)); QTRY_COMPARE(heard.size(), 4); QCOMPARE(fallback, 1); QVERIFY(valid);
     }
+    void listeningReservationAvoidsPortsUsedOnTheOtherAddressFamily() {
+        QUdpSocket occupied, reservation;
+        QVERIFY(occupied.bind(QHostAddress::LocalHostIPv6, 0, QUdpSocket::DontShareAddress));
+        QTcpServer listener;
+        QString error;
+        QVERIFY2(listenWithReservedUdp(listener, reservation, &error, occupied.localPort()), qPrintable(error));
+        QVERIFY(listener.serverPort() != occupied.localPort());
+        QCOMPARE(listener.serverPort(), reservation.localPort());
+    }
     void prolongedBlockedUdpRenegotiatesWithoutLosingReliableAudio_data() {
         QTest::addColumn<int>("recoverAt");
-        QTest::newRow("first-attempt") << 1;
-        QTest::newRow("backoff") << 2;
+        QTest::addColumn<bool>("busy");
+        QTest::newRow("first-attempt") << 1 << false;
+        QTest::newRow("backoff") << 2 << false;
+        QTest::newRow("host-port-in-use") << 1 << true;
     }
     void prolongedBlockedUdpRenegotiatesWithoutLosingReliableAudio() {
         QFETCH(int, recoverAt);
         QElapsedTimer recoveryClock; recoveryClock.start();
         QList<std::chrono::nanoseconds> attempts;
-        DatagramLink link; link.blocked = true;
-        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
+        QUdpSocket occupied;
+        QFETCH(bool, busy);
+        DatagramLink link; link.blocked = !busy;
+        if (busy) QVERIFY(occupied.bind(QHostAddress::Any, 0, QUdpSocket::DontShareAddress));
+        const auto port = busy ? occupied.localPort() : availableUdpPort();
+        QVERIFY(port); link.setTarget(port);
         squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
         squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
         int restarts = 0, fallback = 0;
         connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& message) {
-            if (message.value("kind") == "restart") { attempts.append(recoveryClock.durationElapsed()); ++restarts; link.blocked = restarts < recoverAt; }
+            if (message.value("kind") == "restart") {
+                attempts.append(recoveryClock.durationElapsed());
+                ++restarts;
+                if (busy) occupied.close();
+                link.blocked = restarts < recoverAt;
+            }
             fallback += message.value("kind") == "frame";
             QVERIFY(client.receive(message));
         });
@@ -642,6 +663,60 @@ private slots:
         QVERIFY(waitForEvents([&] { return std::any_of(impaired.begin(), impaired.end(),
             [](const auto& event) { return event.first().toInt() > 0; }); }, 3000));
     }
+    void quietVoiceLinkThrottlesProbesAndResumesWithoutLosingSpeech_data() {
+        QTest::addColumn<bool>("dropUdp");
+        QTest::newRow("stalled-tls") << false;
+        QTest::newRow("lost-udp") << true;
+    }
+    void quietVoiceLinkThrottlesProbesAndResumesWithoutLosingSpeech() {
+        QFETCH(bool, dropUdp);
+        DatagramLink link;
+        const auto port = availableUdpPort(); QVERIFY(port); link.setTarget(port);
+        squad::MediaTransport host(true, port, QHostAddress::LocalHost, 0);
+        squad::MediaTransport client(false, 0, QHostAddress::LocalHost, link.port());
+        bool valid = true;
+        bool delay = false;
+        QList<QJsonObject> held;
+        connect(&host, &squad::MediaTransport::signaling, &client, [&](const auto& m) {
+            if (delay && m.value("kind") == "frame") held.append(m);
+            else valid &= client.receive(m);
+        });
+        connect(&client, &squad::MediaTransport::signaling, &host, [&](const auto& m) { valid &= host.receive(m); });
+        QSignalSpy heard(&client, &squad::MediaTransport::audio);
+        QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 10000);
+        const auto frame = speech();
+        QVERIFY(host.send(first, frame));
+        QTRY_COMPARE(heard.size(), 1);
+        QTest::qWait(1600);
+        link.controlPackets = 0;
+        QTest::qWait(2200);
+        qInfo() << "Idle control datagrams in 2.2 s" << link.controlPackets;
+        QVERIFY(link.controlPackets > 0 && link.controlPackets <= 16);
+        // The relay sees both directions. Anchor the pause to the speaker's
+        // acknowledgement, otherwise the listener's probe can hide the gap.
+        QSignalSpy acknowledged(&host, &squad::MediaTransport::quality);
+        QVERIFY(acknowledged.wait(2200));
+        QTest::qWait(440);
+        QVERIFY(host.udpActive() && client.udpActive());
+        link.blocked = dropUdp;
+        delay = !dropUdp;
+        QVERIFY(host.send(first, frame));
+        QTRY_COMPARE_WITH_TIMEOUT(heard.size(), 2, 500);
+        QCOMPARE(heard.last().at(1).toByteArray(), frame);
+        QCOMPARE(heard.last().at(2).toInt(), 0);
+        if (delay) QCOMPARE(held.size(), 1);
+        delay = false;
+        for (const auto& m : held) QVERIFY(client.receive(m));
+        link.blocked = false;
+        QTRY_VERIFY_WITH_TIMEOUT(host.udpActive() && client.udpActive(), 2000);
+        const int sent = link.audioPackets;
+        QVERIFY(host.send(first, frame));
+        QTRY_COMPARE(heard.size(), 3);
+        QCOMPARE(link.audioPackets, sent + 1);
+        QCOMPARE(heard.last().at(2).toInt(), 0);
+        QVERIFY(valid);
+    }
+
     void sourceAcknowledgmentPrecedesDatagrams_data() {
         QTest::addColumn<bool>("expiredProbe");
         QTest::newRow("current-probe") << false;

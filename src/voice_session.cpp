@@ -102,11 +102,12 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
         if (!object.contains(key)) continue;
         const auto mode = object.value(key).toString();
         if (mode != "on" && mode != "off" && mode != "system") throw invalid(key);
-        preferences_.insert(key, mode);
+        // Old profiles may contain a separate portrait switch. Never let it
+        // override the motion preference or include it in a new export.
+        if (key == QStringLiteral("motionMode")) preferences_.insert(key, mode);
     }
     if (!object.contains("avatarAnimation") && object.contains("animatedAvatars")) {
         if (!object.value("animatedAvatars").isBool()) throw invalid("animatedAvatars");
-        preferences_.insert("avatarAnimation", object.value("animatedAvatars").toBool() ? "system" : "off");
     }
     if (object.value("version").toInt() == 2) {
         for (const auto* key : {"pushToTalk", "pttButtonHeld", "pttKeyHeld"}) {
@@ -182,7 +183,7 @@ VoiceSession::VoiceSession(QString settingsFile, QObject* parent)
     // Legacy aliases are consumed above and retired fields must stay retired.
     for (auto entry = object.constBegin(); entry != object.constEnd(); ++entry) {
         const auto key = entry.key();
-        if (preferences_.contains(key) || key == "channelName" || key == "animatedAvatars"
+        if (preferences_.contains(key) || key == "channelName" || key == "animatedAvatars" || key == "avatarAnimation"
             || key == "remotePttKeyHeld" || key == "remotePttKeyCode" || key == "remotePttKeyName") continue;
         preferences_.insert(key, entry.value());
     }
@@ -262,7 +263,7 @@ bool VoiceSession::edit(const QString& key, const QJsonValue& value) {
 
 QJsonObject VoiceSession::portablePreferences() const {
     return {{"userName", userName()}, {"theme", theme()}, {"palette", palette()}, {"language", language()},
-            {"textScale", textScale()}, {"avatar", avatar()}, {"motionMode", motionMode()}, {"avatarAnimation", avatarAnimation()}, {"eventSounds", eventSounds()}};
+            {"textScale", textScale()}, {"avatar", avatar()}, {"motionMode", motionMode()}, {"eventSounds", eventSounds()}};
 }
 
 bool VoiceSession::applyPreferences(const QJsonObject& values) {
@@ -279,7 +280,6 @@ bool VoiceSession::applyPreferences(const QJsonObject& values) {
             : key == "palette" ? candidate.setPalette(v.toString())
             : key == "language" ? candidate.setLanguage(v.toString())
             : key == "motionMode" ? candidate.setMotionMode(v.toString())
-            : key == "avatarAnimation" ? candidate.setAvatarAnimation(v.toString())
             : key == "textScale" ? candidate.setTextScale(v.toInt(-1))
             : key == "eventSounds" && v.isBool() && candidate.setEventSounds(v.toBool());
         if (!ok) return false;
@@ -360,19 +360,24 @@ bool VoiceSession::setMutePreference(const QString& key, bool value, bool& tempo
     return false;
 }
 
+// An implicit arcade join must neither open the microphone nor change the next call.
+void VoiceSession::setArcadeMute(bool muted) {
+    if (arcadeMute_ == muted) return;
+    arcadeMute_ = muted;
+    emit preferencesChanged();
+    emit presenceChanged();
+}
+
 bool VoiceSession::setMuted(bool muted) {
-    return setMutePreference("muted", muted, restInput_);
+    if (!setMutePreference("muted", muted, restInput_)) return false;
+    setArcadeMute(false);
+    return true;
 }
 
 bool VoiceSession::setMotionMode(const QString& mode) {
     if (mode != "on" && mode != "off" && mode != "system")
         return fail(tr("Saved setting is invalid: %1").arg("motionMode"));
     return edit("motionMode", mode);
-}
-bool VoiceSession::setAvatarAnimation(const QString& mode) {
-    if (mode != "on" && mode != "off" && mode != "system")
-        return fail(tr("Saved setting is invalid: %1").arg("avatarAnimation"));
-    return edit("avatarAnimation", mode);
 }
 QString VoiceSession::avatar() const {
     const auto selected = preferences_.value("avatar").toString("mossling");

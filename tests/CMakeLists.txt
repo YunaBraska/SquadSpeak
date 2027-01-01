@@ -4,9 +4,10 @@ set_source_files_properties(controls_tests.cpp PROPERTIES
 # repository root also reads unrelated QML from local dependency builds.
 qt_add_executable(controls_tests controls_tests.cpp ../src/scene_batch.cpp
     ../src/ptt_key.cpp ../src/ptt_key.hpp
-    ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp
+    ../src/audio_engine.cpp ../src/audio_engine.hpp ../src/audio_model.cpp ../src/audio_model.hpp ../src/app_feedback.hpp
     ../src/desktop_notifications.cpp ../src/desktop_notifications.hpp)
 if(IOS)
+    target_link_libraries(controls_tests PRIVATE squad_ios_accessibility)
     set_source_files_properties(controls_tests.cpp PROPERTIES LANGUAGE OBJCXX)
 endif()
 if(APPLE)
@@ -22,7 +23,8 @@ elseif(ANDROID)
     list(APPEND android_ui_assets ${art})
     list(TRANSFORM android_ui_assets PREPEND "${PROJECT_SOURCE_DIR}/ui/")
     qt_add_resources(controls_tests android_ui_tests BIG_RESOURCES PREFIX / BASE "${PROJECT_SOURCE_DIR}"
-        FILES "${PROJECT_SOURCE_DIR}/tests/tst_channel_controls.qml" "${PROJECT_SOURCE_DIR}/ui/qmldir"
+        FILES "${PROJECT_SOURCE_DIR}/tests/tst_channel_controls.qml" "${PROJECT_SOURCE_DIR}/tests/ArcadeScenarios.js"
+            "${PROJECT_SOURCE_DIR}/ui/qmldir"
             ${android_ui_assets})
 endif()
 set_target_properties(controls_tests PROPERTIES LINKER_LANGUAGE CXX RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")

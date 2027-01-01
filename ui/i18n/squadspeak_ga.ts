@@ -12,10 +12,6 @@
             <translation>Níorbh fhéidir an fhuaim a phróiseáil don chealú macalla</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Tá taispeáint micreafón múchta.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Ní sholáthraíonn an t-aschur aon fhormáid fuaime inúsáidte.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Rochtain Idirlín</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Roinn ainm DNS ar nós my-channel.duckdns.org:%1. Coinníonn do ródaire nó do sholáthraí DDNS a sheoladh IP cothrom le dáta; Réitíonn SquadSpeak an t-ainm arís agus é ag athcheangal.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Roinn ainm DNS ar nós my-room.duckdns.org:%1. Coinníonn do ródaire nó do sholáthraí DDNS a sheoladh IP cothrom le dáta; Réitíonn SquadSpeak an t-ainm arís agus é ag athcheangal.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Laghdaigh gluaiseacht</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Portráidí beochana</translation>
+            <source>Export</source>
+            <translation>Easpórtáil</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Ní mheaitseálann an íomhá dearbhú fála an óstaigh.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Tá an íomhá imithe in éag nó níl sí sa chainéal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Níorbh fhéidir stóras íomhánna a chruthú.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Gléas blocáilte neamhbhailí.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Tréimhse bailíochta neamhbhailí do theachtaireachtaí an chainéil.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Tá an cianrialú sábháilte neamhbhailí.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Níl an cainéal áitiúil réidh.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Saineolaí</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Haiceálaí</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabaitéara</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Soláthraí</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Athbheoigh ó chian</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Glac seilbh ar thúr gunna</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scan trí bhallaí</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Cosain an fhoireann le sciath</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Díchumasaigh túir in aice láimhe</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Athlíon fuinneamh agus deisiúcháin</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Foirgnimh</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Malartú</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Malartaíonn gach imreoir cárta amháin a roghnaítear go randamach.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Tá an bia ag rith amach. Cad atá romhainn amuigh?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Abair na huimhreacha agus na siombailí</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Déan na splancanna arís</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Díchumasaigh an túr marcáilte</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Sleamhnaigh isteach lena dhí-armáil. Meallann urchair dróin.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Rothlaigh</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Bog, dírigh agus tapáil chun céile comhraic a mharcáil</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Cuireann an chéad urchar deireadh le do chosaint</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Vardrús</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Abhatár</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Éadaí</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Príomhdhath</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Dath tánaisteach</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Dath craicinn</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Oiriúintí</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Peann</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Gach rud</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Troscán idirghníomhach</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Ceantar gafa</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Gardaí ar ais</translation>
         </message>
         <message>
             <source>All guards in use</source>

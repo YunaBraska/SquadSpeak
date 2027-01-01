@@ -4,7 +4,7 @@ const crystalLives = 12
 const materials = {
     cloud: ["wind","tower","trap"], relic: ["fold","coins","ward"],
     forest: ["tower","coins","trap"], convoy: ["rigging","reef","trap"],
-    echo: ["phase","bell","mist"], funken: ["phase","spark","mist"],
+    evac: ["rigging","bell","trap"], echo: ["phase","bell","mist"], funken: ["fold","spark","mist"],
     frontier: ["tower","coins","ward"], storm: ["sprout","spark","ward"],
     trail: ["sprout","sprout","mist"], islands: ["reef","bell","mist"],
     loot: ["fold","coins","trap"], word: ["ink","bell","mist"],
@@ -12,7 +12,20 @@ const materials = {
 }
 // Keep speech, UI and outcomes centred. Only localisable contacts have a
 // stereo pair. The middle third stays stable while the camera tracks a unit.
-const directional = new Set(["game-tower","game-ward","game-mist","game-trap","game-freeze","game-extinguish","game-melt","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
+const directional = new Set(["game-neon-damage","game-neon-shield","game-tower","game-ward","game-mist","game-trap","game-freeze","game-extinguish","game-melt","game-bolt","game-fire","game-frost","game-wind","game-reef","game-coins","game-spark","game-rigging"])
+// A parabolic arc adds up to four times its height to the vertical
+// tangent. Keep short throws moving toward their destination.
+function flightArc(start,end,peak,sideways) {
+    const span=sideways ? Math.abs(end.x-start.x) : Math.abs(end.y-start.y)
+    return Math.min(peak,span*.2,Math.min(start.y,end.y)*.65)
+}
+
+// Boards use either seat numbers or player IDs. Ordinary moves only
+// matter to the mover and the player receiving control.
+function turnCue(actor, next, self) {
+    return actor===self ? "game-move" : next===self ? "game-phase" : ""
+}
+
 function actionCue(game, kind, pan=0) {
     const sounds=materials[game]
     let sample=kind
@@ -25,6 +38,7 @@ function actionCue(game, kind, pan=0) {
 }
 function title(id) {
     switch (id) {
+    case "evac": return "Blackout"
     case "convoy": return qsTranslate("ArcadeInfo","Fog Convoy")
     case "funken": return qsTranslate("ArcadeInfo","Spark Grove")
     case "frontier": return qsTranslate("FrontierBoard","Frontier Realms")
@@ -52,7 +66,27 @@ function playerColor(seat) { return inks[seat] || "#dededa" }
 // These modes score occupied cells and baton possession. Fruit only grows the tail.
 function trailFruitScores(mode) { return mode!=="territory" && mode!=="baton" }
 function rank(scores, total) { return 1+scores.filter(value=>value>total).length }
-function variantName(id,game) {
+function neonHoldTicks(mode) { return mode==="core" ? 35 : 30 }
+function neonSeconds(ticks) {
+    return (ticks>30 ? (ticks/10).toLocaleString(Qt.locale(),"f",1) : Math.ceil(ticks/10))+" s"
+}
+function neonProtection() { return qsTranslate("GameHelp","Your first shot ends protection") }
+// One instruction per start. Reuse the same terms, icons and timings as help.
+function briefing(id, mode, task, count, compact) {
+    if (id==="neon") {
+        if (!mode || mode==="classic") return qsTranslate("GameHelp","Move, aim and tap to tag")
+        if (mode==="rescue") return variantName(mode)+"   SOS  →  +1 ★"
+        return variantName(mode)+"   "+neonSeconds(neonHoldTicks(mode))+"  →  +1 ★"
+    }
+    const rescue=qsTranslate("EchoBoard","Rescue"), hold=qsTranslate("ArcadeInfo","Control point")+"  20 s"
+    const core=qsTranslate("GamePane","Core")
+    const route=[rescue, hold, rescue+" → "+hold, core+"   1 → 2 ... "+count,
+        "◎ × "+count, qsTranslate("EchoBoard","Supplies")+" → "+qsTranslate("ArcadeInfo","Escort")]
+    const exit=compact ? "⚑" : "⚑ "+qsTranslate("FrontierBoard","Rally point")
+    return (task===4 || task===3 ? "" : core+" → ")+(route[task] || core)+" → "+exit
+}
+
+function variantName(id,game,capacity) {
     switch (id) {
     case "loops": return qsTranslate("ArcadeInfo","Loop hunt")
     case "territory": return qsTranslate("ArcadeInfo","Territory")
@@ -64,7 +98,12 @@ function variantName(id,game) {
     case "escort": return qsTranslate("ArcadeInfo","Escort")
     case "control": return qsTranslate("ArcadeInfo","Control point")
     case "rescue": return qsTranslate("EchoBoard","Rescue")
-    case "hints": return qsTranslate("ArcadeInfo","Team hints")
+    case "hints":
+        // One player guesses, one sets the word. A third can steal a guess
+        // after a miss. Only a team with a second member can offer clues.
+        if (capacity===2) return ""
+        if (capacity===3) return "A × → "+qsTranslate("GamePane","%1's turn").arg("B")
+        return qsTranslate("ArcadeInfo","Team hints")
     case "relay": return qsTranslate("ArcadeInfo","Sketch relay")
     case "flip": return qsTranslate("ArcadeInfo","Flipbook")
     case "radio": return qsTranslate("ArcadeInfo","Radio code")
@@ -90,6 +129,9 @@ function mark(c,id,x,y,size,ink) {
         line(14,20,20,14)
         line(4,21,21,4,21,3,17,4,14,7)
         line(4,14,10,20)
+        break
+    case "key":
+        ring(7,8,5); line(11,11,21,21,23,19); line(16,16,19,13)
         break
     case "fire":
         ring(12,12,8); line(12,1,12,7); line(12,17,12,23); line(1,12,7,12); line(17,12,23,12)
@@ -133,6 +175,26 @@ function mark(c,id,x,y,size,ink) {
         line(15,9,20,12,23,7)
         break
     case "control": ring(12,12,9); line(12,6,12,12,16,14); break
+    case "revive":
+        ring(12,12,8); line(8,12,16,12); line(12,8,12,16)
+        line(12,1,12,4); line(12,20,12,23); line(1,12,4,12); line(20,12,23,12)
+        break
+    case "hack":
+        line(8,6,2,12,8,18); line(16,6,22,12,16,18); line(14,4,10,20)
+        break
+    case "ammo":
+        for(const x of [3,10,17])line(x,20,x,8,x+2,4,x+4,8,x+4,20,x,20)
+        break
+    case "parcel":
+        line(2,7,12,2,22,7,22,17,12,22,2,17,2,7,12,12,22,7);line(12,12,12,22)
+        break
+    case "delivery":
+        line(2,13,2,21,22,21,22,13);line(12,2,12,16);line(6,10,12,16,18,10)
+        break
+    case "supply":
+        line(3,8,21,8,21,21,3,21,3,8,7,3,17,3,21,8)
+        line(12,11,12,18); line(8.5,14.5,15.5,14.5)
+        break
     case "rescue":
         line(12,21,2,11,2,7,5,4,9,4,12,7,15,4,19,4,22,7,22,11,12,21); line(9,12,15,12); line(12,9,12,15)
         break
@@ -154,6 +216,21 @@ function mark(c,id,x,y,size,ink) {
 
 function art(i) { return "games/arcade/" + i + ".png" }
 function clock(seconds) { return Math.floor(seconds/60)+":"+(seconds%60 < 10 ? "0":"")+seconds%60 }
+
+// Middle elision hides the only distinguishing word in e.g. Mira Juno Winterfeld
+// and Mira Nova Winterfeld. Use that word on compact markers only.
+function fieldName(player,players) {
+    const name=player?.name || ""
+    const first=name.indexOf(" "), last=name.lastIndexOf(" ")
+    // The host reserves distinct animal names before it fills vacant seats.
+    if(player?.computer && last>0)return "#"+name.slice(last+1)
+    if(first<1 || last<=first+1)return name
+    const prefix=name.slice(0,first+1), suffix=name.slice(last)
+    const distinct=name.slice(first+1,last).trim()
+    if(!distinct || players.some(p=>p.name===distinct))return name
+    return players.some(p=>p.name && p.name!==name && p.name.startsWith(prefix) && p.name.endsWith(suffix))
+        ? distinct : name
+}
 
 function turnLabel(players,seat,turn) {
     return turn===seat ? qsTranslate("GamePane","Your turn") :

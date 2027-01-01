@@ -149,7 +149,9 @@ TlsIdentity TlsIdentity::fromPem(const QByteArray& pem) {
     config.setPrivateKey(key);
     config.setProtocol(QSsl::TlsV1_2OrLater);
     config.setPeerVerifyMode(QSslSocket::VerifyPeer);
-    config.setMissingCertificateIsFatal(true);
+    // Other Qt backends enforce VerifyPeer without this OpenSSL-only option.
+    if (QSslSocket::activeBackend() == QStringLiteral("openssl"))
+        config.setMissingCertificateIsFatal(true);
     config.setAllowedNextProtocols({"squadspeak/1"});
     return TlsIdentity(config);
 }

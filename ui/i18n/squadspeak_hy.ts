@@ -12,10 +12,6 @@
             <translation>Չհաջողվեց մշակել ձայնը արձագանքի չեղարկման համար</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>խոսափողի էկրանն անջատված է:</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Արդյունքը չի ապահովում օգտագործելի աուդիո ձևաչափ:</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>ինտերնետ հասանելիություն</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Կիսվեք DNS անունով, ինչպիսին է my-channel.duckdns.org:%1: Ձեր երթուղիչը կամ DDNS մատակարարը թարմացնում է իր IP հասցեն. SquadSpeak-ը նորից միանում է անունը:</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Կիսվեք DNS անունով, ինչպիսին է my-room.duckdns.org:%1: Ձեր երթուղիչը կամ DDNS մատակարարը թարմացնում է իր IP հասցեն. SquadSpeak-ը նորից միանում է անունը:</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Նվազեցնել շարժումը</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Անիմացե՛ք դիմանկարները</translation>
+            <source>Export</source>
+            <translation>Արտահանել</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Պատկերը չի համապատասխանում հոսթի հաստատմանը։</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Պատկերի ժամկետը լրացել է կամ այն չկա ալիքում։</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Չհաջողվեց ստեղծել պատկերների պահոցը։</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Անվավեր արգելափակված սարք։</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Ալիքի հաղորդագրության անվավեր տևողություն։</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Պահված հեռակառավարման անվավեր տվյալներ։</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Տեղական ալիքը պատրաստ չէ։</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Մասնագետ</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Հաքեր</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Դիվերսանտ</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Մատակարար</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Վերակենդանացնել հեռվից</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Գրավել պահակային հրանոթը</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Սքանավորել պատերի միջով</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Պաշտպանել ջոկատը վահանով</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Անջատել մոտակա հրանոթները</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Վերականգնել էներգիան և վերանորոգումը</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Շենքեր</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Փոխանակում</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Յուրաքանչյուր խաղացող փոխանակում է պատահականորեն ընտրված մեկ քարտ։</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Սնունդը վերջանում է։ Ի՞նչ է մեզ սպասում դրսում։</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Ասա թվերն ու նշանները</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Կրկնիր լույսի բռնկումները</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Անջատիր նշված հրանոթը</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Մոտեցիր անաղմուկ ու վնասազերծիր։ Կրակոցները դրոններ են գրավում։</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Պտտել</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Շարժվիր, նշան բռնիր և հպվիր՝ հակառակորդին նշելու համար</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Առաջին կրակոցով կորցնում ես պաշտպանությունը</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Զգեստապահարան</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Ավատար</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Հագուստ</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Հիմնական գույն</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Երկրորդ գույն</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Մաշկի երանգ</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Աքսեսուարներ</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Գրիչ</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Բոլորը</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Ինտերակտիվ կահույք</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Տարածքը զբաղված է</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Վերադարձած պահակներ</translation>
         </message>
         <message>
             <source>All guards in use</source>

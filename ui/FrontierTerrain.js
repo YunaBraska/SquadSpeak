@@ -50,7 +50,9 @@ function copse(c,r,season,ridge) {
     const light=autumn?["#5a2833","#a43925","#dd582b","#ff9443","#ffe582"]:
                 winter?Scenery.foliage[3]:["#204735","#316036","#6fa833","#a2c83f","#e5ed67"]
     const dark=winter?["#142d4a","#164453","#2f6c76","#65a9a9","#bddfcc"]:Scenery.foliage[1]
-    Art.oval(c,"#46213934",0,10,41,20)
+    // A single cast shadow for a stand, with the same base as its trunks.
+    Art.poly(c,"#6022373b",[-30,8,-17,-8,12,-14,36,0,51,17,38,15,53,28,21,24,18,33,-7,26,-18,27])
+    Art.oval(c,"#65213934",0,10,41,20)
     for(const [x,y,h] of [[-21,-4,42],[8,-4,50],[23,5,41],[-6,8,50],[-22,18,30],[12,21,35]]) {
         const pine=ridge || r()>.52
         const shade=pine && r()>.21?dark:light
@@ -170,6 +172,7 @@ function meadow(c,w,h,seed,season,layout,patch) {
     g.addColorStop(.78,hues[1]);g.addColorStop(1,hues[0])
     c.fillStyle=g; c.fillRect(0,0,w,h)
     Scenery.facets(c,w,h,seed,false)
+    Scenery.dapple(c,w,h,seed,season===3)
     for(let i=0;i<w*h/24000;i++) {
         const x=r()*w,y=r()*h,d=75+r()*98
         const tint=r()<.5?(season===3?"#faffff":"#fff985"):"#103c38"
@@ -239,9 +242,9 @@ function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
     const depleted=[]
     const cells=patch ? [] : changes(tiles,old)
     if(patch) {
-        const {x,y,radius}=patch
-        for(let row=Math.max(0,y-radius);row<=y+radius && row*cols<tiles.length;row++)
-            for(let col=Math.max(0,x-radius);col<=x+radius && col<cols;col++)
+        const {x,y,rx,ry}=patch
+        for(let row=Math.max(0,y-ry);row<=y+ry && row*cols<tiles.length;row++)
+            for(let col=Math.max(0,x-rx);col<=x+rx && col<cols;col++)
                 cells.push(row*cols+col)
     }
     for(const i of cells) {
@@ -285,12 +288,18 @@ function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
         c.save();c.translate((i%cols+.5)*72,(Math.floor(i/cols)+.5)*57)
         let deck=null
         if(tiles[i]==="B") {
-            // Defer a lone, partly explored cell until its axis is known.
-            // Otherwise a sideways plank remains baked into the cached water.
-            const vertical=tiles[i-cols]==="B" || tiles[i+cols]==="B"
-            if(vertical || tiles[i-1]==="B" || tiles[i+1]==="B") {
-                const step=vertical?cols:1
-                deck={vertical,first:tiles[i-step]!=="B",last:tiles[i+step]!=="B"}
+            // At the fog boundary the landing can be visible one move before
+            // the next plank. Use a single known bank, never guess across water.
+            const north=tiles[i-cols], south=tiles[i+cols]
+            const west=i%cols ? tiles[i-1] : undefined, east=(i+1)%cols ? tiles[i+1] : undefined
+            const vertical=north==="B" || south==="B"
+            const horizontal=west==="B" || east==="B"
+            const bankY=north==="G" || south==="G", bankX=west==="G" || east==="G"
+            if(vertical || horizontal) {
+                const before=vertical?north:west, after=vertical?south:east
+                deck={vertical,first:before!=="B",last:after!=="B"}
+            } else if(bankX!==bankY) {
+                deck={vertical:bankY,first:(bankY?north:west)==="G",last:(bankY?south:east)==="G"}
             }
         }
         ripples(c,Scenery.randomFor(i*4331+seed),deck)
@@ -305,7 +314,7 @@ function reveal(c,tiles,old,cols,seed,homes,statue,season,layout,patch) {
         c.rect((x-1)*72,(y-1)*57,216,171)
         c.clip()
         meadow(c,cols*72,tiles.length/cols*57,seed,season,layout,{cx:(x+.5)*72,cy:(y+.5)*57})
-        reveal(c,tiles,"",cols,seed,homes,statue,season,layout,{x,y,radius:3})
+        reveal(c,tiles,"",cols,seed,homes,statue,season,layout,{x,y,rx:3,ry:3})
         c.restore()
     }
 }

@@ -161,6 +161,8 @@ python3 cmake/build_sources.py --rust-notices --output docs/third-party/RUST-NOT
 
 The app uses C++20, Qt 6.12.1 with Multimedia, Quick, Sql (QSQLITE) and LinguistTools, OpenSSL 3, Opus and libsamplerate. Paired RNNoise source/model pins use its smaller local model. Extraction-time timestamps make dependency upgrades rebuild matching objects. Other pinned sources supply QtKeychain and WebRTC Audio Processing 2.1 with static Abseil 20240722.0. Pinned libdatachannel and its bundled dependencies supply encrypted UDP media. CMake, Ninja and Meson are build tools; Meson uses the audio library's upstream source lists. Radio requires Qt Multimedia's FFmpeg backend; the Darwin backend alone cannot provide `QAudioBufferOutput`. The video codec libraries must match the selected Qt multimedia kit.
 
+Voice capture runs one RNNoise analysis while both filtered channels have identical histories. On the first difference, the mixer copies the current state before processing either channel and keeps both paths independent until reset. The pinned RNNoise build uses inline history and pointers to immutable built-in model data. Before upgrading, check this assumption in `denoise.c` and `rnn.h`. Run `mixer_contract`, including `suppressionPreservesChannelHistoryWhenMonoBecomesStereo`. If the state gains owned pointers or self-references, use separate analyses from the start until a supported clone is available.
+
 Qt 6.10 provides the public foreign-window capture constructor used to associate
 Windows windows with their owning process. The package keeps Windows 10 support
 (version 1903 or newer). Qt 6.11 supports
@@ -462,17 +464,16 @@ short test. Audio uses 64 clients and four simultaneous senders by default.
 `SQUAD_SOAK_SPEAKERS` accepts 2 up to the selected client count to measure greater overlap.
 `SQUAD_SOAK_CLIENTS` accepts 8-256. Eight clients provide a smaller control
 for distinguishing simultaneous-speaker load from distribution to many listeners.
-The hosted macOS workflows use 32 clients and two simultaneous senders with
-`SQUAD_SOAK_PACING=delivery`. They wait for every listener and at least 20 ms of
-source time before sending the next frame. They require every packet, including
-the final frame, within five seconds.
-All source-to-receiver bindings, mono/stereo rows and delayed callbacks remain
-checked. This mode proves complete delivery and decoding, not realtime capacity.
-This fixture setting does not restrict the application or certify greater overlap.
-The Linux matrix executes the full >64-client admission and 64-viewer video
-contracts. Hosted macOS runners execute the native codec, delivery, bundle and
-package contracts but exclude those two scale cases because their virtualized
-TLS and VideoToolbox capacity varies independently of the application.
+Use `SQUAD_SOAK_PACING=delivery` to check complete delivery independently
+of real-time capacity. The source waits for every listener and at least 20 ms
+between frames. Each wait, including the final drain, has a 30-second deadline.
+The test requires every packet, checks the source bindings and decodes audio.
+
+Hosted macOS runners exclude the multi-process audio fanout, admission beyond
+64 clients and 64-viewer video tests. The environment defaults in
+[verify.yml](../.github/workflows/verify.yml) do not run excluded tests.
+The Linux matrix runs these scale tests. On macOS, run the commands above
+locally when evaluating fanout.
 Set `QTEST_FUNCTION_TIMEOUT` above the requested duration plus setup
 and teardown; Qt Test otherwise stops each function after 300 seconds.
 Video extends the first 4K phase to 30 frames per requested second,
@@ -483,16 +484,16 @@ sender and receivers in one process. Audio runs its host in a separate process
 so simulated clients do not share the host's global sender. Neither fixture
 measures acoustic latency.
 
-The 64-client audio test keeps its 90% real-time playout threshold in
+The audio test checks delivery per listener (at least 95%) and 90% real-time playout in
 uninstrumented builds with the default `SQUAD_SOAK_PACING=realtime`, both with
 normal scheduling and 45 ms delays to capture
 and playback callbacks. Network processing continues during those delays.
 Its source follows elapsed sample time. Its simulated output matches the app's
 80 ms sink and 10 ms refill cadence, with underruns counted rather than hidden.
 AddressSanitizer builds send the same packet count from the same speakers, but
-wait for each frame's fanout before sending the next. A five-second delivery
-deadline bounds each frame. They still require at least 95% packet delivery at
-every listener and audible output, without claiming realtime capacity.
+wait for each frame's fanout before sending the next. The same 30-second wait
+limit applies. Each listener must receive at least 95% of packets and produce
+non-silent output. These runs do not establish real-time capacity.
 The 64-viewer test checks 1080p frame delivery and decoding, then isolates a
 delayed connection at the lowest video tier on every build. This permits the
 shared runner to adapt honestly when its own CPU cannot sustain 30 fps.
@@ -598,6 +599,12 @@ squadspeak --headless --owner-id "$DEVICE_ID" --port 48763
 ```
 
 The server verifies the client certificate on each connection. New devices need approval even when connecting directly, presenting a valid meeting link or entering the correct password. The process operator can approve requests from the local console with or without a remote owner.
+
+Per address and 30-second window, the host accepts up to 16 new room requests.
+All pending guests appear in the approval list. Only the first three attempts
+can trigger a notification. Previously approved devices bypass this window.
+Remote-control pairing has a separate limit of three attempts per address.
+Device backoff, blocks, and the 32 pending connection limit still apply.
 
 Open the shield beside a member. The server checks the acting device and the destination room on each command. A local owner can administer a room even without joining it. Local commands and authenticated network requests use the same permission checks.
 
@@ -706,6 +713,25 @@ Forward both TCP and UDP when exposing a host through a router. A blocked UDP pa
 retains bounded TLS audio and recovers when UDP becomes usable again. Legacy peers
 continue using the original TLS frames. Chat and administration remain on TLS.
 
+An active audio path probes every 100 ms with a 300 ms deadline. A confirmed
+path without incoming or outgoing speech for one second probes every second
+instead. An outstanding probe still times out after 300 ms. Resuming speech
+immediately restores the active deadline. The first frame uses bounded TLS
+if the last acknowledgement is stale. The handover keeps the same sequence
+space. This optimisation applies to audio only. It adds no negotiation or
+new wire fields.
+
+After unmute the speaker sends the first frames on the existing ordered
+connection until the roster confirms the change or one second elapses.
+The host checks microphone and team permissions before relaying. The relay
+keeps one sequence on the listener's negotiated path. A reliable burst can
+queue up to 16 UDP packets per source instead of six. The 120 ms send deadline
+and global limit stay unchanged.
+If host-approved voice beats the roster update, the listener holds at most 32
+packets across speakers for up to 320 ms. Playback requires the speaker to
+still be present, available and unmuted in the active voice room. Stale
+frames expire. Leaving or deafening clears the pending audio.
+
 Each receiver has independent loss/RTT feedback and Opus quality. Source bindings
 are acknowledged before sending datagrams; at most 65 reusable SSRC slots prevent
 membership churn from accumulating SRTP stream state. Sequence fences reject old
@@ -780,6 +806,10 @@ Application names and package rules stay in the calling workflow.
 The `yuna-release: true` marker lets the central weekly dispatcher invoke
 `release.yml` when product sources changed. Manual dispatch uses the same path.
 Homebrew and automatic update checks follow stable releases only.
+Automatic distribution requires a published, stable release by
+`nanonative-release-publisher[bot]`. Manual retries use `main` and a stable tag.
+The Microsoft Store build runs separately from [direct package delivery](../.github/workflows/delivery.yml).
+A successful direct release does not establish a successful Store build.
 
 For update verification, run `release.yml` manually on the default branch with
 `force=false` and `macos_preflight=true`. It uses the normal Developer ID,
@@ -815,7 +845,7 @@ release, add the generated `squadspeak.rb` there. Its release/asset markers let
 the existing tap updater open its normal maintenance PR for later releases.
 
 For manual branch verification, use `gh workflow run build-pr.yml --ref <branch>`.
-PR updates cancel obsolete checks. Each merged commit has its own snapshot.
+PR updates cancel obsolete checks.
 Stable releases run one at a time. Builds have read-only repository access.
 Only the publication job can write tags and releases.
 
@@ -827,8 +857,8 @@ from the executable's public QtTest function list and run four at a time, keepin
 all data rows. Realtime load checks run first and alone. Capture checks run alone.
 Fixed-port discovery and desktop tests use resource locks. No failed test is automatically retried.
 
-Dependabot checks GitHub Actions and the Linux Docker base every Sunday at 00:00
-UTC, with one grouped PR per ecosystem. Ubuntu stays on 26.04 and receives digest
+Dependabot checks GitHub Actions, the Linux Docker base and the TeamSpeak Rust
+bridge (Cargo) every Sunday at 00:00 UTC, with one grouped PR per ecosystem. Ubuntu stays on 26.04 and receives digest
 updates. Changing the supported distribution is a separate decision. Custom
 dependency pins in CMake and packaging scripts still require coordinated source
 manifest updates. The central maintenance workflow handles eligible green
@@ -926,6 +956,15 @@ Before Store publication, review the selected distribution terms against the pro
 Keep the channel/chat layout, themes, portraits and shared QML controls. Adapt the containing window to safe areas, touch targets, the software keyboard and iPad resizing. The mobile entrypoint opens a normal window without a tray. Double-click and hover affordances still need a complete tap/long-press review.
 
 iPhone and iPad require iOS or iPadOS 18 or later. Qt 6.12.1 provides separate kits for devices (`ios_device`) and simulators (`ios_simulator_arm64` on Apple silicon). Install the matching macOS host tools, Qt Multimedia and Qt Image Formats. The two paths use distinct markers and reject a dependency prefix from the other SDK. A successful arm64 device build does not certify device/runtime behavior. The [Qt platform table](https://doc.qt.io/qt-6.12/supported-platforms.html) describes the supported SDK and device configurations.
+
+The iOS app and its UI tests use the same accessibility bridge. Qt Quick can
+send changes before a native window exists and as delegates are destroyed.
+Only live elements with a native view can receive UIKit focus and value
+updates. This bridge uses the static kit's private Qt GUI interface. When
+changing Qt, rebuild the bridge with the matching kit and rerun compact game
+launches, movement and firing through accessibility actions, and the office
+test. Check the simulator log for invalid interfaces. These tests do not
+establish how a physical device sounds with VoiceOver.
 
 Ninja embeds the established direct-distribution identifier in each Simulator executable for keychain access. This uses the Simulator's entitlement section, not a development certificate. The signed Store adapters override it with the registered `berlin.yuna.squadspeak` identifier, so macOS, iPhone and iPad share one Store app while direct macOS installations retain their existing data namespace. `native_identity_contract` verifies creation, reload and cleanup in the real simulated keychain. Simulators share the Mac's network, so concurrent app instances need distinct host ports.
 

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Squad.Scene 1.0
 import "ArcadeInfo.js" as Info
 import "FrontierArt.js" as Art
 import "FrontierTerrain.js" as World
@@ -72,6 +73,12 @@ ArcadeBoard {
         const risky=(d.blocked & (1<<k)) || d.haul?.[2*k+1]<0
         return "    "+(risky ? "⚠ " : "↦ ")+(k?"▤":"◆")
     }
+    function production(k,staff) {
+        const name=k ? qsTr("Wood") : qsTranslate("ArcadePane","Gold")
+        if(!d.supply)return name+" "+staff
+        const gross=staff*d.supply[2+k]+(statueActive ? d.workers : 0)
+        return name+"  "+staff+" → +"+gross
+    }
     readonly property var recruits: selected?.[6]?.slice(1) || []
     readonly property bool directing: mode==="move" || mode==="rally" || mode==="wall"
     property string tactic: ""
@@ -103,12 +110,14 @@ ArcadeBoard {
     property int individual: 0
     property int group: -1
     property int marker: -1
+    property int marchLead: -1
     property string mode: "main"
     SceneMotion.Entities { id: siteModel }
     SceneMotion.Entities { id: fighters }
     // Only group healthy neighbours at overview scale. Commands, injuries
     // and fog of war retain individual targets. Positions are tenths of a tile.
-    readonly property bool distant: !directing && tile*viewport.zoom<14
+    readonly property bool villageDetail: tile*viewport.zoom>=14
+    readonly property bool distant: !directing && !villageDetail
     onDistantChanged: if(scenery?.exposed && fighters) syncFighters()
     // The host never discloses enemies in fog. Mark only a previously seen position
     // and forget it when it becomes visible again, even if the soldier is gone.
@@ -116,61 +125,99 @@ ArcadeBoard {
     function forgetContacts() {
         for(let i=contacts.count-1;i>=0;--i) {
             const mark=contacts.get(i), tile=terrain[mark.at]
-            if(!tile || tile===tile.toUpperCase() || Date.now()>=mark.until || game.phase!=="playing")
+            if(!tile || tile===tile.toUpperCase() || scenery.frames.now()>=mark.until || game.phase!=="playing")
                 contacts.remove(i)
         }
     }
     Timer { interval:500;repeat:true;running:scenery.exposed && contacts.count>0;onTriggered:root.forgetContacts() }
     onTerrainChanged:if(contacts && contacts.count)forgetContacts()
-    function syncFighters() {
+    function syncFighters(blows) {
         const rows=new Map(), leaders=[], guards=new Set(d.guard||[]), stacks=new Map()
-        for (const [id,owner,kind,posX,posY,hp] of units) {
+        // Project tenths of a tile onto the same plane as the fixed-size counters.
+        const sx=tile*viewport.zoom/10, sy=rowHeight*viewport.zoom/10
+        // Follow the leading soldier of the last order using the host's actual
+        // positions. A straight line would misrepresent detours around rivers.
+        let leadCell=-1, nearest=Infinity
+        for (const [id,owner,kind,posX,posY,hp,target] of d.units || []) {
             const cell=Math.round(posX/10)+cols*Math.round(posY/10)
+            if(owner===seat && marker>=0 && target===marker) {
+                const dx=posX-10*(marker%cols), dy=posY-10*Math.floor(marker/cols)
+                const remaining=dx*dx+dy*dy
+                if(remaining<nearest) { nearest=remaining; leadCell=cell }
+            }
             const row={owner,kind,cell,posX,posY,hp,size:1,guarded:guards.has(id),crowd:1,dx:0,dy:0}
             const pile=stacks.get(cell)
             if(pile) pile.push(row)
             else stacks.set(cell,[row])
             if (distant && hp>=costs.troopHp[kind]) {
-                const lead=leaders[owner]
-                if (lead && Math.hypot(posX-lead.posX,posY-lead.posY)<=16) {
+                const groups=leaders[owner] || (leaders[owner]=[])
+                const gap=owner===seat ? 24 : 20
+                for(const lead of groups) {
+                    const x=(posX-lead.posX)*sx, y=(posY-lead.posY)*sy
+                    if(x*x+y*y>=gap*gap)continue
                     ++lead.size
                     row.size=0
-                } else leaders[owner]=row
+                    break
+                }
+                if(row.size)groups.push(row)
             }
             rows.set(id,row)
         }
         // Keep spacing independent of camera scale. Changing rank or losing a
         // neighbour must not count as a step or rotate a stationary soldier.
-        for(const pile of stacks.values()) {
-            if(pile.length===1) continue
+        for(const [cell,pile] of stacks) {
+            // Keep the hull on the wet side of a shore. These offsets are
+            // purely visual, like the spacing of a marching formation.
+            const afloat=terrain[cell]==="W"
+            if(pile.length===1 && !afloat) continue
             // Follow fractional progress even while a squad shares a cell.
             let x=0, y=0
             for(const member of pile) { x+=member.posX; y+=member.posY }
             x/=pile.length; y/=pile.length
+            if (afloat) {
+                const water=i=>terrain[i]==="W" || terrain[i]==="w"
+                x+=2*(Number(cell%cols<cols-1 && water(cell+1))-Number(cell%cols>0 && water(cell-1)))
+                y+=2*(Number(water(cell+cols))-Number(water(cell-cols)))
+            }
             const across=Math.ceil(Math.sqrt(pile.length)), deep=Math.ceil(pile.length/across)
             for(let i=0;i<pile.length;++i) {
                 const row=pile[i], rank=Math.floor(i/across)
                 const n=Math.min(across,pile.length-rank*across)
                 row.crowd=pile.length
-                row.dx=Math.round(x+(i%across-(n-1)/2)*Math.min(7,18/across))-row.posX
-                row.dy=Math.round(y+(rank-(deep-1)/2)*Math.min(7,18/deep))-row.posY
+                row.dx=Math.round(x+(i%across-(n-1)/2)*Math.min(afloat?5:7,18/across))-row.posX
+                row.dy=Math.round(y+(rank-(deep-1)/2)*Math.min(afloat?5:7,18/deep))-row.posY
             }
         }
         for(let j=contacts.count-1;j>=0;--j) if(rows.has(contacts.get(j).who))contacts.remove(j)
         for(let i=0;i<fighters.count;++i) {
             const old=fighters.get(i)
-            if(old.owner%2===seat%2 || rows.has(old.unitId)) continue
+            const next=rows.get(old.unitId)
+            if(next) {
+                // A fighter may move after being hit during the same host tick.
+                // Bind the reaction to that actor, never the next occupant of its tile.
+                if(next.hp>=old.hp)continue
+                const victim=army.itemAt(i)?.figure
+                if(!victim?.visible)continue
+                const blow=blows?.get(old.cell) || blows?.get(next.cell)
+                if(blow)blow.victims.push(victim)
+                else {
+                    victim.hit()
+                    impact(next.cell,false,old.owner===seat)
+                }
+                continue
+            }
+            if(old.owner%2===seat%2)continue
             const at=old.cell
             const ground=(d.map||[])[Math.floor(at/cols)]?.[at%cols]
             if(!ground || ground===ground.toUpperCase() || game.phase!=="playing") continue
             for(let j=contacts.count-1;j>=0;--j) if(distance(contacts.get(j).at,at)<2)contacts.remove(j)
             if(contacts.count>=8)contacts.remove(0)
-            contacts.append({at,who:old.unitId,until:Date.now()+8000})
+            contacts.append({at,who:old.unitId,until:scenery.frames.now()+8000})
         }
+        marchLead=leadCell
         fighters.reconcile(rows,row=>row)
     }
     Component.onCompleted: animationStart=pane.animationTime
-    onUnitsChanged: if(scenery?.exposed && fighters) syncFighters()
     property int impactIndex: 0
     property int threatened: -1
     Timer { id: alarm; interval: 1900 }
@@ -189,6 +236,7 @@ ArcadeBoard {
         if(!play(input)) { cue("game-trap");return }
         cue("game-move")
         if(input.op==="move") {
+            if(marker!==input.cell) marchLead=-1
             marker=input.cell
             if(input.via!==undefined) march.from=Qt.point(px(input.via),py(input.via))
             else {
@@ -218,8 +266,15 @@ ArcadeBoard {
             && !sites.some(b=>b[2]===9 && distance(i,b[0])<=5)
             && units.some(u=>u[1]===seat && Math.hypot(u[3]/10-i%cols,u[4]/10-Math.floor(i/cols))<=3)
     }
+    function isSupplyCell(i) {
+        return i>=0 && (i===d.haul?.[1] || i===d.haul?.[3])
+    }
     function pick(i) {
         if(!alive || i<0 || i>=terrain.length) return
+        if(mode==="work" && isSupplyCell(i)) {
+            run(i===d.haul[1]?"gold":"wood")
+            return
+        }
         if(mode==="wall") {
             wallAt(i)
             placeWall()
@@ -227,7 +282,8 @@ ArcadeBoard {
             if(terrain[i]==="?" || "WR".includes(terrain[i].toUpperCase()))return
             order({op:"rally",cell:cell,to:i===cell || i===rally ? -1 : i})
         } else if(mode==="move") {
-            if("WR".includes(terrain[i].toUpperCase())) return
+            const tile=terrain[i].toUpperCase()
+            if(tile==="R" || (tile==="W" && !d.boats)) return
             if(tactic==="via" && waypoint<0) { waypoint=i;cue("game-move");return }
             const input={op:"move",id:individual,kind:individual ? 0 : group,cell:i}
             if(tactic==="guard")input.guard=true
@@ -236,7 +292,7 @@ ArcadeBoard {
         } else {
             reset()
             if(sites.some(b=>b[0]===i && b[1]===seat)) { cell=i; mode="site" }
-            else if(i===d.haul?.[1] || i===d.haul?.[3]) {cell=i; mode="supply"}
+            else if(isSupplyCell(i)) {cell=i; mode="supply"}
             else if(canBuild(i)) { cell=i; mode="build" }
         }
     }
@@ -253,7 +309,13 @@ ArcadeBoard {
         cueAt(good?"piece-core":kind===6?"game-fire":kind===3?"game-wind":"game-trap",field,px(c),py(c),!personal)
     }
     function syncSites(rows) {
-        const current=new Map(rows.map(b=>[b[0],b]))
+        // Reconciliation consumes current. Neighbours must remain queryable
+        // in either build order until every connecting fence is drawn.
+        const current=new Map(), walls=new Map()
+        for(const b of rows) {
+            current.set(b[0],b)
+            if(b[2]===10) walls.set(b[0],b[1]%2)
+        }
         for(let i=0;i<siteModel.count;++i) {
             const b=siteModel.get(i), at=b.unitId, next=current.get(at)
             // A sale or a retreat into fog is not a hit. Only the owner
@@ -270,17 +332,24 @@ ArcadeBoard {
             else if(b.job && !next[4] && b.owner===seat) impact(at,true,false)
         }
         // Each cell keeps its building and avatar when other sites change.
-        const gate=(at,side)=>current.get(at)?.[2]===10 && current.get(at)[1]%2===side
+        function links(at,side) {
+            const col=at%cols
+            return (col<cols-1 && walls.get(at+1)===side ? 1:0) |
+                   (walls.get(at+cols)===side ? 2:0) |
+                   (col>0 && walls.get(at-1)===side ? 4:0) |
+                   (walls.get(at-cols)===side ? 8:0)
+        }
         siteModel.reconcile(current,b=>({
-            links:b[2]===10 ? ((b[0]%cols<cols-1 && gate(b[0]+1,b[1]%2)?1:0) | (gate(b[0]+cols,b[1]%2)?2:0)) : 0,
+            links:b[2]===10 ? links(b[0],b[1]%2) : 0,
             owner:b[1], kind:b[2], hp:b[3], job:b[4], remaining:b[5], queued:(b[6]?.length || 1)-1
         }))
     }
     onDChanged: {
         if(!d.sites) return
         if(scenery?.exposed && siteModel) syncSites(d.sites)
-        if(mode==="supply" && cell!==d.haul?.[1] && cell!==d.haul?.[3])reset()
-        if(scenery?.exposed && lastGold>=0 && (d.gold>lastGold || d.wood>lastWood)) {
+        if(mode==="supply" && !isSupplyCell(cell))reset()
+        // In the overview the HUD already shows the totals. Keep the squad count clear.
+        if(scenery?.exposed && villageDetail && lastGold>=0 && (d.gold>lastGold || d.wood>lastWood)) {
             gainGold=Math.max(0,d.gold-lastGold)
             gainWood=Math.max(0,d.wood-lastWood)
             if (gainWood && !lumberShown && d.workers>d.miners) {
@@ -298,14 +367,24 @@ ArcadeBoard {
                 impact(d.monument[0],priorHolder===seat%2,true)
             }
         }
+        let blows, attacks
         if(d.shots?.length && scenery?.travelActive && missiles) {
-            const attacks=new Map()
+            blows=new Map()
+            attacks=new Map()
+            // Coincident projectiles obscure the same pixels. Count all hits
+            // in the simulation but draw each trajectory once per volley.
+            const paths=new Set()
             for(const shot of d.shots) {
+                const key=(shot[0]*cols*rows+shot[1])*people.length+shot[2]
+                if(paths.has(key))continue
+                paths.add(key)
                 if(shot[2]>0) attacks.set(shot[0]*people.length+shot[2],shot[1])
-                missiles.fire(shot)
+                const bolt=missiles.fire(shot)
+                if(bolt && bolt.kind!==5 && !blows.has(bolt.end))blows.set(bolt.end,bolt)
             }
-            if(attacks.size) missiles.volley(attacks)
         }
+        if(scenery?.exposed && fighters)syncFighters(blows)
+        if(attacks?.size)missiles.volley(attacks)
         lastGold=d.gold;lastWood=d.wood
         if(((mode==="site" || mode==="rally") && !d.sites.some(b=>b[0]===cell && b[1]===seat)) ||
            (individual && !d.units.some(u=>u[0]===individual)) || !d.alive[seat]) reset()
@@ -359,32 +438,52 @@ ArcadeBoard {
             camera:viewport
             LayoutMirroring.enabled:false
             LayoutMirroring.childrenInherit:true
-            // The full texture is threaded. Draw only the village with the same
-            // seeded terrain painter until the full map can replace it.
+            // The full texture paints separately. A turn towards an ongoing battle can
+            // precede its first frame. Paint that destination, even on reconnect.
             Rectangle {
-                anchors.fill:parent; color:land.season===3?"#9fced1":"#799847";visible:!land.ready
+                id:firstGround
+                objectName:"frontierFirstGround"
+                anchors.fill:parent; visible:!land.ready
+                color:scenery.season===3?"#9fced1":scenery.season===2?"#b78d50":"#799847"
+                // A one-pixel forest marker only works at map scale.
+                TacticalMap {
+                    visible:!viewport.enlarged
+                    displayWidth:field.width; displayHeight:field.height
+                    grass:firstGround.color
+                }
                 Loader {
                     id:village
-                    active:parent.visible
-                    readonly property int radius:5
-                    width:land.step*(2*radius+1); height:Math.round(land.step*.4)*2*(2*radius+1)
-                    x:root.px(root.home)-(radius+.5)*root.tile; y:root.py(root.home)-(radius+.5)*root.rowHeight
+                    objectName:"frontierFirstVillage"
+                    active:parent.visible && viewport.enlarged
+                    // Cover the viewport plus a one-cell margin, without
+                    // allocating a square canvas on tall or wide screens.
+                    readonly property int rx:Math.min(10,Math.ceil(viewport.width/(2*root.tile*viewport.detailZoom))+1)
+                    readonly property int ry:Math.min(10,Math.ceil(viewport.height/(2*root.rowHeight*viewport.detailZoom))+1)
+                    readonly property int targetCell:viewport.landmark.x<0 ? root.home :
+                        Math.min(root.cols-1,Math.floor(viewport.landmark.x*root.cols))+
+                        Math.min(root.rows-1,Math.floor(viewport.landmark.y*root.rows))*root.cols
+                    onTargetCellChanged:if(item)item.requestPaint()
+                    width:land.step*(2*rx+1); height:Math.round(land.step*.4)*2*(2*ry+1)
+                    x:root.px(targetCell)-(rx+.5)*root.tile; y:root.py(targetCell)-(ry+.5)*root.rowHeight
                     transform:Scale { xScale:field.width/land.width; yScale:field.height/land.height }
                     sourceComponent: SceneCanvas {
                         onPaint: {
-                            const c=getContext("2d"), x=root.home%root.cols, y=Math.floor(root.home/root.cols)
-                            const radius=village.radius
+                            const c=getContext("2d"), x=village.targetCell%root.cols, y=Math.floor(village.targetCell/root.cols)
+                            const rx=village.rx, ry=village.ry
                             c.reset()
-                            c.scale(width/((radius*2+1)*72),height/((radius*2+1)*57))
-                            c.translate((radius-x)*72,(radius-y)*57)
+                            c.fillStyle=firstGround.color
+                            c.fillRect(0,0,width,height)
+                            c.scale(width/((rx*2+1)*72),height/((ry*2+1)*57))
+                            c.translate((rx-x)*72,(ry-y)*57)
                             World.reveal(c,land.known,"",root.cols,land.seed,root.homes,root.statue,
-                                         land.season,land.layout,{x,y,radius})
+                                         land.season,land.layout,{x,y,rx,ry})
                         }
                     }
                 }
             }
             SceneCanvas {
                 id: land
+                objectName:"frontierLand"
                 property bool ready: false
                 opacity: ready ? 1 : 0
                 onPainted: ready = !!painted
@@ -400,7 +499,9 @@ ArcadeBoard {
                 readonly property int step: 2*Math.ceil((root.rows>49 ? 18 : root.rows>39 ? 23 : 27)
                                                         /Math.max(1,Screen.devicePixelRatio/1.5))
                 width:step*root.cols; height:Math.round(step*.4)*2*root.rows
-                renderStrategy: Canvas.Threaded
+                // Share the scene's render loop. A private Canvas queue can
+                // leave both clients waiting for terrain even after the match.
+                renderStrategy: Canvas.Cooperative
                 transform: Scale { xScale: field.width/land.width; yScale: field.height/land.height }
                 onKnownChanged: if(visible && painted!==known) requestPaint()
                 function refreshGround() {
@@ -498,6 +599,7 @@ ArcadeBoard {
                 }
             }
             Repeater {
+                id:sources
                 model:2
                 delegate:Item {
                     id:source
@@ -505,7 +607,7 @@ ArcadeBoard {
                     readonly property int at:root.d.haul?.[1+2*index]??-1
                     objectName:"frontierSource_"+at
                     readonly property bool blocked:!!(root.d.blocked & (1<<index))
-                    visible:at>=0 && (blocked || !root.distant) && viewport.inView(x,y,width)
+                    visible:at>=0 && (blocked || !root.distant || root.mode==="work") && viewport.inView(x,y,width)
                     z:3;width:root.tile*.46;height:width
                     x:root.px(at)+root.tile*.13;y:root.py(at)-root.rowHeight*.72
                     Rectangle {
@@ -520,16 +622,17 @@ ArcadeBoard {
                             width:parent.width*.78;height:width
                             icon:source.index?"wood":"gold"
                         }
+                        Text {
+                            visible:root.mode==="work"
+                            anchors.left:parent.right;anchors.verticalCenter:parent.verticalCenter
+                            text:"+";font.pixelSize:20;font.bold:true
+                            color:"#ffedb4";style:Text.Outline;styleColor:"#153339"
+                        }
                         Rectangle {
                             visible:source.blocked;anchors.centerIn:parent
                             width:parent.width*.84;height:2.5;rotation:-45
                             color:"#fff4de";radius:1
                         }
-                    }
-                    TapHandler {
-                        enabled:source.visible && !root.directing
-                        margin:Math.max(0,18/viewport.zoom-source.width/2)
-                        onTapped:root.pick(source.at)
                     }
                 }
             }
@@ -638,10 +741,12 @@ ArcadeBoard {
                 }
             }
             Emblem {
-                visible:root.waypoint>=0
-                x:root.px(root.waypoint)-width/2;y:root.py(root.waypoint)-height*.82;z:4
+                readonly property bool inFog:root.marchLead>=0 && root.terrain[root.marker]==="?"
+                readonly property int at:root.waypoint>=0 ? root.waypoint : root.marker
+                visible:root.waypoint>=0 || (inFog && root.mode==="main" && !ping.running)
+                x:root.px(at)-width/2;y:root.py(at)-height*.82;z:4
                 width:Math.max(25/viewport.zoom,root.tile*.7);height:width
-                icon:"flag";ink:root.color(root.seat)
+                icon:"flag";ink:root.waypoint>=0 ? root.color(root.seat) : march.ink
             }
             SceneMotion.Trace {
                 id:march
@@ -689,11 +794,25 @@ ArcadeBoard {
                 // Remember the fighter under the finger at press time. Resolve the
                 // closest drawn centre once, even if ranks cross before release.
                 property int pressedUnit:0
+                property int resource:-1
+                property Item pressedWorker
                 onPressedChanged: {
                     if(!pressed)return
                     pressedUnit=0
+                    resource=-1
+                    pressedWorker=null
+                    if(cursor.activeFocus)cursor.focus=false
                     if(root.directing)return
                     const p=point.position
+                    // One recognizer owns the marker and the ground underneath.
+                    // Otherwise the same tap sends the identical job twice.
+                    for(let i=0;i<sources.count;++i) {
+                        const s=sources.itemAt(i)
+                        if(s?.visible && Math.hypot(s.x+s.width/2-p.x,s.y+s.height/2-p.y)<=18/viewport.zoom) {
+                            resource=s.at
+                            return
+                        }
+                    }
                     const reach=point.device.type===PointerDevice.TouchScreen && !root.distant ? 22/viewport.zoom : 0
                     let best=Infinity
                     for(let i=0;i<army.count;++i) {
@@ -706,21 +825,35 @@ ArcadeBoard {
                         best=distance
                         pressedUnit=u.unitId
                     }
+                    if(!pressedUnit && root.mode==="main")for(let i=0;i<hands.count;++i) {
+                        const hand=hands.itemAt(i)
+                        if(hand?.visible && hand.opacity>.4 && hand.contains(Qt.point(p.x-hand.x,p.y-hand.y))) {
+                            pressedWorker=hand
+                            break
+                        }
+                    }
                 }
-                onTapped: eventPoint=>{
+                onTapped: {
+                    if(resource>=0) {root.pick(resource);return}
                     if(pressedUnit) {
                         const fighter=root.units.find(u=>u[0]===pressedUnit && u[1]===root.seat)
                         if(fighter && !root.directing)root.aim(pressedUnit,fighter[2])
                         return
                     }
-                    const p=eventPoint.position
+                    const p=point.pressPosition
                     const row=p.y/root.rowHeight
                     const at=Math.floor(p.x/root.tile)+Math.floor(row)*root.cols
                     // The keep projects into the next tile. Keep a strip of grass
                     // accessible behind it, and never redirect an explicit order.
                     const roof=at+root.cols===root.home && row%1>=.25 &&
                                !root.directing && !root.sites.some(b=>b[0]===at)
-                    root.pick(roof ? root.home : at)
+                    const target=roof ? root.home : at
+                    // Miners pass behind the keep. Woodcutters cross in front.
+                    if(pressedWorker && !(pressedWorker.miner && target===root.home) && !root.isSupplyCell(target)) {
+                        root.run("work")
+                        return
+                    }
+                    root.pick(target)
                 }
             }
             Repeater {
@@ -744,17 +877,6 @@ ArcadeBoard {
                     x:root.px(cell)-width/2;y:root.py(cell)-height*(castle?.63:.60)
                     width:root.tile*(castle?2.06:site.kind===10?1.13:1.32);height:width
                     visible:viewport.inView(x-width/2,y-height,width*2)
-                    Loader {
-                        active:site.links!==0 && site.visible
-                        width:root.tile*1.52;height:root.rowHeight*1.62
-                        x:site.width*.37;y:site.height*.32
-                        opacity:site.job===1?.59:1
-                        sourceComponent:SceneCanvas {
-                            readonly property int edges:site.links
-                            onEdgesChanged:requestPaint()
-                            onPaint:Art.joinGates(getContext("2d"),edges,width,height)
-                        }
-                    }
                     SceneCanvas {
                         visible:root.selected?.[0]===site.cell
                         anchors.horizontalCenter:parent.horizontalCenter
@@ -773,7 +895,9 @@ ArcadeBoard {
                         opacity:site.job===1?.59:1
                         onKindChanged:requestPaint()
                         onInkChanged:requestPaint()
-                        onPaint:{const c=getContext("2d"); c.reset();Art.house(c,kind,66,79,104,ink,true)}
+                        readonly property int edges:site.links
+                        onEdgesChanged:requestPaint()
+                        onPaint:{const c=getContext("2d"); c.reset();Art.house(c,kind,66,79,104,ink,true,edges)}
                         Loader {
                             active:site.kind===3
                             x:22;y:9
@@ -837,9 +961,11 @@ ArcadeBoard {
                 }
             }
             Repeater {
+                id:hands
                 model:root.alive?root.d.workers:0
                 delegate: Item {
                     id:hand
+                    objectName:"frontierWorker_"+index
                     required property int index
                     readonly property bool miner:index<root.d.miners
                     readonly property real phase: ((root.tick+index*root.costs.workerOffset)%root.costs.cycle)/root.costs.cycle
@@ -887,6 +1013,7 @@ ArcadeBoard {
                 model:fighters
                 delegate: Item {
                     id:unit
+                    readonly property alias figure: fighter
                     opacity:root.emphasis(owner)
                     z:selected ? 3.75 : 3+.5*Math.floor(posY/5)/Math.max(1,root.rows*2)
                     required property int unitId
@@ -928,23 +1055,24 @@ ArcadeBoard {
                         active:unit.size>1 && unit.visible
                         anchors.centerIn:parent
                         scale:1/viewport.zoom
-                        sourceComponent: Text {
+                        sourceComponent: Button {
+                            id:squad
                             objectName:"frontierSquad_"+unit.owner
                             readonly property bool own:unit.owner===root.seat
-                            width:own?22:18;height:width
-                            horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
-                            text:unit.size;font.bold:true;font.pixelSize:own?13:11;color:own?"#152535":"white"
-                            Rectangle {
-                                z:-1;anchors.fill:parent;radius:width/2
-                                color:parent.own?root.color(unit.owner):"#14202c"
-                                border.width:2;border.color:parent.own?"white":root.color(unit.owner)
+                            width:40;height:width;padding:0;text:unit.size
+                            Accessible.name:(root.pane.players[unit.owner]?.name || "")+" · "+qsTr("Army")+" × "+text
+                            onClicked:{
+                                const p=unit.mapToItem(viewport,unit.width/2,unit.height/2)
+                                viewport.zoomAt(viewport.detailZoom/viewport.zoom,p.x,p.y)
                             }
-                            MouseArea {
-                                anchors.fill:parent;anchors.margins:-5
-                                onClicked:{
-                                    const p=unit.mapToItem(viewport,unit.width/2,unit.height/2)
-                                    viewport.zoomAt(viewport.detailZoom/viewport.zoom,p.x,p.y)
-                                }
+                            contentItem:Text {
+                                horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                                text:squad.text;font.bold:true;font.pixelSize:squad.own?13:11;color:squad.own?"#152535":"white"
+                            }
+                            leftInset:own?9:11;rightInset:leftInset;topInset:leftInset;bottomInset:leftInset
+                            background:Rectangle {
+                                radius:width/2;color:squad.own?root.color(unit.owner):"#14202c"
+                                border.width:2;border.color:squad.visualFocus||squad.down?"#ffe17b":squad.own?"white":root.color(unit.owner)
                             }
                         }
                     }
@@ -967,6 +1095,7 @@ ArcadeBoard {
                         visible:unit.size===1
                         anchors.centerIn:parent;anchors.alignWhenCentered:false
                         width:unit.width*.9;height:width
+                        styleName:root.terrain[Math.round(travel.cy/10)*root.cols+Math.round(travel.cx/10)]==="W" ? "skiff" : "frontier"
                         kind:unit.kind; ink:root.color(unit.owner)
                         upgraded:unit.owner===root.seat && !!((root.d.tech & (1<<root.costs.train[unit.kind].upgrade)) || (root.d.specialists & (1<<unit.kind)))
                         course:travel.heading.x || travel.heading.y ?
@@ -989,46 +1118,43 @@ ArcadeBoard {
                         }
                     }
                     UnitHealth {
-                        clock:scenery
+                        clock:scenery; visible:fighter.visible
                         x:parent.width*.18;width:parent.width*.64;height:Math.max(2/viewport.zoom,root.tile*.067);y:parent.height*.866
                         fraction:unit.hp/root.costs.troopHp[unit.kind]; tint:root.color(unit.owner)
                         player:unit.owner; local:unit.owner===root.seat; zoom:viewport.zoom
-                        onHit: {
-                            fighter.hit()
-                            if(!root.d.shots?.some(s=>s[1]===unit.cell))root.impact(unit.cell,false,unit.owner===root.seat)
-                        }
                     }
                 }
             }
             Item {
                 id:missiles
+                objectName:"frontierVolley"
                 z:4
                 signal volley(var attacks)
                 function fire(shot) {
                     if(!visible || children.length>=28)return
                     const start=shot[0],end=shot[1]
                     if(!viewport.inView(root.px(end),root.py(end)))return
-                    flight.createObject(missiles,{start:start,end:end,kind:shot[2]})
+                    return flight.createObject(missiles,{start:start,end:end,kind:shot[2]})
                 }
                 Component {
                     id:flight
-                    Item {
+                    SceneMotion.Transient {
                         id:bolt
                         required property int start
                         required property int end
                         required property int kind
-                        readonly property int duration:kind===6?490:melee?340:310
-                        property double launched:0
-                        // A shot and its contact share the same scene time. Drop
-                        // old effects when the view is hidden, never replay them.
-                        readonly property int windup:kind===0 ? 0 : scenery.releaseTime
-                        readonly property real t:scenery.fraction(launched+windup,duration)
-                        Component.onCompleted: launched=scenery.animateFor(windup+duration)
-                        visible:t>0
-                        onTChanged: if(launched && t>=1) {
-                            if(scenery.travelActive && viewport.inView(root.px(end),root.py(end)))
+                        clock:scenery
+                        duration:kind===6?490:melee?340:310
+                        windup:kind===0 ? 0 : scenery.releaseTime
+                        visible:progress>0
+                        // The blade makes contact on its forward stroke. Arrows and
+                        // siege shots travel all the way to their destination first.
+                        property list<ArcadeFigure> victims
+                        readonly property bool contact: progress>=(melee ? .25 : 1)
+                        onContactChanged: if(contact && scenery.travelActive) {
+                            for(const victim of victims)if(victim?.visible)victim.hit()
+                            if(viewport.inView(root.px(end),root.py(end)))
                                 root.impact(end,kind===5,false,kind)
-                            destroy()
                         }
                         readonly property real dx:root.px(end)-root.px(start)
                         readonly property real dy:root.py(end)-root.py(start)
@@ -1036,31 +1162,42 @@ ArcadeBoard {
                         readonly property bool melee:kind===1 || kind===2
                         readonly property color ink:kind===5?"#8bffae":kind===4?"#cfa0ff":kind===6?"#ff8b38":"#fff0bd"
                         // Sweep at arm's reach. Only projectiles cross the whole gap.
-                        readonly property real reach:melee ? .43+.27*t : t
+                        readonly property real reach:melee ? .43+.27*progress : progress
                         x:root.px(start)+dx*reach
-                        y:root.py(start)+dy*reach-root.tile*(.16+(melee?0:kind===6?.95:.2)*4*t*(1-t))
+                        y:root.py(start)+dy*reach-root.tile*(.16+(melee?0:kind===6?.95:.2)*4*progress*(1-progress))
                         rotation: Math.atan2(dy,dx)*180/Math.PI
-                        opacity:Math.min(1,(1-t)*5)
-                        Rectangle {
-                            anchors.verticalCenter:parent.verticalCenter;anchors.right:parent.right
-                            visible:!bolt.melee
-                            width:root.tile*(bolt.kind===6?.63:.36);height:root.tile*(bolt.arrow?.035:.089)
-                            color:bolt.ink;radius:height/2
-                        }
+                        opacity:Math.min(1,(1-progress)*5)
                         Loader {
-                            active:bolt.melee
-                            objectName:active ? "frontierMelee_"+bolt.end : ""
+                            objectName:bolt.melee ? "frontierMelee_"+bolt.end : ""
                             anchors.centerIn:parent
-                            // The map can be only a few pixels per tile before camera zoom.
-                            width:64;height:width;scale:root.tile*1.1/width
-                            rotation:bolt.t*142-78
-                            sourceComponent:SceneMotion.Sweep {}
+                            width:64;height:width
+                            scale:root.tile*(bolt.melee ? 1.1 : bolt.kind===6 ? .86 : .62)/width
+                            rotation:bolt.melee ? bolt.progress*142-78 : 0
+                            sourceComponent:bolt.melee ? blade : projectile
                         }
-                        Rectangle {
-                            visible:!bolt.melee
-                            width:root.tile*(bolt.kind===6?.23:.12);height:width
-                            radius:bolt.arrow?0:width/2;rotation:45;anchors.centerIn:parent
-                            color:bolt.kind===6?"#4d5159":bolt.ink;border.color:"white";border.width:root.tile*.014
+                        Component { id:blade; SceneMotion.Sweep {} }
+                        Component {
+                            id:projectile
+                            // Render at a stable resolution before the map zoom.
+                            // The tips sit at the impact point even at overview scale.
+                            SceneFigure {
+                                pixels:64
+                                design:"frontier/shot/"+bolt.kind
+                                onPaintPose:c=>{
+                                    if(bolt.arrow) {
+                                        c.path([3,40,16,42,38,42,32,31,61,48,32,65,38,54,16,54,3,56,9,48],
+                                               "#562f25","#361923",3)
+                                        c.path([6,42,37,46,35,38,57,48,35,58,37,51,6,54,14,48],
+                                               "#fff2bc","",0)
+                                    } else {
+                                        const siege=bolt.kind===6
+                                        c.path([2,48,39,34,48,48,39,62],siege?"#eefa7320":bolt.ink,"",0)
+                                        c.oval(45,48,16,16,bolt.ink,"#402838")
+                                        c.oval(46,47,10,10,siege?"#353647":"#fff7e2","")
+                                        c.oval(44,42,5,4,siege?"#a8b1c6":"white","")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1077,7 +1214,8 @@ ArcadeBoard {
                 }
             }
             Rectangle {
-                z:5;visible:delivery.running && viewport.inView(x,y,width)
+                objectName:"frontierDelivery"
+                z:5;visible:delivery.running && root.villageDetail && viewport.inView(x,y,width)
                 onVisibleChanged:if(visible && scenery.activeScene)deposit.restart()
                 SequentialAnimation on rotation {
                     id:deposit;running:false
@@ -1118,6 +1256,27 @@ ArcadeBoard {
     ArcadeLandscape {
         id:scenery; scene:"frontier"; match:root.game.id || ""; created:root.game.created || 0
         anchors.fill:viewport
+        // Keep keyboard focus above clouds and night tint, clipped to the battlefield.
+        ArcadeBoard.GridCursor {
+            id:cursor
+            objectName:"frontierCursor"
+            home:root.home;columns:root.cols;rows:root.rows
+            zoom:1
+            width:root.tile*viewport.zoom;height:root.rowHeight*viewport.zoom
+            x:viewport.insetX+column*width-viewport.contentX
+            y:viewport.insetY+row*height-viewport.contentY
+            enabled:root.alive
+            Accessible.name:Info.title("frontier")
+            Accessible.description:{
+                if(!activeFocus)return coordinates
+                const building=root.sites.find(b=>b[0]===at && b[1]===root.seat)
+                return building ? root.buildings[building[2]]+" · "+coordinates : coordinates
+            }
+            onReveal:viewport.revealControl(cursor)
+            onChoose:root.pick(at)
+            canCancel:root.mode!=="main"
+            onCancel:root.reset()
+        }
         onExposedChanged: {
             // Resume at the live positions, without replaying unseen travel or damage.
             if(exposed) {
@@ -1152,6 +1311,35 @@ ArcadeBoard {
             Emblem {visible:root.statueActive;icon:"wood";implicitWidth:16}
         }
     }
+    // The tactical map uses only cells already revealed by the host.
+    component TacticalMap: SceneCanvas {
+        id:map
+        required property real displayWidth
+        required property real displayHeight
+        property color grass:"#8bb86b"
+        width:root.cols; height:root.rows; smooth:false
+        transform: Scale { xScale:map.displayWidth/root.cols; yScale:map.displayHeight/root.rows }
+        readonly property string mask:root.terrain
+        property string painted:""
+        onMaskChanged:if(visible)requestPaint()
+        onAvailableChanged:if(available){painted="";requestPaint()}
+        onVisibleChanged:if(visible){painted="";requestPaint()}
+        onPaint:{
+            if(!visible)return
+            const c=getContext("2d"),cells=mask,cols=root.cols,old=painted,meadow=grass
+            if(old.length!==cells.length)c.reset()
+            for(const i of World.changes(cells,old)) {
+                const x=i%cols,y=Math.floor(i/cols)
+                if(cells[i]==="?"){c.clearRect(x,y,1,1);continue}
+                const k=cells[i].toUpperCase(),lit=k===cells[i]
+                c.fillStyle=k==="W"?(lit?"#39bbdc":"#225d78"):k==="B"?"#ffd176":
+                            k==="R"?(lit?"#adb9cd":"#586379"):k==="F"?(lit?"#1a4c34":"#20382c"):k==="M"?(lit?"#f5cb4d":"#a68a48"):
+                            lit?meadow:"#49644d"
+                c.fillRect(x,y,1,1)
+            }
+            painted=cells
+        }
+    }
     Rectangle {
         id:mini
         objectName:"frontierOverview"
@@ -1164,33 +1352,10 @@ ArcadeBoard {
         height:width*viewport.aspect
         visible:viewport.enlarged && height>=28
         color:"#e9112935";radius:5;border.color:"#dfcd87"
-        SceneCanvas {
+        TacticalMap {
             id:overview
-            width: root.cols; height: root.rows
-            x:3; y:3; smooth:false
-            readonly property real displayWidth: mini.width-6
-            readonly property real displayHeight: mini.height-6
-            transform: Scale { xScale:overview.displayWidth/root.cols; yScale:overview.displayHeight/root.rows }
-            readonly property string mask:root.terrain
-            property string painted:""
-            onMaskChanged:if(visible)requestPaint()
-            onAvailableChanged:if(available){painted="";requestPaint()}
-            onVisibleChanged:if(visible){painted="";requestPaint()}
-            onPaint:{
-                if(!visible)return
-                const c=getContext("2d"),cells=mask,cols=root.cols,old=painted
-                if(old.length!==cells.length)c.reset()
-                for(const i of World.changes(cells,old)) {
-                    const x=i%cols,y=Math.floor(i/cols)
-                    if(cells[i]==="?"){c.clearRect(x,y,1,1);continue}
-                    const k=cells[i].toUpperCase(),lit=k===cells[i]
-                    c.fillStyle=k==="W"?(lit?"#39bbdc":"#225d78"):k==="B"?"#ffd176":
-                                k==="R"?(lit?"#adb9cd":"#586379"):k==="F"?(lit?"#367745":"#30503b"):k==="M"?(lit?"#f5cb4d":"#a68a48"):
-                                lit?"#8bb86b":"#49644d"
-                    c.fillRect(x,y,1,1)
-                }
-                painted=cells
-            }
+            x:3; y:3
+            displayWidth:mini.width-6; displayHeight:mini.height-6
         }
         Repeater {
             model:contacts
@@ -1226,11 +1391,36 @@ ArcadeBoard {
             width:7;height:7;rotation:45
             color:root.banner;border.color:"#261c1c"
         }
+        Rectangle {
+            objectName:"frontierMarchDestination"
+            visible:root.marchLead>=0
+            x:3+(root.marker%root.cols+.5)*overview.displayWidth/root.cols-width/2
+            y:3+(Math.floor(root.marker/root.cols)+.5)*overview.displayHeight/root.rows-height/2
+            width:13;height:width;radius:width/2
+            color:"transparent";border.color:march.ink;border.width:2
+        }
+        Rectangle {
+            objectName:"frontierMarchPosition"
+            visible:root.marchLead>=0
+            x:3+(root.marchLead%root.cols+.5)*overview.displayWidth/root.cols-width/2
+            y:3+(Math.floor(root.marchLead/root.cols)+.5)*overview.displayHeight/root.rows-height/2
+            width:7;height:width;radius:width/2
+            color:root.color(root.seat);border.color:march.ink
+        }
         MouseArea {
             anchors.fill:parent
+            // A tap directs the army. Swiping across the inset must not send it.
+            property point down
+            onPressed: mouse=>down=Qt.point(mouse.x,mouse.y)
+            onPositionChanged: mouse=>{
+                if(pressed && Math.hypot(mouse.x-down.x,mouse.y-down.y)>=Qt.styleHints.startDragDistance)
+                    down=Qt.point(-1,-1)
+            }
             onClicked: mouse=> {
-                const x=Math.min(.999,Math.max(0,(mouse.x-3)/overview.displayWidth))
-                const y=Math.min(.999,Math.max(0,(mouse.y-3)/overview.displayHeight))
+                if(root.directing && down.x<0)return
+                const at=root.directing ? down : mouse
+                const x=Math.min(.999,Math.max(0,(at.x-3)/overview.displayWidth))
+                const y=Math.min(.999,Math.max(0,(at.y-3)/overview.displayHeight))
                 if(root.directing)root.pick(Math.floor(x*root.cols)+root.cols*Math.floor(y*root.rows))
                 else {
                     viewport.landmark=Qt.point(x,y)
@@ -1275,6 +1465,8 @@ ArcadeBoard {
 
     SceneMotion.Handoff {
         id:lumber
+        objectName:"frontierLumber"
+        inView:!!parent?.visible && root.villageDetail
         clearAbove:hud.height
         from:field.mapToItem(root,root.px(root.home),root.py(root.home))
         to:hud.mapToItem(root,hud.width*.35,hud.height/2)
@@ -1378,7 +1570,9 @@ ArcadeBoard {
             verticalAlignment:Text.AlignVCenter
             text: !root.alive ? qsTranslate("GamePane","Defeat") :
                   root.mode==="wall" ? "▥  "+root.buildings[10]+"    ↔   ↕     × "+root.span :
-                  root.mode==="supply" ? "◆  /  ▤     ↔     "+root.people[0] :
+                  root.mode==="supply" && root.d.supply ? (root.cell===root.d.haul[1]
+                      ? "◆ × "+root.d.supply[0]+"     "+root.people[0]+" → +"+root.d.supply[2]
+                      : "▤ × "+root.d.supply[1]+"     "+root.people[0]+" → +"+root.d.supply[3]) :
                   root.mode==="move" && root.tactic==="via" ? "⚑  "+(root.waypoint<0?"1 / 2":"2 / 2")+"  ⌖" :
                   root.mode==="rally" ? "⚑   "+qsTr("Rally point")+"   ⌖" :
                   root.recruits.length ? root.selected[5]+" s"+root.nextShipment+"   "+root.recruits.map(u=>root.people[u]).join("  ›  ")+
@@ -1388,9 +1582,11 @@ ArcadeBoard {
                   root.mode==="build" ? "" :
                   root.mode==="specialize" ? root.upgrade+"    1 / 2" :
                   root.mode==="move" ? (root.group ? root.people[root.group] : qsTr("Army"))+" × "+
-                      (root.individual ? 1 : root.readyTroops(root.group))+"   →   ⌖" :
+                      (root.individual ? 1 : root.readyTroops(root.group))+"   →   ⌖"+(root.d.boats?"   /   ⚓":"") :
                   root.mode==="army"?qsTr("Select troops, then tap a destination"):
-                  root.mode==="work" ? qsTranslate("ArcadePane","Gold")+" "+root.d.miners+"    "+qsTr("Wood")+" "+(root.d.workers-root.d.miners) :
+                  root.mode==="work" ? root.production(0,root.d.miners)+"     "+root.production(1,root.d.workers-root.d.miners)+
+                      (root.d.supply?"   / "+root.costs.cycle/5+" s":"") :
+                  root.mode==="main" && root.marchLead>=0 ? qsTr("Army")+"   →   ⚑" :
                   qsTr("Tap open ground to build")
         }
         GridLayout {
@@ -1445,13 +1641,14 @@ ArcadeBoard {
                     readonly property var modelData:root.commands[index] || ({id:"",name:"",icon:""})
                     objectName:"frontier_"+modelData.id
                     readonly property var cost: modelData.cost || []
+                    readonly property var amounts: modelData.workers || cost
                     readonly property bool stacked:width<124+tray.growth*5 && !root.lowLandscape
                     text:modelData.name
                     Layout.fillWidth:true;Layout.preferredWidth:1;Layout.minimumWidth:1;Layout.fillHeight:true
                     padding:0
                     enabled: !modelData.lock && (!cost.length || (root.d.gold>=cost[0] && root.d.wood>=cost[1]))
                     opacity:enabled?1:.56
-                    Accessible.description: cost.length?qsTranslate("ArcadePane","Gold")+" "+cost[0]+" · "+qsTr("Wood")+" "+cost[1]:modelData.hint||""
+                    Accessible.description: amounts.length?qsTranslate("ArcadePane","Gold")+" "+amounts[0]+" · "+qsTr("Wood")+" "+amounts[1]:modelData.hint||""
                     background: ArcadeKey {
                         control:option;selected:!!option.modelData.active
                         surface:"#173a33";ink:"#ffdb85"
@@ -1460,7 +1657,7 @@ ArcadeBoard {
                         Emblem {
                             id:picture
                             icon:option.modelData.icon;ink:root.color(root.seat)
-                            width:option.stacked ? Math.max(16,Math.min(46,parent.height-details.height)) : Math.min(parent.height*.78,option.width*.29)
+                            width:option.stacked ? Math.max(16,Math.min(46,parent.height-details.height-3)) : Math.min(parent.height*.78,option.width*.29)
                             height:width
                             x:option.stacked ? (parent.width-width)/2 : Math.max(4,(parent.width-details.width-width-6)/2)
                             y:option.stacked ? (parent.height-details.height-height)/2 : (parent.height-height)/2
@@ -1468,7 +1665,7 @@ ArcadeBoard {
                         Column {
                             id:details
                             x:option.stacked?2:picture.x+picture.width+4
-                            y:option.stacked?parent.height-height:(parent.height-height)/2
+                            y:option.stacked?parent.height-height-3:(parent.height-height)/2
                             width:option.stacked?parent.width-4:Math.min(132+tray.growth*10,parent.width-picture.width-12)
                             spacing:option.stacked?0:3
                             Text {
@@ -1481,7 +1678,7 @@ ArcadeBoard {
                             }
                             Row {
                                 id:effectRow
-                                visible:!option.cost.length
+                                visible:!option.amounts.length
                                 width:parent.width
                                 readonly property int size:option.stacked?16:23
                                 height:Math.max(opponents.count?size:15,15+tray.growth*1.25)
@@ -1505,7 +1702,7 @@ ArcadeBoard {
                                 }
                             }
                             Row {
-                                visible:option.cost.length>0
+                                visible:option.amounts.length>0
                                 anchors.horizontalCenter:parent.horizontalCenter
                                 height:15+tray.growth;spacing:option.stacked?3:6
                                 Repeater {
@@ -1513,7 +1710,7 @@ ArcadeBoard {
                                     delegate: Row {
                                         id:price
                                         required property int index
-                                        visible:!!option.cost[index]
+                                        visible:!!option.modelData.workers || !!option.cost[index]
                                         spacing:1
                                         Emblem {
                                             icon:price.index?"wood":"gold"
@@ -1523,7 +1720,7 @@ ArcadeBoard {
                                         Text {
                                             objectName:"orderPrice_"+price.index
                                             readonly property int deficit:(option.cost[price.index]||0)-(price.index?root.d.wood:root.d.gold)
-                                            text:deficit>0?"−"+deficit:option.cost[price.index]||0
+                                            text:deficit>0?"−"+deficit:option.amounts[price.index]||0
                                             color:deficit>0?"#ff977e":"#ffdc90"
                                             anchors.verticalCenter:parent.verticalCenter
                                             font.pixelSize:Theme.fontSize(option.stacked?10:12);font.bold:true
@@ -1567,9 +1764,14 @@ ArcadeBoard {
         if(!alive) return []
         if(mode==="wall") return [{id:"wall",icon:"house10",name:buildings[10]+" × "+span,lock:!fits,
             cost:costs.build[10].cost.slice(0,2).map(n=>n*span)}]
-        if(mode==="supply") return [
+        if(mode==="work" || mode==="supply") {
+            const jobs=[{id:"gold",icon:"gold",name:qsTranslate("ArcadePane","Gold"),hint:d.miners+"  +1",lock:d.miners>=d.workers},
+                        {id:"wood",icon:"wood",name:qsTr("Wood"),hint:(d.workers-d.miners)+"  +1",lock:d.miners<=0}]
+            if(mode==="work") return jobs
+            return [jobs[cell===d.haul[1]?0:1],
             {id:"escort",icon:"person1",name:qsTranslate("ArcadeInfo","Escort"),hint:"⛨  × 1",lock:!readyTroops(0)},
             {id:"divert",icon:cell===d.haul[1]?"gold":"wood",name:qsTranslate("Channels","Move"),hint:"↻"}]
+        }
         if(mode==="specialize") return (d.offer || []).map(k=>{
             const n=costs.train[k].bonus
             const effect=["", "⛨  ←  "+people[3]+"   −"+n,"⚔  "+people[3]+" / "+people[6]+"   +"+n,
@@ -1609,7 +1811,7 @@ ArcadeBoard {
             const learned=!!(d.tech&(1<<k))
             const damage=qsTranslate("ArcadePane","Damage"), reach=qsTranslate("ForestBoard","Range")
             const effects=[qsTranslate("ArcadePane","Gold")+" / "+qsTr("Wood")+" +3",damage+" +6",
-                damage+" +6  ↑", "♟ +2",reach+" +1  ⚔ +4",people[3]+"  ◎ +1", "⚔ +2   ⛨ +2",
+                damage+" +6  ↑", "♟ +2",reach+" +1  ⚔ +4",people[3]+"  ◎ +1  ·  ⚓", "⚔ +2   ⛨ +2",
                 "★ +6   ♥ +5",people[6]+" +12"]
             if(k<9) choices.push({id:"research",icon:"research",name:effects[k],hint:learned?"✓":"",
                 cost:learned?[]:costs.build[k].research,
@@ -1627,7 +1829,7 @@ ArcadeBoard {
         if(mode==="army" || mode==="move") {
             const stances=mode==="move" ? [
                 {id:"guard",name:qsTranslate("EchoBoard","Guard"),icon:"guard",hint:"⛨",active:tactic==="guard"},
-                {id:"via",name:qsTr("Rally point"),icon:"flag",hint:"↱   ⌖",active:tactic==="via"},
+                {id:"via",name:qsTr("Rally point"),icon:"flag",hint:d.boats?"⚓  →  ⌖":"↱   ⌖",active:tactic==="via"},
                 {id:"return",name:qsTranslate("Studio","Back"),icon:"house0",hint:"↶"}] : []
             return stances.concat(people.map((name,k)=>{
             const n=readyTroops(k)
@@ -1635,11 +1837,9 @@ ArcadeBoard {
                     active:group===k&&!individual,lock:!n}
             }).filter((order,k)=>k===0 || !order.lock))
         }
-        if(mode==="work") return [{id:"gold",icon:"gold",name:qsTranslate("ArcadePane","Gold"),hint:"+1",lock:d.miners>=d.workers},
-            {id:"wood",icon:"wood",name:qsTr("Wood"),hint:"+1",lock:d.miners<=0}]
         return [...(d.offer?[{id:"draft",icon:"research",name:upgrade,hint:"♟  |  ♞",active:true}]:[]),
                 {id:"castle",icon:"house0",name:buildings[0],hint:"♥ "+(sites.find(b=>b[0]===home)?.[3]||0)},
-                {id:"work",icon:"person0",name:people[0],hint:d.miners+" / "+(d.workers-d.miners)},
+                {id:"work",icon:"person0",name:people[0],workers:[d.miners,d.workers-d.miners]},
                 {id:"army",icon:"person1",name:qsTr("Army"),hint:"× "+readyTroops(0)}]
     }
     function run(id) {
@@ -1652,7 +1852,10 @@ ArcadeBoard {
         else if(id==="rally")mode=mode==="rally"?"site":"rally"
         else if(id==="castle") {goHome();pick(home)}
         else if(id==="army" || id==="work") {reset();mode=id}
-        else if(id==="gold" || id==="wood") play({op:"assign",miners:d.miners+(id==="gold"?1:-1)})
+        else if(id==="gold" || id==="wood") {
+            const count=d.miners+(id==="gold"?1:-1)
+            if(count>=0 && count<=d.workers)play({op:"assign",miners:count})
+        }
         else if(id.startsWith("group_")) aim(0,Number(id.slice(-1)))
         else if(id.startsWith("build_") || id.startsWith("train_")) {
             const [op,kind]=id.split("_")

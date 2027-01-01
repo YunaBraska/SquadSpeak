@@ -25,7 +25,9 @@ Item {
     readonly property int rightWeight: values.reduce((n,v,i)=>n+(v?panel[i+1]:0),0)
     property bool completed: false
     property int flash: -1
-    readonly property string prompt: [
+    readonly property bool helper: radio && !mine
+    readonly property string prompt: radio ? (helper ? qsTranslate("EchoBoard","Say the numbers and symbols") :
+        qsTranslate("ArcadeInfo","Radio code")) : [
         qsTranslate("EchoBoard","Rotate the cables to connect both ends"),
         qsTranslate("EchoBoard","Match the signal peaks"),
         qsTranslate("EchoBoard","Avoid the red zones"),
@@ -77,10 +79,6 @@ Item {
         } else if(crossing) {
             const v=Math.floor(i/4)
             i%=4
-            if(i>step || v%2!==panel[i+1]%2 || (i>0 && Math.abs(tiles[i-1]-v)>1)) {
-                feedback("game-trap")
-                return
-            }
             tiles.fill(-1,i+1)
             tiles[i]=v
         } else tiles[i]=(tiles[i]+1)%4
@@ -101,14 +99,14 @@ Item {
         id: instruction
         objectName:"echoInstruction"
         width:parent.width; height:puzzle.lamps?56:40
-        text:(puzzle.radio ? (puzzle.mine?"◖ ◗ → ":"◆ → ◖ ◗  ") : "")+puzzle.prompt; color:"#ffde95"; font.bold:true; font.pixelSize:17
+        text:puzzle.prompt; color:"#ffde95"; font.bold:true; font.pixelSize:17
         horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
         fontSizeMode:Text.Fit; minimumPixelSize:11; wrapMode:Text.Wrap
     }
 
     Row {
         visible:puzzle.memory
-        anchors.horizontalCenter:parent.horizontalCenter; y:43; spacing:6
+        anchors.horizontalCenter:parent.horizontalCenter; y:44; spacing:6
         Repeater {
             model:puzzle.memory ? 4 : 0
             Rectangle {
@@ -117,27 +115,54 @@ Item {
                 readonly property bool hit:puzzle.values[index]>=0
                 readonly property bool revealed:puzzle.radio || hit || !puzzle.motion || index===puzzle.flash
                 readonly property int symbol:puzzle.radio && hit ? puzzle.values[index] : puzzle.panel[index+1]
-                width:36; height:38; radius:9
-                color:hit?"#225447":"#1d3943"
-                border.color:hit?"#87f7c8":index===puzzle.step && puzzle.flash<0?"#ffe597":"#47717a"
+                readonly property bool known:revealed && symbol>=0
+                readonly property bool next:puzzle.mine && index===puzzle.step && puzzle.flash<0
+                objectName:"echoSymbol_"+index
+                scale:hit ? 1 : .96
+                Behavior on scale { NumberAnimation { duration:puzzle.motion?140:0; easing.type:Easing.OutCubic } }
+                width:puzzle.helper ? Math.min(87,(puzzle.width-24)/4) : Math.min(44,(puzzle.width-76)/4)
+                height:puzzle.helper ? width*1.38 : Theme.touchTarget
+                radius:10
+                color:hit && !puzzle.radio?"#225447":next?"#314854":known?"#1d3943":"#132329"
+                border.color:next?"#ffe597":known?puzzle.tones[symbol]:"#47717a"
+                border.width:next?2:1
+                Accessible.role:Accessible.StaticText
+                Accessible.name:(index+1)+(known?" · "+puzzle.signs[symbol]:"")
                 Text {
-                    anchors.centerIn:parent; font.pixelSize:21; font.bold:true
-                    text:slot.revealed && slot.symbol>=0?puzzle.signs[slot.symbol]:(puzzle.radio ? String(slot.index+1) : "·")
-                    color:slot.revealed && slot.symbol>=0?puzzle.tones[slot.symbol]:"#84a4b7"
+                    anchors.horizontalCenter:parent.horizontalCenter
+                    y:slot.known && puzzle.helper ? 4 : (parent.height-height)/2
+                    visible:puzzle.radio && (puzzle.helper || !slot.known)
+                    text:String(slot.index+1); font.bold:true; font.pixelSize:17
+                    color:slot.known ? "#d4e4e6" : slot.next ? "#ffe597" : "#84a4b7"
+                    Accessible.ignored:true
+                }
+                Text {
+                    anchors.centerIn:parent; anchors.verticalCenterOffset:puzzle.helper ? 10 : 0
+                    font.pixelSize:puzzle.helper ? parent.width*.6 : 21; font.bold:true
+                    text:slot.known?puzzle.signs[slot.symbol]:(puzzle.radio ? "" : "·")
+                    color:slot.known?puzzle.tones[slot.symbol]:"#84a4b7"
+                    Accessible.ignored:true
                 }
             }
         }
         Button {
             id:repeatKey
             objectName:"echoRepeat"
-            width:42; height:38
-            enabled:puzzle.mine && puzzle.flash<0 && !puzzle.completed
-            visible:puzzle.motion && !puzzle.radio
-            Accessible.name:puzzle.prompt+" · "+puzzle.panel.slice(1).map(i=>i+1).join(" ")
-            onClicked:puzzle.replay()
-            background:Rectangle { radius:9; color:"#375465"; border.color:repeatKey.visualFocus?"white":"#7598a4" }
+            width:Theme.touchTarget; height:width
+            enabled:puzzle.mine && puzzle.flash<0 && !puzzle.completed && (!puzzle.radio || puzzle.step>0)
+            visible:puzzle.radio ? puzzle.mine : puzzle.motion
+            Accessible.name:puzzle.radio ? qsTranslate("Studio","Undo") :
+                puzzle.prompt+" · "+puzzle.panel.slice(1).map(i=>i+1).join(" ")
+            onClicked: {
+                if (!puzzle.radio) { puzzle.replay(); return }
+                const tiles=puzzle.values.slice()
+                tiles[puzzle.step-1]=-1
+                puzzle.values=tiles
+                puzzle.feedback("game-choose")
+            }
+            background:ArcadeKey { control:repeatKey }
             contentItem:Text {
-                text:"↻"; font.pixelSize:22; color:parent.enabled?"#ffe592":"#829eaa"
+                text:puzzle.radio?"↶":"↻"; font.pixelSize:22; color:parent.enabled?"#ffe592":"#829eaa"
                 horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter
             }
         }
@@ -205,19 +230,20 @@ Item {
     }
     Item {
         id: panelArea
+        visible:!puzzle.helper
         width:Math.max(1,puzzle.scaleMode?Math.min(puzzle.width-20,300):puzzle.edge)
         height:Math.max(1,puzzle.scaleMode?Math.min(144,puzzle.height-puzzle.gridTop-10):puzzle.edge)
         anchors.horizontalCenter:parent.horizontalCenter
         y:puzzle.gridTop+Math.max(0,(puzzle.height-puzzle.gridTop-height-10)/2)
         Rectangle {
             anchors.fill:parent; anchors.margins:-7
-            radius:16; color:"#0e2029"; border.color:finish.running?"#78ffba":"#41606a"
+            radius:16; color:"#0e2029"; border.color:finish.running?(puzzle.radio?"#ffe597":"#78ffba"):"#41606a"
         }
         Grid {
             anchors.fill:parent
             columns:puzzle.square?2:4
             Repeater {
-                model:puzzle.values.length!==4 ? 0 : puzzle.crossing?16:4
+                model:puzzle.helper || puzzle.values.length!==4 ? 0 : puzzle.crossing?16:4
                 Button {
                     id: cell
                     required property int index
@@ -226,15 +252,16 @@ Item {
                     readonly property int value:puzzle.values[col]??0
                     readonly property int target:puzzle.panel[col+1]??0
                     readonly property bool blocked:puzzle.crossing && row%2!==target%2
-                    readonly property bool correct:puzzle.memory || puzzle.scaleMode ? puzzle.completed : puzzle.lamps ? puzzle.lit(index) :
+                    readonly property bool correct:puzzle.memory || puzzle.scaleMode ? puzzle.completed && !puzzle.radio : puzzle.lamps ? puzzle.lit(index) :
                         puzzle.crossing ? value===row : value===target
                     readonly property bool flashing:puzzle.memory && puzzle.flash>=0 && puzzle.panel[puzzle.flash+1]===index
-                    readonly property bool reachable:puzzle.crossing && col===puzzle.step && !blocked &&
+                    readonly property bool reachable:puzzle.crossing && col<=puzzle.step && !blocked &&
                         (col===0 || Math.abs(puzzle.values[col-1]-row)<=1)
+                    readonly property bool next:reachable && col===puzzle.step
                     objectName:"echoTile_"+index
                     width:panelArea.width/(puzzle.square?2:4)
                     height:panelArea.height/(puzzle.square?2:puzzle.crossing?4:1)
-                    enabled:puzzle.mine && !puzzle.completed && puzzle.flash<0 && (!puzzle.crossing || (!blocked && col<=puzzle.step))
+                    enabled:puzzle.mine && !puzzle.completed && puzzle.flash<0 && (!puzzle.crossing || reachable)
                     padding:0
                     Accessible.checked:correct
                     Accessible.name:puzzle.prompt+" · "+(col+1)+" · "+
@@ -244,10 +271,20 @@ Item {
                     onClicked:puzzle.select(index)
                     background: Rectangle {
                         anchors.fill:parent; anchors.margins:2; radius:9
+                        Rectangle {
+                            id:cellTint
+                            anchors.fill:parent; anchors.margins:2; radius:8
+                            visible:puzzle.memory && !cell.flashing
+                            readonly property color tint:puzzle.tones[cell.index] || "transparent"
+                            gradient:Gradient {
+                                GradientStop { position:0; color:Qt.alpha(cellTint.tint,cell.down?.1:.24) }
+                                GradientStop { position:1; color:Qt.alpha(cellTint.tint,cell.down?.32:.025) }
+                            }
+                        }
                         color:cell.flashing?puzzle.tones[cell.index]:puzzle.lamps && cell.correct?"#ffe08c":
                               cell.blocked?"#542e34":cell.correct?"#235446":cell.down?"#385868":"#1c3641"
-                        border.color:cell.visualFocus?"white":cell.reachable?"#ffdb84":cell.correct?"#88f6c6":"#34515b"
-                        border.width:cell.reachable||cell.visualFocus?2:1
+                        border.color:cell.visualFocus?"white":cell.next?"#ffdb84":cell.correct?"#88f6c6":"#34515b"
+                        border.width:cell.next||cell.visualFocus?2:1
                         Rectangle {
                             visible:puzzle.scaleMode
                             anchors.bottom:parent.bottom; anchors.bottomMargin:5
@@ -260,6 +297,8 @@ Item {
                     contentItem: Item {
                         Text {
                             anchors.centerIn:parent
+                            scale:cell.down?.86:cell.flashing?1.18:1
+                            Behavior on scale { NumberAnimation { duration:puzzle.motion?(cell.down?45:140):0; easing.type:Easing.OutCubic } }
                             visible:puzzle.memory || puzzle.lamps || puzzle.scaleMode
                             horizontalAlignment:Text.AlignHCenter
                             font.pixelSize:Math.min(puzzle.scaleMode?26:44,cell.width*.47,cell.height*.32); font.bold:true
@@ -311,11 +350,28 @@ Item {
                         Text {
                             visible:puzzle.crossing
                             anchors.centerIn:parent; font.bold:true; font.pixelSize:cell.width*.5
-                            text:cell.blocked?"×":cell.correct?"●":cell.reachable?"→":"·"
+                            text:cell.blocked?"×":cell.correct?"●":cell.next?"→":cell.reachable?"↶":"·"
                             color:cell.blocked?"#ff8b79":cell.correct?"#89ffd9":cell.reachable?"#ffdf84":"#668892"
                         }
                     }
                 }
+            }
+        }
+        // Connect selected cells in screen space so the path survives a resize.
+        Repeater {
+            model:puzzle.crossing ? 3 : 0
+            Rectangle {
+                required property int index
+                readonly property int fromRow:puzzle.values[index] ?? -1
+                readonly property int toRow:puzzle.values[index+1] ?? -1
+                readonly property real side:panelArea.width/4
+                visible:fromRow>=0 && toRow>=0
+                x:(index+.5)*side
+                y:(fromRow+.5)*side-height/2
+                width:side*Math.hypot(1,toRow-fromRow)
+                height:3; radius:1.5; color:"#89ffd9"
+                transformOrigin:Item.Left
+                rotation:Math.atan(toRow-fromRow)*180/Math.PI
             }
         }
         Repeater {

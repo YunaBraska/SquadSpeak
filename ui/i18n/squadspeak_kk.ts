@@ -12,10 +12,6 @@
             <translation>Жаңғырықты басу үшін дыбысты өңдеу мүмкін болмады</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>микрофон дисплейі өшірулі.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>шығыс ешбір қолдануға болатын аудио пішімін қамтамасыз етпейді.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Интернетке кіру</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 сияқты DNS атауын ортақ пайдаланыңыз. Маршрутизатор немесе DDNS провайдері IP мекенжайын жаңартып отырады; SquadSpeak қайта қосылу кезінде атауды қайта шешеді.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 сияқты DNS атауын ортақ пайдаланыңыз. Маршрутизатор немесе DDNS провайдері IP мекенжайын жаңартып отырады; SquadSpeak қайта қосылу кезінде атауды қайта шешеді.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Қозғалысты азайту</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Анимациялық портреттер</translation>
+            <source>Export</source>
+            <translation>Экспорттау</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Сурет хост растауына сәйкес келмейді.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Суреттің мерзімі біткен немесе ол арнада жоқ.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Сурет қоймасын жасау мүмкін болмады.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Жарамсыз бұғатталған құрылғы.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Арна хабарының жарамсыз мерзімі.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Сақталған қашықтан басқару жарамсыз.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Жергілікті арна дайын емес.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Маман</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Хакер</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Диверсант</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Жабдықтаушы</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Алыстан тірілту</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Мұнараны қолға түсіру</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Қабырғадан өткізіп сканерлеу</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Топты қалқанмен қорғау</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Жақын мұнараларды өшіру</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Қуат пен жөндеуді қалпына келтіру</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Ғимараттар</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Айырбас</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Әр ойыншы кездейсоқ таңдалған бір картаны айырбастайды.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Азық азайып барады. Сыртта бізді не күтіп тұр?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Сандар мен таңбаларды ата</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Жарық жыпылықтауын қайтала</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Белгіленген зеңбіректі істен шығар</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Білдірмей жақындап, залалсыздандыр. Атыс дрондарды тартады.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Бұру</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Қозғал, көзде және қарсыласты белгілеу үшін түрт</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Алғаш оқ атқанда қорғанысың жойылады</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Киім шкафы</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Аватар</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Киім</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Негізгі түс</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Қосымша түс</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Тері түсі</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Аксессуарлар</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Қалам</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Барлығы</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Интерактивті жиһаз</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Аймақ бос емес</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Оралған күзетшілер</translation>
         </message>
         <message>
             <source>All guards in use</source>

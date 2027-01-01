@@ -224,24 +224,24 @@ bool LocalChannel::addExternal(const QString& providerId, const QString& endpoin
 }
 
 void LocalChannel::probeExternal(const QString& address, quint16 mumblePort, quint16 teamSpeakPort) {
-    auto* socket = new QSslSocket(this);
-    direct_ = socket;
-    socket->setReadBufferSize(65542);
     // Discovery sends no identity, password or application data. The selected
     // adapter performs authentication and verifies the saved server key.
-    socket->setPeerVerifyMode(QSslSocket::VerifyNone);
+    auto config = QSslConfiguration::defaultConfiguration();
+    config.setPeerVerifyMode(QSslSocket::VerifyNone);
+    auto* socket = new RoomSocket(this, networkThread(), config, {}, {}, RoomSocket::Mode::Probe);
+    direct_ = socket;
     const auto complete = [this, socket, address, mumblePort, teamSpeakPort](bool mumble) {
         if (direct_ != socket) return;
         finishDirect();
         if (mumble) addMumble(externalEndpoint(address, mumblePort));
         else addTeamSpeak(externalEndpoint(address, teamSpeakPort));
     };
-    connect(socket, &QSslSocket::readyRead, this, [socket, complete] {
+    connect(socket, &RoomSocket::readyRead, this, [socket, complete] {
         if (socket->bytesAvailable() < 6) return;
         complete(mumbleGreeting(socket->peek(6)));
     });
-    connect(socket, &QSslSocket::errorOccurred, this, [complete] { complete(false); });
-    connect(socket, &QSslSocket::disconnected, this, [complete] { complete(false); });
+    connect(socket, &RoomSocket::errorOccurred, this, [complete] { complete(false); });
+    connect(socket, &RoomSocket::disconnected, this, [complete] { complete(false); });
     QTimer::singleShot(1500, socket, [complete] { complete(false); });
     connectEndpoint(socket, address, mumblePort, QAbstractSocket::AnyIPProtocol);
     emit stateChanged();
@@ -344,7 +344,7 @@ bool LocalChannel::joinExternal(const QString& id, const QString& suppliedPasswo
         c->passwordRequired = false; c->voice = true; c->access = "connecting";
         c->password = serverPassword; c->rememberPassword = remember;
         joinedHostId_ = id; selectChat(id);
-        externalTimer_.start(10);
+        startExternalAudio();
         emit stateChanged(); emit hostsChanged();
         return true;
     } catch (const std::exception& e) { return setStatus(QString::fromUtf8(e.what()), false); }
@@ -352,7 +352,18 @@ bool LocalChannel::joinExternal(const QString& id, const QString& suppliedPasswo
 
 void LocalChannel::disconnectExternal() {
     if (!external_) return;
-    externalTimer_.stop();
+    // Finish the bounded poll before the provider releases its native handle.
+    // The media thread never waits for a UI callback.
+    if (auto* timer=std::exchange(externalTimer_,nullptr)) {
+        QMetaObject::invokeMethod(timer,[timer] {
+            timer->stop();
+            timer->deleteLater();
+        },Qt::BlockingQueuedConnection);
+    }
+    {
+        const std::lock_guard lock(voicePort_->lock);
+        voicePort_->capture={};
+    }
     external_.reset();
     if (const auto active = clients_.value(joinedHostId_); active && active->external()) joinedHostId_.clear();
     for (const auto& c : clients_) if (c->external()) {
@@ -362,15 +373,43 @@ void LocalChannel::disconnectExternal() {
     emit chatChanged(); emit participantsChanged(); emit hostsChanged(); emit stateChanged();
 }
 
-void LocalChannel::pollExternal() {
-    if (!external_) return;
-    const auto connection = external_;
-    auto& buffer = connection->buffer;
-    if (session_.deafened()) connection->audioSequences.clear();
+void LocalChannel::refreshExternalAudio() {
+    QHash<QString,QString> audible;
+    const auto c=clients_.value(joinedHostId_);
+    if (external_->connected && c && c->external() && c->voice && !session_.deafened()) {
+        const auto self=ownId();
+        for (const auto& entry:c->members) {
+            const auto member=entry.toMap();
+            const auto id=member.value("id").toString();
+            if (!id.isEmpty() && id!=self && !member.value("muted").toBool())
+                audible.insert(member.value("providerClient").toString(),id);
+        }
+    }
+    const std::lock_guard lock(external_->mediaLock);
+    if (external_->audible==audible) return;
+    for (auto it=external_->audioSequences.begin();it!=external_->audioSequences.end();) {
+        if (audible.value(it.key())!=it->peer) it=external_->audioSequences.erase(it);
+        else ++it;
+    }
+    external_->audible=std::move(audible);
+}
+
+void LocalChannel::pollExternal(const std::shared_ptr<ExternalVoice>& connection) {
+    const std::lock_guard lock(connection->mediaLock);
+    if (connection->waitingForRoster) return;
+    auto& buffer=connection->buffer;
+    const auto deliver=[&](const QString& id,const QByteArray& data,int missing,int samples,bool last) {
+        const std::lock_guard guard(voicePort_->lock);
+        if (voicePort_->playback) voicePort_->playback(id,data,missing,samples,last);
+        else QMetaObject::invokeMethod(this,[this,weak=std::weak_ptr(connection),id,data,missing,samples,last] {
+            if (external_ && external_==weak.lock() && !session_.deafened())
+                emit audioReceived(id,data,missing,samples,last);
+        },Qt::QueuedConnection);
+    };
     const bool mumble = connection->provider == "mumble";
     const int quantum = mumble ? 480 : 960;
     const auto flush = [&](const QString& clientId, bool full = false) {
-        while (external_ == connection && connection->connected && !session_.deafened()) {
+        while (true) {
             auto it = connection->audioSequences.find(clientId);
             if (it == connection->audioSequences.end() || it->pending.isEmpty()) return;
             auto& stream = *it;
@@ -388,16 +427,30 @@ void LocalChannel::pollExternal() {
             full = false;
             // A completed talk burst cannot lose frames during its following silence.
             stream.ended = last;
-            if (!payload.isEmpty() && (mumble || payload.size() > 1)) emit audioReceived(peer, payload, missing, quantum, last);
-            else if (mumble && last) emit audioReceived(peer, {}, 0, quantum, true);
+            if (!payload.isEmpty() && (mumble || payload.size() > 1)) deliver(peer, payload, missing, quantum, last);
+            else if (mumble && last) deliver(peer, {}, 0, quantum, true);
         }
     };
-    // Limit each GUI dispatch. Audio packets cannot indefinitely starve input or paint events.
-    for (int i = 0; i < 128 && external_ == connection; ++i) {
+    // Bound a batch so that one bridge cannot starve the room's other transports.
+    for (int i = 0; i < 128; ++i) {
         const auto size = ss_ts_next(connection->handle, reinterpret_cast<uint8_t*>(buffer.data()), size_t(buffer.size()));
         if (size <= 0) break;
-        if (buffer[0] == 1) externalEvent(QJsonDocument::fromJson(buffer.mid(1, size - 1)).object());
-        else if (connection->connected && ((mumble && buffer[0] == 3 && size >= 14)
+        if (buffer[0] == 1) {
+            const auto event=QJsonDocument::fromJson(buffer.mid(1,size-1)).object();
+            const auto type=event.value("type").toString();
+            // Never play a new channel's packets under an old roster.
+            const bool barrier=type=="state" || type=="closed" || type=="reconnecting";
+            connection->waitingForRoster=barrier;
+            QMetaObject::invokeMethod(this,[this,event,barrier,weak=std::weak_ptr(connection)] {
+                if (!external_ || external_!=weak.lock()) return;
+                externalEvent(event);
+                if (barrier && external_ && external_==weak.lock()) {
+                    const std::lock_guard guard(external_->mediaLock);
+                    external_->waitingForRoster=false;
+                }
+            },Qt::QueuedConnection);
+            if (barrier) break;
+        } else if (!connection->audible.isEmpty() && ((mumble && buffer[0] == 3 && size >= 14)
             || (!mumble && buffer[0] == 2 && size >= 6 && (buffer[5] == 4 || buffer[5] == 5)))) {
             const auto* bytes = reinterpret_cast<const uchar*>(buffer.constData());
             const auto clientId = QString::number(mumble ? qFromBigEndian<quint32>(bytes + 1) : qFromBigEndian<quint16>(bytes + 1));
@@ -407,38 +460,31 @@ void LocalChannel::pollExternal() {
                 reinterpret_cast<const unsigned char*>(payload.constData()), int(payload.size()), 48000);
             if (mumble && ((!payload.isEmpty() && (samples < 480 || samples > 5760 || samples % 480 != 0))
                 || (payload.isEmpty() && !last))) continue;
-            const auto c = clients_.value(joinedHostId_);
-            if (!c || !c->external() || !c->voice || session_.deafened()) continue;
-            for (const auto& value : c->members) {
-                const auto member = value.toMap();
-                if (member.value("providerClient") == clientId && member.value("id").toString() != ownId()
-                    && !member.value("muted").toBool()) {
-                    const quint64 sequence = mumble ? qFromBigEndian<quint64>(bytes + 5) : qFromBigEndian<quint16>(bytes + 3);
-                    if (sequence > quint64(std::numeric_limits<qint64>::max() - 65536)) break;
-                    const auto now = controlClock_.elapsed();
-                    auto& stream = connection->audioSequences[clientId];
-                    if (now - stream.received >= 2000) stream = {};
-                    const auto serial = mumble ? qint64(sequence) : stream.highest < 0 ? qint64(sequence) + 65536
-                        : stream.highest + qint16(sequence - quint16(stream.highest));
-                    // An empty Mumble end marker consumes no audio ticks. The
-                    // next burst may therefore start at exactly that sequence.
-                    const bool followsMarker = mumble && stream.ended && stream.lastTicks == 0
-                        && !payload.isEmpty() && serial == stream.delivered;
-                    const auto pending = stream.pending.constFind(serial);
-                    // If both arrive before the next playback dispatch, prefer
-                    // real audio over the zero-duration marker at that tick.
-                    const bool replacesMarker = mumble && !payload.isEmpty() && pending != stream.pending.cend()
-                        && pending->payload.isEmpty() && pending->last;
-                    if ((serial <= stream.delivered && !followsMarker)
-                        || (pending != stream.pending.cend() && !replacesMarker)) break;
-                    stream.peer = member.value("id").toString();
-                    stream.highest = std::max(stream.highest, serial);
-                    stream.received = now;
-                    stream.pending.insert(serial, {payload, now, mumble ? samples / 480 : 1, last});
-                    if (stream.pending.size() > 6) flush(clientId, true);
-                    break;
-                }
-            }
+            const auto peer=connection->audible.value(clientId);
+            if (peer.isEmpty()) continue;
+            const quint64 sequence = mumble ? qFromBigEndian<quint64>(bytes + 5) : qFromBigEndian<quint16>(bytes + 3);
+            if (sequence > quint64(std::numeric_limits<qint64>::max() - 65536)) continue;
+            const auto now = controlClock_.elapsed();
+            auto& stream = connection->audioSequences[clientId];
+            if (now - stream.received >= 2000) stream = {};
+            const auto serial = mumble ? qint64(sequence) : stream.highest < 0 ? qint64(sequence) + 65536
+                : stream.highest + qint16(sequence - quint16(stream.highest));
+            // An empty Mumble end marker consumes no audio ticks. The
+            // next burst may therefore start at exactly that sequence.
+            const bool followsMarker = mumble && stream.ended && stream.lastTicks == 0
+                && !payload.isEmpty() && serial == stream.delivered;
+            const auto pending = stream.pending.constFind(serial);
+            // If both arrive before the next playback dispatch, prefer
+            // real audio over the zero-duration marker at that tick.
+            const bool replacesMarker = mumble && !payload.isEmpty() && pending != stream.pending.cend()
+                && pending->payload.isEmpty() && pending->last;
+            if ((serial <= stream.delivered && !followsMarker)
+                || (pending != stream.pending.cend() && !replacesMarker)) continue;
+            stream.peer = peer;
+            stream.highest = std::max(stream.highest, serial);
+            stream.received = now;
+            stream.pending.insert(serial, {payload, now, mumble ? samples / 480 : 1, last});
+            if (stream.pending.size() > 6) flush(clientId, true);
         }
     }
     for (const auto& clientId : connection->audioSequences.keys()) flush(clientId);
@@ -474,7 +520,10 @@ void LocalChannel::externalState(const QJsonObject& state) {
     }
     connection->active = externalId(connection->id, "channel", active);
     const bool channelChanged = previous != connection->active;
-    if (channelChanged) connection->audioSequences.clear();
+    if (channelChanged) {
+        const std::lock_guard lock(connection->mediaLock);
+        connection->audioSequences.clear();
+    }
     if (!first && channelChanged && wasJoined) emit channelEvent("leave", ChatContent::membershipText("left", externalUserName()));
     joinedHostId_ = connection->active;
     QJsonObject next = savedChannels_;
@@ -498,14 +547,6 @@ void LocalChannel::externalState(const QJsonObject& state) {
         profiles.insert(peer, QJsonObject{{"name", externalName(member.value("name").toString())}, {"avatarId", avatar}, {"provider", squadSpeak ? QString{} : connection->provider}});
     }
     connection->state.insert("members", members);
-    QSet<QString> connectedClients;
-    for (const auto& value : members) {
-        const auto member = value.toObject();
-        if (member.value("channel") == active && !member.value("inputMuted").toBool())
-            connectedClients.insert(member.value("id").toString());
-    }
-    for (auto it = connection->audioSequences.begin(); it != connection->audioSequences.end();)
-        if (!connectedClients.contains(it.key())) it = connection->audioSequences.erase(it); else ++it;
     for (const auto& value : channels) {
         const auto info = value.toObject();
         const auto channel = info.value("id").toString();
@@ -602,7 +643,7 @@ void LocalChannel::externalEvent(const QJsonObject& event) {
     if (type == "identity") { if (event.value("value").isObject()) saveTeamSpeakIdentity(event.value("value").toObject()); return; }
     if (type == "reconnecting") {
         external_->connected = false; external_->movePending = false; external_->sendingAudio = false;
-        external_->audioSequences.clear(); external_->lastPresence = {};
+        external_->lastPresence = {};
         for (const auto& c : clients_) if (c->external()) { c->accepted = false; c->access = "connecting"; c->members.clear(); }
         emit stateChanged(); emit hostsChanged(); emit participantsChanged(); return;
     }

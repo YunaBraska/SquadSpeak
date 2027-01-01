@@ -3,9 +3,9 @@
 #include "arcade.hpp"
 #include <QVarLengthArray>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
-#include <queue>
 
 namespace {
 struct Cost { int gold,wood,ticks; };
@@ -39,7 +39,16 @@ constexpr Fighter fighters[]={
 constexpr int guardArmour=3, cavalryBonus=9, bowReach=1, blastRadius=2, healInterval=2, siegeBonus=18;
 constexpr int specialistBonus[]={0,guardArmour,cavalryBonus,bowReach,blastRadius,healInterval,siegeBonus};
 constexpr Cost repair{0,12,15};
-constexpr int trainingSlots=3, woodBonus=2;
+constexpr int trainingSlots=3, woodBonus=2, mineLoads=160, treeLoads=90;
+constexpr bool studied(int tech,int kind) {return (tech & (1<<kind))!=0;}
+// A blockade leaves a small fallback income. The HUD projects exactly
+// the same delivery as the host. Statue tribute is paid separately.
+int yieldPerLoad(const F::Town& town,int resource,bool blocked,int sawmill) {
+    const auto& route=town.haul[resource];
+    if(route.resource<0 || blocked) return 2;
+    const bool efficient=route.outpost || (resource==1 && route.hub==sawmill);
+    return (studied(town.tech,F::Castle)?10:7)+(efficient?woodBonus:0);
+}
 bool recruitsFighters(int site) {
     return std::any_of(std::begin(fighters)+1,std::end(fighters),[site](auto f){return f.site==site;});
 }
@@ -63,7 +72,6 @@ constexpr int siteCount=std::size(buildings), unitCount=std::size(fighters);
 constexpr int maxSites=[] { int total=0; for(auto b:buildings) total+=b.limit; return total; }();
 constexpr int keepCapacity=20;
 constexpr int maxPopulation=9+6*buildings[F::Mill].limit+keepCapacity*buildings[F::Keep].limit;
-constexpr bool studied(int tech,int kind) {return (tech & (1<<kind))!=0;}
 double distance(QPointF a,QPointF b) { return std::hypot(a.x()-b.x(),a.y()-b.y()); }
 QJsonArray price(Cost cost) { return {cost.gold,cost.wood,cost.ticks}; }
 }
@@ -202,28 +210,38 @@ void Frontier::setup(Arcade& a) {
         spawn(s,Soldier,base+sign);
         spawn(s,Knight,base+sign*(1-width));
     }
+    // A coastal scout can see across a channel. Do not leave a buildable
+    // islet that could later become a capital unreachable by land armies.
+    auto& approach=towns.front().approach;
+    approach=routesTo(towns.front().home);
     deposits.fill(0,ground.size());
-    for(int i=0;i<ground.size();++i)
-        deposits[i]=ground[i]=='M'?160:ground[i]=='F'?90:0;
+    for(int i=0;i<ground.size();++i) {
+        if(approach[i]<0 && !barrier(i)) ground[i]='W';
+        deposits[i]=ground[i]=='M'?mineLoads:ground[i]=='F'?treeLoads:0;
+    }
     for(int s=0;s<towns.size();++s) assignHaul(s);
     for (auto& mask:fog) mask.fill('?',ground.size());
     sight();
 }
 
-void Frontier::sight() {
-    for (auto& map : knownTerrain) map = {};
+void Frontier::sight(int sides) {
     // Terrain uses ASCII tile codes. Lower-case tiles retain explored ground.
     // Work on contiguous rows and detach each mask only once per update.
-    QChar* masks[]={fog[0].data(),fog[1].data()};
+    QChar* masks[2]={};
     const QChar* terrain=ground.constData();
-    for (auto* mask:masks)
+    for(int side=0;side<2;++side) {
+        if(!(sides & (1<<side))) continue;
+        knownTerrain[side]={};
+        auto* mask=masks[side]=fog[side].data();
         for(int i=0;i<ground.size();++i) {
             const auto code=mask[i].unicode();
             if(code>=u'A' && code<=u'Z') mask[i]=QChar(char16_t(code+u'a'-u'A'));
         }
+    }
     const auto reveal=[&](int owner,int cell,int r){
-        const int cx=cell%width, cy=cell/width;
         auto* mask=masks[owner%2];
+        if(!mask) return;
+        const int cx=cell%width, cy=cell/width;
         for(int y=std::max(0,cy-r);y<=std::min(cy+r,height-1);++y) {
             const int dy=y-cy, span=int(std::sqrt(r*r-dy*dy));
             const int start=y*width+std::max(0,cx-span);
@@ -240,28 +258,43 @@ void Frontier::sight() {
 }
 
 // One reverse search per destination, shared by everyone in the group.
-// Fixed water and ridges are impassable. Breakable gates are resolved on contact.
-QVector<int> Frontier::routesTo(int goal) const {
+// Normal orders use bridges. A deliberate crossing can use surveyed water,
+// never ridges. Keep amphibious paths out of the cached dry castle approach.
+QVector<int> Frontier::routesTo(int goal,int navalSide) const {
+    const auto passable=[&](int at) {
+        return !barrier(at) || (navalSide>=0 && ground[at]=='W' && fog[navalSide][at]!='?');
+    };
     QVector<int> next(ground.size(),-1), cost(ground.size(),std::numeric_limits<int>::max());
-    using Entry=std::pair<int,int>;
-    std::priority_queue<Entry,std::vector<Entry>,std::greater<Entry>> queue;
+    // A step costs at most one diagonal plus the water surcharge. Only
+    // that many future distances can be pending at once (Dial's algorithm).
+    constexpr int straight=10, diagonalCost=14, water=5, window=diagonalCost+water+1;
+    std::array<QVarLengthArray<int,64>,window> pending;
     cost[goal]=0;
     next[goal]=goal;
-    queue.emplace(0,goal);
-    while(!queue.empty()) {
-        const auto [d,cell]=queue.top();
-        queue.pop();
+    pending[0].append(goal);
+    int d=0, last=0;
+    while(d<=last) {
+        auto& current=pending[d%window];
+        if(current.isEmpty()) { ++d; continue; }
+        const int cell=current.back();
+        current.pop_back();
         if(d!=cost[cell]) continue;
         for(int dy=-1;dy<=1;++dy) for(int dx=-1;dx<=1;++dx) {
             const int x=cell%width+dx, n=cell+dy*width+dx;
-            if(x<0 || x>=width || n<0 || n>=ground.size() || barrier(n)) continue;
+            if(x<0 || x>=width || n<0 || n>=ground.size() || !passable(n)) continue;
             const bool diagonal=dx && dy;
-            const int value=d+(diagonal?14:10);
-            if(value>=cost[n]) continue;
-            if(diagonal && (barrier(cell+dx) || barrier(cell+dy*width))) continue;
+            const int value=d+(diagonal?diagonalCost:straight)+(ground[n]=='W'?water:0);
+            if(value>cost[n]) continue;
+            if(diagonal && (!passable(cell+dx) || !passable(cell+dy*width))) continue;
+            // Equal routes keep the first predecessor by distance, then index.
+            if(value==cost[n]) {
+                if(d==cost[next[n]] && cell<next[n]) next[n]=cell;
+                continue;
+            }
             cost[n]=value;
             next[n]=cell;
-            queue.emplace(value,n);
+            pending[value%window].append(n);
+            last=std::max(last,value);
         }
     }
     return next;
@@ -432,7 +465,11 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
         t.specialists|=1<<kind;
         return true;
     }
-    if(cell<0 || cell>=ground.size() || barrier(cell)) return false;
+    const auto navigate=[&](int at) {
+        return at>=0 && at<ground.size() && (!barrier(at) ||
+            (op=="move" && ground[at]=='W' && studied(t.tech,Sawmill) && fog[s%2][at]!='?'));
+    };
+    if(!navigate(cell)) return false;
     if(op=="divert" && in.size()==2) {
         for(int k=0;k<2;++k) if(t.haul[k].resource==cell) return assignHaul(s,k);
         return false;
@@ -455,21 +492,22 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
     if(op=="move" && in.size()==4+flank+hold) {
         if(hold && (flank || !in["guard"].toBool())) return false;
         const int via=in["via"].toInt(-1);
-        if(flank && (via<0 || via>=ground.size() || barrier(via) || via==cell)) return false;
+        if(flank && (!navigate(via) || via==cell)) return false;
         const int id=in["id"].toInt(-1);
         if(id<0 || kind<0 || kind>=unitCount || (id && kind)) return false;
         bool found=false;
-        QVector<int> local;
+        QVector<int> local, landing;
+        const bool naval=ground[cell]=='W' || (flank && ground[via]=='W');
         auto town=std::find_if(towns.begin(),towns.end(),[cell](const Town& v){return v.home==cell;});
-        auto& next=town==towns.end()?local:town->approach;
+        auto& next=(naval || town==towns.end())?local:town->approach;
         // Route the second leg only once for the entire formation.
         QVector<int> approach;
         Troop second{};
         if(flank) {
-            if(next.isEmpty()) next=routesTo(cell);
+            if(next.isEmpty()) next=routesTo(cell,naval?s%2:-1);
             second.pos=point(via);
             if(!direct(second,cell,next)) return false;
-            approach=routesTo(via);
+            approach=routesTo(via,naval?s%2:-1);
         }
         // An automatic raid leaves one allied sentry. A direct player order
         // or a recall to defend the castle always moves the whole selection.
@@ -486,15 +524,17 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
         const int file=std::abs(advance.x())>std::abs(advance.y())?width:1;
         int rank=0;
         for(auto& u:troops) if(u.owner==s && u.id!=guard && (!id || id==u.id) && (!kind || kind==u.kind)) {
+            const bool landingOrder=!naval && ground[cellAt(u.pos)]=='W';
+            if(landingOrder && landing.isEmpty()) landing=routesTo(flank?via:cell,s%2);
             if(flank) {
-                if(direct(u,via,approach)) {
+                if(direct(u,via,landingOrder?landing:approach)) {
                     u.route=second.route+u.route;
                     found=true;
                 }
                 continue;
             }
             int post=cell;
-            if(hold && !id && cell!=monument && rank++>0 && rank<=5) {
+            if(hold && !naval && !id && cell!=monument && rank++>0 && rank<=5) {
                 const int offset=rank%2?-(rank/2):rank/2;
                 for(int j=offset;j;j+=j<0?1:-1) {
                     const int at=cell+j*file;
@@ -506,8 +546,8 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
                 }
             }
             if(u.target()==post) {u.guarding=hold;found=true;continue;}
-            if(next.isEmpty()) next=routesTo(cell);
-            if(direct(u,cell,next)) {
+            if(!landingOrder && next.isEmpty()) next=routesTo(cell,naval?s%2:-1);
+            if(direct(u,cell,landingOrder?landing:next)) {
                 if(post!=cell) u.route.prepend(post);
                 u.guarding=hold;
                 found=true;
@@ -547,7 +587,7 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
         const int time=studied(t.tech,Castle)?spec.price.ticks*4/5:spec.price.ticks;
         for(int at=std::min(cell,end);at<=std::max(cell,end);at+=step)
             sites.append({s,kind,at,spec.hp/2,Construct,a.clock+time});
-        sight();
+        sight(1<<(s%2));
         return true;
     }
     if(in.size()!=((op=="train" || op=="rally")?3:2)) return false;
@@ -588,7 +628,7 @@ bool Frontier::act(Arcade& a,int s,const QJsonObject& in) {
             const bool depot=b.kind==Keep || b.kind==Sawmill;
             sites.removeAt(&b-sites.data());
             if(depot) assignHaul(s);
-            sight();
+            sight(1<<(s%2));
             return true;
         }
         Task job;
@@ -869,16 +909,56 @@ bool Frontier::command(Arcade& a,int s) {
        b.hp*4<buildings[b.kind].hp*(fortify?3:2) && t.wood>=45 &&
        act(a,s,{{"op","repair"},{"cell",b.cell}})) return true;
     if(a.clock>=t.raid && !defending && (inbound<2 || garrison>=inbound+8)) {
+        // Large armies would trade reinforcements on six separate fronts.
+        // Leave the opening alone, then divide the line in two. Assign
+        // one lane in each half until a castle falls, then focus together.
+        const int pairs=a.capacity/2;
+        const bool combine=pairs>=4 && a.clock>=10*60*5;
+        const bool breached=combine && lastDefeat>0;
+        int flank=s/2;
+        if(combine && !breached) {
+            const int split=pairs/2;
+            const int start=flank%2==0 ? 0 : split;
+            const int end=flank%2==0 ? split : pairs;
+            flank=start+int(a.botSeed%(end-start));
+        }
+        // Opposing villages are mirrored. Sweep adjacent villages from one
+        // edge. If the front holds for six minutes, try the other approach.
+        constexpr int siegeTicks=6*60*5;
+        const int stalled=(a.clock-lastDefeat)/siegeTicks;
+        const bool reverse=side==int((a.botSeed+stalled)&1);
         int target=-1;
-        for(int k=0;k<a.capacity/2;++k) {
-            const int i=((s/2+k)%(a.capacity/2))*2+1-side;
+        for(int k=0;k<pairs;++k) {
+            const int lane=breached ? (reverse ? pairs-1-k : k) : (flank+k)%pairs;
+            const int i=lane*2+1-side;
             if(towns[i].alive) {target=towns[i].home;break;}
         }
         const int muster=(bold?10:12)+(siege && !engines?3:0);
         if(target>=0 && army>=muster) {
             if(outlying>=0 && !engines && bold) target=outlying;
             if(march(target)) {
-                if(engines && strongpoint>=0) changed|=march(strongpoint,Catapult);
+                if(!combine && engines && strongpoint>=0) changed|=march(strongpoint,Catapult);
+                // Split off bow crews for a crossing away from the exposed
+                // centre. Never infer a landing from unseen terrain or units.
+                if(archers && studied(t.tech,Sawmill) && (siege || !fortify)) {
+                    const auto end=point(outlying<0?target:outlying);
+                    const auto axis=end-home;
+                    const double length2=QPointF::dotProduct(axis,axis);
+                    int launch=-1;
+                    double best=0;
+                    for(int at=0;at<ground.size();++at) {
+                        if(fog[side][at]!='W' && fog[side][at]!='w') continue;
+                        const auto water=point(at);
+                        const double along=QPointF::dotProduct(water-home,axis);
+                        if(along<.3*length2 || along>.7*length2) continue;
+                        const double flank=distance(water,point(monument));
+                        if(flank<4 || (strongpoint>=0 && distance(water,point(strongpoint))<4)) continue;
+                        const double score=distance(home,water)+distance(water,end);
+                        if(launch<0 || score<best) {launch=at;best=score;}
+                    }
+                    if(launch>=0) changed|=act(a,s,{{"op","move"},{"id",0},{"kind",Archer},
+                        {"cell",outlying<0?target:outlying},{"via",launch}});
+                }
                 // Split mobile troops off only when a visible flank leads
                 // past a known fortification. The rest keep their objective.
                 if(strongpoint>=0 && outlying>=0 && !fortify) {
@@ -924,7 +1004,8 @@ bool Frontier::command(Arcade& a,int s) {
 }
 
 bool Frontier::tick(Arcade& a) {
-    bool changed=false, updateSight=false;
+    bool changed=false;
+    int changedSight=0;
     shots.clear();
     // Allies share vision. Dispatch the nearest available scout once per side.
     const auto centre=point(monument);
@@ -955,15 +1036,13 @@ bool Frontier::tick(Arcade& a) {
             const bool mining=i<t.miners;
             const auto route=t.haul[mining?0:1];
             const bool blocked=blockaded(s,route);
-            // Scavenging keeps a besieged settlement capable of rebuilding.
-            const int amount=route.resource<0 || blocked ? 2 : (studied(t.tech,Castle)?10:7)+(route.outpost?woodBonus:0);
+            const int amount=yieldPerLoad(t,mining?0:1,blocked,mining?-1:woodDepot(s));
             const int tribute=tributeSide==s%2 ? 1 : 0;
-            const int bonus=!mining && !blocked && route.resource>=0 && route.hub==woodDepot(s)?woodBonus:0;
             const int gold=std::min(9999-t.gold,tribute+(mining?amount:0));
-            const int wood=std::min(9999-t.wood,tribute+(mining?0:amount+bonus));
+            const int wood=std::min(9999-t.wood,tribute+(mining?0:amount));
             if(!blocked && route.resource>=0 && !--deposits[route.resource]) {
                 ground[route.resource]='G';
-                updateSight=true;
+                changedSight=3;
                 for(int owner=0;owner<towns.size();++owner) {
                     const auto& haul=towns[owner].haul;
                     if(haul[0].resource==route.resource || haul[1].resource==route.resource) assignHaul(owner);
@@ -997,7 +1076,7 @@ bool Frontier::tick(Arcade& a) {
                     else {
                         spawn(b.owner,kind,b.cell);
                         if(b.rally>=0) direct(troops.last(),b.rally,routesTo(b.rally));
-                        updateSight=true;
+                        changedSight|=1<<(b.owner%2);
                     }
                     if(!b.recruits.isEmpty()) {
                         b.due=a.clock+fighters[b.recruits.first()].price.ticks;
@@ -1048,13 +1127,17 @@ bool Frontier::tick(Arcade& a) {
             for(int x=std::max(0,int(p.x()-r-1)/span);x<=right;++x)
                 for(int i=heads[2*(y*stride+x)+team];i>=0;i=nextUnit[i]) visit(troops[i]);
     };
-    QVarLengthArray<Site*,maxSites*6> sitesBySide[2];
+    // Sight is shared until the end of combat. An earlier hit can still
+    // destroy a visible building before the next fighter acts.
+    QVarLengthArray<Site*,maxSites*6> visibleTargets[2];
     QVarLengthArray<QPointF,buildings[Wall].limit*6> walls[2];
     for(auto& b:sites) {
-        sitesBySide[b.owner%2].append(&b);
-        if(b.kind==Wall && b.hp>0 && b.job!=Construct) walls[b.owner%2].append(point(b.cell));
+        if(b.hp<=0) continue;
+        const int side=b.owner%2;
+        if(fog[1-side].at(b.cell).isUpper()) visibleTargets[1-side].append(&b);
+        if(b.kind==Wall && b.job!=Construct) walls[side].append(point(b.cell));
     }
-    // Alternate who moves first. A group can cross the river only at bridges.
+    // Alternate initiative. Exposed boats trade mobility for a less predictable approach.
     for(int i=0;i<troops.size();++i) {
         auto& u=troops[(a.clock&1)?i:troops.size()-1-i];
         if(u.hp<=0) continue;
@@ -1080,17 +1163,18 @@ bool Frontier::tick(Arcade& a) {
         Site* target=nullptr;
         // A selected building takes precedence over a closer distraction.
         // Catapults can fire past a screen. They still need a sighted target.
-        if(!healer && u.kind==Catapult) for(auto* b:sitesBySide[1-side]) {
-            if(b->hp<=0 || !fog[side][b->cell].isUpper()) continue;
+        if(u.kind==Catapult) for(auto* b:visibleTargets[side]) {
+            if(b->hp<=0) continue;
             if(u.target()==b->cell && distance(point(b->cell),u.pos)<reach) {target=b;break;}
             if(engage(point(b->cell))) target=b;
         }
         if(!target) nearby(u.pos,healer?side:1-side,reach,[&](Troop& v){
             if(v.hp<=0 || v.id==u.id || (healer && v.hp>=fighters[v.kind].hp)) return;
+            if(!healer && !fog[side].at(cellAt(v.pos)).isUpper()) return;
             if(engage(v.pos,rival && v.id<rival->id)) rival=&v;
         });
-        if(!healer && !rival && !target) for(auto* b:sitesBySide[1-side])
-            if(b->hp>0 && fog[side][b->cell].isUpper() && engage(point(b->cell))) target=b;
+        if(!healer && !rival && u.kind!=Catapult) for(auto* b:visibleTargets[side])
+            if(b->hp>0 && engage(point(b->cell))) target=b;
         if(rival || target) {
             if(u.nextHit>a.clock) continue;
             const int where=rival?cellAt(rival->pos):target->cell;
@@ -1139,7 +1223,7 @@ bool Frontier::tick(Arcade& a) {
         } else if(!u.route.isEmpty()) {
             const auto before=u.pos;
             const int previous=cellAt(u.pos);
-            double step=.87*(spec.speed+(advanced && u.kind==Knight?.08:0));
+            double step=ground[previous]=='W' ? .18 : .87*(spec.speed+(advanced && u.kind==Knight?.08:0));
             while(step>0 && !u.route.isEmpty()) {
                 // A gate opens to allies. Even a healer cannot walk through an
                 // enemy gate. Avoid recalculating the entire map on every build.
@@ -1163,13 +1247,14 @@ bool Frontier::tick(Arcade& a) {
                 u.route.removeLast();
                 step-=d;
                 if(u.route.isEmpty()) {
+                    if(ground[cell]=='W') break;
                     const int free=openCell(cell,u.id);
                     if(free!=cell) u.route.append(free);
                     break;
                 }
             }
             changed|=before!=u.pos;
-            if(previous!=cellAt(u.pos)) updateSight=true;
+            if(previous!=cellAt(u.pos)) changedSight|=1<<side;
         }
     }
     for(const auto& ruin:std::as_const(sites)) if(ruin.hp<=0 && ruin.kind==Castle) {
@@ -1180,8 +1265,15 @@ bool Frontier::tick(Arcade& a) {
             town.home=keep.cell;
             town.approach.clear();
             town.alive=true;
-            updateSight=true;
+            changedSight=3;
             break;
+        }
+        if(!town.alive) lastDefeat=a.clock;
+        // Stop sending reinforcements to ruins. Leave human orders intact.
+        for(auto& u:troops) {
+            if(u.owner%2==ruin.owner%2 || u.guarding || u.target()!=ruin.cell || !a.bot(u.owner)) continue;
+            u.route.clear();
+            towns[u.owner].raid=a.clock;
         }
     }
     const int oldClaim=claim, oldHolder=holder;
@@ -1207,7 +1299,7 @@ bool Frontier::tick(Arcade& a) {
     if(claim==-capturePoints) holder=1;
     changed |= oldClaim!=claim || oldHolder!=holder;
     if(!changed) return false;
-    if(troops.removeIf([&](const Troop& u){return u.hp<=0 || !towns[u.owner].alive;})) updateSight=true;
+    if(troops.removeIf([&](const Troop& u){return u.hp<=0 || !towns[u.owner].alive;})) changedSight=3;
     int lostDepots=0;
     if(sites.removeIf([&](const Site& b){
         if(b.hp>0 && towns[b.owner].alive) return false;
@@ -1215,7 +1307,7 @@ bool Frontier::tick(Arcade& a) {
         return true;
     })) {
         for(int s=0;s<towns.size();++s) if((lostDepots>>s)&1) assignHaul(s);
-        updateSight=true;
+        changedSight=3;
     }
     int survivor[2]={-1,-1};
     for(int s=0;s<a.capacity;++s) if(towns[s].alive) survivor[s%2]=s;
@@ -1223,7 +1315,7 @@ bool Frontier::tick(Arcade& a) {
         a.finished=true;
         a.winner=std::max(survivor[0],survivor[1]);
     }
-    if(updateSight) sight();
+    if(changedSight) sight(changedSight);
     return true;
 }
 
@@ -1269,6 +1361,7 @@ QJsonObject Frontier::view(const Arcade& a,int s) const {
                      {"w",width},{"map",map},{"home",t.home},{"homes",homes},{"alive",alive},
                      {"sites",shown},{"units",units},{"gold",t.gold},{"wood",t.wood},{"workers",t.workers},
                      {"miners",t.miners},{"cap",limit(s)},{"pop",population(s)},{"tech",t.tech}};
+    if(studied(t.tech,Sawmill)) data.insert("boats",true);
     if(lost>=0) data.insert("lost",lost);
     if(pressure[0] && pressure[1] && mask[monument].isUpper())
         data.insert("pressure",std::clamp((100*pressure[0])/(pressure[0]+pressure[1]),1,99));
@@ -1287,7 +1380,14 @@ QJsonObject Frontier::view(const Arcade& a,int s) const {
     if(t.specialists) data.insert("specialists",t.specialists);
     if(const int i=offerIndex(t);i>=0 && t.alive && !a.finished)
         data.insert("offer",QJsonArray{disciplines[i],disciplines[i+1]});
-    if(const int depot=woodDepot(s);depot>=0) data.insert("depot",depot);
+    const int depot=woodDepot(s);
+    if(depot>=0) data.insert("depot",depot);
+    const auto reserve=[&](int k) {
+        const int at=t.haul[k].resource;
+        return at<0?0:int(deposits.at(at));
+    };
+    data.insert("supply",QJsonArray{reserve(0),reserve(1),yieldPerLoad(t,0,blocked&1,depot),
+                                    yieldPerLoad(t,1,blocked&2,depot)});
     if(paying(s%2)) data.insert("statueActive",true);
     if(a.finished) data.insert("results",results);
     return data;
@@ -1305,6 +1405,12 @@ bool Frontier::valid(const QJsonObject& d,int n,bool finished) {
        !number(d["tech"],0,(1<<Keep)-1) || d["homes"].toArray().size()!=n ||
        d["alive"].toArray().size()!=n || !d["sites"].isArray() || !d["units"].isArray() ||
        d["sites"].toArray().size()>n*maxSites || d["units"].toArray().size()>n*(maxPopulation-4)) return false;
+    if(d.contains("supply")) {
+        const auto supply=d["supply"].toArray();
+        if(supply.size()!=4 || !number(supply[0],0,mineLoads) || !number(supply[1],0,treeLoads) ||
+           !number(supply[2],2,10+woodBonus) || !number(supply[3],2,10+woodBonus)) return false;
+    }
+    if(d.contains("boats") && (!d["boats"].toBool() || !studied(d["tech"].toInt(),Sawmill))) return false;
     if(d.contains("lost") && !number(d["lost"],0,cells-1)) return false;
     const auto haul=d["haul"].toArray();
     if(haul.size()!=4 || (d.contains("blocked") && !number(d["blocked"],1,3))) return false;

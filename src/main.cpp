@@ -8,6 +8,7 @@
 #include "voice_session.hpp"
 #include "local_channel.hpp"
 #include "office_image.hpp"
+#include "portrait_image.hpp"
 #include "chat_content.hpp"
 #include "ptt_key.hpp"
 #include "radio_player.hpp"
@@ -18,9 +19,7 @@
 #ifdef SQUADSPEAK_UPDATES
 #include "app_updates.hpp"
 #endif
-#if defined(Q_OS_MACOS) || defined(Q_OS_IOS) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
 #include "system_appearance.hpp"
-#endif
 
 #include <QAccessibilityHints>
 #include <QApplication>
@@ -39,13 +38,13 @@
 #include <QSystemTrayIcon>
 #endif
 #ifdef Q_OS_IOS
+#include "ios_accessibility.hpp"
 #include <QImageReader>
 #endif
 #include <QPainter>
 #include <QPainterPath>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QQmlPropertyMap>
 #include <QScopeGuard>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -110,6 +109,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     RoomLinks roomLinks(app);
 #ifdef Q_OS_IOS
+    connectIosAccessibility();
     QImageReader::setAllocationLimit(128);
 #endif
     app.setApplicationName("SquadSpeak");
@@ -219,7 +219,7 @@ int main(int argc, char** argv) {
 #ifdef SQUADSPEAK_UPDATES
         AppUpdates updates(!arguments.isSet("smoke-test"));
 #endif
-        QQmlPropertyMap systemAppearance;
+        SystemAppearance systemAppearance;
 #if defined(Q_OS_MACOS) || defined(Q_OS_IOS) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
         observeSystemAppearance(systemAppearance, !arguments.isSet("smoke-test"));
 #else
@@ -241,6 +241,8 @@ int main(int argc, char** argv) {
         });
         QQmlApplicationEngine engine;
         engine.addImageProvider("office", new OfficeImageProvider);
+        engine.addImageProvider("portraits",
+            new PortraitImageProvider(QDir(QStringLiteral(":/qt/qml/SquadSpeak/ui/avatars"))));
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
         installArcadeTilt(systemAppearance);
 #endif
@@ -290,7 +292,7 @@ int main(int argc, char** argv) {
         updateReadiness();
         const auto updateVoice = [&audio, &channel, &session] {
             audio.setVoiceState(channel.joined() || !channel.audioSources().isEmpty(),
-                channel.joined() && session.transmissionAllowed(), session.pushToTalk(), channel.audioPacketLimit());
+                channel.microphoneMode(), session.pushToTalk(), channel.audioPacketLimit());
             audio.setDeafened(session.deafened());
         };
         QObject::connect(&channel, &LocalChannel::stateChanged, &audio, updateVoice);
@@ -298,9 +300,18 @@ int main(int argc, char** argv) {
         QObject::connect(&channel, &LocalChannel::participantsChanged, &audio, [&audio, &channel, updateVoice] {
             updateVoice(); audio.setParticipants(channel.audioSources(), channel.joinedHostId());
         });
-        QObject::connect(&channel, &LocalChannel::audioReceived, &audio, &AudioModel::receiveAudio);
+        // The local station can play independently of a busy window. While
+        // sharing a screen the channel still decides which source takes priority.
+        const auto updateMonitor = [&] {
+            audio.monitorRadio(radio, channel.listeningAtHome() && !channel.screenSharing()
+                ? channel.musicId() : QString{});
+        };
+        QObject::connect(&channel, &LocalChannel::participantsChanged, &audio, updateMonitor);
+        QObject::connect(&channel, &LocalChannel::stateChanged, &audio, updateMonitor);
+        QObject::connect(&channel, &LocalChannel::screenChanged, &audio, updateMonitor);
+        updateMonitor();
+        audio.bindTransport(channel);
         QObject::connect(&channel, &LocalChannel::contactsObserved, &audio, &AudioModel::observeContacts);
-        QObject::connect(&audio, &AudioModel::audioPacket, &channel, &LocalChannel::sendAudio);
         QObject::connect(&audio, &AudioModel::activityChanged, &channel, [&] {
             if (!audio.voiceSending()) channel.sendAudio({});
         });

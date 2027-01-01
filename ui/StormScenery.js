@@ -107,6 +107,15 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
       poly([xx,yy,R.x,R.y,bottom.x,bottom.y],i%2?'#20304b':'#303854')
      }
      plate(pts,h+.015,h-.085,['#49726b','#29434a','#35605a','#416859']);
+     // Thin streams spill over the lip of the suspended islands.
+     const stream=a[s%2?2:5],fall=height*deep*.21
+     const mist=g.createLinearGradient(0,stream.y,0,stream.y+fall)
+     mist.addColorStop(0,season===3?'#d8ceefff':'#c47cefff');mist.addColorStop(1,'#005bceef')
+     for(const offset of [-5,0,3]) {
+      const fx=stream.x+offset*scale,fy=stream.y,fw=scale*(offset===0?4:1.55)
+      poly([fx,fy,fx+fw,fy,fx+fw*1.7,fy+fall,fx-fw,fy+fall],mist)
+     }
+     Landscape.glow(g,stream.x,stream.y,14*scale,6*scale,"#a4faff",.74)
      const lawn=['#81aa7b','#609789','#b98456','#c3dfeb'][season]
      plate(oval(x,z,w*.94,d*.94,14),h+.032,h+.015,[lawn,'#59907d','#87b995']);
     }
@@ -123,7 +132,7 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
      for(const dx of [-.61,.61]){
       const u=project(x+r*dx,z+r,h-.08*s),v=project(x+r*dx,z+r,h-.16*s)
       line(u.x,u.y,v.x,v.y,'#6a5660',2.2*scale)
-      if(sun.light<.5)Landscape.glow(g,u.x,(u.y+v.y)*.5,9*scale,9*scale,"#ffbc5f",.74)
+      if(sun.light<1)Landscape.glow(g,u.x,(u.y+v.y)*.5,9*scale,9*scale,"#ffbc5f",.74*(1-sun.light))
       line(u.x,u.y,v.x,v.y,'#ffec9b',scale*1.35)
      }
      line(p.x,p.y,e.x,e.y,'#413950',scale*5);
@@ -203,7 +212,7 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
          box(px,a.z,.026,.026,a.h+.092,a.h,['#ffe8a3','#84574b','#52313f'])
          if(j===0 || j===9) {
           const lamp=project(px,a.z,a.h+.106)
-          if (sun.light<.5) Landscape.glow(g,lamp.x,lamp.y,9*scale,8*scale,"#ffb555",.78)
+          if (sun.light<1) Landscape.glow(g,lamp.x,lamp.y,9*scale,8*scale,"#ffb555",.78*(1-sun.light))
           ellipse(lamp.x,lamp.y,scale*2.1,scale*2.5,"#fff2b0")
          }
         }
@@ -260,12 +269,10 @@ function paint(g,width,height,seed,side,crossing,links,terrain,season=seed%4,sun
      stops.addColorStop(0,tones[0]);stops.addColorStop(.38,tones[1]);stops.addColorStop(.66,tones[2]);stops.addColorStop(1,tones[3]);g.fillStyle=stops;g.fillRect(0,0,width,height);
      g.save();
      g.fillStyle="#101b3c";g.globalAlpha=(1-sun.light)*.68;g.fillRect(0,0,width,height);g.globalAlpha=1
-     const night=sun.light<.35
-     const x=width*(.5+(night?sun.moonX:sun.x)*.36),y=height*(.18-.10*(night?sun.moonHeight:sun.height)),r=32*scale;
-     const halo=g.createRadialGradient(x,y,0,x,y,3*r);halo.addColorStop(0,'#ecfffada');halo.addColorStop(.33,'#57fffabe');halo.addColorStop(1,'#00efffff');g.fillStyle=halo;g.fillRect(x-3*r,y-3*r,6*r,6*r);
-     ellipse(x,y,r,r,sun.light>.35?'#fff4ca':'#d7edff');
-     if(sun.light<.35)ellipse(x+r*.36,y-r*.2,r*.76,r*.76,'#34466b');
-     if(sun.light<.55)for(let i=0;i<48;i++){let px=((i*.618)%1)*width,py=((i*.243)%1)*height*.4;ellipse(px,py,1,1,'#82fff6d1')}
+     Landscape.skyLights(g,sun,width*.5,width*.36,height*.18,height*.10,32*scale)
+     g.globalAlpha=1-sun.light
+     if(sun.light<1)for(let i=0;i<48;i++){let px=((i*.618)%1)*width,py=((i*.243)%1)*height*.4;ellipse(px,py,1,1,'#82fff6d1')}
+     g.globalAlpha=1
      for(let j=0;j<17;j++){
       const px=width*((j*.747)%1.3-.1),py=height*(.26+(j*.713)%1*.6),d=scale*(18+(j*57)%44)
       poly([px-d,py,px-d*.5,py-d*.1,px-d*.14,py-d*.32,px+d*.77,py-d*.12,px+d,py,px+d*.22,py+d,px-d*.25,py+d*.6],'#652d4263');

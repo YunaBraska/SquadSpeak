@@ -12,10 +12,6 @@
             <translation>回声消除无法处理音频</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>麦克风显示已关闭.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>输出不提供可用的音频格式.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>互联网访问</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>分享 my-channel.duckdns.org:%1 这样的 DNS 名称. 路由器或 DDNS 服务商会更新其 IP 地址; SquadSpeak 会在重新连接时再次解析名称.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>分享 my-room.duckdns.org:%1 这样的 DNS 名称. 路由器或 DDNS 服务商会更新其 IP 地址; SquadSpeak 会在重新连接时再次解析名称.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>减弱动态效果</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>动画头像</translation>
+            <source>Export</source>
+            <translation>导出</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>图像与主机回执不匹配。</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>图像已过期或不在频道中。</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>无法创建图像存储。</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>无效的已阻止设备。</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>频道消息有效期无效。</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>已保存的远程控制无效。</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>本地频道尚未就绪。</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>专家</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>黑客</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>爆破手</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>补给员</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>远程救起队友</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>接管一座炮塔</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>穿墙扫描</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>为小队提供护盾</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>瘫痪附近的炮塔</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>补充能量和维修次数</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>建筑</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>交易</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>双方各交换一张随机选中的牌。</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>食物快吃完了。外面有什么在等着我们？</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>说出数字和符号</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>重复闪光顺序</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>解除标记炮塔的武装</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>悄悄靠近即可解除武装。枪声会引来无人机。</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>旋转</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>移动、瞄准并点击标记对手</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>首次开火后保护结束</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>衣柜</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>头像</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>服装</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>主色</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>辅色</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>肤色</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>配饰</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>画笔</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>全部</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>可互动家具</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>区域已被占领</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>收回的守卫</translation>
         </message>
         <message>
             <source>All guards in use</source>

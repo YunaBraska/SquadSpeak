@@ -1,5 +1,6 @@
 #include "local_channel.hpp"
 #include "channel_wire.hpp"
+#include <QThread>
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <QCoreApplication>
@@ -33,20 +34,20 @@
 
 namespace {
 Q_LOGGING_CATEGORY(mediaLog, "squadspeak.media", QtWarningMsg)
-Q_LOGGING_CATEGORY(connectionLog, "squadspeak.connection", QtWarningMsg)
 constexpr int maximumPendingPeers = 32;
 constexpr qint64 maximumPermissionBytes = 16 * 1024 * 1024;
 constexpr std::array<int, 6> audioBitrates{128, 64, 32, 20, 12, 8};
-// Keep reliable audio bounded below the general write limit while RTP
-// bindings are established.
-constexpr qint64 maximumQueuedAudio = 128 * 1024;
+constexpr qint64 screenAudioHoldMs = 500;
 constexpr qsizetype primaryCapabilities = 32;
 const QStringList protocolCapabilities = [] {
     QStringList capabilities{
     QStringLiteral("room-management"), QStringLiteral("udp-audio"), QStringLiteral("udp-screen"), QStringLiteral("adaptive-audio"), QStringLiteral("audio-64"), QStringLiteral("audio-stereo"), QStringLiteral("screen-share"), QStringLiteral("screen-audio"),
     QStringLiteral("binary-chat"), QStringLiteral("office"), QStringLiteral("office-pets"), QStringLiteral("remote-control"), QStringLiteral("extended-retention"), QStringLiteral("private-chat"), QStringLiteral("channel-games")};
     capabilities.append("office-plan-parts");
+    capabilities.append("motion-zip");
     for (const auto& title : Arcade::titles()) capabilities.append(Arcade::protocols().value(title.id));
+    capabilities.append("office-partitions");
+    capabilities.append("office-doorframes");
     return capabilities;
 }();
 const QSet<QString> knownMessageTypes{
@@ -63,9 +64,6 @@ const QSet<QString> knownMessageTypes{
     QStringLiteral("rosterChunk"), QStringLiteral("rosterAck"), QStringLiteral("rosterEnd"), QStringLiteral("screenChunk"),
     QStringLiteral("screenMedia"), QStringLiteral("screenFrame"), QStringLiteral("screenHello"), QStringLiteral("screenLimit"), QStringLiteral("screenAck"),
     QStringLiteral("screenQuality"), QStringLiteral("screenAudio"), QStringLiteral("voiceLeave")};
-qint64 queuedBytes(const QSslSocket* socket) {
-    return socket->bytesToWrite() + socket->encryptedBytesToWrite();
-}
 
 QVariantList humanMembers(QVariantList members) {
     members.removeIf([](const auto& value) { return value.toMap().value("music").toBool(); });
@@ -84,6 +82,15 @@ struct LocalChannel::Relay final {
         int error;
         decoder.reset(opus_decoder_create(48000, 2, &error));
         if (!decoder) throw std::runtime_error(opus_strerror(error));
+    }
+    static std::array<QByteArray,audioBitrates.size()> encode(std::shared_ptr<Relay>& relay,
+            const QByteArray& packet,const std::array<bool,audioBitrates.size()>& needed,int missing) {
+        if (std::none_of(needed.begin()+1,needed.end(),[](bool lower){return lower;})) {
+            relay.reset();
+            return {packet};
+        }
+        if (!relay) relay=std::make_shared<Relay>();
+        return relay->packets(packet,needed,missing);
     }
     std::array<QByteArray, audioBitrates.size()> packets(const QByteArray& source, const std::array<bool, audioBitrates.size()>& needed, int missing) {
         std::array<QByteArray, audioBitrates.size()> result; result[0] = source;
@@ -115,6 +122,179 @@ struct LocalChannel::Relay final {
         return result;
     }
 };
+
+// The control thread publishes permissions, never a socket, game or session
+// pointer. Each connection owns its codec state on the room's media thread.
+struct LocalChannel::VoiceNetwork final {
+    using Media = squad::MediaTransport;
+    struct Member {
+        std::weak_ptr<Media> connection;
+        QString group;
+        int tier;
+        bool speaking;
+    };
+    struct Roster {
+        QHash<QString,Member> members;
+        bool mixed = false;
+    };
+    mutable std::mutex rosterLock;
+    std::shared_ptr<const Roster> roster;
+    QThread thread;
+    QObject* const dispatcher=new QObject;
+    std::shared_ptr<Relay> radioRelay;
+    std::atomic_int queuedRadio{0};
+    VoiceNetwork() {
+        dispatcher->moveToThread(&thread);
+        QObject::connect(&thread,&QThread::finished,dispatcher,&QObject::deleteLater);
+        thread.setObjectName("SquadSpeak media");
+        thread.setServiceLevel(QThread::QualityOfService::High);
+        thread.start();
+    }
+    ~VoiceNetwork() {
+        thread.quit();
+        thread.wait();
+    }
+    void publish(const QString& station,const QByteArray& packet) {
+        if (queuedRadio.fetch_add(1)>=6) { --queuedRadio; return; }
+        QMetaObject::invokeMethod(dispatcher,[this,station,packet,at=std::chrono::steady_clock::now()] {
+            --queuedRadio;
+            if (std::chrono::steady_clock::now()-at>std::chrono::milliseconds(120)) return;
+            try {
+                forward(nullptr,station,packet,0,false,radioRelay);
+            } catch (const std::exception& e) {
+                radioRelay.reset();
+                qWarning()<<"Radio relay:"<<e.what();
+            }
+        },Qt::QueuedConnection);
+    }
+    std::shared_ptr<Media> open(bool host,quint16 port,const QHostAddress& address,quint16 remote) {
+        auto link=std::shared_ptr<Media>(new Media(host,port,address,remote),[](Media* m){m->deleteLater();});
+        return link;
+    }
+    bool forward(Media* source,const QString& id,const QByteArray& packet,int missing,bool reliable,
+                 std::shared_ptr<Relay>& relay) const {
+        std::shared_ptr<const Roster> room;
+        {
+            const std::lock_guard lock(rosterLock);
+            room=roster;
+        }
+        if (!room || room->mixed) return false;
+        const auto origin=room->members.constFind(id);
+        if (source && (origin==room->members.cend() || origin->connection.lock().get()!=source)) return false;
+        if (source && !origin->speaking) return false;
+        const auto eligible=[&](const Member& member) {
+            return !source || (&member!=&*origin && member.group==origin->group);
+        };
+        std::array<bool,audioBitrates.size()> needed{};
+        for (const auto& member:room->members)
+            if (eligible(member)) needed[size_t(member.tier)]=true;
+        const auto frames=Relay::encode(relay,packet,needed,missing);
+        for (const auto& member:room->members) {
+            if (!eligible(member)) continue;
+            if (const auto target=member.connection.lock())
+                target->send(id,frames[size_t(member.tier)],missing,reliable ? Media::Delivery::RelayBurst : Media::Delivery::Normal);
+        }
+        return true;
+    }
+};
+
+LocalChannel::VoiceNetwork& LocalChannel::voiceNetwork() {
+    if (!voiceNetwork_) voiceNetwork_=std::make_unique<VoiceNetwork>();
+    return *voiceNetwork_;
+}
+
+QThread& LocalChannel::networkThread() { return voiceNetwork().thread; }
+
+QString LocalChannel::voiceGroup(const QString& id) const {
+    for (auto it=hostGames_.cbegin(); it!=hostGames_.cend(); ++it) {
+        if (!it->teamVoice()) continue;
+        const int team=it->teamOf(id);
+        if (team>=0) return it.key()+"/"+QString::number(team);
+    }
+    return {};
+}
+
+void LocalChannel::refreshRelay() {
+    if (!voiceNetwork_) return;
+    auto roster=std::make_shared<VoiceNetwork::Roster>();
+    for (const auto& peer:std::as_const(peers_)) {
+        if (!peer.joined || peer.closing || peer.controller || peer.observer) continue;
+        if (!peer.media || roster->members.contains(peer.id)) { roster->mixed=true; break; }
+        roster->members.insert(peer.id,{peer.media,voiceGroup(peer.id),peer.audioTier,peer.available && !peer.muted});
+    }
+    const std::lock_guard guard(voicePort_->lock);
+    voicePort_->station={};
+    if (!roster->mixed && !roster->members.isEmpty() && hosting() && musicActive_ &&
+        musicState_=="playing" && !screenSharing_) {
+        voicePort_->station=[worker=voiceNetwork_.get(),id=musicId()](const QByteArray& packet) {
+            worker->publish(id,packet);
+        };
+    }
+    const std::lock_guard lock(voiceNetwork_->rosterLock);
+    voiceNetwork_->roster=std::move(roster);
+}
+
+void LocalChannel::startExternalAudio() {
+    auto* timer=externalTimer_=new QTimer;
+    timer->setInterval(10);
+    connect(timer,&QTimer::timeout,timer,[this,weak=std::weak_ptr(external_)] {
+        if (const auto link=weak.lock()) pollExternal(link);
+    });
+    timer->moveToThread(&voiceNetwork().thread);
+    QMetaObject::invokeMethod(timer,[timer]{timer->start();},Qt::QueuedConnection);
+}
+
+void LocalChannel::refreshMicrophone() {
+    const auto client=clients_.value(joinedHostId_);
+    const std::lock_guard lock(voicePort_->lock);
+    voicePort_->capture={};
+    if (!client || !client->accepted || !client->voice || remoteMode() || !session_.transmissionAllowed()) return;
+    if (client->external()) {
+        if (!external_ || !external_->connected || !client->externalCanSend) return;
+        voicePort_->capture=[weak=std::weak_ptr(external_),limit=audioPacketLimit()](const QByteArray& bytes) {
+            if (const auto link=weak.lock(); link && bytes.size()<=limit &&
+                ss_ts_audio(link->handle,reinterpret_cast<const uint8_t*>(bytes.constData()),size_t(bytes.size())))
+                link->sendingAudio=true;
+        };
+        return;
+    }
+    if (!client->media) return;
+    // During unmute keep speech ordered behind the presence change until
+    // confirmation. Steady state takes no detour through the window thread.
+    const std::weak_ptr weak=client->media;
+    const auto orderedUntil=client->orderedAudioUntil;
+    voicePort_->capture=[weak,self=ownId(),clock=controlClock_,orderedUntil](const QByteArray& bytes) {
+        if (auto media=weak.lock()) {
+            using D=squad::MediaTransport::Delivery;
+            media->send(self,bytes,0,clock.elapsed()<orderedUntil ? D::Ordered : D::Normal);
+        }
+    };
+}
+
+void LocalChannel::refreshListeners() {
+    refreshMicrophone();
+    if (external_) refreshExternalAudio();
+    for (const auto& c:std::as_const(clients_)) {
+        if (!c->media) continue;
+        const bool voice=c->accepted && c->voice && c->id==joinedHostId_;
+        const bool screen=c->accepted && receivesScreenAudio(*c);
+        QSet<QString> sources;
+        if (voice || screen) for (const auto& member:c->members) {
+            const auto& m=get<QVariantMap>(member);
+            if (m.value("music").toBool() ? screen || (voice && SQUADSPEAK_RADIO_ENABLED)
+                                         : voice && !m.value("muted").toBool())
+                sources.insert(m.value("id").toString());
+        }
+        c->media->setRoute([port=voicePort_,link=std::weak_ptr(c->media),sources=std::move(sources)](const QString& id,const QByteArray& packet,int missing,bool) {
+            if (link.expired()) return true;
+            if (!sources.contains(id)) return false;
+            const std::lock_guard lock(port->lock);
+            if (!port->playback) return false;
+            port->playback(id,packet,missing,960,false);
+            return true;
+        });
+    }
+}
 
 bool LocalChannel::displayName(const QJsonValue& value) {
     if (!value.isString()) return false;
@@ -156,7 +336,7 @@ bool LocalChannel::validEndpointHost(const QString& value) {
     return !canonicalEndpointHost(value).isEmpty();
 }
 
-void LocalChannel::connectEndpoint(QSslSocket* socket, const QString& host, quint16 port, QAbstractSocket::NetworkLayerProtocol protocol) {
+void LocalChannel::connectEndpoint(RoomSocket* socket, const QString& host, quint16 port, QAbstractSocket::NetworkLayerProtocol protocol) {
     // RFC 6761 localhost names stay on loopback even when the system resolver
     // filters IPv6 because no external IPv6 interface is configured.
     auto relative = host;
@@ -164,10 +344,10 @@ void LocalChannel::connectEndpoint(QSslSocket* socket, const QString& host, quin
     const bool loopback = relative == "localhost" || relative.endsWith(".localhost");
     const auto address = loopback
         ? (protocol == QAbstractSocket::IPv6Protocol ? QStringLiteral("::1") : QStringLiteral("127.0.0.1")) : host;
-    socket->connectToHostEncrypted(address, port, host, QIODevice::ReadWrite, protocol);
+    socket->connectToHostEncrypted(address, port, host, protocol);
 }
 
-bool LocalChannel::addressConnectionFailure(QAbstractSocket::SocketError error, const QSslSocket* socket) {
+bool LocalChannel::addressConnectionFailure(QAbstractSocket::SocketError error, const RoomSocket* socket) {
     // SecureTransport may emit connected before reporting a refused connection.
     // Transport fallback stops once TLS has supplied a certificate or an error.
     return !socket->property("squadTlsSeen").toBool()
@@ -366,14 +546,6 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
         }
     }
     passwordWorkers_.setMaxThreadCount(2);
-    connect(&server_, &QSslServer::pendingConnectionAvailable, this, &LocalChannel::acceptConnections);
-    connect(&server_, &QSslServer::errorOccurred, this, [](QSslSocket* socket, QAbstractSocket::SocketError) {
-        qCDebug(connectionLog) << "Incoming TLS handshake ended:" << socket->errorString();
-    });
-    connect(&server_, &QSslServer::sslErrors, this, [](QSslSocket* socket, const QList<QSslError>& errors) {
-        if (!TlsIdentity::peerId(socket->peerCertificate()).isEmpty() && acceptableCertificateErrors(errors))
-            socket->ignoreSslErrors(errors);
-    });
     maintenanceTimer_.setInterval(1000);
     connect(&maintenanceTimer_, &QTimer::timeout, this, [this] {
         maintainContacts();
@@ -391,7 +563,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
             if (peer == peers_.end()) continue;
             if (elapsed - peer->lastActivity > (peer->closing ? 5000 : 8000)) { socket->abort(); continue; }
             if (peer->joined && !peer->controller && (!peer->observer || receivesScreenAudio(*peer)) && peer->adaptiveAudio && (!peer->media || !peer->media->udpActive())) {
-                if ((peer->audioProbeSent >= 0 && elapsed - peer->audioProbeSent > 350) || queuedBytes(socket) > 16384)
+                if ((peer->audioProbeSent >= 0 && elapsed - peer->audioProbeSent > 350) || socket->queuedBytes() > 16384)
                     sampleAudioLink(socket, -1);
                 peer = peers_.find(socket);
                 if (peer == peers_.end()) continue;
@@ -402,7 +574,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
             }
             peer = peers_.find(socket);
             if (peer == peers_.end()) continue;
-            if (peer->joined && !peer->controller && !peer->sleeping && clock_() - peer->lastSpoke >= 3600000) {
+            if (peer->joined && !peer->controller && !peer->sleeping && clock_() - peer->lastActive >= 3600000) {
                 peer->sleeping = true; broadcastRoster();
             }
         }
@@ -419,6 +591,7 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
         for (const auto& connection : clients_) {
             auto& c = *connection;
             if (c.external()) continue;
+            while (!c.earlyAudio.isEmpty() && c.earlyAudio.front().expires <= elapsed) c.earlyAudio.removeFirst();
             if (!c.privatePeer.isEmpty()) {
                 const auto* link = privateTransport(c.deviceId);
                 const bool connected = link != nullptr;
@@ -498,7 +671,6 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
     connect(this, &LocalChannel::hostParticipantsChanged, this, observeContacts);
     connect(this, &LocalChannel::participantsChanged, this, observeContacts);
     connect(this, &LocalChannel::controlChanged, this, observeContacts);
-    connect(&externalTimer_, &QTimer::timeout, this, &LocalChannel::pollExternal);
     snapshotTimer_.setSingleShot(true);
     snapshotTimer_.setInterval(40);
     connect(&snapshotTimer_, &QTimer::timeout, this, &LocalChannel::flushMotion);
@@ -514,6 +686,10 @@ LocalChannel::LocalChannel(VoiceSession& session, QString storageFile, std::opti
         else if (controlPending_) writeMessage(controller_, {{"type", "controlPing"}});
     });
     connect(&session_, &VoiceSession::presenceChanged, this, &LocalChannel::sendPresence);
+    connect(&session_, &VoiceSession::presenceChanged, this, &LocalChannel::refreshMicrophone);
+    connect(this,&LocalChannel::stateChanged,this,&LocalChannel::refreshListeners);
+    connect(this,&LocalChannel::participantsChanged,this,&LocalChannel::refreshListeners);
+    connect(this,&LocalChannel::screenChanged,this,&LocalChannel::refreshListeners);
     connect(&session_, &VoiceSession::preferencesChanged, this, [this] {
         if (hosting()) broadcastRoster();
         if (controlConnected_) sendControlState();
@@ -601,7 +777,14 @@ LocalChannel::~LocalChannel() {
     closeClients();
     stopHost();
     for (auto* socket : peers_.keys()) socket->abort();
-    server_.close();
+    {
+        const std::lock_guard lock(voicePort_->lock);
+        voicePort_->capture={};
+        voicePort_->station={};
+    }
+    for (auto& peer:peers_) peer.media.reset();
+    for (auto& client:clients_) client->media.reset();
+    voiceNetwork_.reset();
 }
 
 LocalChannel::Client* LocalChannel::chatClient() const {
@@ -655,6 +838,20 @@ bool LocalChannel::joined() const {
     return c && c->voice && c->accepted;
 }
 
+squad::MicrophoneMode LocalChannel::microphoneMode() const {
+    using Mode = squad::MicrophoneMode;
+    if (remoteMode() || !joined() || !session_.transmissionAllowed()) return Mode::Off;
+    const auto c = clients_.value(joinedHostId_);
+    // Provider rosters may omit listeners. Native rosters include self and the radio.
+    if (c->external()) return Mode::Send;
+    const auto self = ownId();
+    const bool listeners = std::any_of(c->members.cbegin(), c->members.cend(), [&](const QVariant& entry) {
+        const auto member = entry.toMap();
+        return !member.value("music").toBool() && member.value("id") != self;
+    });
+    return listeners ? Mode::Send : Mode::LocalLevel;
+}
+
 int LocalChannel::receiveAudioBitrate() const {
     const auto c = clients_.value(joinedHostId_);
     return c && c->voice && c->accepted ? c->audioBitrate : 0;
@@ -664,9 +861,17 @@ QVariantList LocalChannel::participants() const {
     return humanMembers(audioSources());
 }
 
+// At home the host already owns the stream. Play only its music locally, without
+// a second network subscription or admission to the voice conversation.
+bool LocalChannel::listeningAtHome() const {
+    return musicActive_ && musicState_ == "playing" && joinedHostId_.isEmpty()
+        && !remoteMode() && chatHostId_ == ownId() && chatReady();
+}
+
 QVariantList LocalChannel::audioSources() const {
     const auto c = clients_.value(joinedHostId_);
     auto sources = c && c->accepted ? c->members : QVariantList{};
+    if (listeningAtHome()) sources.append(hostBot());
     for (const auto& client : clients_) if (client != c && receivesScreenAudio(*client))
         for (const auto& member : client->members) if (member.toMap().value("music").toBool()) sources.append(member);
     return sources;
@@ -832,7 +1037,8 @@ QPair<QString, int> LocalChannel::channelEndpoint(const QString& id) const {
     const auto entry = savedChannels_.value(id).toObject();
     const auto address = entry.value("address").toString();
     const auto discovered = discovery_.hosts.constFind(id);
-    if ((!address.isEmpty() && QHostAddress(address).isNull()) || discovered == discovery_.hosts.cend())
+    const QHostAddress endpoint(address);
+    if (discovered == discovery_.hosts.cend() || (!address.isEmpty() && (endpoint.isNull() || endpoint.isLoopback())))
         return {address, entry.value("port").toInt()};
     return {discovered->address, discovered->port};
 }
@@ -1093,6 +1299,7 @@ bool LocalChannel::validMembers(const QJsonValue& value) {
         if (!validId(id) || ids.contains(id) || !displayName(member.value("name"))
             || !member.value("available").isBool() || !member.value("muted").isBool()
             || (member.contains("music") && !member.value("music").isBool())
+            || (member.contains("playing") && !member.value("playing").isBool())
             || !validPresenceDetails(member) || (member.contains("sleeping") && !member.value("sleeping").isBool())) return false;
         ids.insert(id);
     }
@@ -1465,7 +1672,7 @@ bool LocalChannel::changePassword(const QString& password,const QString& actor) 
     return setStatus(tr("Saving room password."));
 }
 
-void LocalChannel::requirePassword(QSslSocket* socket, qint64 retryMs, bool busy) {
+void LocalChannel::requirePassword(RoomSocket* socket, qint64 retryMs, bool busy) {
     if (!peers_.contains(socket) || peers_.value(socket).closing) return;
     const auto pending = peers_[socket].pending;
     peers_[socket].pending = false;
@@ -1473,7 +1680,7 @@ void LocalChannel::requirePassword(QSslSocket* socket, qint64 retryMs, bool busy
     if (pending) emit requestsChanged();
 }
 
-void LocalChannel::checkPassword(QSslSocket* socket, const QJsonObject& message) {
+void LocalChannel::checkPassword(RoomSocket* socket, const QJsonObject& message) {
     auto& peer = peers_[socket];
     if (peer.passwordChecking || peer.pending) { socket->abort(); return; }
     const auto password = message.value("password").toString();
@@ -1484,7 +1691,7 @@ void LocalChannel::checkPassword(QSslSocket* socket, const QJsonObject& message)
     const QString key = "pw:" + peer.id;
     const auto now = clock_();
     if (attempts_.value(key).next > now) { requirePassword(socket, attempts_.value(key).next - now); return; }
-    const QPointer<QSslSocket> guarded(socket);
+    const QPointer<RoomSocket> guarded(socket);
     peer.passwordChecking = true;
     if (!hashPassword(password.toUtf8(), verifier.first(32), [this, guarded, verifier, key](QByteArray hash, QString error) {
         if (!guarded || !peers_.contains(guarded) || peers_.value(guarded).closing) return;
@@ -1658,9 +1865,9 @@ bool LocalChannel::startService(const QHostAddress& address, quint16 port) {
     if (service_) return service_->startService(address, port);
     if (!ready()) return false;
     if (server_.isListening()) return true;
-    server_.setSslConfiguration(identity_->configuration());
-    server_.setHandshakeTimeout(5000);
-    if (!server_.listen(address, port)) return setStatus(tr("Device access on port %1 is unavailable: %2").arg(port).arg(server_.errorString()), false);
+    if (!server_.listen(this, networkThread(), identity_->configuration(), address, port, maximumPendingPeers,
+                        [this](RoomSocket* socket) { acceptConnection(socket); }))
+        return setStatus(tr("Device access on port %1 is unavailable: %2").arg(port).arg(server_.errorString()), false);
     emit stateChanged();
     if (!hostOnly_) QTimer::singleShot(0, this, &LocalChannel::tryAutoJoin);
     return true;
@@ -1915,6 +2122,12 @@ bool LocalChannel::removeChannel(const QString& id) {
     return true;
 }
 
+bool LocalChannel::joinHomeGame() {
+    if (!joinedHostId_.isEmpty() || !officeClient() || !joinSaved(ownId())) return false;
+    session_.setArcadeMute(true);
+    return true;
+}
+
 bool LocalChannel::joinSaved(const QString& id) {
     if (externalVoiceProvider(savedChannels_.value(id).toObject().value("protocol").toString())) return joinExternal(id);
     if (auto c = clients_.value(id); c && !c->privatePeer.isEmpty()) return openSavedChat(id);
@@ -1981,20 +2194,10 @@ QVariantList LocalChannel::requests() const {
     return result;
 }
 
-bool LocalChannel::acceptableCertificateErrors(const QList<QSslError>& errors) {
-    return std::all_of(errors.begin(), errors.end(), [](const auto& error) {
-        // Local trust is established by the public-key pin and host admission,
-        // not by public certificate authorities or DNS names.
-        return error.error() == QSslError::SelfSignedCertificate
-            || error.error() == QSslError::CertificateUntrusted
-            || error.error() == QSslError::HostNameMismatch;
-    });
-}
-
 // Only replaceable movement yields to reliable commands, receipts and chat.
 // Keep one intent per stream, never a queue of already encrypted packets.
-bool LocalChannel::deferMotion(const QSslSocket* socket) {
-    if (!socket || queuedBytes(socket) < 16 * 1024) return false;
+bool LocalChannel::deferMotion(const RoomSocket* socket) {
+    if (!socket || socket->queuedBytes() < 16 * 1024) return false;
     if (!snapshotTimer_.isActive()) snapshotTimer_.start();
     return true;
 }
@@ -2019,23 +2222,15 @@ void LocalChannel::flushMotion() {
     }
 }
 
-bool LocalChannel::writeMessage(QSslSocket* socket, const QJsonObject& object) {
+bool LocalChannel::writeMessage(RoomSocket* socket, const QJsonObject& object) {
     return writeEncodedMessage(socket, QJsonDocument(object).toJson(QJsonDocument::Compact));
 }
 
-bool LocalChannel::writeEncodedMessage(QSslSocket* socket, const QByteArray& data) {
-    if (!socket || !socket->isEncrypted()) return false;
-    if (data.isEmpty() || data.size() > maximumFrame || queuedBytes(socket) > 4 * maximumFrame) { socket->abort(); return false; }
-    QByteArray frame(4, '\0');
-    qToBigEndian<quint32>(quint32(data.size()), frame.data());
-    frame.append(data);
-    if (socket->write(frame) == frame.size()) return true;
-    // A partial frame would corrupt the length prefix of every subsequent one.
-    socket->abort();
-    return false;
+bool LocalChannel::writeEncodedMessage(RoomSocket* socket, const QByteArray& data) {
+    return socket && socket->send({&data, 1});
 }
 
-bool LocalChannel::readMessages(QSslSocket* socket, QByteArray& buffer,
+bool LocalChannel::readMessages(RoomSocket* socket, QByteArray& buffer,
                                 const std::function<void(const QJsonObject&)>& receive,
                                 const std::function<void(const QByteArray&)>& binary) {
     buffer.append(socket->readAll());
@@ -2063,30 +2258,24 @@ bool LocalChannel::readMessages(QSslSocket* socket, QByteArray& buffer,
     return true;
 }
 
-void LocalChannel::acceptConnections() {
-    while (server_.hasPendingConnections()) {
-        auto* socket = qobject_cast<QSslSocket*>(server_.nextPendingConnection());
-        if (!socket) continue;
-        int pending = 0;
-        const auto count = [&pending](const LocalChannel& channel) {
-            for (const auto& peer : channel.peers_) if (!peer.joined) ++pending;
-        };
-        count(*this); for (const auto& child : owned_) count(*child);
-        if (pending >= maximumPendingPeers) { socket->abort(); socket->deleteLater(); continue; }
-        acceptSocket(socket);
-        readPeer(socket);
-    }
+void LocalChannel::acceptConnection(RoomSocket* socket) {
+    int pending = 0;
+    const auto count = [&pending](const LocalChannel& channel) {
+        for (const auto& peer : channel.peers_) if (!peer.joined) ++pending;
+    };
+    count(*this);
+    for (const auto& child : owned_) count(*child);
+    if (pending >= maximumPendingPeers) { socket->abort(); socket->deleteLater(); return; }
+    acceptSocket(socket);
 }
 
-void LocalChannel::acceptSocket(QSslSocket* socket) {
+void LocalChannel::acceptSocket(RoomSocket* socket) {
     const auto id = TlsIdentity::peerId(socket->peerCertificate());
     if (!validId(id) || !socket->isEncrypted()) { socket->abort(); socket->deleteLater(); return; }
     socket->setParent(this);
-    socket->setReadBufferSize(2 * maximumFrame);
-    socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
     Peer peer; peer.id = id; peer.lastActivity = controlClock_.elapsed();
     peers_.insert(socket, std::move(peer));
-    connect(socket, &QSslSocket::readyRead, this, [this, socket] { readPeer(socket); });
+    connect(socket, &RoomSocket::readyRead, this, [this, socket] { readPeer(socket); });
     const auto removePeer = [this, socket] {
         const auto peer = peers_.find(socket);
         if (peer == peers_.end()) return;
@@ -2094,7 +2283,7 @@ void LocalChannel::acceptSocket(QSslSocket* socket) {
         peers_.erase(peer);
         endMembership(previous);
     };
-    connect(socket, &QSslSocket::disconnected, this, [removePeer, socket] {
+    connect(socket, &RoomSocket::disconnected, this, [removePeer, socket] {
         removePeer();
         socket->deleteLater();
     });
@@ -2104,7 +2293,7 @@ void LocalChannel::acceptSocket(QSslSocket* socket) {
     });
 }
 
-void LocalChannel::dispatchMessage(QSslSocket* socket, const QJsonObject& message) {
+void LocalChannel::dispatchMessage(RoomSocket* socket, const QJsonObject& message) {
     if (!peers_.contains(socket) || peers_.value(socket).closing) return;
     const auto type = message.value("type").toString();
     if ((type == "hello" || type == "screenHello") && peers_.value(socket).name.isEmpty() && message.contains("targetChannel")) {
@@ -2120,7 +2309,7 @@ void LocalChannel::dispatchMessage(QSslSocket* socket, const QJsonObject& messag
     hostMessage(socket, message);
 }
 
-void LocalChannel::readPeer(QSslSocket* socket) {
+void LocalChannel::readPeer(RoomSocket* socket) {
     if (!peers_.contains(socket)) return;
     if (peers_.value(socket).closing) { socket->readAll(); return; }
     auto buffer = std::move(peers_[socket].buffer);
@@ -2142,7 +2331,7 @@ void LocalChannel::readPeer(QSslSocket* socket) {
     else if (owner->viewers_.contains(socket)) owner->viewers_[socket].buffer = std::move(buffer);
 }
 
-void LocalChannel::acceptPeer(QSslSocket* socket) {
+void LocalChannel::acceptPeer(RoomSocket* socket) {
     if (!peers_.contains(socket) || peers_.value(socket).closing) return;
     const auto id = peers_[socket].id;
     const bool controller = peers_[socket].controller;
@@ -2193,7 +2382,7 @@ void LocalChannel::acceptPeer(QSslSocket* socket) {
     if (!controller) lastVisits_.remove(id);
     peers_[socket].joined = true;
     peers_[socket].pending = false;
-    peers_[socket].lastSpoke = clock_();
+    peers_[socket].lastActive = clock_();
     if (controller) {
         const auto allowed = control_.value("controllers").toObject().value(peers_[socket].id).toObject().value("remote").toBool()
             && (!peers_[socket].capabilitiesAdvertised || peers_[socket].capabilities.contains("remote-control"));
@@ -2215,7 +2404,7 @@ void LocalChannel::acceptPeer(QSslSocket* socket) {
     }
 }
 
-void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
+void LocalChannel::hostMessage(RoomSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
     if (!peers_.contains(socket) || peers_.value(socket).closing) return;
     peers_[socket].lastActivity = controlClock_.elapsed();
     const auto type = message.value("type").toString();
@@ -2276,13 +2465,8 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message, c
         const auto now = clock_();
         const QString attemptKey = "ptt:" + id;
         const auto previous = attempts_.value(attemptKey);
-        const auto address = socket->peerAddress().toString();
-        for (auto it = requestWindows_.begin(); it != requestWindows_.end();) {
-            if (now - it->first >= 30000) it = requestWindows_.erase(it); else ++it;
-        }
-        auto& window = requestWindows_[address];
-        if (window.second == 0) window.first = now;
-        if (++window.second > 3) {
+        const auto window = countRequest("control:" + socket->peerAddress().toString(), now);
+        if (window.second > 3) {
             writeMessage(socket, {{"type", "control"}, {"result", "rejected"}, {"retryMs", 30000 - (now - window.first)}});
             finishPeer(socket); return;
         }
@@ -2444,8 +2628,8 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message, c
         const auto delay = controlClock_.elapsed() - peer.audioProbeSent;
         peer.audioProbeSent = -1;
         qCDebug(mediaLog) << "audio probe" << peer.audioProbe << "rtt_ms" << delay
-                         << "queued_bytes" << queuedBytes(socket) << "tier" << peer.audioTier;
-        if (!peer.media || !peer.media->udpActive()) sampleAudioLink(socket, delay > 250 || queuedBytes(socket) > 16384 ? -1 : delay < 120 && queuedBytes(socket) < 4096 ? 1 : 0);
+                         << "queued_bytes" << socket->queuedBytes() << "tier" << peer.audioTier;
+        if (!peer.media || !peer.media->udpActive()) sampleAudioLink(socket, delay > 250 || socket->queuedBytes() > 16384 ? -1 : delay < 120 && socket->queuedBytes() < 4096 ? 1 : 0);
     } else if (type == "presence") {
         if (!displayName(message.value("name")) || !message.value("available").isBool()
             || !message.value("muted").isBool() || !validPresenceDetails(message)) { socket->abort(); return; }
@@ -2478,42 +2662,58 @@ void LocalChannel::hostMessage(QSslSocket* socket, const QJsonObject& message, c
     } else socket->abort();
 }
 
-void LocalChannel::startMedia(QSslSocket* socket) {
+void LocalChannel::startMedia(RoomSocket* socket) {
     auto& peer = peers_[socket];
     if (peer.media || (peer.observer && !receivesScreenAudio(peer)) || peer.controller || !peer.joined || !peer.capabilities.contains("udp-audio")) return;
-    const auto media = std::make_shared<squad::MediaTransport>(true, port(), socket->peerAddress(), peer.servicePort);
+    const auto media = voiceNetwork().open(true, port(), socket->peerAddress(), peer.servicePort);
     peer.media = media;
-    const auto guard = QPointer<QSslSocket>(socket);
-    connect(media.get(), &squad::MediaTransport::signaling, this, [this, guard](QJsonObject message) {
-        if (!guard || !peers_.value(guard).joined) return;
-        if (message.value("kind") == "frame" && queuedBytes(guard) > maximumQueuedAudio) return;
-        message.insert("type", "media"); writeMessage(guard, message);
+    const auto guard = QPointer<RoomSocket>(socket);
+    const auto* expected=media.get();
+    connect(media.get(),&squad::MediaTransport::invalidMessage,this,[this,guard,expected] {
+        if (guard && peers_.value(guard).media.get()==expected) guard->abort();
     });
-    connect(media.get(), &squad::MediaTransport::audio, this, [this, guard](const QString& source, const QByteArray& packet, int missing) {
-        if (!guard || !peers_.value(guard).joined) return;
+    connect(media.get(),&squad::MediaTransport::spoke,this,[this,guard,expected] {
+        auto it=peers_.find(guard);
+        if (!guard || it==peers_.end() || it->media.get()!=expected) return;
+        markActive(*it);
+    });
+    media->setRoute([network=voiceNetwork_.get(),link=media.get(),speaker=peer.id,
+                     relay=std::shared_ptr<Relay>{},last=QElapsedTimer{}]
+                    (const QString& id,const QByteArray& packet,int missing,bool reliable) mutable {
+        if (id!=speaker) { emit link->invalidMessage(); return true; }
+        try {
+            if (!network->forward(link,id,packet,missing,reliable,relay)) return false;
+            if (!last.isValid() || last.elapsed()>=1000) { last.start(); emit link->spoke(); }
+        } catch (const std::exception&) { emit link->invalidMessage(); }
+        return true;
+    });
+    socket->bindAudio(media);
+    connect(media.get(), &squad::MediaTransport::audio, this, [this, guard, expected](const QString& source, const QByteArray& packet, int missing, bool reliable) {
+        if (!guard || peers_.value(guard).media.get()!=expected || !peers_.value(guard).joined) return;
         if (peers_.value(guard).id != source) { guard->abort(); return; }
-        hostAudio(guard, packet, missing);
+        hostAudio(guard, packet, missing, reliable);
     });
-    connect(media.get(), &squad::MediaTransport::quality, this, [this, guard](int condition) {
-        if (guard && peers_.value(guard).joined && (!peers_.value(guard).observer || receivesScreenAudio(peers_.value(guard))))
+    connect(media.get(), &squad::MediaTransport::quality, this, [this, guard, expected](int condition) {
+        if (guard && peers_.value(guard).media.get()==expected && peers_.value(guard).joined && (!peers_.value(guard).observer || receivesScreenAudio(peers_.value(guard))))
             sampleAudioLink(guard, condition);
     });
+    media->moveToThread(&voiceNetwork_->thread);
+    refreshRelay();
 }
 
 void LocalChannel::startMedia(Client& client) {
     if (client.media || !client.accepted || !client.capabilities.contains("udp-audio")) return;
-    const auto media = std::make_shared<squad::MediaTransport>(false, 0, client.socket->peerAddress(), client.port);
+    const auto media = voiceNetwork().open(false, 0, client.socket->peerAddress(), client.port);
     client.media = media;
     const auto id = client.id; const auto guard = client.socket;
-    connect(media.get(), &squad::MediaTransport::signaling, this, [this, id, guard](QJsonObject message) {
-        const auto c = clients_.value(id);
-        if (!guard || !c || c->socket != guard || !c->accepted) return;
-        if (message.value("kind") == "frame" && queuedBytes(guard) > maximumQueuedAudio) return;
-        message.insert("type", "media"); writeMessage(guard, message);
+    connect(media.get(),&squad::MediaTransport::invalidMessage,this,[this,id,guard,expected=media.get()] {
+        const auto c=clients_.value(id);
+        if (guard && c && c->socket==guard && c->media.get()==expected) guard->abort();
     });
-    connect(media.get(), &squad::MediaTransport::audio, this, [this, id, guard](const QString& source, const QByteArray& packet, int missing) {
+    client.socket->bindAudio(media);
+    connect(media.get(), &squad::MediaTransport::audio, this, [this, id, guard, expected=media.get()](const QString& source, const QByteArray& packet, int missing) {
         const auto c = clients_.value(id);
-        if (!guard || !c || c->socket != guard || !c->accepted) return;
+        if (!guard || !c || c->socket != guard || c->media.get()!=expected || !c->accepted) return;
         const auto member = std::find_if(c->members.cbegin(), c->members.cend(), [&](const auto& entry) {
             return get<QVariantMap>(entry).value(QStringLiteral("id")).toString() == source;
         });
@@ -2521,12 +2721,29 @@ void LocalChannel::startMedia(Client& client) {
         const bool voice = c->voice && c->id == joinedHostId_;
         // The system participant also carries shared screen audio, independently of radio.
         const bool system = get<QVariantMap>(*member).value(QStringLiteral("music")).toBool();
+        // The authenticated host may relay UDP before its roster delta reaches us.
+        // Never play these while muted or let an old syllable survive a long stall.
+        if (voice && !system && get<QVariantMap>(*member).value("muted").toBool()) {
+            if (session_.deafened() || !session_.outputReady()) return;
+            if (c->earlyAudio.size() >= 32) c->earlyAudio.removeFirst();
+            c->earlyAudio.append({source, packet, controlClock_.elapsed() + 320, missing});
+            return;
+        }
         if ((voice && (!system || SQUADSPEAK_RADIO_ENABLED)) || (system && receivesScreenAudio(*c)))
             emit audioReceived(source, packet, missing);
     });
+    media->moveToThread(&voiceNetwork_->thread);
+    refreshListeners();
 }
 
-void LocalChannel::hostAudio(QSslSocket* socket, const QByteArray& packet, int missing) {
+void LocalChannel::markActive(Peer& peer) {
+    peer.lastActive = clock_();
+    if (!peer.sleeping) return;
+    peer.sleeping = false;
+    broadcastRoster();
+}
+
+void LocalChannel::hostAudio(RoomSocket* socket, const QByteArray& packet, int missing, bool reliable) {
     if (!peers_.contains(socket) || !peers_.value(socket).joined) return;
     auto& peer = peers_[socket];
     if (peer.observer || peer.controller || packet.isEmpty() || packet.size() > 4000
@@ -2534,12 +2751,11 @@ void LocalChannel::hostAudio(QSslSocket* socket, const QByteArray& packet, int m
         socket->abort(); return;
     }
     if (peer.muted || !peer.available) return;
-    peer.lastSpoke = clock_();
-    if (peer.sleeping) { peer.sleeping = false; broadcastRoster(); }
-    relayAudio(socket, packet, false, missing);
+    markActive(peer);
+    relayAudio(socket, packet, false, missing, reliable);
 }
 
-void LocalChannel::sampleAudioLink(QSslSocket* socket, int condition) {
+void LocalChannel::sampleAudioLink(RoomSocket* socket, int condition) {
     auto& peer = peers_[socket];
     const auto now = controlClock_.elapsed();
     if (now - peer.audioSampled < 750) return;
@@ -2551,12 +2767,14 @@ void LocalChannel::sampleAudioLink(QSslSocket* socket, int condition) {
     if (peer.goodAudioSamples >= 10) { peer.audioTier = std::max(peer.bestAudioTier(), peer.audioTier - 1); peer.goodAudioSamples = 0; }
     qCDebug(mediaLog) << "audio quality condition" << condition << "good" << peer.goodAudioSamples
                      << "bad" << peer.badAudioSamples << "tier" << peer.audioTier;
+    if (peer.audioTier != previous) refreshRelay();
     if (peer.audioTier != previous)
         writeMessage(socket, {{"type", "audioQuality"}, {"bitrate", audioBitrates[size_t(peer.audioTier)]}});
 }
 
-void LocalChannel::relayAudio(QSslSocket* socket, const QByteArray& packet, bool screenAudio, int missing) {
+void LocalChannel::relayAudio(RoomSocket* socket, const QByteArray& packet, bool screenAudio, int missing, bool reliable) {
     const auto senderId = socket ? peers_[socket].id : musicId();
+    if (!socket && !screenAudio && listeningAtHome()) emit audioReceived(senderId, packet);
     auto receivers = peers_.keys();
     receivers.removeIf([&](auto* other) {
         const auto& peer = peers_[other];
@@ -2564,25 +2782,19 @@ void LocalChannel::relayAudio(QSslSocket* socket, const QByteArray& packet, bool
     });
     // Only microphones belong to teams. Two outsiders share the public channel
     // unless a different match separates them. Never trust a client-supplied team.
-    if (socket) for (const auto& game : std::as_const(hostGames_)) {
-        if (!game.teamVoice()) continue;
-        const int team = game.teamOf(senderId);
-        receivers.removeIf([&](auto* other) { return game.teamOf(peers_[other].id) != team; });
-        if (team >= 0) break;
+    if (socket) {
+        const auto group=voiceGroup(senderId);
+        receivers.removeIf([&](auto* other){return voiceGroup(peers_[other].id)!=group;});
     }
     // The native channel already scopes microphone, music and screen recipients.
     std::array<bool, audioBitrates.size()> needed{};
     for (auto* other : receivers) needed[size_t(peers_[other].audioTier)] = true;
-    std::array<QByteArray, audioBitrates.size()> packets; packets[0] = packet;
-    auto& relay = socket ? peers_[socket].relay : musicRelay_;
-    if (std::any_of(needed.begin() + 1, needed.end(), [](bool lower) { return lower; })) {
-        try {
-            if (!relay) relay = std::make_shared<Relay>();
-            packets = relay->packets(packet, needed, missing);
-        } catch (const std::exception& error) {
-            setStatus(tr(error.what()), false); if (socket) socket->abort(); return;
-        }
-    } else relay.reset();
+    std::array<QByteArray, audioBitrates.size()> packets;
+    try {
+        packets=Relay::encode(socket ? peers_[socket].relay : musicRelay_,packet,needed,missing);
+    } catch (const std::exception& error) {
+        setStatus(tr(error.what()),false); if (socket) socket->abort(); return;
+    }
     std::array<QJsonObject, audioBitrates.size()> payloads;
     for (auto* other : receivers) {
         if (!peers_.contains(other)) continue;
@@ -2590,12 +2802,13 @@ void LocalChannel::relayAudio(QSslSocket* socket, const QByteArray& packet, bool
         if (screenAudio && peer.capabilities.contains("udp-screen")) startMedia(other);
         if (peer.media) {
             const auto transport = peer.media;
-            transport->send(senderId, packets[size_t(peer.audioTier)], missing);
+            using Delivery = squad::MediaTransport::Delivery;
+            transport->send(senderId, packets[size_t(peer.audioTier)], missing, reliable ? Delivery::RelayBurst : Delivery::Normal);
             continue;
         }
         // Bound new audio behind a congested TCP connection. Text still uses the
         // reliable stream; old voice must not grow an unbounded playback queue.
-        if (peer.adaptiveAudio && queuedBytes(other) > maximumQueuedAudio) { sampleAudioLink(other, -1); continue; }
+        if (peer.adaptiveAudio && other->queuedBytes() > RoomSocket::maximumQueuedAudio) { sampleAudioLink(other, -1); continue; }
         auto& payload = payloads[size_t(peer.audioTier)];
         if (payload.isEmpty()) payload = {{"type", screenAudio ? "screenAudio" : "audio"}, {"sender", senderId},
             {"data", QString::fromLatin1(packets[size_t(peer.audioTier)].toBase64())}, {"bitrate", audioBitrates[size_t(peer.audioTier)]}};
@@ -2603,7 +2816,18 @@ void LocalChannel::relayAudio(QSslSocket* socket, const QByteArray& packet, bool
     }
 }
 
-void LocalChannel::admitPeer(QSslSocket* socket) {
+QPair<qint64, int> LocalChannel::countRequest(const QString& key, qint64 now) {
+    for (auto it = requestWindows_.begin(); it != requestWindows_.end();) {
+        if (now - it->first >= 30000) it = requestWindows_.erase(it);
+        else ++it;
+    }
+    auto& window = requestWindows_[key];
+    if (window.second == 0) window.first = now;
+    ++window.second;
+    return window;
+}
+
+void LocalChannel::admitPeer(RoomSocket* socket) {
     if (!peers_.contains(socket) || peers_.value(socket).closing) return;
     const auto id = peers_[socket].id;
     if (security_.value("blocked").toObject().contains(id)) {
@@ -2616,14 +2840,9 @@ void LocalChannel::admitPeer(QSslSocket* socket) {
     }
     if (managesRooms(id) || approved_.contains(id)) { acceptPeer(socket); return; }
     const auto now = clock_();
-    for (auto it = requestWindows_.begin(); it != requestWindows_.end();) {
-        if (now - it->first >= 30000) it = requestWindows_.erase(it);
-        else ++it;
-    }
-    const auto address = socket->peerAddress().toString();
-    auto& window = requestWindows_[address];
-    if (window.second == 0) window.first = now;
-    if (++window.second > 3) {
+    // A group on one LAN can request up to half the pending slots per window.
+    const auto window = countRequest(socket->peerAddress().toString(), now);
+    if (window.second > maximumPendingPeers / 2) {
         writeMessage(socket, {{"type", "join"}, {"result", "rejected"}, {"retryMs", 30000 - (now - window.first)}});
         finishPeer(socket);
         return;
@@ -2646,7 +2865,7 @@ void LocalChannel::admitPeer(QSslSocket* socket) {
     if (!peers_.contains(socket)) return;
     peers_[socket].pending = true;
     emit requestsChanged();
-    emit channelEvent("request", QCoreApplication::translate("Channels", "Join request") + ": " + peers_.value(socket).name);
+    if (window.second <= 3) emit channelEvent("request", QCoreApplication::translate("Channels", "Join request") + ": " + peers_.value(socket).name);
 }
 
 bool LocalChannel::decide(const QString& id, bool allow) {
@@ -2692,7 +2911,7 @@ void LocalChannel::endMembership(const Peer& peer) {
     }
 }
 
-void LocalChannel::finishPeer(QSslSocket* socket) {
+void LocalChannel::finishPeer(RoomSocket* socket) {
     auto it = peers_.find(socket);
     if (it == peers_.end() || it->closing) return;
     // Keep receiving until the client closes after its final response. Closing
@@ -3035,6 +3254,17 @@ QVariantList LocalChannel::blockedClients() const {
 QVariantList LocalChannel::hostParticipants() const {
     auto result = hostClients();
     result.removeIf([](const auto& member) { return !member.toMap().value("voice").toBool(); });
+    if (hostGames_.isEmpty()) return result;
+    for (auto& value : result) {
+        auto member = value.toMap();
+        const auto id = member.value("id").toString();
+        if (std::any_of(hostGames_.cbegin(), hostGames_.cend(), [&](const auto& game) {
+                return game.playing() && game.contains(id);
+            })) {
+            member.insert("playing", true);
+            value = member;
+        }
+    }
     return result;
 }
 
@@ -3058,7 +3288,7 @@ QVariantMap LocalChannel::hostBot() const {
 
 bool LocalChannel::setRequestsAllowed(bool allowed) { return configureHost({{"requestsAllowed", allowed}}); }
 
-void LocalChannel::sendSnapshot(QSslSocket* socket, const QByteArray& bytes) {
+void LocalChannel::sendSnapshot(RoomSocket* socket, const QByteArray& bytes) {
     auto& peer = peers_[socket];
     peer.snapshot = bytes; peer.snapshotId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     peer.snapshotOffset = 0; peer.snapshotWaiting = true; peer.snapshotDirty = false;
@@ -3067,7 +3297,7 @@ void LocalChannel::sendSnapshot(QSslSocket* socket, const QByteArray& bytes) {
         sendSnapshotChunk(socket);
 }
 
-void LocalChannel::sendSnapshotChunk(QSslSocket* socket) {
+void LocalChannel::sendSnapshotChunk(RoomSocket* socket) {
     const auto peer = peers_.constFind(socket);
     if (peer == peers_.cend() || !peer->snapshotWaiting) return;
     const auto prefix = peer->controller ? QStringLiteral("remoteView") : QStringLiteral("roster");
@@ -3076,7 +3306,7 @@ void LocalChannel::sendSnapshotChunk(QSslSocket* socket) {
         {"offset", peer->snapshotOffset}, {"data", QString::fromLatin1(chunk.toBase64())}});
 }
 
-void LocalChannel::acknowledgeSnapshot(QSslSocket* socket, const QJsonObject& message) {
+void LocalChannel::acknowledgeSnapshot(RoomSocket* socket, const QJsonObject& message) {
     auto& peer = peers_[socket];
     if (!peer.snapshotWaiting || message.value("id").toString() != peer.snapshotId) { socket->abort(); return; }
     const auto offset = message.value("offset").toInteger(-1);
@@ -3098,7 +3328,7 @@ void LocalChannel::acknowledgeSnapshot(QSslSocket* socket, const QJsonObject& me
     else if (!pending.isEmpty()) sendRoster(socket, pending);
 }
 
-void LocalChannel::sendRoster(QSslSocket* socket, QJsonObject roster, QByteArray bytes) {
+void LocalChannel::sendRoster(RoomSocket* socket, QJsonObject roster, QByteArray bytes) {
     auto& peer = peers_[socket];
     if (peer.snapshotWaiting) {
         auto departures = peer.pendingRoster.value("departures").toObject();
@@ -3132,6 +3362,7 @@ void LocalChannel::sendRoster(QSslSocket* socket, QJsonObject roster, QByteArray
 }
 
 void LocalChannel::broadcastRoster() {
+    refreshRelay();
     if (rosterPending_) return;
     rosterPending_ = true;
     QTimer::singleShot(0, this, [this] {
@@ -3448,11 +3679,9 @@ bool LocalChannel::checkAddress(AddressAction action,const QString& invitedDevic
             }
         }
     }
-    auto* socket = new QSslSocket(this);
+    auto* socket = new RoomSocket(this, networkThread(), identity_->configuration(), expected, invitedDevice, RoomSocket::Mode::Probe);
     direct_ = socket;
     directBuffer_.clear();
-    socket->setReadBufferSize(2 * maximumFrame);
-    socket->setSslConfiguration(identity_->configuration());
     const auto tryExternal = [this, socket, mayConnectExternal, expected, addressText, port, explicitPort] {
         // Never turn a rejected or previously pinned native identity into another protocol.
         if (!mayConnectExternal || !expected.isEmpty() || socket->property("squadTlsSeen").toBool()) return false;
@@ -3464,15 +3693,12 @@ bool LocalChannel::checkAddress(AddressAction action,const QString& invitedDevic
         const auto id = TlsIdentity::peerId(socket->peerCertificate());
         return validId(id) && (expected.isEmpty() || id == expected) && id.startsWith(invitedDevice);
     };
-    connect(socket, &QSslSocket::sslErrors, this, [this, socket, identityMatches](const QList<QSslError>& errors) {
-        socket->setProperty("squadTlsSeen", true);
-        if (!identityMatches()) {
-            finishDirect();
-            setStatus(tr("A different device identity responds at this address. No connection or new permission will be created."), false);
-        } else if (acceptableCertificateErrors(errors)) socket->ignoreSslErrors(errors);
+    connect(socket, &RoomSocket::identityRejected, this, [this, socket] {
+        if (direct_ != socket) return;
+        finishDirect();
+        setStatus(tr("A different device identity responds at this address. No connection or new permission will be created."), false);
     });
-    connect(socket, &QSslSocket::encrypted, this, [this, socket, identityMatches] {
-        socket->setProperty("squadTlsSeen", true);
+    connect(socket, &RoomSocket::encrypted, this, [this, socket, identityMatches] {
         if (!identityMatches()) {
             finishDirect();
             setStatus(tr("The saved device identity does not match."), false);
@@ -3484,7 +3710,7 @@ bool LocalChannel::checkAddress(AddressAction action,const QString& invitedDevic
             if (direct_ == socket) writeMessage(socket, {{"type", "identify"}, {"version", 1}});
         });
     });
-    connect(socket, &QSslSocket::readyRead, this, [this, socket, key, addressText, port, action, mayConnectExternal, expected, invitedChannel, meeting] {
+    connect(socket, &RoomSocket::readyRead, this, [this, socket, key, addressText, port, action, mayConnectExternal, expected, invitedChannel, meeting] {
         if (direct_ != socket) return;
         if (directBuffer_.isEmpty() && socket->bytesAvailable() < 6) return;
         if (directBuffer_.isEmpty() && mumbleGreeting(socket->peek(6))) {
@@ -3550,7 +3776,7 @@ bool LocalChannel::checkAddress(AddressAction action,const QString& invitedDevic
         return true;
     };
     const bool preferIpv4 = QHostAddress(addressText).isNull();
-    connect(socket, &QSslSocket::errorOccurred, this, [this, socket, addressText, port, tryExternal, nextRoute, ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
+    connect(socket, &RoomSocket::errorOccurred, this, [this, socket, addressText, port, tryExternal, nextRoute, ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
         if (direct_ != socket) return;
         if (ipv4Attempt && addressConnectionFailure(error, socket)) {
             ipv4Attempt = false;
@@ -3566,7 +3792,7 @@ bool LocalChannel::checkAddress(AddressAction action,const QString& invitedDevic
         const auto reason = socket->errorString();
         finishDirect(); setStatus(tr("Device access failed: %1").arg(reason), false);
     });
-    connect(socket, &QSslSocket::disconnected, this, [this, socket, tryExternal] {
+    connect(socket, &RoomSocket::disconnected, this, [this, socket, tryExternal] {
         if (direct_ != socket) return;
         if (socket->property("squadIpv6Retry").toBool()) return;
         if (tryExternal()) return;
@@ -3586,7 +3812,7 @@ bool LocalChannel::checkAddress(AddressAction action,const QString& invitedDevic
 void LocalChannel::connectClient(Client& c) {
     if ((!c.reconnectWanted && pendingDoor_!=c.id) || !ready() || c.socket) return;
     const auto connection = clients_.value(c.id);
-    auto* socket = new QSslSocket(this);
+    auto* socket = new RoomSocket(this, networkThread(), identity_->configuration(), c.deviceId);
     c.socket = socket;
     c.passwordSent = false; c.passwordRequired = false; c.access = "connecting";
     c.reply = c.probe = controlClock_.elapsed();
@@ -3594,22 +3820,15 @@ void LocalChannel::connectClient(Client& c) {
     c.clearOffice();
     c.chatKey.fill(0); c.chatKey.clear(); c.chatEpoch.clear(); c.scopedMessages.clear();
     emit chatChanged();
-    socket->setReadBufferSize(2 * maximumFrame);
-    socket->setSslConfiguration(identity_->configuration());
-    connect(socket, &QSslSocket::sslErrors, this, [this, socket, connection](const QList<QSslError>& errors) {
-        socket->setProperty("squadTlsSeen", true);
+    connect(socket, &RoomSocket::identityRejected, this, [this, socket, connection] {
         auto& c = *connection;
-        if (TlsIdentity::peerId(socket->peerCertificate()) == c.deviceId && acceptableCertificateErrors(errors))
-            socket->ignoreSslErrors(errors);
-        else {
-            c.reconnectWanted = false; setClientStatus(c, tr("Room identity could not be confirmed."), false);
-            if (c.voice && automaticAttempt_) advanceAutoJoin(true);
-        }
+        if (c.socket != socket) return;
+        c.reconnectWanted = false;
+        setClientStatus(c, tr("Room identity could not be confirmed."), false);
+        if (c.voice && automaticAttempt_) advanceAutoJoin(true);
     });
-    connect(socket, &QSslSocket::encrypted, this, [this, socket, connection] {
-        socket->setProperty("squadTlsSeen", true);
+    connect(socket, &RoomSocket::encrypted, this, [this, socket, connection] {
         auto& c = *connection;
-        socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
         if (TlsIdentity::peerId(socket->peerCertificate()) != c.deviceId) {
             if (c.voice && automaticAttempt_) { advanceAutoJoin(true); return; }
             c.reconnectWanted = false; socket->abort(); setClientStatus(c, tr("The room identity does not match."), false); return;
@@ -3642,10 +3861,10 @@ void LocalChannel::connectClient(Client& c) {
         if (c.socket != socket || !socket->isOpen()) return;
         auto buffer = std::move(c.buffer);
         readMessages(socket, buffer, [this, &c, socket](const QJsonObject& message) {
-                if (c.planExpected) socket->abort();
+                if (socket->expectedTransfer()) socket->abort();
                 else clientMessage(c, message);
             }, [this, &c, socket](const QByteArray& body) {
-                if (c.planExpected || quint8(body.front()) == ChannelWire::PlanPart) {
+                if (socket->expectedTransfer() || quint8(body.front()) == ChannelWire::PlanPart) {
                     if (!receivePlanPart(c, body)) socket->abort();
                     return;
                 }
@@ -3655,8 +3874,8 @@ void LocalChannel::connectClient(Client& c) {
             });
         if (c.socket == socket) c.buffer = std::move(buffer);
     };
-    connect(socket, &QSslSocket::readyRead, this, receive);
-    connect(socket, &QSslSocket::disconnected, this, [this, socket, connection, receive] {
+    connect(socket, &RoomSocket::readyRead, this, receive);
+    connect(socket, &RoomSocket::disconnected, this, [this, socket, connection, receive] {
         auto& c = *connection;
         if (c.socket != socket) return;
         if (socket->property("squadIpv6Retry").toBool()) return;
@@ -3667,7 +3886,7 @@ void LocalChannel::connectClient(Client& c) {
         if (c.reconnectWanted) setClientStatus(c, tr("Connection interrupted. Retrying."));
     });
     const bool preferIpv4 = QHostAddress(c.address).isNull();
-    connect(socket, &QSslSocket::errorOccurred, this, [this, socket, connection, ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
+    connect(socket, &RoomSocket::errorOccurred, this, [this, socket, connection, ipv4Attempt = preferIpv4](QAbstractSocket::SocketError error) mutable {
         auto& c = *connection;
         if (c.socket != socket) return;
         // TLS can report EOF before delivering its final decrypted messages.
@@ -3711,8 +3930,8 @@ void LocalChannel::closeClient(Client& c) {
         addNotice(c, "left", ownId(), session_.userName());
         emit channelEvent("leave", ChatContent::membershipText("left", session_.userName()));
     }
-    c.lastPresence = {}; c.rosterBuffer.clear(); c.rosterId.clear(); c.rosterExpected = 0;
-    c.planBuffer.clear(); c.planExpected = 0;
+    c.lastPresence = {}; c.orderedAudioUntil = 0; c.earlyAudio.clear(); c.rosterBuffer.clear(); c.rosterId.clear(); c.rosterExpected = 0;
+    c.planBuffer.clear();
     if (c.external()) { c.accepted = false; c.voice = false; c.reconnectWanted = false; return; }
     if (!c.privatePeer.isEmpty()) {
         c.accepted = false; c.socket = nullptr; c.messages = {}; c.privateImages.clear(); c.historyRequest.clear();
@@ -3773,6 +3992,7 @@ bool LocalChannel::leaveChannel(bool pauseAutoJoin) {
     finishDirect();
     disconnectExternal();
     const auto id = std::exchange(joinedHostId_, {});
+    if (!id.isEmpty()) session_.setArcadeMute(false);
     if (auto c = clients_.value(id)) {
         c->voice = false;
         if(id!=ownId()) c->clearOffice();
@@ -3920,7 +4140,10 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QB
         c.reconnectWanted = c.accepted;
         if (c.accepted) c.reconnectFailures = 0;
         if (!c.accepted) {
-            c.media.reset(); c.members.clear(); c.onlineIds.clear(); c.presenceKnown = false; c.messages = {}; c.historyRequest.clear(); c.hasOlder = false; c.hasNewer = false;
+            // Access was denied. Do not retain a viewer for automatic reconnection.
+            c.screenAvailable = c.screenAudioAvailable = false;
+            if (c.screenWanted) watchScreen(c.id, false);
+            c.media.reset(); c.earlyAudio.clear(); c.orderedAudioUntil = 0; c.members.clear(); c.onlineIds.clear(); c.presenceKnown = false; c.messages = {}; c.historyRequest.clear(); c.hasOlder = false; c.hasNewer = false;
             if (c.id == chatHostId_) { imageCache_.clear(); imageQueue_.clear(); downloadingImage_.clear(); downloadedImage_.clear(); ++imageRevision_; emit imagesChanged(); }
             emit participantsChanged();
             c.chatKey.fill(0); c.chatKey.clear();
@@ -4047,6 +4270,22 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QB
             discovery_.hosts[c.id].name = message.value("name").toString(); emit hostsChanged();
         }
         emit participantsChanged();
+        if (c.orderedAudioUntil || !c.earlyAudio.isEmpty()) {
+            QSet<QString> audible;
+            for (const auto& member : members) {
+                const auto& person = get<QVariantMap>(member);
+                if (person.value("available").toBool() && !person.value("muted").toBool())
+                    audible.insert(person.value("id").toString());
+            }
+            if (audible.contains(ownId())) { c.orderedAudioUntil = 0; refreshMicrophone(); }
+            const auto pending = std::exchange(c.earlyAudio, {});
+            for (const auto& frame : pending) {
+                if (!c.accepted || !c.voice || c.id != joinedHostId_ || session_.deafened() || !session_.outputReady()) break;
+                if (frame.expires <= controlClock_.elapsed() || !ids.contains(frame.source)) continue;
+                if (audible.contains(frame.source)) emit audioReceived(frame.source, frame.packet, frame.missing);
+                else c.earlyAudio.append(frame);
+            }
+        }
     } else if (type == "media" && c.accepted) {
         // A screen-only viewer receives media without gaining microphone rights.
         // Keep this connection until chat closes, so late packets and reopening
@@ -4077,7 +4316,7 @@ void LocalChannel::clientMessage(Client& c, const QJsonObject& message, const QB
 
 void LocalChannel::sendPresence() {
     if (external_ && external_->connected) {
-        if (session_.deafened()) external_->audioSequences.clear();
+        refreshExternalAudio();
         const auto metadata = QString::fromUtf8(QJsonDocument(QJsonObject{{"application", "SquadSpeak"},
             {"avatar", session_.avatar()}}).toJson(QJsonDocument::Compact));
         const QJsonObject presence{{"action", "presence"}, {"name", externalUserName()}, {"metadata", metadata},
@@ -4089,7 +4328,13 @@ void LocalChannel::sendPresence() {
         const QJsonObject presence{{"type", "presence"}, {"name", session_.userName()},
             {"available", session_.available()}, {"muted", !c->voice || session_.muted() || !session_.available() || !session_.inputReady()},
             {"deafened", session_.deafened() || !session_.outputReady()}, {"avatar", VoiceSession::avatarFallback(session_.avatar())}, {"avatarId", session_.avatar()}, {"language", session_.language()}};
-        if (c->lastPresence != presence && writeMessage(c->socket, presence)) c->lastPresence = presence;
+        if (presence.value("deafened").toBool() || !c->voice) c->earlyAudio.clear();
+        if (c->lastPresence != presence && writeMessage(c->socket, presence)) {
+            // Keep the first frames behind unmute on the same connection until the host echoes it.
+            if (presence.value("muted").toBool()) c->orderedAudioUntil = 0;
+            else if (c->lastPresence.value("muted").toBool()) c->orderedAudioUntil = controlClock_.elapsed() + 1000;
+            c->lastPresence = presence;
+        }
     }
 }
 
@@ -4101,6 +4346,7 @@ int LocalChannel::audioPacketLimit() const {
 
 bool LocalChannel::sendAudio(const QByteArray& packet) {
     if (packet.isEmpty()) {
+        const std::lock_guard lock(voicePort_->lock);
         if (!external_ || !external_->connected || !external_->sendingAudio) return false;
         if (!ss_ts_audio(external_->handle, nullptr, 0)) return false;
         external_->sendingAudio = false;
@@ -4114,7 +4360,10 @@ bool LocalChannel::sendAudio(const QByteArray& packet) {
         external_->sendingAudio = true;
         return true;
     }
-    if (c->media) return c->media->send(ownId(), packet);
+    if (c->media) {
+        using Delivery = squad::MediaTransport::Delivery;
+        return c->media->send(ownId(), packet, 0, c->orderedAudioUntil > controlClock_.elapsed() ? Delivery::Ordered : Delivery::Normal);
+    }
     return writeMessage(c->socket, {{"type", "audio"}, {"data", QString::fromLatin1(packet.toBase64())}});
 }
 
@@ -4127,7 +4376,9 @@ bool LocalChannel::setMusicState(const QString& name, const QString& state, bool
     if (active && (!displayName(name) || (state != "playing" && state != "connecting"
         && state != "reconnecting" && state != "unavailable"))) return false;
     if (musicName_ == name && musicState_ == state && musicActive_ == active) return true;
+    const bool listening = listeningAtHome();
     musicName_ = name; musicState_ = state; musicActive_ = active;
+    if (listening != listeningAtHome()) emit participantsChanged();
     emit hostsChanged();
     if (service_) emit service_->hostsChanged();
     if (!active) musicRelay_.reset();
@@ -4135,19 +4386,26 @@ bool LocalChannel::setMusicState(const QString& name, const QString& state, bool
     return true;
 }
 
-bool LocalChannel::sendMusic(const QByteArray& packet) {
-    if (!SQUADSPEAK_RADIO_ENABLED || screenSharing_) return false;
+bool LocalChannel::sendMusic(const QByteArray& packet, bool forwarded) {
+    if (!SQUADSPEAK_RADIO_ENABLED) return false;
+    if (screenSharing_ && screenAudio_ && screenAudioActiveAt_ >= 0 &&
+        controlClock_.elapsed() - screenAudioActiveAt_ < screenAudioHoldMs) return false;
     if (!hosting() || !musicActive_ || musicState_ != "playing" || packet.isEmpty() || packet.size() > 4000
         || opus_packet_get_nb_samples(reinterpret_cast<const unsigned char*>(packet.constData()), int(packet.size()), 48000) != 960) return false;
     botLastActive_ = clock_();
     if (botSleeping_) { botSleeping_ = false; broadcastRoster(); }
-    relayAudio(nullptr, packet);
+    if (!forwarded) relayAudio(nullptr,packet);
+    else if (listeningAtHome()) emit audioReceived(musicId(),packet);
     return true;
 }
 
-bool LocalChannel::sendScreenAudio(const QByteArray& packet) {
-    if (!screenSharing_ || !screenAudio_ || packet.isEmpty() || packet.size() > 4000
+bool LocalChannel::sendScreenAudio(const QByteArray& packet, double level) {
+    if (!screenSharing_ || !screenAudio_ || !std::isfinite(level) || level < 0 || level > 1 || packet.isEmpty() || packet.size() > 4000
         || opus_packet_get_nb_samples(reinterpret_cast<const unsigned char*>(packet.constData()), int(packet.size()), 48000) != 960) return false;
+    const auto now = controlClock_.elapsed();
+    if (level > .001) screenAudioActiveAt_ = now;
+    if (musicActive_ && musicState_ == "playing" &&
+        (screenAudioActiveAt_ < 0 || now - screenAudioActiveAt_ >= screenAudioHoldMs)) return true;
     botLastActive_ = clock_();
     if (botSleeping_) { botSleeping_ = false; broadcastRoster(); }
     relayAudio(nullptr, packet, true); return true;

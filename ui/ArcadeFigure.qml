@@ -73,7 +73,7 @@ SceneFigure {
                           ? Math.max(32,Math.ceil(extent/4)*4) : 48)
                        // The separately rendered portrait covers most of the suit.
                        : extent<=80 || styleName==="expedition" ? 80 : extent<=112 ? 112 : 144
-    design: styleName+"/"+kind+"/"+ink+"/"+Number(upgraded)+"/"+aspect
+    design: styleName==="skiff" ? "skiff/"+ink+"/"+aspect : styleName+"/"+kind+"/"+ink+"/"+Number(upgraded)+"/"+aspect
     // 0 idle, 1..8 walk, 9 recoil, 10..12 wind-up, contact and recovery.
     poses: clock ? 13 : 1
     lighting: !clock ? 0 : mirrored && clock.figureLight!==4 ? -clock.figureLight : clock.figureLight
@@ -86,8 +86,13 @@ SceneFigure {
         if (thrust>.06) return 12
         return moving ? 1+(((strideFrame>=0 ? strideFrame : clock.stepFrame)+actorId*3)&7) : 0
     }
-    onPaintPose: (brush,index)=>Figures.paint(brush,kind,ink,styleName,index>0 && index<9,upgraded,
-                                              index<9 && index ? (index-1)*Math.PI/4 : 0,true,index,lighting,aspect)
+    onPaintPose: (brush,index)=>{
+        if(styleName==="skiff") {
+            const gust=index<=8 ? Math.sin(index*Math.PI/4) : index===11 ? 1 : -1
+            brush.sailboat(ink,45*aspect, gust)
+        } else Figures.paint(brush,kind,ink,styleName,index>0 && index<9,upgraded,
+                            index<9 && index ? (index-1)*Math.PI/4 : 0,true,index,lighting,aspect)
+    }
 
     function hit() {
         if (visible && clock) {

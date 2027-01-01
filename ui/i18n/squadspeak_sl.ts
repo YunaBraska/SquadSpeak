@@ -12,10 +12,6 @@
             <translation>Zvoka ni bilo mogoče obdelati za odpravljanje odmeva</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Prikaz mikrofona je izklopljen.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Izhod ne zagotavlja uporabne zvočne oblike.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Dostop do interneta</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Delite ime DNS, kot je my-channel.duckdns.org:%1. Vaš usmerjevalnik ali ponudnik DDNS posodablja svoj naslov IP; SquadSpeak ob ponovni vzpostavitvi povezave ponovno razreši ime.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Delite ime DNS, kot je my-room.duckdns.org:%1. Vaš usmerjevalnik ali ponudnik DDNS posodablja svoj naslov IP; SquadSpeak ob ponovni vzpostavitvi povezave ponovno razreši ime.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Zmanjšaj gibanje</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animirani portreti</translation>
+            <source>Export</source>
+            <translation>Izvozi</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Slika se ne ujema s potrdilom gostitelja o prejemu.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Slika je potekla ali je ni v kanalu.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Shrambe slik ni bilo mogoče ustvariti.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Neveljavna blokirana naprava.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Neveljavna življenjska doba sporočil kanala.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Shranjeno daljinsko upravljanje ni veljavno.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Lokalni kanal ni pripravljen.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Heker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Saboter</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Oskrbovalec</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Oživi na daljavo</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Prevzemi top</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skeniraj skozi stene</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Zaščiti ekipo s ščitom</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Izklopi bližnje topove</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Obnovi energijo in popravila</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Stavbe</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Menjava</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Vsak igralec zamenja eno naključno izbrano karto.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Zmanjkuje hrane. Kaj nas čaka zunaj?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Povej številke in simbole</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Ponovi bliske</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Onesposobi označeni top</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Prikradite se in razorožite. Streli privabijo drone.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Zavrti</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Premikaj se, meri in tapni za oznako nasprotnika</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>S prvim strelom izgubiš zaščito</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Garderoba</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Oblačila</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Glavna barva</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Druga barva</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Odtenek kože</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Dodatki</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pisalo</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Vse</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Interaktivno pohištvo</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Območje zasedeno</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Vrnjeni stražarji</translation>
         </message>
         <message>
             <source>All guards in use</source>

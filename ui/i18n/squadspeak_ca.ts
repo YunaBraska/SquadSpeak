@@ -12,10 +12,6 @@
             <translation>No s'ha pogut processar l'àudio per cancel·lar l'eco</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>La pantalla del micròfon està apagada.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>La sortida no proporciona cap format d'àudio utilitzable.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Accés a Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Comparteix un nom DNS com ara my-channel.duckdns.org:%1. El vostre encaminador o proveïdor de DDNS manté la seva adreça IP actualitzada; SquadSpeak torna a resoldre el nom quan es torna a connectar.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Comparteix un nom DNS com ara my-room.duckdns.org:%1. El vostre encaminador o proveïdor de DDNS manté la seva adreça IP actualitzada; SquadSpeak torna a resoldre el nom quan es torna a connectar.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Redueix el moviment</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animar retrats</translation>
+            <source>Export</source>
+            <translation>Exporta</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>La imatge no coincideix amb la confirmació de recepció de l'amfitrió.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>La imatge ha caducat o no és al canal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>No s'ha pogut crear l'emmagatzematge d'imatges.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Dispositiu bloquejat no vàlid.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Durada dels missatges del canal no vàlida.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>El control remot desat no és vàlid.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>El canal local no està preparat.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Especialista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotejador</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Proveïdor</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Reanima a distància</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Pren el control d’una torreta</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Escaneja a través de parets</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Protegeix l’equip amb un escut</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Desactiva torretes properes</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Recupera energia i reparacions</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Edificis</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Intercanvi</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Cada jugador intercanvia una carta a l’atzar.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>S’acaba el menjar. Què ens espera fora?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Digues els números i els símbols</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repeteix els flaixos</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Desactiva la torreta marcada</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Acosta-t’hi d’amagat per desactivar-lo. Els trets atreuen drons.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Gira</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Mou-te, apunta i toca per marcar rivals</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>El primer tret posa fi a la protecció</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Armari</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Roba</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Color principal</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Color secundari</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>To de pell</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Accessoris</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Llapis</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Tots</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Mobles interactius</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Regió ocupada</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guardians recuperats</translation>
         </message>
         <message>
             <source>All guards in use</source>

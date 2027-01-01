@@ -52,6 +52,7 @@ ArcadeBoard {
         (d.mission!==1 || !d.used?.[2]) && d.food>0 && (d.mission!==2 || d.items?.length<3)
     readonly property bool returnHome: field && mine && ((count>=3 && !canFinishTask) || d.food<=1 ||
         (d.focus<0 && !canFinishTask) || d.items?.length>=3 || (d.mission===2 && !missionDone && hasCrate))
+    readonly property string goal: qsTr("Bring three clues home")
     readonly property string mission: Info.echoMission(d.mission)
     readonly property string instruction: {
         if(exhausted) return qsTranslate("GamePane","Defeat")
@@ -64,7 +65,7 @@ ArcadeBoard {
                     qsTr("Build a room in the bunker")][d.mission]
         if(bunker && count>=3) return qsTr("Sector %1").arg(d.sector+1)+" →"
         if(field && sites[0]?.lost) return "× "+labels[0]+"  →  ⌂ "+qsTr("Bunker")
-        return qsTr("Bring three clues home")
+        return goal
     }
     readonly property bool nextSector: field && mine && !returnHome && !!sites[0]?.used
     readonly property bool protectedMove: field && (lastSite===3 || (lastSite<0 && assisted(0)))
@@ -156,8 +157,9 @@ ArcadeBoard {
             font.bold: true; font.pixelSize: 12
         }
         ArcadeAvatar {
-            objectName: "echoOwner"
+            objectName: strip.rooms ? "" : "echoOwner"
             visible: !strip.rooms && root.seat>=0
+            planning: visible && !root.mine
             pane: root.pane; seat:root.seat
             Layout.preferredWidth: root.width<340?22:30; Layout.preferredHeight:Layout.preferredWidth
         }
@@ -663,39 +665,55 @@ ArcadeBoard {
             }
         }
         Rectangle {
+            id: missionStrip
             visible: root.field || root.bunker
             Layout.row:1; Layout.column:expedition.sideHud ? 1 : 0
             Layout.fillWidth:true; Layout.preferredHeight:root.compact?36:44
             Layout.leftMargin:5; Layout.rightMargin:5
+            // Beside landscape chat, the two full sentences no longer fit next to the mission.
+            readonly property bool shortIntro: root.firstStep && width<245
+            // The final puzzle requires both objectives. Only the acting explorer gets the tap prompt.
             color:root.missionDone?"#1c4139":"#193441"; radius:8
             Text {
                 id: missionTitle
                 objectName:"echoMission"
-                anchors.left:parent.left; anchors.leftMargin:6; y:root.compact?1:3
-                width:parent.width-12-(bonus.visible?bonus.width+6:0); horizontalAlignment:Text.AlignHCenter
-                text:(root.missionDone?"✓ ":["SOS  ","✚  ","▣  ","⚙  "][root.d.mission]||"")+root.mission
+                anchors.left:parent.left; anchors.leftMargin:6
+                y: root.firstStep && !root.mine ? (parent.height-height)/2 : root.compact?1:3
+                width:parent.width-12-(bonus.visible ? (root.firstStep ? bonus.width : bonus.contentWidth)+6 : 0)
+                horizontalAlignment:Text.AlignHCenter
+                Accessible.name: missionStrip.shortIntro ? root.goal : text
+                text:missionStrip.shortIntro ? "⌕ ×3 → ⌂" : root.firstStep ? root.goal :
+                     (root.missionDone?"✓ ":["SOS  ","✚  ","▣  ","⚙  "][root.d.mission]||"")+root.mission
                 color:root.missionDone?"#acffd4":"#ffe1a0"; font.bold:true
                 font.pixelSize:root.compact?13:15; fontSizeMode:Text.Fit; minimumPixelSize:10
             }
             Text {
                 id:bonus
                 objectName:"echoBonus"
-                visible:root.bunker || (root.field && root.count>0)
+                visible:root.bunker || root.firstStep || (root.field && root.count>0)
                 anchors.right:parent.right; anchors.rightMargin:7
-                anchors.verticalCenter:missionTitle.verticalCenter
-                text:Info.echoBonus(root.d)
+                anchors.verticalCenter: root.firstStep ? parent.verticalCenter : missionTitle.verticalCenter
+                text:root.firstStep ? root.mission : Info.echoBonus(root.d)
                 color:text.startsWith("★")?"#ffdb7c":"#cae3e3"
-                width:Math.min(parent.width*.4,implicitWidth+2)
-                horizontalAlignment:Text.AlignRight
+                width:missionStrip.shortIntro ? Math.max(0,parent.width-82) : parent.width*(root.firstStep ? .31 : .4)
+                height:root.firstStep ? parent.height-4 : font.pixelSize+3
+                horizontalAlignment:root.firstStep ? Text.AlignHCenter : Text.AlignRight
+                verticalAlignment:Text.AlignVCenter
+                wrapMode:root.firstStep ? Text.Wrap : Text.NoWrap
                 font.pixelSize:root.compact?12:14; font.bold:true
-                fontSizeMode:Text.Fit; minimumPixelSize:9; elide:Text.ElideRight
+                fontSizeMode:Text.Fit; minimumPixelSize:9
+                elide:root.firstStep ? Text.ElideNone : Text.ElideRight
             }
             Text {
                 objectName:"echoNextAction"
-                visible: !feedback.visible
-                anchors.top:missionTitle.bottom; anchors.horizontalCenter:parent.horizontalCenter
-                width:parent.width-12; horizontalAlignment:Text.AlignHCenter
-                text:root.instruction; elide:Text.ElideRight
+                visible: !feedback.visible && (!root.firstStep || root.mine)
+                anchors.top:missionTitle.bottom
+                anchors.horizontalCenter:root.firstStep ? missionTitle.horizontalCenter : parent.horizontalCenter
+                width:root.firstStep ? missionTitle.width : parent.width-12
+                horizontalAlignment:Text.AlignHCenter
+                Accessible.name:root.instruction
+                text:missionStrip.shortIntro ? root.labels[0]+" → ⌕" : root.instruction
+                elide:Text.ElideRight
                 font.pixelSize:root.compact?12:13; fontSizeMode:Text.Fit; minimumPixelSize:9
                 color:"#daf2f4"
             }
@@ -718,8 +736,7 @@ ArcadeBoard {
                      (root.rescued ? "♥ "+root.labels[3]+"   " : "")+
                      (root.lastSite===0?"⌕ +1  ":root.lastSite===1?root.depotBonus+"  ":
                         root.lastSite===3?"SOS +1   ◇ −2  ":!change?"✚ ±0":"")+
-                     (change!==0?(change>0?"+":"")+change+" ♥":"")+
-                     (lost>=0?"  × "+root.labels[lost]:"")
+                     (change!==0?(change>0?"+":"")+change+" ♥":"")
             }
         }
         Loadout {
@@ -780,6 +797,7 @@ ArcadeBoard {
                     const fog=c.createLinearGradient(0,h*.27,0,h*.49)
                     fog.addColorStop(0,"#00152d35");fog.addColorStop(1,"#152d35")
                     c.fillStyle=fog;c.fillRect(0,h*.27,w,h*.73)
+                    Scenery.sunTrack(c,w,h,key,cx,h*.46,t>=2)
                     const ripples=Scenery.randomFor(key)
                     for(let i=0;i<108;i++){
                         const y=.46+ripples()*.54,x=ripples()
@@ -851,15 +869,21 @@ ArcadeBoard {
             Item {
                 id: map
                 readonly property real avatarSize: Math.max(16,Math.min(38,width*.073,height*.108))
+                // Leave the centre free for the two rows of explorers.
+                readonly property real flank: avatarSize*2.2+2
+                readonly property real sideSpace: Math.max(0,scene.width/2-flank-6)
                 width: Math.min(scene.width*1.02, (scene.height-(root.compact?0:46))*1.76)
                 height: Math.min(scene.height-(root.compact?0:46),width*(expedition.sideHud ? 1.24 : .96))
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: root.compact?0:Math.min(16,(scene.height-height)/2-43)
                 SceneCanvas {
                     id: terrain
+                    // The repair and final choice still take place in the shelter.
+                    // Move the existing texture instead of rendering a second map.
+                    parent: briefing.visible ? shelterBackdrop : map
                     readonly property int shadowStep: {
                         const sun=atmosphere.sunlight
-                        return root.field ? Math.round(-5*(sun.light>.5 ? sun.x : sun.moonX)) : 0
+                        return root.field ? Math.round(-5*sun.direction) : 0
                     }
                     onShadowStepChanged: if (visible) requestPaint()
                     anchors.fill: parent
@@ -1047,7 +1071,7 @@ ArcadeBoard {
                     SequentialAnimation {
                         id: impact
                         NumberAnimation { target: flash; property: "opacity"; from: 0; to: 1; duration: atmosphere.activeScene ? 90 : 0 }
-                        PauseAnimation { duration: 760 }
+                        PauseAnimation { duration: feedback.lost>=0 ? 1460 : 760 }
                         NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 280 }
                     }
                 }
@@ -1060,22 +1084,33 @@ ArcadeBoard {
                     opacity: flash.opacity
                     x: pos.x*map.width/1100-width/2
                     y: pos.y*map.height/680-height/2
-                    width: Math.min(46,Math.max(28,map.width*.083));height:width*.61
-                    radius: height/2; color:"#902b1517"; border.color:"#ffac63"; border.width:2
+                    width: Math.min(lostName.implicitWidth+18,Math.max(36,Math.min(map.width*.37,
+                        2*Math.min(pos.x,1100-pos.x)*map.width/1100-10)))
+                    height: Math.max(23,lostName.implicitHeight+6)
+                    radius: height/2; color:"#ef401e24"; border.color:"#ffac63"; border.width:2
                     Accessible.role: Accessible.StaticText
                     Accessible.name: site ? "× "+root.labels[feedback.lost] : ""
                     Loader {
                         active: loss.visible && atmosphere.activeScene
-                        anchors.centerIn:parent; width:parent.width*.95;height:width
+                        anchors.horizontalCenter:parent.horizontalCenter
+                        anchors.verticalCenter:parent.top
+                        width:parent.height*1.6;height:width
                         sourceComponent:SceneMotion.Blaze { sourceIndex:feedback.lost; clock:atmosphere }
                     }
                     Text {
-                        anchors.centerIn:parent; text:"×"; color:"#ffe4bc"
+                        id: lostName
+                        objectName: "echoLostSite"
+                        Accessible.ignored:true
+                        anchors.centerIn:parent; width:parent.width-10
+                        horizontalAlignment:Text.AlignHCenter
+                        text:loss.Accessible.name; color:"#ffe4bc"
                         style:Text.Outline;styleColor:"#642112"
-                        font.bold:true;font.pixelSize:Math.round(parent.width*.82)
+                        font.bold:true;font.pixelSize:root.compact?12:14
+                        fontSizeMode:Text.HorizontalFit; minimumPixelSize:10; elide:Text.ElideRight
                     }
                 }
                 Repeater {
+                    id: sitePins
                     model: root.field ? root.sites.length : 0
                     Button {
                         id: pin
@@ -1116,10 +1151,20 @@ ArcadeBoard {
                             return index===0
                         })
                         objectName: "echoSite_"+index
-                        width: Math.min(154,Math.max(102,map.width*.30),map.width*.365)
+                        // On short maps the projected sites converge. Let the buttons
+                        // use the empty corners of the scene, leaving the party in view.
+                        readonly property bool corners: map.height<178
+                        readonly property bool west: site.x<6
+                        readonly property bool north: site.y<6
+                        readonly property real badgeSpace: corners && marker.visible ? marker.width+4 : 0
+                        width: corners ? Math.max(0,Math.min(116,map.sideSpace-badgeSpace)) :
+                               Math.min(154,Math.max(102,map.width*.30),map.width*.365,
+                                        site.x===site.y ? 154 : map.sideSpace)
                         height: Math.max(38,Math.min(48,map.height*.17))
-                        x: Math.max(6,Math.min(map.width-width-6,pos.x/1100*map.width-width/2))
-                        y: site.x===site.y ? (site.x<6 ? 4 : map.height-height-5) :
+                        x: corners ? map.width/2+(west ? -width-map.flank : map.flank) :
+                           Math.max(6,Math.min(map.width-width-6,pos.x/1100*map.width-width/2))
+                        y: corners ? (north ? 4 : map.height-height-5) :
+                           site.x===site.y ? (site.x<6 ? 4 : map.height-height-5) :
                            Math.max(height+10,Math.min(map.height-height,map.height*.325-height/2))
                         visible: !root.exhausted && !site.used && !(index===0 && (root.d.clues||[]).length>=3)
                         enabled: root.canVisit(index)
@@ -1189,16 +1234,17 @@ ArcadeBoard {
                             visible: root.canHelp(pin.index)
                             kind:root.visitor
                             width:root.width<410?24:30
-                            x: pin.site.x===pin.site.y ? pin.width+4 : -4
-                            y: pin.site.x===pin.site.y ? (pin.height-height)/2 : pin.height-3
+                            x: pin.corners ? (pin.west ? -width-3 : pin.width+3) :
+                               pin.site.x===pin.site.y ? pin.width+4 : pin.west ? 0 : pin.width-width
+                            y: pin.corners || pin.site.x===pin.site.y ? (pin.height-height)/2 : pin.height+2
                             TapHandler { onTapped:root.visit(pin.index) }
                             scale: visible && atmosphere.activeScene ? .94+.14*atmosphere.pulse(1440) : 1
                         }
                         Rectangle {
                             // Warn once at the site the wave would destroy, including the north site.
                             objectName: "echoAtRisk"
-                            x: pin.y<18 ? -width-3 : (pin.width-width)/2
-                            y: pin.y<18 ? (pin.height-height)/2 : -height
+                            x: !pin.corners && pin.y<18 ? -width-3 : (pin.width-width)/2
+                            y: pin.corners ? (pin.north ? pin.height : -height) : pin.y<18 ? (pin.height-height)/2 : -height
                             visible: !trek.moving && pin.target && !root.assisted(1) && root.selectedRole!==1
                             color:"#7d3427";border.color:"#ff9a76";radius:5;height:16;width:dangerIcon.implicitWidth+9
                             Text {
@@ -1400,9 +1446,14 @@ ArcadeBoard {
         z: 8; anchors.fill:parent
         color:"#b408141e"
         visible: root.meeting>=0
-        onVisibleChanged: if(visible) decline.forceActiveFocus()
-        Keys.onEscapePressed: root.meeting=-1
-        MouseArea { anchors.fill:parent; onClicked:root.meeting=-1 }
+        function dismiss() {
+            const site=sitePins.itemAt(root.meeting)
+            root.meeting=-1
+            if(site?.visible && site.enabled)site.forceActiveFocus(Qt.BacktabFocusReason)
+        }
+        onVisibleChanged: if(visible) decline.forceActiveFocus(Qt.TabFocusReason)
+        Keys.onEscapePressed: dismiss()
+        MouseArea { anchors.fill:parent; onClicked:meetingShade.dismiss() }
         Rectangle {
             anchors.centerIn:parent
             width:Math.min(354,parent.width-16); height:Math.min(parent.height-8,238)
@@ -1411,9 +1462,12 @@ ArcadeBoard {
             Button {
                 anchors.right:parent.right; anchors.top:parent.top; z:1
                 width:42; height:42; text:"×"; flat:true
+                id: leaveEncounter
                 objectName:"echoClose"; Accessible.name:qsTranslate("Channels","Close")
+                KeyNavigation.tab:decline
+                background:Rectangle { color:"transparent"; radius:6; border.width:leaveEncounter.visualFocus?2:0; border.color:"#ffdc8c" }
                 contentItem: Text { text:"×"; font.pixelSize:23; horizontalAlignment:Text.AlignHCenter; color:"white" }
-                onClicked:root.meeting=-1
+                onClicked:meetingShade.dismiss()
             }
             ColumnLayout {
                 anchors.fill:parent; anchors.margins:12; spacing:6
@@ -1439,6 +1493,7 @@ ArcadeBoard {
                     Button {
                         id:decline
                         objectName:"echoSolo"
+                        KeyNavigation.tab:accept
                         Layout.fillWidth:true; Layout.preferredWidth:110; Layout.minimumWidth:0
                         Layout.preferredHeight:48
                         text:(root.labels[root.meeting]||"")+"  "+root.visitCost(1)
@@ -1452,6 +1507,7 @@ ArcadeBoard {
                     Button {
                         id:accept
                         objectName:"echoHelp"
+                        KeyNavigation.tab:leaveEncounter
                         Layout.fillWidth:true; Layout.preferredWidth:110; Layout.minimumWidth:0
                         Layout.preferredHeight:48
                         text:qsTr("Help")+"  "+root.visitCost(2)
@@ -1470,8 +1526,27 @@ ArcadeBoard {
     Rectangle {
         anchors.fill: parent
         visible: root.finale || root.panelOpen
-        color: "#14282c"
+        color: "#102328"
         z: 5
+        clip:true
+        Item {
+            id:shelterBackdrop
+            anchors.centerIn:parent
+            // In portrait, scale the dim scenery instead of rasterizing the wide
+            // off-screen wings at device resolution. Controls stay native size.
+            width:Math.max(1,Math.min(960,parent.width,parent.height*1.6))
+            height:width*680/1100
+            scale:Math.max(1,parent.width/width,parent.height/height)
+        }
+        Rectangle {
+            anchors.fill:parent
+            gradient:Gradient {
+                GradientStop { position:0; color:"#60102328" }
+                GradientStop { position:.32; color:"#da0a2026" }
+                GradientStop { position:.63; color:"#c20a2026" }
+                GradientStop { position:1; color:"#66102328" }
+            }
+        }
         Flickable {
             id: briefing
             anchors.fill: parent
@@ -1494,7 +1569,7 @@ ArcadeBoard {
                 }
                 Loader {
                     Layout.fillWidth:true
-                    Layout.preferredHeight:Math.max(238,Math.min(root.height-96,375))
+                    Layout.preferredHeight:root.game.mode==="radio" && !root.mine ? 174 : Math.max(238,Math.min(root.height-96,375))
                     visible:root.panelOpen; active:visible
                     sourceComponent: EchoPuzzle {
                         panel: root.d.panel || []
@@ -1502,7 +1577,10 @@ ArcadeBoard {
                         seed: root.d.seed||0
                         mine: root.mine
                         motion: true
-                        onFeedback: (name)=>root.cue(name)
+                        onFeedback: name => {
+                            if (radio) root.pane.dismissActionNotice()
+                            root.cue(name)
+                        }
                         onSolved: (tiles)=>root.play({op:"solve",tiles:tiles})
                     }
                 }

@@ -12,10 +12,6 @@
             <translation>Não foi possível processar o áudio para o cancelamento de eco</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>A visualização do microfone está desligada.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>A saída não fornece um formato de áudio utilizável.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Acesso à Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Partilhe um nome DNS como my-channel.duckdns.org:%1. O router ou fornecedor DDNS atualiza o respetivo endereço IP; o SquadSpeak volta a resolver o nome ao restabelecer a ligação.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Partilhe um nome DNS como my-room.duckdns.org:%1. O router ou fornecedor DDNS atualiza o respetivo endereço IP; o SquadSpeak volta a resolver o nome ao restabelecer a ligação.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Reduzir movimento</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animar retratos</translation>
+            <source>Export</source>
+            <translation>Exportar</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>A imagem não corresponde ao recibo do anfitrião.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>A imagem expirou ou não está presente no canal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Não foi possível criar o armazenamento de imagens.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Dispositivo bloqueado inválido.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Duração da mensagem do canal inválida.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Controlo remoto guardado inválido.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>O canal local não está pronto.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Especialista</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotador</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Fornecedor</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Reanimar à distância</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Assumir o controlo de uma torre</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Examinar através de paredes</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Proteger a equipa com um escudo</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Desativar torres próximas</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Recarregar energia e reparações</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Edifícios</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Troca</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Cada jogador troca uma carta escolhida ao acaso.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>A comida está a acabar. O que nos espera lá fora?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Diz os números e os símbolos</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repete os flashes</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Desative a torreta marcada</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Aproxima-te em silêncio para desarmar. Os tiros atraem drones.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Rodar</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Move-te, aponta e toca para marcar um adversário</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>O primeiro disparo encerra a proteção</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Guarda-roupa</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Roupa</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Cor principal</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Cor secundária</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Tom de pele</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Acessórios</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Caneta</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Todos</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Móveis interativos</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Região ocupada</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Guardiões recuperados</translation>
         </message>
         <message>
             <source>All guards in use</source>

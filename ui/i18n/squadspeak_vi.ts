@@ -12,10 +12,6 @@
             <translation>Không thể xử lý âm thanh để khử tiếng vọng</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Hiển thị mic đã tắt.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Đầu ra không cung cấp định dạng âm thanh dùng được.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Truy cập Internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Chia sẻ tên DNS như my-channel.duckdns.org:%1. Bộ định tuyến hoặc nhà cung cấp DDNS cập nhật địa chỉ IP; SquadSpeak phân giải lại tên khi kết nối lại.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Chia sẻ tên DNS như my-room.duckdns.org:%1. Bộ định tuyến hoặc nhà cung cấp DDNS cập nhật địa chỉ IP; SquadSpeak phân giải lại tên khi kết nối lại.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Giảm chuyển động</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Tạo hoạt ảnh cho chân dung</translation>
+            <source>Export</source>
+            <translation>Xuất</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Hình ảnh không khớp với biên nhận của máy chủ.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Hình ảnh đã hết hạn hoặc không có trong kênh.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Không thể tạo bộ nhớ hình ảnh.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Thiết bị bị chặn không hợp lệ.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Thời hạn tin nhắn kênh không hợp lệ.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Điều khiển từ xa đã lưu không hợp lệ.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Kênh cục bộ chưa sẵn sàng.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Chuyên gia</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Tin tặc</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Đặc công</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Tiếp tế</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Hồi sinh từ xa</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Chiếm quyền điều khiển tháp súng</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Quét xuyên tường</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Tạo lá chắn cho đội</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Vô hiệu hóa tháp súng gần đó</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Hồi năng lượng và sửa chữa</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Công trình</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Trao đổi</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Mỗi người chơi đổi một lá bài được chọn ngẫu nhiên.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Sắp hết thức ăn rồi. Điều gì đang chờ chúng ta bên ngoài?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Đọc các số và ký hiệu</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Lặp lại các nháy sáng</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Vô hiệu hóa ụ súng được đánh dấu</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Lẻn tới để vô hiệu hóa. Tiếng súng thu hút máy bay không người lái.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Xoay</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Di chuyển, ngắm rồi chạm để đánh dấu đối thủ</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Phát bắn đầu tiên sẽ kết thúc bảo vệ</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Tủ quần áo</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Ảnh đại diện</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Trang phục</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Màu chính</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Màu phụ</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Màu da</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Phụ kiện</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Bút</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Tất cả</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Nội thất tương tác</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Vùng đã có chủ</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Lính gác trở về</translation>
         </message>
         <message>
             <source>All guards in use</source>

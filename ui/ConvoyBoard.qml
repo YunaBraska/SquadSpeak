@@ -34,6 +34,8 @@ ArcadeBoard {
     readonly property int cols: 9*across+(sideways?3:offset)
     readonly property int rows: 11*down+(setup || sideways ? 0 : 3)
     readonly property real u: Math.max(1,Math.min((ocean.width-10)/cols,(ocean.height-4)/rows))
+    // Use the same detail tier at berth and during recoil.
+    readonly property int hullUnit: u*ocean.zoom>56 ? 80 : 40
     readonly property real box: 9*u
     readonly property real header: Math.min(31,u*1.94)
     readonly property real leftEdge: (ocean.width-cols*u)/2
@@ -125,6 +127,8 @@ ArcadeBoard {
         return available
     }
     function friendly(i) { return game.sides?.[i]===side }
+    function plateBelow(i) { return !setup && !sideways && friendly(i) }
+    function plateHeight(zoom) { return Math.min(27,u*zoom*1.86) }
     function ink(i) { return Info.color(game.sides?.[i] ?? 0) }
     function sea(i,p) { return p>=0 && p<81 && !!(d.water?.[i]?.[Math.floor(p/9)] & (1<<(p%9))) }
     function hull(i,p) {
@@ -140,10 +144,9 @@ ArcadeBoard {
     }
     function pick(s) { slot=s; vertical=fleet[s][2]===9; cell=-1 }
     function frameBasin(i) {
-        const a=pos(i)
-        ocean.manualView=true
-        ocean.zoom=ocean.detailZoom
-        ocean.centerAt(Qt.point((a.x+box/2)/ocean.width,(a.y+(box-header)/2)/ocean.height))
+        ocean.manualView=false
+        ocean.captain=i
+        ocean.frame(true)
     }
     function fits(p) {
         const length=slot===0?3:2
@@ -223,9 +226,17 @@ ArcadeBoard {
             topMargin: root.setup && root.count>2 ? 36 : 0
         }
         detailZoom: Math.max(1.15,Math.min(width/(root.box+6),height/(root.box+root.header+6)))
+        // A basin can move to another row when the strait rotates.
+        property int captain: -1
+        startClose: captain>=0
+        onEnlargedChanged: if (!enlarged) captain=-1
+        onManualViewChanged: if (manualView) captain=-1
         home: {
-            const a=root.pos(root.seat)
-            return Qt.point((a.x+root.box/2)/Math.max(1,width),(a.y+root.box/2)/Math.max(1,height))
+            const a=root.pos(startClose ? captain : root.seat)
+            // The plate stays at screen scale. Include it on the same side as the tap target.
+            const label=startClose ? (root.plateHeight(detailZoom)+1)/detailZoom : 0
+            const middle=a.y+(root.box+(root.plateBelow(captain) ? label : -label))/2
+            return Qt.point((a.x+root.box/2)/Math.max(1,width),middle/Math.max(1,height))
         }
     }
     ArcadeViewport.Surface {
@@ -269,7 +280,7 @@ ArcadeBoard {
                 objectName:"convoyHull_"+salvo.captain+"_"+salvo.slot
                 readonly property int kind:battery.hull?.[0]??0
                 readonly property string tint:root.ink(salvo.captain)
-                width:120;height:44;scale:root.u/40
+                width:3*root.hullUnit;height:1.1*root.hullUnit;scale:root.u/root.hullUnit
                 x:-width/2-salvo.kick*salvo.dx
                 y:-height/2-salvo.kick*salvo.dy
                 rotation:battery.vertical?90:0
@@ -278,13 +289,13 @@ ArcadeBoard {
                 onVisibleChanged:if(visible)requestPaint()
                 onPaint: {
                     const c=getContext("2d");c.reset()
-                    Art.ship(c,width/2,height/2,40,kind,false,tint)
+                    Art.ship(c,width/2,height/2,root.hullUnit,kind,false,tint)
                 }
             }
         }
         Repeater {
             model: root.setup ? 1 : root.count
-            Item {
+            ArcadeBoard.DirectionSurface {
                 id: zone
                 required property int index
                 readonly property int who: root.setup ? root.seat : index
@@ -302,7 +313,9 @@ ArcadeBoard {
                     id: chart
                     // Fixed resolution tiers keep a pinch from repainting all
                     // twelve sectors on every change of scale.
-                    width:zone.width*ocean.zoom<150 ? 216 : 360
+                    width:zone.width*ocean.zoom<150 ? 216
+                        : root.hullUnit>40 && zone.hulls.length && ocean.inView(zone.x,zone.y,zone.width)
+                          ? 9*root.hullUnit : 360
                     height:width;scale:zone.width/width;transformOrigin: Item.TopLeft
                     // A change on a different coast must not repaint this sector.
                     readonly property var plans: (root.d.orders||[]).filter(o=>o[2]===zone.who)
@@ -410,30 +423,35 @@ ArcadeBoard {
                 activeFocusOnTab:inRange || activeFocus
                 Accessible.role:Accessible.Table
                 Accessible.name:root.pane.players[who]?.name || ""
-                Accessible.description:activeFocus && root.target===who ? statusText.text : ""
+                Accessible.description:root.aiming && root.target===who ? statusText.text : ""
                 function aimAt(p) {
                     root.target=who
                     root.cell=p
-                    const here=root.point(who,p)
-                    if(ocean.enlarged && !ocean.inView(here.x,here.y))ocean.reveal(here)
+                    ocean.reveal(root.point(who,p),root.u)
                 }
                 onActiveFocusChanged: {
                     if(activeFocus && inRange)aimAt(40)
                     else if(root.target===who)root.cell=-1
                 }
+                onStep:(dx,dy)=>{
+                    if(!inRange || !visible)return
+                    const p=root.target===who && root.aiming ? root.cell : 40
+                    const x=p%9+dx, y=Math.floor(p/9)+dy
+                    if(x>=0 && x<9 && y>=0 && y<9)aimAt(y*9+x)
+                }
+                function confirm() {
+                    if(!inRange || !visible)return
+                    if(root.target!==who || !root.aiming)aimAt(40)
+                    else root.locate(who,root.cell)
+                }
+                Accessible.onPressAction: confirm()
                 Keys.onPressed: event=>{
                     if(!inRange)return
-                    const p=root.target===who && root.aiming ? root.cell : 40
-                    if(event.key===Qt.Key_Left)aimAt(p%9 ? p-1 : p)
-                    else if(event.key===Qt.Key_Right)aimAt(p%9===8 ? p : p+1)
-                    else if(event.key===Qt.Key_Up)aimAt(p>=9 ? p-9 : p)
-                    else if(event.key===Qt.Key_Down)aimAt(p<72 ? p+9 : p)
-                    else if(event.key===Qt.Key_Home)aimAt(40)
+                    if(event.key===Qt.Key_Home)aimAt(40)
                     else if(event.key===Qt.Key_Escape)root.cell=-1
                     else if(event.key===Qt.Key_Return || event.key===Qt.Key_Enter || event.key===Qt.Key_Space) {
-                        if(root.target!==who || !root.aiming)aimAt(40)
-                        else if(!event.isAutoRepeat)root.locate(who,p)
-                    } else return
+                        if(!event.isAutoRepeat)confirm()
+                    } else if(!arrow(event.key))return
                     event.accepted=true
                 }
                 function cellAt(pos) {
@@ -458,7 +476,7 @@ ArcadeBoard {
                     property int action: -1
                     onPressedChanged: {
                         if(pressed) {
-                            wave=root.locked ? -1 : root.d.wave
+                            wave=root.locked || ocean.moving ? -1 : root.d.wave
                             action=root.kind
                             zone.preview(point.position)
                         } else if(root.target===zone.who)root.cell=-1
@@ -468,16 +486,23 @@ ArcadeBoard {
                         root.cell=-1
                         if (!root.setup && !root.locked)root.frameBasin(zone.who)
                     }
-                    onTapped: event=>{
+                    onTapped: {
+                        // Commit the previewed cell. Finger drift can cross a small cell before release.
                         if(wave===root.d.wave && action===root.kind)
-                            root.locate(zone.who,zone.cellAt(event.position))
+                            root.locate(zone.who,zone.cellAt(point.pressPosition))
                     }
                 }
                 Rectangle {
                     id: nameplate
                     anchors.horizontalCenter:parent.horizontalCenter
-                    readonly property bool below: zone.ally && !root.setup && !root.sideways
-                    width:Math.min(zone.width*ocean.zoom-4,192); height:Math.min(27,root.u*ocean.zoom*1.86)
+                    readonly property bool below: root.plateBelow(zone.who)
+                    // Spread the row into unused coast, keeping each badge over its own basin.
+                    readonly property real pitch:zone.width*ocean.zoom
+                    readonly property real extra:root.setup ? 0 : Math.max(0,Math.min(
+                        120-pitch,(2*root.leftEdge-8)/root.across,pitch*.65/Math.max(1,root.across-1)))
+                    readonly property int column:root.sideways ? (zone.ally ? 0 : 1) : Math.floor(zone.who/2)%root.across
+                    anchors.horizontalCenterOffset:(column-(root.across-1)/2)*extra/ocean.zoom
+                    width:Math.min(pitch+extra-4,192); height:root.plateHeight(ocean.zoom)
                     scale:1/ocean.zoom;transformOrigin: below ? Item.Top : Item.Bottom
                     y:below ? zone.height+1/ocean.zoom : -height-1/ocean.zoom; radius:height/2; color:"#dc091e2e"
                     border.width:root.aiming && root.target===zone.who ? 2 : 1
@@ -489,11 +514,17 @@ ArcadeBoard {
                         width:parent.height; height:width; confirmed: !!(root.d.ready & (1<<zone.who))
                     }
                     Text {
-                        x:parent.height+6; width:parent.width-x-9; height:parent.height*.74
+                        objectName:"convoyCaptain_"+zone.who
+                        x:parent.height+4; width:parent.width-x-4; height:parent.height*.74
                         horizontalAlignment:Text.AlignLeft;verticalAlignment:Text.AlignVCenter
-                        text:root.pane.players[zone.who]?.name || "";textFormat:Text.PlainText
-                        font.bold:true;font.pixelSize:Math.min(12,parent.height*.48)
-                        color:zone.who===root.seat?"#ffe6a4":"#e6f4f6"; elide:Text.ElideRight
+                        readonly property var captain:root.pane.players[zone.who]
+                        text:ocean.enlarged || root.setup ? captain?.name || "" : Info.fieldName(captain,root.pane.players)
+                        Accessible.name:captain?.name || ""
+                        textFormat:Text.PlainText
+                        font.bold:true;font.pixelSize:Math.min(12,parent.height*.64)
+                        fontSizeMode:Text.HorizontalFit
+                        minimumPixelSize:10
+                        color:zone.who===root.seat?"#ffe6a4":"#e6f4f6"; elide:Text.ElideMiddle
                     }
                     Row {
                         x:parent.height+6;y:parent.height*.73;spacing:2
@@ -636,10 +667,10 @@ ArcadeBoard {
                 readonly property real f:Math.max(0,Math.min(1,age/root.travel))
                 readonly property real phase:age<root.travel ? f*.53 : .53+.47*Math.min(1,(age-root.travel)/root.wake)
                 visible:age>=0 && phase<1
-                readonly property real arc:Math.min(84,Math.min(from.y,to.y)*.65)
+                readonly property real arc:Info.flightArc(from,to,84,root.sideways)
                 readonly property real dx:to.x-from.x
                 readonly property real dy:to.y-from.y
-                readonly property string tint:incoming ? Info.color(1-root.side) : root.ink(shot[0])
+                readonly property color tint:root.hues[0]
                 readonly property bool defended:shot[3]===3
                 readonly property var cover:incoming && (defended || shot[3]===4)
                     ? root.d.covers?.find(row=>row[0]===sequence) : undefined
@@ -689,7 +720,7 @@ ArcadeBoard {
                         gradient:Gradient {orientation:Gradient.Horizontal;GradientStop {position:0;color:"transparent"} GradientStop {position:1;color:shell.tint}}
                     }
                     Rectangle {width:shell.mine?28:20;height:width;x:-width/2;y:x;radius:width/2;color:Qt.alpha(shell.tint,.22)
-                        border.color:shell.mine?"#ffe09a":"transparent"}
+                        border.color:shell.mine?"#ffe09a":shell.incoming?"transparent":root.ink(shell.shot[0])}
                     Rectangle {
                         x:-7;y:-4;width:14;height:8;radius:4
                         color:"#ffefb5";border.color:shell.tint;border.width:2
@@ -708,13 +739,17 @@ ArcadeBoard {
                         readonly property real t:Math.max(0,Math.min(1,(shell.phase-.18)/(collisionTime-.18)))
                         readonly property point launch:shell.cover ? root.point(shell.shot[1],shell.cover[2])
                             : Qt.point(shell.to.x+root.u*1.5,shell.to.y+root.u*1.5)
+                        readonly property real arc:Info.flightArc(launch,shell.collision,22,root.sideways)
                         readonly property real startX:launch.x
                         readonly property real startY:launch.y
                         Rectangle {
                             objectName:"convoyEscortWindow_"+shell.sequence
                             visible:interceptorShot.t<1
-                            x:shell.collision.x-shell.x-interceptorShot.x-width/2
-                            y:shell.collision.y-shell.y-interceptorShot.y+root.u*.58
+                            // Keep the countdown beside the flight path, towards open screen space.
+                            x:shell.collision.x-shell.x-interceptorShot.x
+                                +(root.sideways ? -width/2 : shell.collision.x<ocean.width/2 ? 13 : -width-13)
+                            y:shell.collision.y-shell.y-interceptorShot.y
+                                +(!root.sideways ? -height/2 : shell.collision.y<ocean.height/2 ? 13 : -height-13)
                             width: Math.min(44,Math.max(20,root.u*1.25)); height:5; radius:2.5
                             color:"#dc0c2136"
                             Rectangle {
@@ -724,7 +759,7 @@ ArcadeBoard {
                             }
                         }
                         x:startX+(shell.collision.x-startX)*t-shell.x
-                        y:startY+(shell.collision.y-startY)*t-Math.sin(t*Math.PI)*22-shell.y
+                        y:startY+(shell.collision.y-startY)*t-4*t*(1-t)*arc-shell.y
                         Repeater {
                             model:5
                             Rectangle {
@@ -738,10 +773,10 @@ ArcadeBoard {
                             }
                         }
                         Rectangle {
-                            x:-5;y:-5;width:10;height:10;radius:5
+                            x:-6;y:-6;width:12;height:12;radius:6
                             visible:interceptorShot.t<1
-                            color:"#91eaff"
-                            border.color:"white";border.width:2
+                            color:"#0c2136"
+                            border.color:"#91eaff";border.width:3
                         }
                         ArcadeBurst {
                             width:root.u*3;height:width
@@ -904,13 +939,15 @@ ArcadeBoard {
         width:parent.width;height:32;color:"#102d40"
         Glyph {
             objectName:"convoyWave"
-            x:8;anchors.verticalCenter:parent.verticalCenter
+            anchors.left:parent.left;anchors.leftMargin:8;anchors.verticalCenter:parent.verticalCenter
             visible:!root.setup
             symbol:"arcade-clockwise";color:"#ffda92"
             description:qsTranslate("ForestBoard","Wave %1").arg(root.d.wave)
         }
         Text {
-            x:root.setup ? 10 : 30;anchors.verticalCenter:parent.verticalCenter;color:"#ffda92";font.pixelSize:15;font.bold:true
+            objectName:"convoyFleetCount"
+            anchors.left:parent.left;anchors.leftMargin:root.setup ? 10 : 30;anchors.verticalCenter:parent.verticalCenter
+            color:"#ffda92";font.pixelSize:15;font.bold:true
             text:root.setup ? "⚓  3" : root.d.wave
             Accessible.ignored:!root.setup
         }
@@ -946,9 +983,10 @@ ArcadeBoard {
                      root.kind>=2 ? root.pane.players[root.seat]?.name || "" : root.kind===0 && (root.d.orders.some(o=>o[1]===1) || root.d.echoes.some(e=>e[3] && e[4] && e[0]!==root.seat)) ? "◎ → "+root.names[0] : qsTranslate("GameExample","Enemy"))
         }
         Text {
+            objectName:"convoyTime"
             visible:root.d.left>0
             anchors.right:parent.right;anchors.rightMargin:8;anchors.verticalCenter:parent.verticalCenter
-            text:root.d.left+" s";color:root.d.left<=10?"#ff9b88":"#a2cde2";font.bold:true
+            text:Info.clock(root.d.left);color:root.d.left<=10?"#ff9b88":"#a2cde2";font.bold:true
         }
     }
     Rectangle {
@@ -959,6 +997,10 @@ ArcadeBoard {
         component OrderKey: Button {
             id:key
             property bool selected:false
+            property bool choice:false
+            Accessible.role:choice ? Accessible.RadioButton : Accessible.Button
+            Accessible.checkable:choice
+            Accessible.checked:choice && selected
             property string ink:"#8ae1df"
             property string glyph:""
             property string shipLabel:""
@@ -971,7 +1013,8 @@ ArcadeBoard {
             background: ArcadeKey {
                 control:key
                 ink:key.ink
-                selected:key.selected
+                selected:key.choice && key.selected
+                cornerFree:!key.shipLabel
                 filled:key.selected
             }
             contentItem:Item {
@@ -997,7 +1040,8 @@ ArcadeBoard {
                     id:caption
                     width:parent.width-4;x:2;text:key.label;color:key.selected?"#092433":"#dcebf0"
                     y:(parent.height-height+22)/2
-                    font.pixelSize:11;fontSizeMode:Text.Fit;minimumPixelSize:8;elide:Text.ElideRight
+                    font.pixelSize:Theme.fontSize(12);font.bold:key.selected
+                    fontSizeMode:Text.Fit;minimumPixelSize:9;elide:Text.ElideRight
                     horizontalAlignment:Text.AlignHCenter
                 }
             }
@@ -1015,6 +1059,7 @@ ArcadeBoard {
                     required property int index
                     readonly property int type: root.setup ? root.fleet[index]?.[0] ?? 0 : index
                     objectName:"convoyKind_"+index
+                    choice:true
                     readonly property int ability: root.setup ? root.fleet[index]?.[3] ?? 0 : type
                     text:root.names[ability];ink:root.setup ? "#ffe1a0" : root.hues[ability]
                     width:keys.unit
@@ -1088,7 +1133,10 @@ ArcadeBoard {
                 height:root.flank ? (modules.height-2*modules.spacing)/3 : modules.height
                 selected:root.fleet[root.slot]?.[3]===module
                 enabled:!root.locked
-                ink:root.hues[module];glyph:"arcade-"+root.signs[module];label:root.names[module];text:label
+                choice:true
+                ink:root.hues[module];glyph:"arcade-"+root.signs[module]
+                text:root.names[module]
+                label:selected?String.fromCharCode(65+root.slot)+" · "+text:text
                 onClicked:root.play({op:"module",slot:root.slot,kind:module})
             }
         }

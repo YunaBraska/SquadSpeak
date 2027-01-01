@@ -2,10 +2,10 @@
 #include "channel_wire.hpp"
 #include "chat_content.hpp"
 #include <utility>
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QSslSocket>
 #include <QUuid>
 #include <algorithm>
 #include <stdexcept>
@@ -46,8 +46,7 @@ bool LocalChannel::sendScopedChat(const QString& target, const QString& text) {
     if (target.startsWith("team:")) {
         const auto view = currentGame();
         game = view.value("id").toString();
-        if (game.isEmpty() || target != "team:" + game || view["hostId"] != c->id ||
-            (view["phase"] != "playing" && view["phase"] != "duel") || !view["teamVoice"].toBool()) return false;
+        if (game.isEmpty() || target != "team:" + game || view["hostId"] != c->id || !view["teamVoice"].toBool()) return false;
         const auto players = view["players"].toList();
         int side = -1;
         for (const auto& seat : players)
@@ -119,7 +118,7 @@ void LocalChannel::addNotice(Client& c, const QString& kind, const QString& memb
     emit chatChanged();
 }
 
-void LocalChannel::sendChatKey(QSslSocket* socket) {
+void LocalChannel::sendChatKey(RoomSocket* socket) {
     if (!history_ || !peers_.value(socket).joined || peers_.value(socket).controller) return;
     writeMessage(socket, {{"type", "chatKey"}, {"epoch", hostChatEpoch_},
         {"key", QString::fromLatin1(hostChatKey_.toBase64())}, {"lifetimeDays", peers_.value(socket).capabilities.contains("extended-retention") ? messageLifetimeDays() : std::min(messageLifetimeDays(), 30)}, {"now", std::max(history_->time(), clock_())}});
@@ -136,10 +135,10 @@ void LocalChannel::rotateChatKey() {
     }
 }
 
-bool LocalChannel::writeSealed(QSslSocket* socket, const QJsonObject& payload, const QString& epoch,
-                               const QByteArray& key, const QByteArray& context, bool binary) {
+bool LocalChannel::writeSealed(RoomSocket* socket, const QJsonObject& payload, const QString& epoch,
+                               const QByteArray& key, const QByteArray& context, bool binary, bool motionZip) {
     if (binary) {
-        const auto sealed = TlsIdentity::seal(ChannelWire::payload(payload), key, context);
+        const auto sealed = TlsIdentity::seal(ChannelWire::payload(payload, motionZip), key, context);
         return writeEncodedMessage(socket, ChannelWire::chat(epoch, sealed));
     }
     // Released clients negotiate the original text chat envelope.
@@ -147,18 +146,21 @@ bool LocalChannel::writeSealed(QSslSocket* socket, const QJsonObject& payload, c
     return writeMessage(socket, {{"type","chat"},{"epoch",epoch},{"data",QString::fromLatin1(sealed.toBase64())}});
 }
 
-bool LocalChannel::writeChat(QSslSocket* socket, const QJsonObject& payload, const QString& conversation) {
+bool LocalChannel::writeChat(RoomSocket* socket, const QJsonObject& payload, const QString& conversation) {
     if (!conversation.isEmpty())
         return writeMessage(socket, {{"type", "privateChat"}, {"conversation", conversation}, {"payload", payload}});
     const auto context = "SquadSpeak/chat/v1/" + channelId().toUtf8() + '/' + hostChatEpoch_.toUtf8() + "/host";
+    const auto peer=peers_.constFind(socket);
+    if(peer==peers_.cend()) return false;
+    const auto& capabilities=peer->capabilities;
     auto compatible = payload;
-    if (compatible.value("kind") == "message" && !peers_.value(socket).capabilities.contains("extended-retention")) {
+    if (compatible.value("kind") == "message" && !capabilities.contains("extended-retention")) {
         const auto record = ChatHistory::forReader(compatible.value("record").toObject(), false);
         if (record.value("expires").toInteger() <= compatible.value("now").toInteger()) return true;
         compatible.insert("record", record);
     }
     return writeSealed(socket, compatible, hostChatEpoch_, hostChatKey_, context,
-                       peers_.value(socket).capabilities.contains("binary-chat"));
+                       capabilities.contains("binary-chat"), capabilities.contains("motion-zip"));
 }
 
 bool LocalChannel::sendChatCommand(const QJsonObject& payload) {
@@ -187,12 +189,12 @@ QJsonObject LocalChannel::hostHistory(const QJsonObject& query) {
         && (!cursorValue.isDouble() || cursorValue.toDouble(-1) != double(cursor)))
         || (direction != "latest" && direction != "older" && direction != "newer"))
         throw std::invalid_argument("History requires an integer cursor from 0 to 9007199254740991 and direction latest, older or newer.");
-    if (!hosting_ || !history_) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local channel is not ready."));
+    if (!hosting_ || !history_) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "The local room or message is not ready."));
     history_->expire(clock_());
     return history_->page(cursor, direction, !query.contains("extended") || query.value("extended").toBool());
 }
 
-bool LocalChannel::hostChat(QSslSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
+bool LocalChannel::hostChat(RoomSocket* socket, const QJsonObject& message, const QByteArray& sealed) {
     if (!history_ || peers_.value(socket).capabilities.contains("binary-chat") != !sealed.isEmpty()) { socket->abort(); return false; }
     try {
         // A membership change can race an already encrypted submission. Send
@@ -280,13 +282,8 @@ bool LocalChannel::hostChat(QSslSocket* socket, const QJsonObject& message, cons
 bool LocalChannel::clientChat(Client& c, const QJsonObject& message, const QByteArray& sealed) {
     try {
         QJsonObject payload;
-        const bool keyMessage = message.value("type") == "chatKey";
-        if (keyMessage) {
-            const auto key = QByteArray::fromBase64Encoding(message.value("key").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
-            const auto epoch = message.value("epoch").toString();
-            if (!key || key.decoded.size() != 32 || QUuid(epoch).isNull()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat key."));
-            c.chatKey = key.decoded; c.chatEpoch = epoch; payload = message;
-        } else {
+        if (message.value("type") == "chatKey") return applyChat(c, message, true);
+        {
             if (message.value("epoch") != c.chatEpoch) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Unexpected chat key change."));
             if (c.capabilities.contains("binary-chat") != !sealed.isEmpty())
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat data."));
@@ -295,7 +292,7 @@ bool LocalChannel::clientChat(Client& c, const QJsonObject& message, const QByte
             if (bytes.isEmpty()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat data."));
             const auto context = "SquadSpeak/chat/v1/" + c.id.toUtf8() + '/' + c.chatEpoch.toUtf8() + "/host";
             const auto plain = TlsIdentity::open(bytes, c.chatKey, context);
-            payload = sealed.isEmpty() ? QJsonDocument::fromJson(plain).object() : ChannelWire::unpack(plain);
+            payload = sealed.isEmpty() ? QJsonDocument::fromJson(plain).object() : ChannelWire::unpack(plain,c.capabilities.contains("motion-zip"));
             const auto kind = payload.value("kind").toString();
             if (!validMessageType(kind)) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat response."));
             if (!knownChatKinds.contains(kind)) return true;
@@ -323,7 +320,7 @@ bool LocalChannel::clientChat(Client& c, const QJsonObject& message, const QByte
             } catch (const std::exception&) { /* Ignore invalid peer data without interrupting voice. */ }
             return true;
         }
-        return applyChat(c, payload, keyMessage);
+        return applyChat(c, payload);
     } catch (const std::exception& error) {
         c.chatError = QString::fromUtf8(error.what());
         if (c.socket) c.socket->abort();
@@ -344,7 +341,21 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             const auto days = payload.value("lifetimeDays").toInt(1);
             if (!ChatHistory::validLifetime(qint64(days) * ChatHistory::lifetime)
                 || (payload.contains("lifetimeDays") && payload.value("lifetimeDays").toDouble() != days))
-                throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid channel message lifetime."));
+                throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid message lifetime."));
+            const auto key = QByteArray::fromBase64Encoding(payload.value("key").toString().toLatin1(), QByteArray::AbortOnBase64DecodingErrors);
+            const auto epoch = payload.value("epoch").toString();
+            if (!key || key.decoded.size() != 32 || QUuid(epoch).isNull()) throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid chat key."));
+            const bool rotated = !c.chatEpoch.isEmpty() && c.chatEpoch != epoch;
+            const bool listening = listeningAtHome();
+            c.chatKey = key.decoded;
+            c.chatEpoch = epoch;
+            // The home station can already be live before the first roster.
+            // Publish its source before chatReady observers can start playback.
+            if (listening != listeningAtHome()) emit participantsChanged();
+            // Receipts precede the room update on this ordered connection. Only
+            // the unacknowledged head can have crossed it and been discarded.
+            if (rotated && !c.plays.isEmpty() && !sendChatCommand(c, c.plays.first()))
+                throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Message could not be sent."));
             c.messageLifetimeDays = days;
             emit hostsChanged();
             c.chatError.clear();
@@ -390,10 +401,19 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
                 !applyGame(c, payload.value("state").toObject(), payload.value("removed").toString(),
                            payload.value("invitation").toBool()))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
+            c.chatError = payload.value("error").toString().left(256);
             if (c.id == pendingGameHost_ && payload.value("request").toString() == pendingGameRequest_) {
                 pendingGameHost_.clear(); pendingGameRequest_.clear();
+                // A competing join may have filled the last seat since the invitation was drawn.
+                const int capacity = update.value("capacity").toInt();
+                if (!c.chatError.isEmpty() && update.value("phase") == "waiting" && capacity > 0
+                    && update.value("players").toArray().size() == capacity) {
+                    c.chatError = QStringLiteral("%1 %2/%2 · %3")
+                                      .arg(QCoreApplication::translate("ArcadePane", "Lobby"))
+                                      .arg(capacity)
+                                      .arg(QCoreApplication::translate("Channels", "Full"));
+                }
             }
-            c.chatError = payload.value("error").toString().left(256);
             if (!c.chatError.isEmpty()) c.plays.clear();
             if (frame && c.chatError.isEmpty()) {
                 emit gameUpdated();
@@ -640,7 +660,7 @@ bool LocalChannel::publishSystem(const QString& text, const QJsonObject& event) 
     }
 }
 
-bool LocalChannel::hostImage(QSslSocket* socket, const QJsonObject& payload, qint64 now, ChatHistory* store, const QString& conversation) {
+bool LocalChannel::hostImage(RoomSocket* socket, const QJsonObject& payload, qint64 now, ChatHistory* store, const QString& conversation) {
     if (!store) store = history_.get();
     const auto reply = [this, socket, &conversation](const QJsonObject& value) { return writeChat(socket, value, conversation); };
     const auto kind = payload.value("kind").toString();
@@ -814,7 +834,7 @@ bool LocalChannel::sendImageRequest(const QString& hash, qint64 offset) {
     return sendChatCommand({{"kind", "imageGet"}, {"hash", secret.isEmpty() ? hash : secret.value("wireHash").toString()}, {"offset", offset}});
 }
 
-void LocalChannel::sendRemoteImage(QSslSocket* socket) {
+void LocalChannel::sendRemoteImage(RoomSocket* socket) {
     if (!peers_.contains(socket)) return;
     const auto request = peers_.value(socket).remoteImageRequest;
     if (request.isEmpty()) return;

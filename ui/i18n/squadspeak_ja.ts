@@ -12,10 +12,6 @@
             <translation>エコー除去で音声を処理できませんでした</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>マイク表示がオフです.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>出力に使用可能なオーディオ形式がありません.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>インターネット接続</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 のようなDNS名を共有します. ルーターまたはDDNSサービスがIPアドレスを更新し, SquadSpeakは再接続時に名前を再解決します.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 のようなDNS名を共有します. ルーターまたはDDNSサービスがIPアドレスを更新し, SquadSpeakは再接続時に名前を再解決します.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>視差効果を減らす</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>ポートレートをアニメーション表示</translation>
+            <source>Export</source>
+            <translation>エクスポート</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>画像がホストの受領確認と一致しません。</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>画像の期限が切れているか、チャンネルに存在しません。</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>画像ストレージを作成できませんでした。</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>無効なブロック済みデバイスです。</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>チャンネルメッセージの有効期間が無効です。</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>保存済みリモート制御が無効です。</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>ローカルチャンネルの準備ができていません。</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>スペシャリスト</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>ハッカー</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>工作員</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>補給兵</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>離れた仲間を蘇生</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>砲台を乗っ取る</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>壁越しに索敵</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>シールドで部隊を守る</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>周囲の砲台を停止</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>エネルギーと修理を補充</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>建物</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>交換</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>お互いにランダムに選ばれたカードを1枚ずつ交換します。</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>食料が尽きそうだ。外では何が待っている？</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>番号と記号を伝えよう</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>光の点滅を順番どおりに繰り返す</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>マークの付いた砲台を無力化</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>忍び寄って無力化。発砲するとドローンが来る。</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>回転</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>移動して狙い、タップして敵に印を付ける</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>最初の射撃で保護が解除されます</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>クローゼット</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>アバター</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>服装</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>メインカラー</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>サブカラー</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>肌の色</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>アクセサリー</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>ペン</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>すべて</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>操作できる家具</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>占領済み</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>戻る守衛</translation>
         </message>
         <message>
             <source>All guards in use</source>

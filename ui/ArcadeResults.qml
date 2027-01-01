@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import "ArcadeInfo.js" as Info
 
@@ -54,6 +55,7 @@ Item {
     readonly property int mine: rows.findIndex(row=>row.pos===seat)
     readonly property int rowHeight: Math.max(showTeams ? Math.max(48,Math.round(34*uiScale)) : 40,Math.min(64*uiScale,Math.floor(resultsScroll.height/Math.max(1,rows.length))))
     implicitHeight: header.height+44*uiScale*rows.length
+    Layout.minimumHeight: rows.length ? header.height+48 : 0
     Item {
         id: header
         visible: podium.rows.length>0

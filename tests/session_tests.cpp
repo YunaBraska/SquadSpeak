@@ -275,7 +275,7 @@ private slots:
         auto invalid = QJsonDocument::fromJson(file.readAll()).object();
         invalid.insert("showInDock", "yes");
         file.resize(0); file.write(QJsonDocument(invalid).toJson()); file.close();
-        QVERIFY_EXCEPTION_THROWN(VoiceSession{path}, std::runtime_error);
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, VoiceSession{path});
     }
     void textSizePersistsAndRejectsInvalidValuesWithoutChangingVoice() {
         QTemporaryDir dir;
@@ -410,7 +410,7 @@ private slots:
             QVERIFY(!restored.setAvatar("../arbitrary-file"));
         } catch (const std::exception& error) { QFAIL(error.what()); }
     }
-    void reducedMotionPersistsIndependentlyOfPortraits() {
+    void motionModePersists() {
         QTemporaryDir directory;
         const auto path = directory.filePath("session");
         VoiceSession session(path);
@@ -419,64 +419,28 @@ private slots:
             QVERIFY(session.setMotionMode(mode));
             VoiceSession restored(path);
             QCOMPARE(restored.motionMode(), QString(mode));
-            QCOMPARE(restored.avatarAnimation(), QString("system"));
         }
         QVERIFY(!session.setMotionMode("invalid"));
         QCOMPARE(session.motionMode(), QString("system"));
     }
-    void avatarPreferencePersistsWithoutChangingTransmission() {
+    void olderPortraitSettingsCannotOverrideMotionOrLeakIntoAnExport() {
         QTemporaryDir directory;
         const auto path = directory.filePath("session");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(R"({"version":1,"userName":"Reader","muted":true,"avatarAnimation":"on","motionMode":"on"})");
+        file.close();
         VoiceSession session(path);
-        QCOMPARE(session.avatarAnimation(), QString("system"));
+        QCOMPARE(session.motionMode(), QString("on"));
+        QVERIFY(session.applyPreferences({{"avatarAnimation", "off"}}));
+        QCOMPARE(session.motionMode(), QString("on"));
+        QVERIFY(!session.portablePreferences().contains("avatarAnimation"));
         QVERIFY(session.setMuted(false));
-        for (const auto* mode : {"on", "off", "system"}) {
-            QVERIFY(session.setAvatarAnimation(mode));
-            QVERIFY(session.setAvatarAnimation(mode));
-            QCOMPARE(session.avatarAnimation(), QString(mode));
-            QVERIFY(session.transmissionAllowed());
-            VoiceSession restored(path);
-            QCOMPARE(restored.avatarAnimation(), QString(mode));
-            QVERIFY(restored.transmissionAllowed());
-        }
-        for (const auto* invalid : {"", "auto", "ON"}) {
-            QVERIFY(!session.setAvatarAnimation(invalid));
-            QCOMPARE(session.avatarAnimation(), QString("system"));
-            VoiceSession restored(path);
-            QCOMPARE(restored.avatarAnimation(), QString("system"));
-        }
-        VoiceSession failed(directory.filePath("absent/session"));
-        QVERIFY(!failed.setAvatarAnimation("off"));
-        QCOMPARE(failed.avatarAnimation(), QString("system"));
-    }
-
-    void avatarAnimationLoadsLegacyPreferences_data() {
-        QTest::addColumn<QJsonObject>("settings");
-        QTest::addColumn<QString>("expected");
-        QTest::newRow("missing") << QJsonObject{} << QString("system");
-        QTest::newRow("legacy-on") << QJsonObject{{"animatedAvatars", true}} << QString("system");
-        QTest::newRow("legacy-off") << QJsonObject{{"animatedAvatars", false}} << QString("off");
-        QTest::newRow("explicit-mode-wins") << QJsonObject{{"animatedAvatars", false}, {"avatarAnimation", "on"}} << QString("on");
-    }
-    void avatarAnimationLoadsLegacyPreferences() {
-        QFETCH(QJsonObject, settings); QFETCH(QString, expected);
-        QTemporaryDir directory;
-        const auto path = directory.filePath("session");
-        settings.insert("version", 1); settings.insert("userName", "Reader"); settings.insert("muted", true);
-        const auto original = QJsonDocument(settings).toJson();
-        QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));
-        QCOMPARE(file.write(original), original.size()); file.close();
-        VoiceSession loaded(path);
-        QCOMPARE(loaded.avatarAnimation(), expected);
-        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original); file.close();
-        QVERIFY(loaded.setAvatarAnimation(expected));
-        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original); file.close();
-        QVERIFY(loaded.setMuted(false));
-        VoiceSession restored(path); QCOMPARE(restored.avatarAnimation(), expected);
+        VoiceSession restored(path);
+        QCOMPARE(restored.motionMode(), QString("on"));
+        QVERIFY(!restored.muted());
         QVERIFY(file.open(QIODevice::ReadOnly));
-        const auto saved = QJsonDocument::fromJson(file.readAll()).object();
-        QCOMPARE(saved.value("avatarAnimation").toString(), expected);
-        QVERIFY(!saved.contains("animatedAvatars"));
+        QVERIFY(!QJsonDocument::fromJson(file.readAll()).object().contains("avatarAnimation"));
     }
 
     void changingOnePreferencePreservesFieldsFromNewerVersions() {
@@ -526,7 +490,7 @@ private slots:
         const auto original = QJsonDocument(QJsonObject{{"version", 1}, {"userName", "Reader"}, {"muted", true}, {key, value}}).toJson();
         QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly));
         QCOMPARE(file.write(original), original.size()); file.close();
-        QVERIFY_EXCEPTION_THROWN(VoiceSession{path}, std::runtime_error);
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, VoiceSession{path});
         QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), original);
     }
 
@@ -617,6 +581,25 @@ private slots:
         QVERIFY(session.transmissionAllowed());
     }
 
+    void arcadeMuteOnlyLastsForTheImplicitCallAndRespectsManualChanges() {
+        QTemporaryDir directory;
+        const auto path=directory.filePath("session.json");
+        VoiceSession session(path);
+        QVERIFY(session.setMuted(false));
+        session.setArcadeMute(true);
+        QVERIFY(session.muted() && !session.transmissionAllowed());
+        QVERIFY(!VoiceSession(path).muted());
+        session.setBedRest(true);
+        session.setBedRest(false);
+        QVERIFY(session.muted());
+        QVERIFY(session.setMuted(false));
+        QVERIFY(session.transmissionAllowed());
+        session.setArcadeMute(true);
+        QVERIFY(session.setMuted(true));
+        session.setArcadeMute(false);
+        QVERIFY(session.muted() && VoiceSession(path).muted());
+    }
+
     void transientRestrictionDoesNotReplacePersistedMuteState() {
         QTemporaryDir folder;
         const auto path = folder.filePath("session.json");
@@ -685,24 +668,24 @@ private slots:
         QCOMPARE(bob.openFrom(envelope, alice.configuration().localCertificate(), context), plain);
         QCOMPARE(alice.openFrom(envelope, alice.configuration().localCertificate(), context), plain);
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            relay.openFrom(envelope, alice.configuration().localCertificate(), context));
+            (void)relay.openFrom(envelope, alice.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, relay.configuration().localCertificate(), context));
+            (void)bob.openFrom(envelope, relay.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, alice.configuration().localCertificate(), "wrong-context"));
+            (void)bob.openFrom(envelope, alice.configuration().localCertificate(), "wrong-context"));
 
         auto tampered = envelope;
         tampered[tampered.size() / 2] = char(tampered.at(tampered.size() / 2) ^ 0x01);
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(tampered, alice.configuration().localCertificate(), context));
+            (void)bob.openFrom(tampered, alice.configuration().localCertificate(), context));
         auto trailing = envelope;
         trailing.append('\0');
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(trailing, alice.configuration().localCertificate(), context));
+            (void)bob.openFrom(trailing, alice.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            alice.sealFor(QByteArray(24 * 1024 + 1, 'x'), bob.configuration().localCertificate(), context));
+            (void)alice.sealFor(QByteArray(24 * 1024 + 1, 'x'), bob.configuration().localCertificate(), context));
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, alice.configuration().localCertificate(), QByteArray(4097, 'x')));
+            (void)bob.openFrom(envelope, alice.configuration().localCertificate(), QByteArray(4097, 'x')));
 
         const auto restored = TlsIdentity::fromPem(bob.pem());
         QCOMPARE(restored.openFrom(envelope, alice.configuration().localCertificate(), context), plain);
@@ -762,7 +745,7 @@ private slots:
         const auto envelope = forged.sealFor(plain, bob.configuration().localCertificate(), context);
 
         QVERIFY_THROWS_EXCEPTION(std::runtime_error,
-            bob.openFrom(envelope, alice.configuration().localCertificate(), context));
+            (void)bob.openFrom(envelope, alice.configuration().localCertificate(), context));
         QCOMPARE(bob.openFrom(envelope, forged.configuration().localCertificate(), context), plain);
     }
 };

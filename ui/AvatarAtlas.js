@@ -3,8 +3,8 @@
 const speechHold = 240
 
 // One physical row per state, with one or more clips and their timing in ms.
-function layout(edges, stride = 229, frames = [2, 2, 2]) {
-    return { stride: stride, rows: edges.slice(0, -1).map(function(top, row) {
+function layout(edges, stride = 229, frames = [2, 2, 2], columns = frames.reduce((a,b) => a+b, 0)) {
+    return { stride, columns, rows: edges.slice(0, -1).map(function(top, row) {
         return { top: top, bottom: edges[row + 1], frames: frames,
                  duration: row === 1 ? 760 : 900,
                  repeats: row === 1 ? 3 : 1,
@@ -14,7 +14,7 @@ function layout(edges, stride = 229, frames = [2, 2, 2]) {
 
 const regular = layout([0, 229, 458, 687, 916, 1145])
 const atlases = {
-    mossling: layout([0, 112, 224, 336, 448, 560], 122, [8, 8, 8]),
+    mossling: layout([0, 112, 224, 336, 448, 560], 122, [8, 8, 8], 32),
     courier: layout([0, 123, 246, 369, 492, 615], 120, [8, 8, 8]),
     "ember-dragon": layout([0, 118, 236, 354, 472, 590], 117, [8, 8, 8]),
     mechanic: layout([0, 131, 262, 393, 524, 655], 128, [8, 8, 8]),

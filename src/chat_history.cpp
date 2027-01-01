@@ -534,7 +534,7 @@ QByteArray ChatHistory::image(const QString& hash, qint64 now) {
     expire(now);
     require(deviceId(hash), QT_TRANSLATE_NOOP("LocalChannel", "Invalid image identifier."));
     auto active = query("SELECT " + recordColumns + " FROM " + recordTables + " WHERE m.image=? AND m.expires>? LIMIT 1", {hash, time_});
-    require(active.next(), QT_TRANSLATE_NOOP("LocalChannel", "Image has expired or is not present in the channel."));
+    require(active.next(), QT_TRANSLATE_NOOP("LocalChannel", "This chat image is no longer available."));
     record(active); // Authenticate the reference before returning a cached image.
     if (const auto* cached = images_.object(hash)) return *cached;
     QFile input(file_ + ".images/" + hash + ".enc");

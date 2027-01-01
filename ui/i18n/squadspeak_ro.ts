@@ -12,10 +12,6 @@
             <translation>Datele audio nu au putut fi procesate pentru anularea ecoului</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Afișajul microfonului este oprit.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Ieșirea nu oferă niciun format audio utilizabil.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Acces la internet</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Partajați un nume DNS, cum ar fi my-channel.duckdns.org:%1. Routerul sau furnizorul DDNS își păstrează adresa IP actualizată; SquadSpeak rezolvă numele din nou la reconectare.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Partajați un nume DNS, cum ar fi my-room.duckdns.org:%1. Routerul sau furnizorul DDNS își păstrează adresa IP actualizată; SquadSpeak rezolvă numele din nou la reconectare.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Redu mișcarea</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Animați portrete</translation>
+            <source>Export</source>
+            <translation>Exportă</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Imaginea nu corespunde confirmării de primire a gazdei.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Imaginea a expirat sau nu se află în canal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Stocarea imaginilor nu a putut fi creată.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Dispozitiv blocat nevalid.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Durată de valabilitate nevalidă pentru mesajele canalului.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Controlul la distanță salvat este nevalid.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Canalul local nu este pregătit.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Sabotor</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Furnizor</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Reînvie de la distanță</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Preia o turelă</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scanează prin pereți</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Apără echipa cu un scut</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Dezactivează turelele apropiate</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Refă energia și reparațiile</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Clădiri</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Schimb</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Fiecare jucător schimbă câte o carte aleasă la întâmplare.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Mâncarea e pe terminate. Ce ne așteaptă afară?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Spune numerele și simbolurile</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Repetă licăririle</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Dezactivează turela marcată</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Apropie-te în liniște ca să dezarmezi. Focurile atrag drone.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Rotește</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Mișcă-te, țintește și atinge pentru a marca adversarul</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Primul foc de armă îți anulează protecția</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Garderobă</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Îmbrăcăminte</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Culoare principală</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Culoare secundară</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Nuanța pielii</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Accesorii</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Creion</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Toate</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Mobilier interactiv</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Regiune ocupată</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Gărzi recuperate</translation>
         </message>
         <message>
             <source>All guards in use</source>

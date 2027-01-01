@@ -144,11 +144,13 @@ fn read_state(
         .and_then(|root| root["name"].as_str())
         .filter(|name| !name.trim().is_empty())
         .unwrap_or(server);
-    let talk_allowed = can_send.unwrap_or(true)
+    // A pending permission query is neither a server mute nor permission to send.
+    let talk_allowed = can_send != Some(false)
         && !user["_serverMute"].as_bool().unwrap_or(false)
         && !user["_suppress"].as_bool().unwrap_or(false);
+    let ready = can_send == Some(true) && talk_allowed && packet_limit > 0;
     json!({"type":"state","directoryComplete":synced,"server":{"name":server,"uid":pin},
-        "self":own.to_string(),"channel":user["channel"].as_str().unwrap_or(""),"maximumAudioPacket":packet_limit,"canSend":talk_allowed && packet_limit>0,"talkAllowed":talk_allowed,
+        "self":own.to_string(),"channel":user["channel"].as_str().unwrap_or(""),"maximumAudioPacket":packet_limit,"canSend":ready,"talkAllowed":talk_allowed,
         "channels":channels.values().cloned().collect::<Vec<_>>(),"members":users.values().cloned().collect::<Vec<_>>()})
 }
 
@@ -644,7 +646,7 @@ fn run(
                                 own = m.session();
                                 // ServerSync permissions belong to root. The server
                                 // may have placed us in a different default channel.
-                                can_send = Some(false);
+                                can_send = None;
                                 if let Some(channel) = users.get(&own)
                                     .and_then(|user| user["channel"].as_str())
                                     .and_then(|channel| channel.parse::<u32>().ok()) {

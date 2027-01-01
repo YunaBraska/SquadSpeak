@@ -1,13 +1,16 @@
 #include "channel_game.hpp"
 #include "display_name.hpp"
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSet>
 #include <QUuid>
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace {
+constexpr int steeringWindow = 16;
 constexpr int campWidth = 7;
 constexpr int pairedCampInset = 3;
 
@@ -115,13 +118,14 @@ bool ChannelGame::start(const QString& owner, const QString& name, qint64 now, q
         if (config.contains("rematchOf") && (QUuid(rematch).isNull() || rematch.size() != 36)) return false;
         auto& a = arcade_.emplace();
         a.game = game;
-        a.mode = mode;
+        // Choose a fresh arena objective once the final teams are known.
+        a.mode = game == "neon" && !config.contains("mode") ? QString{} : mode;
         if (!a.arrangeSeats(n, teams)) {
             arcade_.reset();
             return false;
         }
         a.rematchOf = rematch;
-        if (!options.isEmpty()) a.duration = seconds.toInt(options.at(1).toInt());
+        a.duration = seconds.toInt();
         a.language = lang;
     }
     random_ = seed_ ? QRandomGenerator(*seed_) : QRandomGenerator::securelySeeded();
@@ -131,6 +135,10 @@ bool ChannelGame::start(const QString& owner, const QString& name, qint64 now, q
     created_ = created;
     creator_ = owner;
     players_ = {{owner, name}};
+    if (arcade_ && arcade_->game=="evac") {
+        players_[0].role=Arcade::specialistRoles().first();
+        players_[0].roleRound=round_;
+    }
     if (!arcade_) {
         board_.resize(42);
         for (int i = 0; i < campWidth * 2; ++i) board_[campCell(width_, 0, i)] = {0, "neutral", false};
@@ -144,15 +152,24 @@ ChannelGame::Result ChannelGame::act(const QString& id, int round, const QString
     auto player = std::find_if(players_.begin(), players_.end(), [&](const Player& p) { return p.id == sender; });
     if (arcade_) {
         if (phase_ == "waiting" && action != "leave") {
-            if (round != round_) return {};
+            // Joining claims a free seat in this lobby, never a particular seat
+            // from the invitation. Edits and launch must match the current layout.
+            const bool staleRole = arcade_->game=="evac" && action=="role" && player!=players_.end() &&
+                round>0 && round<round_ && round>=player->roleRound;
+            if (round != round_ && !(action == "join" && round > 0 && round < round_) && !staleRole) return {};
             return lobby(sender, name, action, selection);
         }
         if (action == "join" || action == "computer" || player == players_.end()) return {};
         if (action == "play" && phase_ == "playing" &&
             (round == player->serial ||
-             (streaming() && round > 0 && round < player->serial && player->serial - round <= 16)) &&
+             (streaming() && round > 0 && round < player->serial && player->serial - round <= steeringWindow)) &&
             arcade_->game != "elements") {
-            if (!arcade_->act(int(player - players_.begin()), selection)) return {};
+            if (!arcade_->act(int(player - players_.begin()), selection)) {
+                // A code can be retried on this turn. Never reveal which symbol failed.
+                if (arcade_->game == "echo" && arcade_->mode == "radio" && selection["op"] == "solve")
+                    return {false, false, QStringLiteral("×  %1  ↻").arg(QCoreApplication::translate("ArcadeInfo", "Radio code"))};
+                return {};
+            }
             ++player->serial;
             finishArcade();
             return {true, true};
@@ -301,7 +318,7 @@ bool ChannelGame::end(const QString& reason, const QString& departingIdentity) {
         }
     }
     const bool forfeit = players_.size() == 2 && !departingIdentity.isEmpty() &&
-                         (!arcade_ || (phase_ != "waiting" && arcade_->game != "echo"));
+                         (!arcade_ || (phase_ != "waiting" && arcade_->game != "echo" && arcade_->game != "evac"));
     phase_ = forfeit ? "finished" : "cancelled";
     winner_ = forfeit ? players_[players_[0].id == departingIdentity ? 1 : 0].id : QString{};
     reason_ = reason.left(64); turn_ = -1; duelFrom_ = -1; duelTo_ = -1;
@@ -318,7 +335,10 @@ bool ChannelGame::resume(const QString& identity) {
     a.substitutes.remove(seat);
     auto& p = players_[seat];
     p.id = identity;
-    ++p.serial;
+    // Keep an entire burst of steering samples from the previous connection out of range.
+    p.serial += streaming() ? steeringWindow + 1 : 1;
+    // A held direction belongs to the previous controller. Only fresh input can renew it.
+    if (auto* neon = std::get_if<Arcade::Neon>(&a.board)) neon->pilots[seat].moveUntil = 0;
     if (auto* forest = std::get_if<ForestDefense>(&a.board)) forest->control(seat,false);
     if (thaw) a.fillVacancies();
     return true;
@@ -464,6 +484,7 @@ QJsonObject ChannelGame::view(const QString& viewer) const {
             } else if (arcade_->substitutes.contains(int(i)))
                 entry.insert("name", "#" + player.name.left(63).trimmed());
             entry.insert("team", arcade_->sides[i]);
+            if (arcade_->game == "evac") entry.insert("role", player.role);
             entry.insert("score",
                          fog && arcade_->sides[i] != viewerTeam ? 0 : arcade_->game == "elements"
                              ? int(std::count_if(board_.begin(), board_.end(), [&](auto& p) { return p.owner == i; }))
@@ -515,11 +536,10 @@ QJsonObject ChannelGame::view(const QString& viewer) const {
         if (seat >= 0 && teamVoice()) result.insert("teamVoice", true);
         result.insert("width", width_);
         result.insert("language", a.language);
-        if (a.mode != "classic") result.insert("mode", a.mode);
-        if (a.duration) {
-            result.insert("duration", a.duration);
-            if (phase_ == "waiting" && viewer == creator_) result.insert("durations", Arcade::durations(a.game));
-        }
+        if (!a.mode.isEmpty() && a.mode != "classic") result.insert("mode", a.mode);
+        const bool preview = phase_ == "waiting" || phase_ == "cancelled";
+        const int seconds = preview && !a.duration ? a.roundSeconds() : a.duration;
+        if (seconds) result.insert("duration", seconds);
         if (!a.rematchOf.isEmpty() && phase_ == "waiting") result.insert("rematchOf", a.rematchOf);
         result.insert("sides", QJsonArray::fromVariantList(QVariant::fromValue(a.sides).toList()));
         result.insert("data", a.view(seat));
@@ -563,6 +583,8 @@ bool ChannelGame::validView(const QJsonObject& state) {
             const auto id = p.value("id").toString();
             if (phase=="finished" && state["game"]=="elements" &&
                 (!integer(p["moves"],0,2147483647) || !integer(p["defeated"],0,2147483647))) return false;
+            if (state["game"]=="evac" && (!p["role"].isString() ||
+                !Arcade::specialistRoles().contains(p["role"].toString()))) return false;
             if (ids.contains(id) || !p.value("computer").isBool() || !playerName(p.value("name")) ||
                 p.value("team") != sides.at(i) || !integer(p.value("score"), 0, 2147483647) ||
                 (p.value("computer").toBool() ? (phase == "waiting" || id != "bot-" + QString::number(i))
@@ -803,30 +825,39 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
             contains(sender))
             return {};
         players_.append(Player{sender, name});
+        if (a.game=="evac") {
+            players_.last().role=Arcade::specialistRoles()[(players_.size()-1)%Arcade::specialistRoles().size()];
+            players_.last().roleRound=round_;
+        }
         return {true, true};
+    }
+    if (a.game == "evac" && action == "role" && fields(input,{"role"})) {
+        const auto& roles=Arcade::specialistRoles();
+        const auto player=std::find_if(players_.begin(),players_.end(),[&](const Player& p){return p.id==sender;});
+        if (player==players_.end() || !input["role"].isString() || !roles.contains(input["role"].toString())) return {};
+        player->role=input["role"].toString();
+        player->roleRound=++round_;
+        return {true,true};
     }
     if (creator_ != sender) return {};
     if (action == "resize" && input.size() == 1) {
         const bool party = a.game == "word" || a.game == "draw";
         if (input.contains("mode")) {
             const auto mode = input["mode"].toString();
-            if (!Arcade::modes(a.game).contains(mode)) return {};
+            if (a.game == "neon" || !Arcade::modes(a.game).contains(mode)) return {};
             a.mode = mode;
             if (a.game == "trail") a.arrangeSeats(a.capacity, a.capacity);
         } else if (party && input.contains("language")) {
             const auto code = input.value("language").toString();
             if (!Arcade::supportsLanguage(code)) return {};
             a.language = code;
-        } else if (input.contains("duration")) {
-            if (!Arcade::durations(a.game).contains(input["duration"])) return {};
-            a.duration = input["duration"].toInt();
         } else {
             const bool resizing = input.contains("capacity");
-            if (!resizing && (!input.contains("teams") || (a.game != "forest" && a.game != "neon"))) return {};
+            if (!resizing && (!input.contains("teams") || !Arcade::selectableTeams(a.game))) return {};
             const int n = resizing ? input.value("capacity").toInt() : a.capacity;
-            if (n < players_.size() || n > 16) return {};
+            if (n < players_.size() || n > Arcade::maxSeats) return {};
             const int teams = !resizing ? input.value("teams").toInt()
-                              : Arcade::teamCount(a.game,n,a.teams,a.teams == a.capacity);
+                              : Arcade::teamCount(a.game,n,a.teams,a.neonSolo);
             if (!a.arrangeSeats(n, teams)) return {};
         }
         ++round_;
@@ -884,8 +915,35 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
         usedNouns.insert(label.section(' ', -1).toCaseFolded());
         seats[i]=Player{id, label};
     }
+    if (a.game=="evac") {
+        const auto& roles=Arcade::specialistRoles();
+        // Preserve human choices, even duplicates. Complete the squad before
+        // assigning a second bot to a role. Stable order breaks ties.
+        QVector<int> counts(roles.size());
+        for (const auto& seat:seats) {
+            const auto index=roles.indexOf(seat.role);
+            if (index>=0) ++counts[index];
+        }
+        a.roles.clear();
+        for (int i=0;i<a.capacity;++i) {
+            if (computers[i]) {
+                const auto least=std::min_element(counts.begin(),counts.end());
+                seats[i].role=roles[least-counts.begin()];
+                ++*least;
+            }
+            a.roles.append(seats[i].role);
+        }
+    }
     players_=std::move(seats);
-    a.launch(computers, random_.generate());
+    const auto seed = random_.generate();
+    if (a.game == "neon" && a.mode.isEmpty()) {
+        auto choices = Arcade::modes(a.game);
+        // Rescue needs a teammate to revive on every side.
+        for (int team=0;team<a.teams;++team)
+            if (a.sides.count(team)<2) { choices.removeOne("rescue"); break; }
+        a.mode = choices.at(BotProfile::mix(seed) % choices.size());
+    }
+    a.launch(computers, seed);
     phase_ = "playing";
     if (a.game == "elements") {
         phase_ = "preparing";
@@ -899,10 +957,17 @@ ChannelGame::Result ChannelGame::lobby(const QString& sender, const QString& nam
 }
 
 void ChannelGame::finishArcade() {
+    // Movement and shots from the previous view can still be in flight.
+    // Invalidate only the affected seats, including losses caused by bots.
+    if (auto* arena = std::get_if<Arcade::Neon>(&arcade_->board); arena && arena->resetControls) {
+        const auto reset = std::exchange(arena->resetControls, 0u);
+        for (int i = 0; i < players_.size(); ++i)
+            if (reset & (1u << i)) players_[i].serial += steeringWindow + 1;
+    }
     if (!arcade_->finished) return;
     phase_ = "finished";
     if (arcade_->winner >= 0) {
-        const int victor = arcade_->game == "echo" ? arcade_->nextHuman(-1) : arcade_->winner;
+        const int victor = (arcade_->game == "echo" || arcade_->game == "evac") ? arcade_->nextHuman(-1) : arcade_->winner;
         if (victor >= 0 && victor < players_.size()) winner_ = players_[victor].id;
         if (const auto* sea = std::get_if<Arcade::Islands>(&arcade_->board);
             sea && sea->defendingCaptain == victor && !arcade_->substitutes.value(victor).isEmpty())
@@ -913,7 +978,7 @@ void ChannelGame::finishArcade() {
 int ChannelGame::interval() const {
     if (!arcade_ || arcade_->game == "elements") return phase_ == "preparing" && arcade_ ? 280 : 1450;
     if (arcade_->game == "storm" || arcade_->game == "frontier") return 200;
-    if (arcade_->game == "convoy") return 1000;
+    if (arcade_->game == "convoy" || arcade_->game == "relic") return 1000;
     if (arcade_->game == "echo" || arcade_->game == "funken") return 1250;
     return 100;
 }

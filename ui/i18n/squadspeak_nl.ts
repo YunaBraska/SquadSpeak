@@ -12,10 +12,6 @@
             <translation>Audio kon niet worden verwerkt voor echo-onderdrukking</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Microfoonweergave is uitgeschakeld.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>De uitvoer levert geen bruikbaar audioformaat.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Internettoegang</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Deel een DNS-naam zoals my-channel.duckdns.org:%1. Je router of DDNS-provider werkt het IP-adres bij; SquadSpeak zoekt het adres opnieuw op bij het verbinden.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Deel een DNS-naam zoals my-room.duckdns.org:%1. Je router of DDNS-provider werkt het IP-adres bij; SquadSpeak zoekt het adres opnieuw op bij het verbinden.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Verminder beweging</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Portretten animeren</translation>
+            <source>Export</source>
+            <translation>Exporteren</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Afbeelding komt niet overeen met de ontvangstbevestiging van de host.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Afbeelding is verlopen of staat niet in het kanaal.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Afbeeldingsopslag kon niet worden aangemaakt.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Ongeldig geblokkeerd apparaat.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Ongeldige geldigheidsduur voor kanaalberichten.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Opgeslagen afstandsbediening is ongeldig.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Het lokale kanaal is niet gereed.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Specialist</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hacker</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Saboteur</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Bevoorrader</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Reanimeer op afstand</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Neem een geschut over</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Scan door muren</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Bescherm het team met een schild</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Schakel geschut in de buurt uit</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Vul energie en reparaties aan</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Gebouwen</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Ruil</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Beide spelers wisselen elk één willekeurige kaart uit.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Het eten raakt op. Wat wacht ons buiten?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Noem de nummers en symbolen</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Herhaal de lichtflitsen</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Schakel de gemarkeerde geschutskoepel uit</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Sluip dichterbij en ontwapen. Schoten lokken drones.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Draaien</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Beweeg, richt en tik om een tegenstander te markeren</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Je eerste schot beëindigt je bescherming</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Kledingkast</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Avatar</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Kleding</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Hoofdkleur</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Tweede kleur</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Huidskleur</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Accessoires</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Pen</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Alles</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Interactieve meubels</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Gebied bezet</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Teruggekeerde wachters</translation>
         </message>
         <message>
             <source>All guards in use</source>

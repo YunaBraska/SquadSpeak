@@ -29,18 +29,19 @@ ArcadeBoard {
         const gap=Math.min(.066,figureSize*(game.capacity<=2 ? .46 : .84)/Math.max(1,width,height))
         // Full rosters flank both gates. Leave room for the back rank, its
         // marker and the staggered start. The two sides still meet at 50%.
+        const stagger=trackStep<figureSize*.5
         const margin=tall && game.capacity>8 ? Math.min(.25,portraitBand+.03+(figureSize/2+12)/Math.max(1,height)) : .07
         for(const file of files) {
             if(!file)continue
             const enemy=file[0][0]%2
-            file.sort((a,b)=>enemy ? a[3]-b[3] : b[3]-a[3])
+            if(stagger)file.sort((a,b)=>enemy ? a[3]-b[3] : b[3]-a[3])
             let limit=1
             for(const u of file) {
                 const f=(enemy?1000-u[3]:u[3])/1000
                 const spawn=Math.max(0,1-2*f)*3*gap
                 const p=Math.min(limit,margin+(1-2*margin)*f+spawn)
                 positions[u[5]]=enemy?1-p:p
-                limit=p-gap
+                if(stagger)limit=p-gap
             }
         }
         return {slots,fronts,blocking,sheltered,targets,positions}
@@ -48,6 +49,7 @@ ArcadeBoard {
     readonly property int count: line.filter(k=>k>=0).length
     readonly property alias camera: field
     readonly property bool tall: height>width
+    onTallChanged: field.rotateFocus(tall)
     // The first slot is 17% from the gate and extends half a token back.
     readonly property real portraitBand: .17-.084/2
     readonly property int team: seat%2
@@ -55,6 +57,8 @@ ArcadeBoard {
     // Offset alternating files along the lane so small fighters can stand
     // shoulder to shoulder. Both armies keep the same contact line.
     readonly property real figureSize: Math.min(token*.9, Math.min(height,width)*.92/Math.max(2,game.capacity))
+    readonly property real fileWidth: Math.min(figureSize*2.8,Math.min(width,height)*Scenery.cloudBand/Math.max(1,game.capacity/2))
+    readonly property real trackStep: Math.max(0,fileWidth-figureSize*.8)/3
     function lifeFraction(side) {
         return Math.max(0,(d.lives?.[side] ?? 0)/(24+4*game.capacity))
     }
@@ -75,6 +79,8 @@ ArcadeBoard {
     readonly property int slot: editing?.number ?? -1
     // Keep both lanes readable until the last rank has reached the gate.
     readonly property bool planning: !d.fighting
+    readonly property real deploymentOpacity: reveal.running ? reveal.amount : 1
+    readonly property bool canDeploy: planning && deploymentOpacity>.3
     onPlanningChanged: {
         if (planning && visible && d.wave>1) { reveal.amount=0; reveal.restart() }
         else reveal.stop()
@@ -103,7 +109,7 @@ ArcadeBoard {
         // The last hit and the planning phase can arrive in the same snapshot.
         // Reuse the label without firing the impact animation or sound again.
         function summarize() {
-            if (planning && parent?.visible && value>=0 && value!==opening) display(value-opening)
+            if (planning && parent?.visible && value>=0 && value!==opening) display(value-opening,debrief.interval)
         }
     }
     // Keep both teams outside the pan area. The world itself keeps its size.
@@ -133,8 +139,8 @@ ArcadeBoard {
             model: 2
             Item {
                 id: road
-                opacity:reveal.running ? reveal.amount : 1
-                enabled:opacity>.3
+                opacity:root.deploymentOpacity
+                enabled:root.canDeploy
                 required property int index
                 anchors.fill: parent
                 // Match the host's previous wave, including hits outside the camera.
@@ -252,15 +258,25 @@ ArcadeBoard {
                         }
                     }
                 }
-                Repeater {
-                    model: root.d.fighting ? 0 : 4
-                    Rectangle {
-                        required property int index
-                        readonly property point pos:root.deployment(road.index,index,1-root.team)
-                        width:root.token*.68; height:width
-                        x:pos.x-width/2; y:pos.y-height/2
-                        radius:width/2; color:"#cf211936"; border.color:Info.color(1-root.team); border.width:2
-                        Text { anchors.centerIn:parent; text:"?"; color:parent.border.color; font.bold:true; font.pixelSize:parent.width*.55 }
+                // One veil per approach. Keep the eight actionable slots on our side.
+                Glyph {
+                    readonly property point pos:root.deployment(road.index,1.5,1-root.team)
+                    visible:root.planning
+                    x:pos.x-width/2; y:pos.y-height/2
+                    width:Math.max(18,root.token*.49); height:width
+                    symbol:"eyeOff"
+                    color:"#fff8dc"
+                    Accessible.ignored:true
+                    SceneCanvas {
+                        anchors.centerIn:parent; z:-1
+                        width:120; height:80; scale:parent.width/26
+                        onPaint:{
+                            const c=getContext("2d")
+                            c.reset()
+                            Scenery.glow(c,60,40,60,40,"#26374b",.95)
+                            Scenery.cloudStrip(c,120,80,road.index+17)
+                            Scenery.glow(c,60,40,34,30,"#101931",1)
+                        }
                     }
                 }
             }
@@ -320,7 +336,10 @@ ArcadeBoard {
                         // Only the last approach needs the previous public score.
                         if (current[0]%2 ? current[3]<100 : current[3]>900)
                             credit=root.pane.game.players[current[0]].score
-                        progress=root.formation.positions[index]
+                        // Passing changes the order in a file. Leave the slower
+                        // fighter in place until the gap opens behind the leader.
+                        const next=root.formation.positions[index]
+                        progress=spawning ? next : current[0]%2 ? Math.min(progress,next) : Math.max(progress,next)
                         // Only the two live values change. Replacing the complete
                         // tuple also invalidates the file, colour, size and facing.
                         hp=current[4]
@@ -422,9 +441,8 @@ ArcadeBoard {
                     // Fan out successive ranks only within their player's file.
                     // Dense formations spend the available width on distinct owners first.
                     const files=root.game.capacity/2
-                    const gap=Math.min(width*1.82,Math.min(root.width,root.height)*.35/files)
-                    const spread=Math.max(0,gap-width*.8)*.46
-                    return (fileIndex-(files-1)/2)*gap + (index%2 ? spread : -spread)
+                    const track=index%4<2 ? .5 : 1.5
+                    return (fileIndex-(files-1)/2)*root.fileWidth + (index%2 ? track : -track)*root.trackStep
                 }
                 readonly property point pos: {
                     if (!through) return root.spot(u[1]||0,progress,offset)
@@ -532,7 +550,7 @@ ArcadeBoard {
                         y: !field.enlarged && !root.tall && index>=4 ? height+2 : 0
                         width: roster.size
                         height: width
-                        planning: root.planning
+                        planning: root.canDeploy
                         confirmed: !!root.d.ready?.[seat] && root.planning
                     }
                 }

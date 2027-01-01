@@ -353,8 +353,7 @@ PanelWindow {
             invitation.text=code
         }
     }
-    readonly property bool animateAvatars: voice.avatarAnimation === "on"
-        || (voice.avatarAnimation === "system" && !Theme.reducedMotion)
+    readonly property bool animateAvatars: !Theme.reducesMotion(voice.motionMode)
     property var supporter: typeof supporterLicense !== "undefined" ? supporterLicense : null
     readonly property var donationLinks: supporter !== null && supporter.donationLinks !== undefined
         ? supporter.donationLinks : []
@@ -435,7 +434,14 @@ PanelWindow {
     readonly property var inspectedChannel: channelList.find(c => c.id === inspectedHost) || privateChatList.find(c => c.id === inspectedHost) || ({})
     readonly property var voiceChannel: channelList.find(c => c.id === activeHost) || ({})
     property double avatarTime: Date.now()
-    Timer { interval: root.animateAvatars ? Atlas.frameInterval() : 80; running: root.visible; repeat: true; onTriggered: root.avatarTime = Date.now() }
+    Timer {
+        // Only speech and an active wardrobe preview need the fastest atlas row.
+        interval: root.animateAvatars && (root.speakers.length || chat.studioView?.dressing)
+                  ? Atlas.frameInterval() : root.speakers.length ? 80 : 125
+        running: Theme.windowPresented(root.visibility)
+        repeat: true
+        onTriggered: root.avatarTime = Date.now()
+    }
     readonly property bool showChat: chatExpanded && (inspectedHost.length > 0 || (gameSelected && !!gamePane.game.id))
     property var roomSnapshot: network.office
     readonly property var office: {
@@ -453,6 +459,7 @@ PanelWindow {
         ? (externalVoice ? (!compactInput && members.length > 0 ? externalLoungeContent : null) : voiceRoster) : null
     onInspectedHostChanged: {
         if (channelInfo?.quickRoom) channelInfo.clearInvitation()
+        if (radioBrowser?.opened && !radioBrowser.managing && inspectedHost !== selectedHost) radioBrowser.close()
         if (studioSelected) panel = ""
         if (inspectedHost && inspectedHost===gamePane.hostId && gamePane.game.id) gameSelected=true
         chatExpanded = true
@@ -726,14 +733,41 @@ PanelWindow {
     visible: false
     title: "SquadSpeak"
     component RadioTransport: RowLayout {
-        Layout.fillWidth:true
-        Label {text:qsTr("Radio");Layout.fillWidth:true}
+        id: transport
+        property var player: null
+        property bool compact: false
+        property bool browser: false
+        Layout.fillWidth: !compact
+        spacing: compact ? 4 : 0
+        Label {
+            objectName: transport.browser ? "radioStreamStatus" : ""
+            visible: !transport.compact
+            Layout.fillWidth: true; Layout.minimumWidth: 0
+            text: transport.player ? root.radioStateText : qsTr("Radio")
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
         Repeater {
-            model:[["previous",qsTr("Previous station"),"-1"],["stop",qsTr("Stop"),"0"],["next",qsTr("Next station"),"1"]]
-            ActionButton {
+            model: [
+                ["previous", qsTr("Previous station"), -1, "previousStation", "previousRadioStation"],
+                ["stop", qsTr("Stop"), 0, "stopChatStation", "stopCurrentStation"],
+                ["next", qsTr("Next station"), 1, "nextStation", "nextRadioStation"]
+            ]
+            StationAction {
                 required property var modelData
-                glyph:modelData[0];text:modelData[1];flat:true;iconOnly:true
-                onClicked:root.network.manageRoom(root.selectedHost,"radio",modelData[2])
+                objectName: transport.compact ? modelData[3] : transport.browser ? modelData[4] : ""
+                implicitWidth: transport.compact ? 36 : Theme.touchTarget
+                implicitHeight: implicitWidth
+                glyph: modelData[0]; text: modelData[1]
+                onClicked: {
+                    const player = transport.player, step = modelData[2]
+                    if (player) {
+                        const ok = step ? player.playAdjacent(step) : player.stop()
+                        if (!ok && player.error) root.showNotice(player.error)
+                    } else if (!transport.compact && !root.network.manageRoom(root.selectedHost,"radio",String(step))) {
+                        root.showNotice(qsTr("Room unavailable"))
+                    }
+                }
             }
         }
     }
@@ -742,8 +776,8 @@ PanelWindow {
         const revision = network.ownedChannels
         return !!id && ((!remote && !!network.ownChannel(id)) || (id===office.host && !!office.radio) || !!network.roomManagement(id).radio)
     }
-    function showStations(id) {
-        if (!canControlRadio(id)) return false
+    function showStations(id, fromStudio = false) {
+        if (!radio.enabled || (!canControlRadio(id) && !(fromStudio && studioSelected && id === inspectedHost))) return false
         selectedHost = id
         radioBrowser.open()
         return true
@@ -851,7 +885,7 @@ PanelWindow {
         const name = entry.name || ""
         return entry.protocol === "teamspeak" ? name.replace(/^\[[*clr]?spacer[^\]]*\]/i, "").replace(/^[_-]{3,}$/, "─") : name
     }
-    readonly property var voiceLevels: remote ? network.remoteLevels : Object.assign({}, audio.playbackLevels, {[network.ownId]: audio.transmitLevel})
+    readonly property var voiceLevels: remote ? network.remoteLevels : Object.assign({}, audio.playbackLevels, {[network.ownId]: audio.localVoiceLevel})
     property var speakers: []
     property var speakerExpiry: ({})
     property double nextSpeakerExpiry: 0
@@ -1333,11 +1367,66 @@ PanelWindow {
             }
         }
     }
+    component RoomVolume: RowLayout {
+        id: volume
+        required property string musicId
+        property string sliderName: "channelMusicVolume"
+        property int revision: 0
+        enabled: !root.remote && musicId.length > 0 && audio.outputAvailable
+        Connections { target: audio; enabled: volume.visible; function onProfileChanged() { ++volume.revision } }
+        SettingSlider {
+            objectName: volume.sliderName
+            Layout.fillWidth: true
+            caption: qsTranslate("AudioSettings", "Music volume")
+            from: 0; to: 1; stepSize: 0.01
+            value: {
+                const revision = volume.revision
+                return volume.visible && volume.enabled ? audio.channelMusicVolume(volume.musicId) : 0
+            }
+            valueText: qsTranslate("AudioSettings", "%1 %").arg(Math.round(value * 100))
+            applyValue: value => audio.setChannelMusicVolume(volume.musicId, value)
+        }
+        ActionButton {
+            objectName: "reset" + volume.sliderName[0].toUpperCase() + volume.sliderName.slice(1)
+            iconOnly: true; flat: true; destructive: true; glyph: "reset"
+            text: qsTr("Use default music volume")
+            onClicked: audio.resetChannelMusicVolume(volume.musicId)
+        }
+    }
+    DetailPane {
+        id: wardrobe
+        objectName: "studioWardrobe"
+        title: qsTranslate("Studio","Wardrobe")
+        readonly property string room: root.office.host || ""
+        onRoomChanged: close()
+        Connections {
+            target: chat.studioView
+            function onWardrobeRequested() { if (root.studioSelected) wardrobe.open() }
+        }
+        Connections {
+            target: root
+            function onStudioSelectedChanged() { if (!root.studioSelected) wardrobe.close() }
+        }
+        contentItem: Loader {
+            active: wardrobe.opened
+            sourceComponent: chat.studioView?.wardrobe || null
+        }
+    }
+    component StationAction: ActionButton {
+        implicitHeight: Theme.touchTarget
+        implicitWidth: Theme.touchTarget
+        palette.windowText: Theme.text
+        iconOnly: true
+        flat: true
+    }
     DetailPane {
         id: radioBrowser
         objectName: "radioBrowser"
-        title: qsTr("Radio")
+        title: !managing && root.current.chatBot?.station ? root.current.chatBot.station : qsTr("Radio")
         readonly property bool local: !!root.selectedOwner
+        readonly property bool managing: root.canControlRadio(root.selectedHost)
+        readonly property string musicId: root.channelList.find(entry => entry.id === root.selectedHost)?.musicId || ""
+        onMusicIdChanged: if (opened && !musicId) close()
         readonly property bool playing: local && !!root.hostRadio?.active
         Connections {
             target: root.network
@@ -1346,10 +1435,30 @@ PanelWindow {
             }
         }
         onClosed: radioSearchDelay.stop()
-        onShown: { radioSearch.text = ""; radioSearchDelay.stop(); radioResults.reload(); radioSearch.forceActiveFocus() }
-        Connections { target: root.hostRadio; function onStationsChanged() { if (radioBrowser.visible) radioResults.reload() } }
+        onShown: {
+            radioSearch.text = ""
+            radioSearchDelay.stop()
+            if (managing) radioResults.reload()
+        }
+        Connections {
+            target: root.hostRadio
+            enabled: radioBrowser.opened && radioBrowser.managing
+            function onStationsChanged() { radioResults.reload() }
+        }
         contentItem: ColumnLayout {
+            RoomVolume {
+                Layout.fillWidth: true
+                musicId: radioBrowser.musicId
+                visible: !root.remote && musicId.length > 0
+                sliderName: "studioRadioVolume"
+            }
+            RadioTransport {
+                browser: true
+                visible: radioBrowser.managing && (!radioBrowser.local || radioBrowser.playing)
+                player: radioBrowser.local ? root.hostRadio : null
+            }
             RowLayout {
+                visible: radioBrowser.managing
                 Layout.fillWidth: true
                 EntryField {
                     id: radioSearch; objectName: "radioSearch"
@@ -1363,6 +1472,7 @@ PanelWindow {
             Timer { id: radioSearchDelay; interval: 150; onTriggered: if (radioBrowser.visible) radioResults.reload() }
             ListView {
                 id: radioResults; objectName: "radioResults"
+                visible: radioBrowser.managing
                 Layout.fillWidth: true; Layout.fillHeight: true
                 clip: true; reuseItems: true; boundsBehavior: Flickable.StopAtBounds
                 property int total: 0
@@ -1375,7 +1485,7 @@ PanelWindow {
                     loadMore()
                 }
                 function loadMore() {
-                    if (loading || !root.hostRadio) return
+                    if (loading || !radioBrowser.managing || !root.hostRadio) return
                     loading = true
                     const page = root.hostRadio.searchStations(query, stationRows.count, 50)
                     total = page.total
@@ -1400,7 +1510,7 @@ PanelWindow {
                         }
                         Label { text: entry.manual ? qsTr("My station") : [entry.country, entry.language].filter(Boolean).join(" / "); textFormat: Text.PlainText; elide: Text.ElideRight; Layout.fillWidth: true; color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     }
-                    ActionButton {
+                    StationAction {
                         objectName: "favoriteStation_" + entry.id
                         visible: radioBrowser.local
                         enabled: !!root.hostRadio
@@ -1410,16 +1520,15 @@ PanelWindow {
                         text: checked ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                         Accessible.name: text+" · "+entry.name
                         glyph: checked ? "starFilled" : "star"
-                        iconOnly: true; flat: true
                         onClicked: root.hostRadio.setFavorite(entry.id, !checked)
                     }
-                    ActionButton {
+                    StationAction {
                         objectName: "playStation_" + entry.id
                         readonly property bool selected: radioBrowser.playing && root.hostRadio.selectedId === entry.id
                         text: selected ? qsTr("Stop") : qsTr("Play")
                         glyph: selected ? "stop" : "play"
                         enabled: !!root.hostRadio
-                        iconOnly: true; flat: true
+                        Accessible.name: text+" · "+entry.name
                         onClicked: {
                             if (!radioBrowser.local) {
                                 if (!root.network.manageRoom(root.selectedHost,"station",entry.id)) root.showNotice(qsTr("Room unavailable"))
@@ -1427,23 +1536,19 @@ PanelWindow {
                             else root.hostRadio.play(entry.id)
                         }
                     }
-                    ActionButton { visible: radioBrowser.local && entry.manual; text: qsTr("Edit station"); glyph: "more"; iconOnly: true; flat: true; onClicked: { root.stationId = entry.id; stationName.text = entry.name; stationUrl.text = entry.url; stationEditor.open() } }
+                    StationAction { visible: radioBrowser.local && entry.manual; text: qsTr("Edit station"); glyph: "more"; onClicked: { root.stationId = entry.id; stationName.text = entry.name; stationUrl.text = entry.url; stationEditor.open() } }
                 }
                 Label { anchors.centerIn: parent; visible: radioResults.total === 0; text: qsTr("No stations found"); color: Theme.muted }
             }
-            RadioTransport { visible: !radioBrowser.local }
-            RowLayout {
-                visible: radioBrowser.playing
-                Layout.fillWidth: true
-                Label { objectName: "radioStreamStatus"; Layout.fillWidth: true; text: root.radioStateText; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Theme.muted }
-                ActionButton { objectName: "stopCurrentStation"; text: qsTr("Stop"); glyph: "stop"; iconOnly: true; flat: true; onClicked: root.hostRadio.stop() }
-            }
+            Item { visible: !radioBrowser.managing; Layout.fillHeight: true }
             Label { Layout.fillWidth: true; visible: radioBrowser.local && (root.hostRadio ? root.hostRadio.error : radio.error).length > 0; text: root.hostRadio ? root.hostRadio.error : radio.error; textFormat: Text.PlainText; color: Theme.danger; wrapMode: Text.Wrap }
-            Label { Layout.fillWidth: true; text: radio.enabled ? qsTr("Radio Browser snapshot: %1").arg(radio.catalogInfo.retrievedAt.slice(0, 10)) : ""; color: Theme.muted; font.pixelSize: Theme.fontSize(12); wrapMode: Text.Wrap }
-            RowLayout {
+            ActionButton {
+                visible: radioBrowser.managing
                 Layout.fillWidth: true
-                ActionButton { text: qsTr("Source"); flat: true; onClicked: Qt.openUrlExternally(radio.catalogInfo.source) }
-                Item { Layout.fillWidth: true }
+                flat: true; glyph: "link"; font.pixelSize: Theme.fontSize(12)
+                text: radio.enabled ? qsTr("Radio Browser snapshot: %1").arg(radio.catalogInfo.retrievedAt.slice(0, 10)) : ""
+                Accessible.name: qsTr("Source")+" · "+text
+                onClicked: Qt.openUrlExternally(radio.catalogInfo.source)
             }
         }
     }
@@ -1657,7 +1762,7 @@ PanelWindow {
                             Layout.fillWidth:true
                             Label { text:qsTr("Profile"); Layout.fillWidth:true; color:Theme.text; elide:Text.ElideRight }
                             ActionButton { objectName:"loadProfile"; text:qsTr("Import"); onClicked:readProfile.open() }
-                            ActionButton { objectName:"saveProfile"; text:qsTr("Save"); onClicked:writeProfile.open() }
+                            ActionButton { objectName:"saveProfile"; text:qsTr("Export"); onClicked:writeProfile.open() }
                             FileDialog {
                                 id:readProfile
                                 title:qsTr("Import")+" · "+qsTr("Profile")
@@ -1667,7 +1772,7 @@ PanelWindow {
                             FileDialog {
                                 id:writeProfile
                                 fileMode:FileDialog.SaveFile
-                                title:qsTr("Save")+" · "+qsTr("Profile")
+                                title:qsTr("Export")+" · "+qsTr("Profile")
                                 defaultSuffix:"json"
                                 nameFilters:["SquadSpeak (*.json)"]
                                 onAccepted:root.showNotice(qsTr("Profile")+(root.network.exportProfile(selectedFile)?"  ✓":"  ✕"))
@@ -1862,10 +1967,6 @@ PanelWindow {
                         MotionChoice {
                             title: qsTr("Reduce motion"); key: "motion"; value: root.voice.motionMode
                             onPicked: mode => root.voice.setMotionMode(mode)
-                        }
-                        MotionChoice {
-                            title: qsTr("Animate portraits"); key: "avatarAnimation"; value: root.voice.avatarAnimation
-                            onPicked: mode => root.voice.setAvatarAnimation(mode)
                         }
                     }
                 }
@@ -2371,7 +2472,7 @@ PanelWindow {
                     id: internetHelp
                     objectName: "internetHelp"
                     visible: false; Layout.fillWidth: true; spacing: 8
-                    DetailText { text: qsTr("Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.").arg(channelInfo.entry.port || 48763); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
+                    DetailText { text: qsTr("Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.").arg(channelInfo.entry.port || 48763); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     DetailText { objectName: "internetPortHelp"; text: qsTr("On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.").arg(channelInfo.entry.port || 48763).arg("TCP/UDP"); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     DetailText { text: qsTr("DDNS cannot bypass CGNAT. If your provider shares the public IP, use a private VPN on all participating devices or a publicly reachable server."); color: Theme.muted; font.pixelSize: Theme.fontSize(12) }
                     RowLayout {
@@ -2422,28 +2523,11 @@ PanelWindow {
                             const entry = root.channelList.find(function(h) { return h.id === root.selectedHost })
                             return entry && entry.musicId ? entry.musicId : ""
                         }
-                        property int revision: 0
                         visible: !root.remote && musicId.length > 0
-                        Connections { target: audio; function onProfileChanged() { ++channelMusic.revision } }
-                        RowLayout {
+                        RoomVolume {
                             id: musicControls
                             anchors.fill: parent; anchors.margins: 12
-                            enabled: audio.outputAvailable
-                            SettingSlider {
-                                objectName: "channelMusicVolume"
-                                Layout.fillWidth: true
-                                caption: qsTranslate("AudioSettings", "Music volume")
-                                from: 0; to: 1; stepSize: 0.01
-                                value: { const revision = channelMusic.revision; return audio.channelMusicVolume(channelMusic.musicId) }
-                                valueText: qsTranslate("AudioSettings", "%1 %").arg(Math.round(value * 100))
-                                applyValue: function(value) { return audio.setChannelMusicVolume(channelMusic.musicId, value) }
-                            }
-                            ActionButton {
-                                objectName: "resetChannelMusicVolume"
-                                iconOnly: true; flat: true; destructive: true; glyph: "reset"
-                                text: qsTr("Use default music volume")
-                                onClicked: audio.resetChannelMusicVolume(channelMusic.musicId)
-                            }
+                            musicId: channelMusic.musicId
                         }
                     }
                     Item {
@@ -3297,7 +3381,7 @@ PanelWindow {
                 objectName: "sceneSideSlot"
                 palette: root.gamePalette
                 visible: root.splitChat ? root.buildLeft || ((root.panelOpen || root.sceneDetails) && root.docked) : root.wideLayout || (!root.showChat && !root.details)
-                Layout.preferredWidth: root.buildLeft && !root.wideLayout ? Math.min(280,panes.width*.43) :
+                Layout.preferredWidth: root.buildLeft && !root.wideLayout ? Math.min(350,panes.width*.46) :
                                        root.compactColumns ? Math.min(280,panes.width-332) :
                                        root.wideLayout && (root.showChat || root.details) ? divider.clamp(divider.liveWidth || root.office.sidebar || root.sidebarWidth) : -1
                 Layout.fillWidth: !root.buildLeft && !root.compactColumns && (!root.wideLayout || (!root.showChat && !root.details))
@@ -3314,7 +3398,9 @@ PanelWindow {
                 spacing: root.splitChat ? 1 : 6
                 RowLayout {
                     id: panelBar
-                    visible: root.splitChat
+                    // A landscape keyboard can leave less than three touch targets.
+                    // Give the composer priority over the drawer grip and actions.
+                    visible: root.splitChat && (!root.compactInput || root.sidebarHosts)
                     Layout.fillWidth: true; spacing: 0
                     Label {
                         visible: gamePane.visible && root.docked && !root.sidebarHosts
@@ -3349,6 +3435,7 @@ PanelWindow {
                             onReleased: mouse => { if(start-mapToItem(panes,0,mouse.y).y<90) root.openPanel("") }
                         }
                     }
+                    RowLayout { id: historyButtons; spacing: 0 }
                     StudioButton {
                         objectName: "panelBuild"
                         visible: root.panelOpen && root.docked && root.studioSelected && !!chat.studioView?.canDismantle
@@ -3623,6 +3710,23 @@ PanelWindow {
                             id: invitationSlot
                             z: 2; anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.min(430,parent.width); height: Math.min(120,parent.height*.35)
+                            Label {
+                                id: officeStatus
+                                objectName: "officeStatus"
+                                Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
+                                Layout.topMargin: 6
+                                Layout.maximumWidth: Math.max(0,invitationSlot.width-12)
+                                visible: !!text
+                                text: chat.studio && !root.remote ? root.network.chatError : ""
+                                onTextChanged: if (officeStatus.text)
+                                    Accessible.announce(officeStatus.text, Accessible.AnnouncementPoliteness.Polite)
+                                padding: 10
+                                textFormat: Text.PlainText; wrapMode: Text.Wrap
+                                maximumLineCount: 2; elide: Text.ElideRight
+                                font.pixelSize: Theme.fontSize(14); font.bold: true
+                                color: palette.windowText
+                                background: Rectangle { radius: Theme.controlRadius; color: officeStatus.palette.window }
+                            }
                         }
                         Layout.fillWidth: true; Layout.fillHeight: true
                     }
@@ -3741,30 +3845,10 @@ PanelWindow {
                         }
                         Label { text: root.accessLabel(root.inspectedChannel.access); visible: !root.inspectedChannel.online; color: root.scenePalette.placeholderText }
                         Item { Layout.fillWidth: true; visible: !root.splitChat && !root.hasStudio }
-                        Repeater {
-                            model: [
-                                {name: "previousStation", text: qsTr("Previous station"), glyph: "previous", step: -1},
-                                {name: "stopChatStation", text: qsTr("Stop"), glyph: "stop", step: 0},
-                                {name: "nextStation", text: qsTr("Next station"), glyph: "next", step: 1}
-                            ]
-                            ActionButton {
-                                required property var modelData
-                                objectName: modelData.name
-                                visible: (!root.splitChat || root.hasStudio) && root.chatRadio && root.chatRadio.active
-                                text: modelData.text; glyph: modelData.glyph; iconOnly: true; flat: true
-                                onClicked: if (root.chatRadio) {
-                                    const player = root.chatRadio
-                                    const ok = modelData.step ? player.playAdjacent(modelData.step) : player.stop()
-                                    if (!ok && player.error) root.showNotice(player.error)
-                                }
-                            }
-                        }
-                        ActionButton {
-                            objectName: "leaveViewedChannel"
-                            text: qsTr("Leave"); glyph: "leave"; iconOnly: true; flat: true
-                            destructive: true
-                            visible: root.viewingVoice && !root.inPhone
-                            onClicked: root.leaveHost()
+                        RadioTransport {
+                            compact: true
+                            player: root.chatRadio
+                            visible: (!root.splitChat || root.hasStudio) && !!root.chatRadio?.active
                         }
                         ActionButton {
                             objectName: "joinViewedChannel"; text: qsTr("Join")
@@ -3793,8 +3877,9 @@ PanelWindow {
                         palette: root.gamePalette
                         showAddresses: root.showAddresses
                         objectName: "chatPanel"
+                        historyActions: root.splitChat ? historyButtons : null
                         atHome:root.atHome
-                        onJoinToPlay:if(root.atHome)root.joinHost(root.inspectedHost)
+                        onJoinToPlay:if(root.atHome)root.network.joinHomeGame()
                         office: root.office
                         voice: root.voice
                         officeOpen: root.studioSelected && conversation.visible
@@ -3811,7 +3896,7 @@ PanelWindow {
                         radioAllowed: root.canControlRadio(root.inspectedHost)
                         screenShare: root.remote ? null : root.screen
                         onViewerRequested: channelScreen.item?.openViewer()
-                        onStationsRequested: root.showStations(root.inspectedHost)
+                        onStationsRequested: root.showStations(root.inspectedHost, true)
                         accessLabel:root.accessLabel;channels:root.channelList
                         onInvitationRequested:plan=>{ discover.doorPlan = plan; discover.linkOffice = true; discover.open() }
                         onOfficeChannelRequested:request=>{
@@ -3875,7 +3960,10 @@ PanelWindow {
         // Space for the grip, composer, unread message and invitation actions.
         readonly property real minimumHeight: showInvitation ? 6*Theme.touchTarget+Theme.fontSize(22)
                                                             : Math.max(root.mobileKeyboard ? 244 : 182, chat.composerHeight + panelBar.implicitHeight + 40)
-        height: root.building ? Math.min(324,panes.height*.55,Math.max(252,panes.height*.44)) :
+        height: root.building ? (chat.studioView?.build ? Math.min(474,panes.height*.72,chat.studioView.buildPanelHeight || Math.max(366,panes.height*.59))
+                                                         : Math.min(324,panes.height*.58,Math.max(286,panes.height*.44))) :
+                radioBrowser.opened && !radioBrowser.managing ? Math.min(panes.height,radioBrowser.implicitHeight+12) :
+                wardrobe.opened ? Math.min(544,panes.height-Math.min(104,panes.height*.20)) :
                 root.sceneDetails ? Math.max(1, panes.height-Math.min(130,panes.height*.19)) :
                 Math.min(panes.height, Math.max(minimumHeight, Math.min(panes.height * root.drawerFraction,
                     panes.height - (root.studioSelected && !showInvitation ? 160 : 0))))
@@ -3920,11 +4008,10 @@ PanelWindow {
                     if(!visible || !width || !height)return
                     const c=getContext("2d"), now=new Date(), time=now.getHours()*60+now.getMinutes()
                     const sky=Scenery.climate(seed,now.getTime(),false)
-                    const phase=(time-sky.rise)/(sky.set-sky.rise)
                     const light=Scenery.solar(time,sky.rise,sky.set)
                     const h=height,w=width
                     c.reset()
-                    RoomArt.valley(c,w,h,phase,sky.season,sky.weather,seed,.5+.5*light.moonX)
+                    RoomArt.valley(c,w,h,light,sky.season,sky.weather,seed)
                     const s=Math.min(1.35,w/440,h/200)
                     for(const x of [w*.12,w*.88]) {
                         c.fillStyle="#65395460";c.fillRect(x-2,0,4,h)
@@ -4187,6 +4274,8 @@ PanelWindow {
                 ActionButton {
                     id: voiceConnection
                     objectName: "voiceConnection"
+                    implicitHeight: Theme.touchTarget
+                    padding: 4
                     Layout.fillWidth: true; Layout.minimumWidth: root.splitChat ? 38 : 100
                     enabled: !!root.current.joined || root.atHome
                     text: root.atHome ? root.channelLabel(root.inspectedChannel) : root.current.joined ? [root.voiceScope, root.channelLabel(root.voiceChannel) || qsTr("Connected to voice")].filter(Boolean).join(" · ") : qsTr("Not connected")
@@ -4199,7 +4288,18 @@ PanelWindow {
                     contentItem: RowLayout {
                         spacing: 4
                         Glyph { symbol: root.studioSelected ? "doors" : root.teamVoice ? "lock" : "headphones"; color: root.current.joined ? root.scenePalette.highlight : root.scenePalette.placeholderText }
-                        Label { id: voiceChannelName; objectName: "voiceChannelName"; color: root.current.joined ? root.scenePalette.windowText : root.scenePalette.placeholderText; text: root.inGameVoice && root.width<580 ? root.channelLabel(root.voiceChannel) || voiceConnection.text : voiceConnection.text; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0; elide: Text.ElideRight; horizontalAlignment: Text.AlignLeft }
+                        Label {
+                            id: voiceChannelName
+                            objectName: "voiceChannelName"
+                            color: root.current.joined ? root.scenePalette.windowText : root.scenePalette.placeholderText
+                            text: root.inGameVoice && root.width<580 ? root.channelLabel(root.voiceChannel) || voiceConnection.text : voiceConnection.text
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            Layout.fillHeight: true; Layout.minimumHeight: 0
+                            textFormat: Text.PlainText
+                            horizontalAlignment: Text.AlignLeft; verticalAlignment: Text.AlignVCenter
+                            fontSizeMode: Text.Fit; minimumPixelSize: 12
+                            wrapMode: Text.WordWrap; elide: Text.ElideRight
+                        }
                     }
                     background: Rectangle {
                         radius: Theme.controlRadius

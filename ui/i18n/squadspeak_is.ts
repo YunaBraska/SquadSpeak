@@ -12,10 +12,6 @@
             <translation>Ekki tókst að vinna úr hljóði fyrir bergmálsdeyfingu</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>Slökkt er á hljóðnemaskjánum.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>Úttakið veitir ekkert nothæft hljóðsnið.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>Internetaðgangur</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>Deildu DNS nafni eins og my-channel.duckdns.org:%1. Bein þín eða DDNS veitandi heldur IP tölu sinni uppfærðri; SquadSpeak leysir nafnið aftur þegar tengist aftur.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>Deildu DNS nafni eins og my-room.duckdns.org:%1. Bein þín eða DDNS veitandi heldur IP tölu sinni uppfærðri; SquadSpeak leysir nafnið aftur þegar tengist aftur.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>Draga úr hreyfingu</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>Hreyfimyndir</translation>
+            <source>Export</source>
+            <translation>Flytja út</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>Myndin samsvarar ekki móttökustaðfestingu hýsilsins.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>Myndin er útrunnin eða er ekki á rásinni.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>Ekki tókst að búa til myndageymslu.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>Ógilt útilokað tæki.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>Ógildur gildistími rásarskilaboða.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>Vistuð fjarstýring er ógild.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>Staðbundna rásin er ekki tilbúin.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>Sérfræðingur</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>Hakkari</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>Skemmdarvargur</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>Birgðavörður</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>Endurlífga úr fjarlægð</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>Taka yfir byssuturn</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>Skanna gegnum veggi</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>Verja hópinn með skildi</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>Gera nálæga turna óvirka</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>Endurnýja orku og viðgerðir</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>Byggingar</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>Skipti</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>Hvor leikmaður skiptir á einu spili sem er valið af handahófi.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>Maturinn er að klárast. Hvað bíður okkar úti?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>Segðu tölurnar og táknin</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>Endurtaktu ljósblossana</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>Gerðu merktu fallbyssuna óvirka</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>Læðstu nær og afvopnaðu. Skot laða að dróna.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>Snúa</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>Færðu þig, miðaðu og pikkaðu til að merkja andstæðing</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>Verndin hverfur við fyrsta skot</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>Fataskápur</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>Notandamynd</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>Föt</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>Aðallitur</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>Aukalitur</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>Húðlitur</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>Aukahlutir</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>Penni</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>Allt</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>Gagnvirk húsgögn</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>Svæði upptekið</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>Verðir komnir aftur</translation>
         </message>
         <message>
             <source>All guards in use</source>

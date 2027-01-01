@@ -12,10 +12,6 @@
             <translation>ప్రతిధ్వని తొలగింపు కోసం ఆడియోను ప్రాసెస్ చేయలేకపోయింది</translation>
         </message>
         <message>
-            <source>Microphone display is off.</source>
-            <translation>మైక్రోఫోన్ ప్రదర్శన నిలిపివేయబడింది.</translation>
-        </message>
-        <message>
             <source>The output provides no usable audio format.</source>
             <translation>ఈ అవుట్‌పుట్‌లో ఉపయోగించగల ఆడియో ఫార్మాట్ ఏదీ లేదు.</translation>
         </message>
@@ -502,8 +498,8 @@
             <translation>ఇంటర్నెట్ సదుపాయం</translation>
         </message>
         <message>
-            <source>Share a DNS name such as my-channel.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
-            <translation>my-channel.duckdns.org:%1 వంటి DNS పేరును ఉపయోగించండి. మీ రూటర్ లేదా DDNS ప్రొవైడర్ దాని IP చిరునామాను నవీకరిస్తుంది; SquadSpeak మళ్లీ కనెక్ట్ అయినప్పుడు పేరును తిరిగి పరిష్కరిస్తుంది.</translation>
+            <source>Share a DNS name such as my-room.duckdns.org:%1. Your router or DDNS provider keeps its IP address updated; SquadSpeak resolves the name again when reconnecting.</source>
+            <translation>my-room.duckdns.org:%1 వంటి DNS పేరును ఉపయోగించండి. మీ రూటర్ లేదా DDNS ప్రొవైడర్ దాని IP చిరునామాను నవీకరిస్తుంది; SquadSpeak మళ్లీ కనెక్ట్ అయినప్పుడు పేరును తిరిగి పరిష్కరిస్తుంది.</translation>
         </message>
         <message>
             <source>On the host's router, forward %2 port %1 to the host and allow it through the firewall. Set a room password.</source>
@@ -654,8 +650,8 @@
             <translation>చలనాన్ని తగ్గించు</translation>
         </message>
         <message>
-            <source>Animate portraits</source>
-            <translation>చిత్రాలను యానిమేట్ చేయండి</translation>
+            <source>Export</source>
+            <translation>ఎగుమతి</translation>
         </message>
         <message>
             <source>No nearby rooms yet.</source>
@@ -2540,10 +2536,6 @@
             <translation>చిత్రం హోస్ట్ రసీదుతో సరిపోలడం లేదు.</translation>
         </message>
         <message>
-            <source>Image has expired or is not present in the channel.</source>
-            <translation>చిత్రం గడువు ముగిసింది లేదా ఛానల్లో లేదు.</translation>
-        </message>
-        <message>
             <source>Image storage could not be created.</source>
             <translation>చిత్ర నిల్వను సృష్టించడం సాధ్యపడలేదు.</translation>
         </message>
@@ -2554,10 +2546,6 @@
         <message>
             <source>Invalid blocked device.</source>
             <translation>చెల్లని నిరోధిత పరికరం.</translation>
-        </message>
-        <message>
-            <source>Invalid channel message lifetime.</source>
-            <translation>చానల్ సందేశానికి చెల్లని గడువు.</translation>
         </message>
         <message>
             <source>Invalid chat data.</source>
@@ -2694,10 +2682,6 @@
         <message>
             <source>Saved remote control is invalid.</source>
             <translation>చెల్లని భద్రపరచిన రిమోట్ నియంత్రణ.</translation>
-        </message>
-        <message>
-            <source>The local channel is not ready.</source>
-            <translation>లోకల్ ఛానల్ సిద్ధంగా లేదు.</translation>
         </message>
         <message>
             <source>Unexpected chat key change.</source>
@@ -3623,6 +3607,46 @@
     <context>
         <name>ArcadePane</name>
         <message>
+            <source>Specialist</source>
+            <translation>నిపుణుడు</translation>
+        </message>
+        <message>
+            <source>Hacker</source>
+            <translation>హ్యాకర్</translation>
+        </message>
+        <message>
+            <source>Saboteur</source>
+            <translation>విధ్వంసకుడు</translation>
+        </message>
+        <message>
+            <source>Supplier</source>
+            <translation>సరఫరాదారు</translation>
+        </message>
+        <message>
+            <source>Revive at range</source>
+            <translation>దూరం నుంచి పునరుద్ధరించండి</translation>
+        </message>
+        <message>
+            <source>Take over a sentry</source>
+            <translation>కాపలా తుపాకీని స్వాధీనం చేసుకోండి</translation>
+        </message>
+        <message>
+            <source>Scan through walls</source>
+            <translation>గోడల అవతల స్కాన్ చేయండి</translation>
+        </message>
+        <message>
+            <source>Shield the squad</source>
+            <translation>జట్టుకు కవచం ఇవ్వండి</translation>
+        </message>
+        <message>
+            <source>Disable nearby sentries</source>
+            <translation>సమీప తుపాకులను ఆపండి</translation>
+        </message>
+        <message>
+            <source>Restore energy and repairs</source>
+            <translation>శక్తిని, మరమ్మతులను పునరుద్ధరించండి</translation>
+        </message>
+        <message>
             <source>Buildings</source>
             <translation>భవనాలు</translation>
         </message>
@@ -3968,6 +3992,10 @@
         <message>
             <source>Trade</source>
             <translation>మార్పిడి</translation>
+        </message>
+        <message>
+            <source>Each player swaps one random card.</source>
+            <translation>ప్రతి ఆటగాడు యాదృచ్ఛికంగా ఎంచుకున్న ఒక కార్డును మార్చుకుంటారు.</translation>
         </message>
         <message>
             <source>Lantern</source>
@@ -4456,6 +4484,10 @@
             <translation>ఆహారం అయిపోతోంది. బయట ఏముంది?</translation>
         </message>
         <message>
+            <source>Say the numbers and symbols</source>
+            <translation>అంకెలు, గుర్తులు చెప్పండి</translation>
+        </message>
+        <message>
             <source>Repeat the flashes</source>
             <translation>కాంతి మెరుపులను పునరావృతం చేయండి</translation>
         </message>
@@ -4482,6 +4514,14 @@
     </context>
     <context>
         <name>GameHelp</name>
+        <message>
+            <source>Disable the marked sentry</source>
+            <translation>గుర్తించిన ఫిరంగిని నిర్వీర్యం చేయండి</translation>
+        </message>
+        <message>
+            <source>Sneak up to disarm. Gunfire draws drones.</source>
+            <translation>నిశ్శబ్దంగా దగ్గరికి వెళ్లి నిర్వీర్యం చేయండి. కాల్పులు డ్రోన్లను ఆకర్షిస్తాయి.</translation>
+        </message>
         <message>
             <source>Rotate</source>
             <translation>తిప్పండి</translation>
@@ -4545,6 +4585,10 @@
         <message>
             <source>Move, aim and tap to tag</source>
             <translation>కదులు, గురిపెట్టి ప్రత్యర్థిని గుర్తించడానికి తాకు</translation>
+        </message>
+        <message>
+            <source>Your first shot ends protection</source>
+            <translation>మొదటి షాట్‌తో మీ రక్షణ ముగుస్తుంది</translation>
         </message>
         <message>
             <source>Collect energy and heal allies</source>
@@ -4743,6 +4787,34 @@
     <context>
         <name>Studio</name>
         <message>
+            <source>Wardrobe</source>
+            <translation>దుస్తుల అల్మారా</translation>
+        </message>
+        <message>
+            <source>Avatar</source>
+            <translation>అవతార్</translation>
+        </message>
+        <message>
+            <source>Clothing</source>
+            <translation>దుస్తులు</translation>
+        </message>
+        <message>
+            <source>Primary colour</source>
+            <translation>ప్రధాన రంగు</translation>
+        </message>
+        <message>
+            <source>Secondary colour</source>
+            <translation>రెండవ రంగు</translation>
+        </message>
+        <message>
+            <source>Skin tone</source>
+            <translation>చర్మపు రంగు</translation>
+        </message>
+        <message>
+            <source>Accessories</source>
+            <translation>అలంకరణలు</translation>
+        </message>
+        <message>
             <source>Pen</source>
             <translation>పెన్ను</translation>
         </message>
@@ -4858,6 +4930,10 @@
     <context>
         <name>StudioBuilder</name>
         <message>
+            <source>All</source>
+            <translation>అన్నీ</translation>
+        </message>
+        <message>
             <source>Interactive furniture</source>
             <translation>ఇంటరాక్టివ్ ఫర్నిచర్</translation>
         </message>
@@ -4955,6 +5031,10 @@
         <message>
             <source>Region occupied</source>
             <translation>ప్రాంతం ఆక్రమించబడింది</translation>
+        </message>
+        <message>
+            <source>Guards returned</source>
+            <translation>తిరిగి వచ్చిన కాపలాదారులు</translation>
         </message>
         <message>
             <source>All guards in use</source>
