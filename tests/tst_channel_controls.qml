@@ -6230,8 +6230,7 @@ TestCase {
             tryVerify(()=>channel.chatReady && remoteChannel.chatReady && channel.joined && remoteChannel.joined)
             verify(fixtures.bindAudioToChannel());verify(fixtures.bindShowcaseAudioToChannel())
             view.chatExpanded=true
-            let studio=visualChild(view.contentItem,"studio")
-            tryVerify(()=>!!studio?.visible)
+            let studio=activeOffice(0)
             const id=remoteChannel.ownId
             // The chat handshake can finish before the first office snapshot.
             tryVerify(()=>!!remoteChannel.office.people?.[id] && !!channel.office.people?.[channel.ownId])
@@ -6295,8 +6294,7 @@ TestCase {
             options.close()
             details.close()
             arcadeSpeech.stop()
-            tryVerify(()=>!!visualChild(view.contentItem,"studio")?.visible)
-            studio=visualChild(view.contentItem,"studio")
+            studio=activeOffice(0)
             tryVerify(()=>!!face())
             tryCompare(face(),"speaking",false)
             // A final packet can still be in flight after the speaker fades.
