@@ -86,14 +86,29 @@ Item {
                     color:podium.palette.highlight; font.bold:true; Accessible.ignored:true
                 }
             }
-            onClicked: showRank()
-            function showRank() {
-                resultsScroll.cancelFlick()
-                follow.stop()
+            // A translated heading or a resize can reflow the table after the jump.
+            property bool following:false
+            readonly property real destination: {
                 const y=rowTop-Math.floor(resultsScroll.height/(2*podium.rowHeight))*podium.rowHeight
-                follow.to=Math.max(0,Math.min(resultsScroll.contentHeight-resultsScroll.height,y))
-                if(Theme.reducedMotion) resultsScroll.contentY=follow.to
+                return Math.max(0,Math.min(resultsScroll.contentHeight-resultsScroll.height,y))
+            }
+            onClicked: {
+                resultsScroll.cancelFlick()
+                following=true
+                follow.stop()
+                follow.to=destination
+                if(Theme.reducedMotion) resultsScroll.contentY=destination
                 else follow.start()
+            }
+            onDestinationChanged: if(following) Qt.callLater(alignRank)
+            function alignRank() {
+                if(!following)return
+                follow.stop()
+                resultsScroll.contentY=destination
+            }
+            function releaseRank() {
+                following=false
+                follow.stop()
             }
             NumberAnimation { id:follow; target:resultsScroll; property:"contentY"; duration:240; easing.type:Easing.OutCubic }
         }
@@ -192,9 +207,10 @@ Item {
         clip: true
         contentWidth: width
         contentHeight: table.height
-        onDraggingChanged: if(dragging) follow.stop()
-        onHeightChanged: if (follow.running) personalRank.showRank()
-        ScrollBar.vertical: ScrollBar {}
+        onMovementStarted: personalRank.releaseRank()
+        ScrollBar.vertical: ScrollBar {
+            onPressedChanged: if(pressed) personalRank.releaseRank()
+        }
         Column {
             id: table
             width: resultsScroll.width

@@ -7796,15 +7796,26 @@ TestCase {
             for(let i=0;i<5;i++)keySequence(StandardKey.ZoomIn)
             tryVerify(()=>studio.zoom>2)
             const ground=figure.mapToItem(actor,37,86)
-            move(channel,10,5)
             const guestName=child("studioNameplate_"+remoteChannel.ownId)
-            let largestOffset=0,poses=new Set(),captured=false,faceClear=false
+            // Sample the crossing on the scene clock. Saving the walking screenshot
+            // can otherwise block the test for the entire time the faces overlap.
+            const clock=actor.path.clock
+            const start=clock.frames.now()+clock.skipped
+            move(channel,10,5)
+            tryVerify(()=>actor.walking)
+            const previous=clock.frameTime
+            try {
+                clock.frameTime=(start+clock.travelUntil)/2
+                verify(Math.abs(actor.x-guest.x)<28,"The local player passes directly behind the guest")
+                verify(guestName.opacity<.25 && !guestName.enabled,
+                       "A nameplate must not cover or intercept clicks on a passing face")
+            } finally { clock.frameTime=previous }
+            let largestOffset=0,poses=new Set(),captured=false
             tryVerify(()=>{
                 if(figure.phase>=0) {
                     const contact=figure.mapToItem(actor,37,86)
                     largestOffset=Math.max(largestOffset,Math.hypot(contact.x-ground.x,contact.y-ground.y))
                     poses.add(figure.phase)
-                    if(Math.abs(actor.x-guest.x)<28 && guestName.opacity<.25 && !guestName.enabled)faceClear=true
                     if(!captured && actor.x>350 && actor.x<510 && Math.cos(figure.phase)>.85) {
                         captured=true
                         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-walking-zoom.png"))
@@ -7813,7 +7824,6 @@ TestCase {
                 return actor.x===630
             },3500)
             verify(poses.size>=4)
-            verify(faceClear,"A nameplate must not cover or intercept clicks on a passing face")
             tryVerify(()=>guestName.enabled && guestName.opacity===1)
             verify(largestOffset<.15,"Walking must not lift or rotate the entire figure off its ground contact")
             verify(actor.z<guest.z,"Residents farther back must appear behind nearer residents")
@@ -16346,12 +16356,14 @@ TestCase {
         const row=child("arcadeRank_"+seat)
         clickAfterLayout(rank)
         // The rank jump animates contentY without setting Flickable.moving.
-        tryVerify(function rankJumpFinished() {
+        function rankInView() {
             const y=row.mapToItem(table,0,0).y
             const centered=y<=table.height/2 && y+row.height>table.height/2
-            return table.contentY>0 && (table.atYEnd || (centered && table.contentY%row.height===0))
-        })
-        const pos=table.contentY
+            return y>=0 && y+row.height<=table.height && table.contentY>0 &&
+                   (table.atYEnd || (centered && table.contentY%row.height===0))
+        }
+        tryVerify(rankInView)
+        const pos=table.contentY, height=table.height
         const buildings=()=>child("arcadeStat_0_2")
         verify(buildings().Accessible.name.startsWith("Buildings "),buildings().Accessible.name)
         const key=child("arcadeMetricKey")
@@ -16374,7 +16386,16 @@ TestCase {
         }
         keyClick(Qt.Key_Escape)
         tryCompare(legend,"visible",false)
-        compare(table.contentY,pos)
+        tryVerify(rankInView)
+        if(table.height===height)compare(table.contentY,pos)
+        if(!view.touchControls) {
+            resizeGameWindow(320,581)
+            tryVerify(rankInView)
+            mouseWheel(table,table.width/2,table.height/2,0,1200)
+            tryVerify(()=>table.atYBeginning && !table.moving)
+            resizeGameWindow(320,680)
+            verify(table.atYBeginning,"Manual scrolling must release the personal rank")
+        }
         key.forceActiveFocus(Qt.TabFocusReason)
         keyClick(Qt.Key_Space)
         tryCompare(legend,"opened",true)
