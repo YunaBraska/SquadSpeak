@@ -926,8 +926,8 @@ if(BUILD_TESTING)
     add_test(NAME radio_contract COMMAND radio_tests)
     # The reconnect and paced playback cases take 169 s on hosted Linux;
     # allow slower runners to complete the same per-operation assertions.
-    # Live normalization sends expiring RTP packets and needs the same
-    # uncontended scheduler as the other transport contracts.
+    # The live station and reconnection checks measure playback timing.
+    # Keep them isolated from the other transport contracts.
     set_tests_properties(radio_contract PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
     qt_add_executable(tray_menu_tests tests/tray_menu_tests.cpp src/tray_menu.cpp src/tray_menu.hpp)
     target_link_libraries(tray_menu_tests PRIVATE squad_radio Qt6::Test Qt6::Widgets)

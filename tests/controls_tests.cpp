@@ -554,13 +554,9 @@ public slots:
         QSemaphore heard;
         AudioModel input(dir.filePath("input.ini")), output(dir.filePath("output.ini"));
         Guest host(dir.filePath("host")), source(dir.filePath("source")), listener(dir.filePath("listener"));
-        QTcpServer tcp;
         QUdpSocket udp;
         if (reserveUdp) {
-            if (!listenWithReservedUdp(tcp, udp)) return false;
-            const auto port = tcp.serverPort();
-            tcp.close();
-            if (!host.channel.listen(QHostAddress::LocalHost, port)) return false;
+            if (!listenWithReservedUdp(host.channel, udp)) return false;
         } else if (!listenTestChannel(host.channel)) return false;
         for (auto* guest : {&source, &listener}) {
             if (!host.channel.decide(guest->channel.ownId(),true) ||
