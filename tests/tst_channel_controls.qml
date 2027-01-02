@@ -9144,8 +9144,11 @@ TestCase {
             if(lastMinute===studio.minutes)++duplicates
             lastMinute=studio.minutes
         }
-        // Let the room's weather fade in. Keep both samples inside its three-hour period.
-        tryVerify(()=>studio.weather===studio.climate[2] && studio.rainOpacity===1)
+        // Opacity is also 1 before the first tick of a weather transition.
+        // Count only frames after the destination sky has actually appeared.
+        waitForStudioArrival(studio)
+        tryVerify(()=>studio.skyCondition===studio.climate[2] && studio.rainOpacity===1)
+        verify(waitForFrame(view.contentItem))
         sky.painted.connect(painted)
         try {
             const minute=Math.floor(studio.stamp/60000)
@@ -11962,14 +11965,18 @@ TestCase {
                 if(k>=0 && field.preview.allowed===3) {
                     const proposal=visualChild(field,"funkenPreview")
                     tryVerify(()=>viewportShowsTile(field.camera,proposal))
-                    const landmark=()=>fixtures.renderedColor(proposal,proposal.width*.24,proposal.height*.25)
-                    verify(waitForFrame(view.contentItem))
-                    const before=landmark()
+                    const pawn=visualChild(proposal,"funkenPreviewGuard")
+                    function guardBounds() {
+                        verify(waitForFrame(view.contentItem))
+                        verify(pawn.visible && pawn.width>0 && pawn.height>0 && viewportShowsTile(proposal,pawn))
+                        return pawn.mapToItem(proposal,Qt.rect(0,0,pawn.width,pawn.height))
+                    }
+                    // Changing districts also changes the highlight above the tile.
+                    // Check the full visible guard against the landmark in the upper left.
+                    verify(guardBounds().y>=proposal.height/3,"The route guard must stay below the landmark")
                     press("funkenGuard_2")
                     compare(field.preview.guard,2)
-                    verify(waitForFrame(view.contentItem))
-                    const after=landmark()
-                    verify(Math.abs(before.r-after.r)+Math.abs(before.b-after.b)<.14,
+                    verify(guardBounds().x>=proposal.width/2,
                            "A guard on a village or a farm must leave the landmark visible")
                     const rotate=visualChild(field,"funkenRotate")
                     if(rotate.visible && rotate.enabled) {
