@@ -1986,19 +1986,24 @@ private slots:
         const auto room=host.channel.ownId(), actor=guest.channel.ownId();
         QVERIFY(host.joinAndWait(host.channel));
         QVERIFY(guest.joinAndWait(host.channel));
-        auto person=[&]{return host.channel.office()["people"].toMap()[actor].toMap();};
-        QTRY_VERIFY(!person().isEmpty());
+        // The host can see the guest before the guest has received the room.
+        QVERIFY(guest.waitForOfficePresence());
+        auto person=[&](Device& d){return d.channel.office()["people"].toMap()[actor].toMap();};
+        QTRY_VERIFY(!person(host).isEmpty());
         QSignalSpy seen(&host.channel,&LocalChannel::officeReaction);
         QSignalSpy own(&guest.channel,&LocalChannel::officeReaction);
         QVERIFY(guest.channel.officeAction(room,{{"op","mood"},{"mood",7}}));
-        QTRY_COMPARE(person()["mood"].toInt(),7);
+        for (auto* device : {&host, &guest}) QTRY_COMPARE(person(*device)["mood"].toInt(),7);
         for(int i=1;i<=2;++i) {
             QVERIFY(guest.channel.reactInOffice(room,23));
             QTRY_COMPARE(seen.size(),i);
             QTRY_COMPARE(own.size(),i);
             QCOMPARE(seen.last(),QVariantList({room,actor,23}));
-            QCOMPARE(person()["mood"].toInt(),7);
-            QVERIFY(!person().contains("reaction"));
+            for (auto* device : {&host, &guest}) {
+                const auto status = person(*device);
+                QCOMPARE(status["mood"].toInt(),7);
+                QVERIFY(!status.contains("reaction"));
+            }
         }
         QVERIFY(!guest.channel.reactInOffice(room,32));
         QVERIFY(guest.channel.reactInOffice(room,13));
