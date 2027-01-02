@@ -9801,17 +9801,23 @@ private slots:
         const auto warmup = voicePacket();
         QTimer speaker;
         speaker.setInterval(20);
-        connect(&speaker, &QTimer::timeout, &source.channel, [&] { QVERIFY(source.channel.sendAudio(warmup)); });
+        int probes = 0;
+        connect(&speaker, &QTimer::timeout, &source.channel, [&] {
+            QVERIFY(source.channel.sendAudio(warmup));
+            ++probes;
+        });
         const auto& datagrams = delaySender ? link.microphoneDatagrams : link.audioDatagrams;
+        QSignalSpy delivered(&listener.channel, &LocalChannel::audioReceived);
         speaker.start();
-        QTRY_VERIFY(datagrams > 5);
+        QVERIFY(waitForEvents([&] { return datagrams > 5; }));
         speaker.stop();
+        QVERIFY(waitForEvents([&] { return delivered.size() == probes; }));
         QVERIFY(source.session.setMuted(true));
         QTRY_VERIFY(participant(listener.channel, id).value("muted").toBool());
         QList<QByteArray> heard, sent;
         connect(&listener.channel, &LocalChannel::audioReceived, &listener.channel,
                 [&](const QString& who, const QByteArray& packet) {
-            if (who != id || packet == warmup) return;
+            if (who != id) return;
             QVERIFY(ready());
             heard.append(packet);
         });
@@ -9837,24 +9843,46 @@ private slots:
         link.releaseHeld();
         QVERIFY(waitForEvents(&listener.channel, &LocalChannel::participantsChanged, ready));
         const auto acknowledged = cadence.elapsed();
-        if (expired) sent.clear();
+        const auto expected = expired ? QList<QByteArray>{} : sent;
         {
             // Keep the failure evidence without recording identities or speech.
             const auto report = qScopeGuard([&] {
-                if (heard == sent) return;
+                if (heard == expected) return;
                 QList<int> order;
                 for (const auto& frame : heard) order.append(sent.indexOf(frame));
                 qInfo() << "Unmute release/ready ms, proxy RTP packets, received frame indices:"
                         << released << acknowledged << datagrams - first << order;
             });
-            QTRY_COMPARE(heard.size(), sent.size());
-            QCOMPARE(heard, sent);
+            QTRY_COMPARE(heard.size(), expected.size());
+            QCOMPARE(heard, expected);
         }
+        if (expired) {
+            // A stalled listener may switch bitrate before the next word. Make
+            // that transition explicit and keep listening for any late replay.
+            link.udpDelay = 400;
+            QVERIFY(waitForEvents([&] { return listener.channel.receiveAudioBitrate() < 128; }, 7000));
+            link.udpDelay = 0;
+            QVERIFY(heard.isEmpty());
+        }
+        // The relay can re-encode fresh probes. Count every send and delivery
+        // instead of filtering on byte equality with the source encoder.
         const auto before = datagrams;
+        probes = 0;
         speaker.start();
-        QTRY_VERIFY(datagrams > before + 3);
+        QVERIFY(waitForEvents([&] { return datagrams > before + 3; }));
         speaker.stop();
-        QCOMPARE(heard, sent);
+        QVERIFY(waitForEvents([&] { return heard.size() >= expected.size() + probes; }));
+        QCOMPARE(heard.size(), expected.size() + probes);
+        for (auto i = expected.size(); i < heard.size(); ++i) {
+            const auto& packet = heard.at(i);
+            QVERIFY(!sent.contains(packet));
+            if (packet == warmup) continue;
+            const auto rate = listener.channel.receiveAudioBitrate();
+            QVERIFY(rate < 128);
+            QCOMPARE(packet.size(), rate * 1000 / 8 / 50);
+            QCOMPARE(opus_packet_get_nb_samples(reinterpret_cast<const unsigned char*>(packet.constData()),
+                                                int(packet.size()), 48000), 960);
+        }
     }
     void voiceUsesUdpWhileReliableTrafficIsDelayedThenFallsBackAndRecovers() {
         QTemporaryDir dir;
