@@ -4856,6 +4856,56 @@ private slots:
         QVERIFY(host.channel.canStartGame());
     }
 
+    void gameEntryDuringAnotherGuestsDeparture_data() {
+        QTest::addColumn<bool>("invited");
+        QTest::addColumn<bool>("leave");
+        QTest::newRow("start") << false << false;
+        QTest::newRow("join") << true << false;
+        QTest::newRow("leave-before-delivery") << false << true;
+    }
+
+    void gameEntryDuringAnotherGuestsDeparture() {
+        QFETCH(bool, invited);
+        QFETCH(bool, leave);
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest"),
+            departing(dir.filePath("departing"), "Departing");
+        QVERIFY(host.listenWithUdp());
+        const auto room = host.channel.ownId();
+        for (auto* device : {&guest, &departing}) QVERIFY(host.channel.decide(device->channel.ownId(), true));
+        QVERIFY(host.joinAndWait(host.channel));
+        DelayedLink link(host.channel.port());
+        QVERIFY(guest.channel.join(room, QHostAddress(QHostAddress::LocalHost).toString(), link.port()));
+        QVERIFY(departing.joinAndWait(host.channel));
+        QTRY_COMPARE(host.channel.participants().size(), 3);
+        QTRY_VERIFY(guest.channel.canStartGame() && host.channel.canStartGame());
+        QVariantMap selection{{"id", ""}, {"round", 0}};
+        if (invited) {
+            QVERIFY(host.channel.gameAction("start", selection));
+            QTRY_COMPARE(guest.channel.games().size(), 1);
+            const auto invite = firstGame(guest.channel);
+            selection = {{"id", invite["id"]}, {"round", invite["round"]}};
+        }
+        // Keep the command in flight while the room's membership changes.
+        link.holdUpstream = true;
+        QVERIFY(guest.channel.gameAction(invited ? "join" : "start", selection));
+        QVERIFY(!guest.channel.canStartGame());
+        if (leave) QVERIFY(guest.channel.leave());
+        QVERIFY(departing.channel.closeChat(room));
+        QTRY_COMPARE(host.channel.hostClients().size(), 2);
+        link.releaseHeld();
+        if (leave) {
+            QTRY_COMPARE(host.channel.participants().size(), 1);
+            QVERIFY(host.channel.games().isEmpty());
+            return;
+        }
+        QTRY_COMPARE(guest.channel.currentGame()["phase"].toString(), invited ? "preparing" : "waiting");
+        QTRY_COMPARE(host.channel.games().size(), 1);
+        QTRY_COMPARE(firstGame(host.channel)["players"].toList().size(), invited ? 2 : 1);
+        QCOMPARE(firstGame(host.channel)["id"], guest.channel.currentGame()["id"]);
+        QVERIFY(guest.channel.chatError().isEmpty());
+    }
+
     void gameDisconnectForfeitsAndRestartHasNoStoredGame() {
         QTemporaryDir dir;
         const auto identity = TlsIdentity::create();

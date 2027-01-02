@@ -3925,7 +3925,7 @@ void LocalChannel::closeClient(Client& c) {
     }
     if (c.id == joinedHostId_) cancelDoor();
     if (c.id == joinedHostId_) pendingExternalJoin_.clear();
-    if (pendingGameHost_ == c.id) { pendingGameHost_.clear(); pendingGameRequest_.clear(); }
+    c.pendingGameEntry = {};
     if (c.accepted && c.voice && c.id == joinedHostId_) {
         addNotice(c, "left", ownId(), session_.userName());
         emit channelEvent("leave", ChatContent::membershipText("left", session_.userName()));
@@ -3995,6 +3995,7 @@ bool LocalChannel::leaveChannel(bool pauseAutoJoin) {
     if (!id.isEmpty()) session_.setArcadeMute(false);
     if (auto c = clients_.value(id)) {
         c->voice = false;
+        c->pendingGameEntry = {};
         if(id!=ownId()) c->clearOffice();
         emit officeChanged();
         c->plays.clear();
