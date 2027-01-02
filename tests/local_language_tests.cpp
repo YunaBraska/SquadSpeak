@@ -433,6 +433,8 @@ private slots:
     void nativePendingCallbacksDoNotOutliveTheirOwner() {
         for (int i = 0; i < 20; ++i) {
             auto language = std::make_unique<LocalLanguage>();
+            // Exercise both closure before the first event and in-flight work.
+            if (i % 2 == 0) language->refresh();
             language.reset();
         }
         bool drained = false;

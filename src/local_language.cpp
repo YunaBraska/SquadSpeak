@@ -12,7 +12,7 @@
 #ifdef Q_OS_DARWIN
 #include <QFuture>
 #include <QPromise>
-#include <dispatch/dispatch.h>
+#include <QThreadPool>
 #endif
 #include <algorithm>
 #include <cmath>
@@ -89,7 +89,8 @@ LocalLanguage::LocalLanguage(QString settingsFile, QObject* parent, std::functio
             if (state == Qt::ApplicationActive) refresh();
         });
 #ifdef Q_OS_DARWIN
-    refresh();
+    // A model released before its first event needs no system inventory.
+    QTimer::singleShot(0, this, &LocalLanguage::refresh);
 #else
     voices_ = SpeechOutput::voices();
 #endif
@@ -205,8 +206,9 @@ void LocalLanguage::refresh() {
         fetchingVoices_ = false;
         update(voices);
     });
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        request->addResult(SpeechOutput::voices());
+    // Qt drains its pool before process-wide speech and framework teardown.
+    QThreadPool::globalInstance()->start([request] {
+        if (!request->isCanceled()) request->addResult(SpeechOutput::voices());
         request->finish();
     });
 #else

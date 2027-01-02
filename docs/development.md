@@ -936,8 +936,9 @@ persistence without OS downloads. `native_language_contract` checks the real
 framework boundary without installing models. On macOS it uses the Cocoa event
 loop to exercise foreground voice refresh while the first inventory is pending.
 The Swift translation bridge reports language capabilities. SpeechOutput owns
-the voice inventory and system voice lookup. To exercise recognition through
-translated speech, run
+the voice inventory and system voice lookup. Qt drains inventory jobs at
+shutdown before the process releases its speech resources. To exercise
+recognition through translated speech, run
 `build/native-release-sdk/native_language_tests.app/Contents/MacOS/native_language_tests prepareAndTranslateInstalledModels`.
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.
