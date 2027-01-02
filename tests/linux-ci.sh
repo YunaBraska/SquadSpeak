@@ -3,6 +3,10 @@
 set -eu
 
 mode=${1:-release}
+partition=all
+case "$mode" in
+    sanitizers-core|sanitizers-ui) partition=${mode#sanitizers-}; mode=sanitizers ;;
+esac
 if test "$#" -gt 0; then shift; fi
 if test -n "${SQUADSPEAK_VERSION:-}"; then set -- "-DSQUADSPEAK_VERSION=$SQUADSPEAK_VERSION" "$@"; fi
 case "$mode" in
@@ -86,13 +90,17 @@ case "$mode" in
         # under UBSan (abseil/abseil-cpp#1634). Keep all checks with Clang.
         export CC=clang CXX=clang++
         flags='-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all'
+        # Keep source locations and frame pointers without building full
+        # type/debug information for the application and both patched Qt modules.
         set -- -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
+            "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O1 -gline-tables-only -DNDEBUG" \
+            "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O1 -gline-tables-only -DNDEBUG" \
             -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined \
             -DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined "$@"
         export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
         export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
         ;;
-    *) printf 'Usage: linux-ci.sh [release|store|sanitizers|runtime] [CMake options...]\n' >&2; exit 2 ;;
+    *) printf 'Usage: linux-ci.sh [release|store|sanitizers|sanitizers-core|sanitizers-ui|runtime] [CMake options...]\n' >&2; exit 2 ;;
 esac
 
 test -f /source/CMakeLists.txt
@@ -129,11 +137,16 @@ dpkg-query -W > /output/packages.txt
 ccache --zero-stats
 cmake -S /source -B /tmp/squadspeak-ci-build -G Ninja -DBUILD_TESTING=ON -DSQUADSPEAK_MUMBLE_E2E=ON \
     -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "$@"
-cmake --build /tmp/squadspeak-ci-build --parallel 4
+if test "$partition" = ui; then
+    # channel_tests emits the inventory that CTest loads before filtering.
+    cmake --build /tmp/squadspeak-ci-build --parallel 4 --target controls_tests channel_tests
+else
+    cmake --build /tmp/squadspeak-ci-build --parallel 4
+    cp /tmp/squadspeak-ci-build/discovery_network_probe /output/
+fi
 ccache --show-stats
-cp /tmp/squadspeak-ci-build/discovery_network_probe /output/
 # Each repetition starts a fresh X server, window manager and capture producer.
-if test "$mode" != store; then
+if test "$mode" != store && test "$partition" != ui; then
     ctest --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir /tmp/squadspeak-ci-build --output-on-failure --no-tests=error \
         -R '^capture_contract$' --repeat until-fail:5 \
         --output-junit /output/capture-startup.xml --output-log /output/capture-startup.log
@@ -250,7 +263,13 @@ if grep -q '^SKIP *:' "$reports"/capture-*.log; then exit 1; fi
 PIPEWIRE
 fi
 result=0
-ctest --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir /tmp/squadspeak-ci-build --output-on-failure --no-tests=error \
+# Keep the filters complementary. New contracts enter the core run by default.
+set --
+case "$partition" in
+    ui) set -- -R '^channel_controls$' ;;
+    core) set -- -E '^channel_controls$' ;;
+esac
+ctest "$@" --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir /tmp/squadspeak-ci-build --output-on-failure --no-tests=error \
     --output-junit /output/ctest.xml --output-log /output/ctest.log || result=$?
 cp /tmp/squadspeak-ci-build/Testing/Temporary/LastTest.log /output/test-details.log
 if test -f /tmp/squadspeak-ci-build/audio-corpus/report.json; then
@@ -265,6 +284,10 @@ if test -d /tmp/squadspeak-ci-build/smoke; then
     cp -R /tmp/squadspeak-ci-build/smoke /output/screenshots
 fi
 test "$result" -eq 0
+if test "$partition" = core; then
+    python3 /source/tests/check_contracts.py /output/test-details.log
+    exit 0
+fi
 
 # Repeated chat/theme churn exposed a Qt 6.10 allocator fault after the full UI
 # suite. Each offscreen process has its own clipboard and output. Exit 255

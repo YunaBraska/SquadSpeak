@@ -59,6 +59,7 @@
 #include <cstdlib>
 #if defined(Q_OS_MACOS)
 #include <CoreAudio/CoreAudio.h>
+#include <CoreFoundation/CFRunLoop.h>
 #include <unistd.h>
 #endif
 #if defined(Q_OS_IOS)
@@ -466,6 +467,36 @@ public slots:
     bool setAudioVoiceState(bool joined, bool transmit) {
         return audio_->setVoiceState(joined, transmit ? squad::MicrophoneMode::Send : squad::MicrophoneMode::Off, true);
     }
+    QVariantMap firstSpokenNotice(bool disableSpeech) {
+        QTemporaryDir dir;
+        std::atomic_bool reading{false}, heard{false};
+        AudioModel model(dir.filePath("first-notice.ini"));
+        model.useTestDevice([](std::span<float>) {}, [&](std::span<const float> pcm) {
+            if (reading && std::any_of(pcm.begin(), pcm.end(), [](float v) { return std::abs(v) > .001f; }))
+                heard = true;
+        }, {});
+        model.setAppLanguage("en");
+        if (model.setReadBotMessages(true) != model.speechAvailable()) return {};
+        QStringList phases;
+        connect(&model, &AudioModel::notificationProgress, &model,
+                [&](const QString&, const QString& phase, const QString&) {
+            phases.append(phase);
+            if (phase == "speech") reading = true;
+        });
+        // Do not process UI events between enabling speech and requesting it.
+        // On a cold launch, the native inventory can still be outstanding.
+        if (!model.playEvent("start", "Ready when you are.")) return {};
+        if (disableSpeech && model.speechAvailable() && !model.setReadBotMessages(false)) return {};
+        const bool finished = QTest::qWaitFor([&] {
+#ifdef Q_OS_MACOS
+            // Offscreen Qt does not dispatch AVSpeech's native callbacks.
+            if (QGuiApplication::platformName() == "offscreen")
+                CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.02, false);
+#endif
+            return !model.notificationsActive();
+        }, 12000);
+        return {{"phases", phases}, {"heard", heard.load()}, {"finished", finished}, {"status", model.outputStatus()}};
+    }
     bool cuesThroughSharedAudioOutput() {
         QTemporaryDir dir;
         QSemaphore heard;
@@ -554,13 +585,9 @@ public slots:
         QSemaphore heard;
         AudioModel input(dir.filePath("input.ini")), output(dir.filePath("output.ini"));
         Guest host(dir.filePath("host")), source(dir.filePath("source")), listener(dir.filePath("listener"));
-        QTcpServer tcp;
         QUdpSocket udp;
         if (reserveUdp) {
-            if (!listenWithReservedUdp(tcp, udp)) return false;
-            const auto port = tcp.serverPort();
-            tcp.close();
-            if (!host.channel.listen(QHostAddress::LocalHost, port)) return false;
+            if (!listenWithReservedUdp(host.channel, udp)) return false;
         } else if (!listenTestChannel(host.channel)) return false;
         for (auto* guest : {&source, &listener}) {
             if (!host.channel.decide(guest->channel.ownId(),true) ||

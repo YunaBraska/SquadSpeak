@@ -34,7 +34,6 @@ TestCase {
             verify(session.setMuted(true)); verify(session.setDeafened(true))
             verify(audio.setNotificationVolume(0.01))
             verify(audio.setReadBotMessages(true))
-            verify(audio.botVoice.id !== undefined)
             verify(fixtures.bindAudioToChannel())
             verify(fixtures.bindFeedback())
             progress.clear(); stopped.clear()
@@ -42,8 +41,10 @@ TestCase {
             verify(!fixtures.startFeedback())
             compare(progress.count, 0)
             verify(session.setEventSounds(true))
+            // Start immediately, including when voice discovery is still in flight.
             verify(fixtures.startFeedback())
             tryCompare(progress, "count", 3, 15000)
+            verify(audio.botVoice.id !== undefined)
             // Exercise the language change through normal announcements before
             // testing natural quit completion. Cold-language shutdown is separate.
             verify(session.setLanguage("de"))

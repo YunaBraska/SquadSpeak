@@ -31,7 +31,6 @@ void reply(int64_t request, QJsonObject event) {
 }
 extern "C" {
 void* squad_language_create(SquadLanguageCallback callback, void* context) { current = new Native{callback, context, {}}; return current; }
-void squad_language_refresh(void*) {}
 void squad_language_destroy(void* handle) { delete static_cast<Native*>(handle); current = nullptr; }
 const char* squad_language_capabilities(void*) { return R"({"available":true,"speechAvailable":true,"languages":[{"id":"en","name":"English"},{"id":"de","name":"Deutsch"}],"speechLanguages":[{"id":"en-US","name":"English"}]})"; }
 void squad_language_prepare(void*, int64_t req, const char*, const char*, int) { current->requests[req] = "prepare"; }
@@ -420,9 +419,22 @@ private slots:
         qInfo() << "Native transcript:" << language.member("native-acceptance").value("transcript");
         language.setMembers({}); feed.stop();
     }
+    void nativeVoiceRefreshWaitsForTheInventory() {
+        LocalLanguage language;
+        QSignalSpy changes(&language, &LocalLanguage::capabilitiesChanged);
+        // Foreground entry can coincide with the initial inventory request.
+        language.refresh();
+        language.refresh();
+        QCOMPARE(changes.size(), 0);
+        QTRY_VERIFY_WITH_TIMEOUT(!language.voices().isEmpty(), 20000);
+        QVERIFY(!changes.isEmpty());
+        QVERIFY(!SpeechOutput::preferredVoice(language.voices(), {}, "system").isEmpty());
+    }
     void nativePendingCallbacksDoNotOutliveTheirOwner() {
         for (int i = 0; i < 20; ++i) {
             auto language = std::make_unique<LocalLanguage>();
+            // Exercise both closure before the first event and in-flight work.
+            if (i % 2 == 0) language->refresh();
             language.reset();
         }
         bool drained = false;

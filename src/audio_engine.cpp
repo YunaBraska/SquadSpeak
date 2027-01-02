@@ -494,14 +494,23 @@ void AudioEngine::advanceNotifications() {
                 cueGain_ = std::max(notice_.speechVolume, level - notice_.volume * .14);
             }
         }
-        if (clock_.elapsed() - started_ > 5000) {
+        // Play the cue immediately. Only its speech waits for the initial
+        // voice inventory, within the existing cue deadline.
+        const bool pendingVoice = !notice_.text.isEmpty() && voice_.isEmpty() && !testingOutput_;
+        if (!cuePcm_.isEmpty() || pendingVoice) {
+            if (clock_.elapsed() - started_ <= 5000) return;
+            setStatus(cuePcm_.isEmpty() ? QCoreApplication::translate("AudioModel","Speech output is unavailable.")
+                : QCoreApplication::translate("AudioModel","The test tone could not be played."), false);
             cuePcm_.clear();
-            setStatus(QCoreApplication::translate("AudioModel","The test tone could not be played."), false);
-        } else if (!cuePcm_.isEmpty()) return;
+        }
         if (!notice_.text.isEmpty() && !voice_.isEmpty() && !testingOutput_) {
             beginPlayback();
             if (phase_ == Phase::Idle) return;
-            if (playback_ && speech_.start(notice_.text, playbackFormat_.sampleRate(), voice_)) {
+            auto rate = playback_ ? playbackFormat_.sampleRate() : 0;
+#ifdef QT_TESTLIB_LIB
+            if (outputDevice) rate = 48000;
+#endif
+            if (rate && speech_.start(notice_.text, rate, voice_)) {
                 phase_ = Phase::Speech;
                 emit cueProgress(noticeToken_, "speech");
                 return;
@@ -606,7 +615,13 @@ void AudioEngine::playVoice() {
         return;
     }
     const auto required = playbackFormat_.bytesForDuration(20000);
-    if (voiceSink_->bytesFree() < required) return;
+    const auto blocks = squad::VoiceMixer::playbackBlocks(voiceSink_->bytesFree(), required);
+    for (int i = 0; i < blocks; ++i) {
+        if (!writePlaybackBlock()) break;
+    }
+}
+
+bool AudioEngine::writePlaybackBlock() {
     try {
         auto samples = render(playbackFormat_.sampleRate());
         QByteArray data(qsizetype(samples.size() / 2) * playbackFormat_.bytesPerFrame(), '\0');
@@ -631,9 +646,10 @@ void AudioEngine::playVoice() {
         if (written != data.size()) {
             echo_.reset();
             setStatus(QCoreApplication::translate("AudioModel", "Voice playback could not play the audio block completely."), false);
-        } else {
-            outputRecovery_.progress(clock_.elapsed());
-            if (!source_ || !echoCancellation() || deviceReference_) return;
+            return false;
+        }
+        outputRecovery_.progress(clock_.elapsed());
+        if (source_ && echoCancellation() && !deviceReference_) {
             // Read back quantized PCM, then apply the same linear volume as
             // QAudioSink. Unplayed/partial blocks never become a reference.
             for (size_t frame = 0; frame < samples.size() / 2; ++frame)
@@ -643,6 +659,7 @@ void AudioEngine::playVoice() {
                         + (playbackFormat_.channelCount() == 1 ? 0 : channel) * playbackFormat_.bytesPerSample());
             echo_.render(samples, playbackFormat_.sampleRate(), clock_.elapsed(), queuedMs, 2);
         }
+        return true;
     } catch (const std::exception& error) {
         echo_.reset();
         outputFailed_ = true;
@@ -650,5 +667,6 @@ void AudioEngine::playVoice() {
         closePlayback();
         outputRecovery_.failed(clock_.elapsed());
         setStatus(QCoreApplication::translate("AudioModel", error.what()), false);
+        return false;
     }
 }

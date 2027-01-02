@@ -960,13 +960,17 @@ private slots:
         LocalChannel first(firstSession, dir.filePath("first.channel"), TlsIdentity::create());
         LocalChannel second(secondSession, dir.filePath("second.channel"), TlsIdentity::create());
         QVERIFY(quietSession.setMuted(false)); QVERIFY(loudSession.setMuted(false));
-        QVERIFY(host.listen(QHostAddress::LocalHost)); QVERIFY(host.startHost());
+        // Compare identical Opus input at both receivers over the ordered
+        // fallback. The UDP load tests separately measure loss and playout.
+        QUdpSocket reservation;
+        QVERIFY(listenWithReservedUdp(host, reservation));
         for (const auto* id : {&quietSource, &loudSource, &first, &second}) QVERIFY(host.decide(id->ownId(), true));
         QVERIFY(quietSource.join(host.ownId(), "127.0.0.1", host.port()));
         QVERIFY(loudSource.join(host.ownId(), "127.0.0.1", host.port()));
         QVERIFY(first.join(host.ownId(), "127.0.0.1", host.port()));
         QVERIFY(second.join(host.ownId(), "127.0.0.1", host.port()));
         QTRY_VERIFY(quietSource.joined() && loudSource.joined() && first.joined() && second.joined());
+        QTRY_VERIFY(first.participants().size() == 4 && second.participants().size() == 4);
         QVERIFY(!host.joined());
 
         QSignalSpy firstAudio(&first, &LocalChannel::audioReceived);
@@ -1004,6 +1008,9 @@ private slots:
             const bool received = waitForEvents([&] {
                 return !sent || (index == packets.size() && firstAudio.size() >= expected && secondAudio.size() >= expected);
             }, 12000);
+            if (!sent || !received)
+                qWarning() << "Audio send accepted / sent / expected / received by listeners"
+                           << sent << index << expected << firstAudio.size() << secondAudio.size();
             return sent && received;
         };
         QVERIFY(deliver(quiet, [&](const QByteArray& packet) { return quietSource.sendAudio(packet); }));

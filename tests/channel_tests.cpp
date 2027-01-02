@@ -104,6 +104,12 @@ struct Device final {
     bool joinAndWait(LocalChannel& host) {
         return waitForMediaAdmission() && join(host) && waitForVoiceJoin(channel, host.ownId());
     }
+    bool waitForOfficePresence() {
+        // The layout arrives before our own avatar and its build permission.
+        return waitForEvents(&channel, &LocalChannel::officeChanged, [&] {
+            return channel.office()["people"].toMap().contains(channel.ownId());
+        });
+    }
     bool listenWithUdp(quint16 firstPort = 0) {
         return listenTestChannel(channel, firstPort);
     }
@@ -1868,7 +1874,7 @@ private slots:
             QVERIFY(host.channel.decide(peer,true));
             for(auto* d:{&host,&guest}) {
                 QVERIFY2(d->joinAndWait(host.channel), qPrintable(d->channel.status()));
-                QVERIFY(waitForEvents(&d->channel, &LocalChannel::officeChanged, [&] { return !d->channel.office().isEmpty(); }));
+                QVERIFY(d->waitForOfficePresence());
             }
             const auto set=[&](Device& d,int index,int kind,int before=0) {
                 return d.channel.officeAction(id,{{"op","pet"},{"room",0},{"slot",index},{"kind",kind},{"before",before}});
@@ -1980,19 +1986,24 @@ private slots:
         const auto room=host.channel.ownId(), actor=guest.channel.ownId();
         QVERIFY(host.joinAndWait(host.channel));
         QVERIFY(guest.joinAndWait(host.channel));
-        auto person=[&]{return host.channel.office()["people"].toMap()[actor].toMap();};
-        QTRY_VERIFY(!person().isEmpty());
+        // The host can see the guest before the guest has received the room.
+        QVERIFY(guest.waitForOfficePresence());
+        auto person=[&](Device& d){return d.channel.office()["people"].toMap()[actor].toMap();};
+        QTRY_VERIFY(!person(host).isEmpty());
         QSignalSpy seen(&host.channel,&LocalChannel::officeReaction);
         QSignalSpy own(&guest.channel,&LocalChannel::officeReaction);
         QVERIFY(guest.channel.officeAction(room,{{"op","mood"},{"mood",7}}));
-        QTRY_COMPARE(person()["mood"].toInt(),7);
+        for (auto* device : {&host, &guest}) QTRY_COMPARE(person(*device)["mood"].toInt(),7);
         for(int i=1;i<=2;++i) {
             QVERIFY(guest.channel.reactInOffice(room,23));
             QTRY_COMPARE(seen.size(),i);
             QTRY_COMPARE(own.size(),i);
             QCOMPARE(seen.last(),QVariantList({room,actor,23}));
-            QCOMPARE(person()["mood"].toInt(),7);
-            QVERIFY(!person().contains("reaction"));
+            for (auto* device : {&host, &guest}) {
+                const auto status = person(*device);
+                QCOMPARE(status["mood"].toInt(),7);
+                QVERIFY(!status.contains("reaction"));
+            }
         }
         QVERIFY(!guest.channel.reactInOffice(room,32));
         QVERIFY(guest.channel.reactInOffice(room,13));
@@ -2013,7 +2024,7 @@ private slots:
             QVERIFY(host.channel.decide(d->channel.ownId(),true));
             if(d==&late)continue;
             QVERIFY(d->join(host.channel));
-            QTRY_VERIFY(!d->channel.office().isEmpty());
+            QVERIFY(d->waitForOfficePresence());
         }
         const auto send=[&](Device& d,QVariantMap a) {a.insert("room",0);return d.channel.officeAction(id,a);};
         QVERIFY(send(host,{{"op","place"},{"item",QVariantList{3,4,100,2,0,0}}}));
@@ -2067,7 +2078,7 @@ private slots:
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));
         for(auto* d:{&host,&guest}) {
             QVERIFY(d->join(host.channel));
-            QTRY_VERIFY(!d->channel.office().isEmpty());
+            QVERIFY(d->waitForOfficePresence());
         }
         const auto send=[&](QVariantMap a) {a.insert("room",0);return host.channel.officeAction(id,a);};
         const auto trip=[](Device& d){return d.channel.office()["trips"].toList().value(0).toList();};
@@ -2091,7 +2102,28 @@ private slots:
         QCOMPARE(trip(guest),detour);
     }
 
-    void officeDogApproachesAfterAWaitAndQuietPetChoosesALessCrowdedRoom() {
+    void officeDogFollowsTheOwnerAfterAWait() {
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"),"Host");
+        QVERIFY(host.listenWithUdp());
+        if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
+        QVERIFY(host.session.setSupporterEnabled(true));
+        QVERIFY(host.join(host.channel));
+        QVERIFY(host.waitForOfficePresence());
+        const auto id=host.channel.ownId();
+        const auto dog=[&]{return host.channel.office()["trips"].toList().value(0).toList();};
+        QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{3,4,100,2,0,0}}}));
+        QVERIFY(host.channel.officeAction(id,{{"op","pet"},{"room",0},{"slot",0},{"kind",2},{"before",0}}));
+        QTRY_COMPARE(dog().value(4).toInt(),163);
+        const auto start=host.channel.officeNow();
+        QVERIFY(host.channel.officeAction(id,{{"op","move"},{"room",0},{"x",1},{"y",9}}));
+        QTRY_VERIFY_WITH_TIMEOUT(dog().size()>5,11000);
+        QVERIFY(dog()[1].toLongLong()>=start+3000);
+        const auto end=dog().last().toInt();
+        QVERIFY(std::abs(end%40-1)+std::abs(end/40-9)<=2);
+    }
+
+    void officeQuietPetRetreatsWithoutRevealingAPrivateRoom() {
         QTemporaryDir dir;
         Device host(dir.filePath("host"),"Host"), guest(dir.filePath("guest"),"Guest"), late(dir.filePath("late"),"Late");
         QVERIFY(host.listenWithUdp());
@@ -2101,29 +2133,23 @@ private slots:
         auto join=[&](Device& d) {
             QVERIFY(host.channel.decide(d.channel.ownId(),true));
             QVERIFY(d.join(host.channel));
-            QTRY_VERIFY(!d.channel.office().isEmpty());
+            QVERIFY(d.waitForOfficePresence());
         };
         join(host);
         auto send=[&](QVariantMap a) {a.insert("room",0);return host.channel.officeAction(id,a);};
-        auto trip=[&](int i){return host.channel.office()["trips"].toList().value(i).toList();};
-        QVERIFY(send({{"op","place"},{"item",QVariantList{3,4,100,2,0,0}}}));
-        QVERIFY(send({{"op","pet"},{"slot",0},{"kind",2},{"before",0}}));
-        QTRY_COMPARE(trip(0).value(4).toInt(),163);
-        const auto start=host.channel.officeNow();
+        const auto rabbit=[&]{return host.channel.office()["trips"].toList().value(1).toList();};
+        // A ball attracts the first available pet. A second animal finishing
+        // its walk while the room is created must not decide this scenario.
         QVERIFY(send({{"op","move"},{"x",1},{"y",9}}));
-        QTRY_VERIFY_WITH_TIMEOUT(trip(0).size()>5,11000);
-        QVERIFY(trip(0)[1].toLongLong()>=start+3000);
-        const auto end=trip(0).last().toInt();
-        QVERIFY(std::abs(end%40-1)+std::abs(end/40-9)<=2);
         QVERIFY(send({{"op","room"},{"name","Garden"},{"side",1},{"door",4},{"w",9},{"h",8},{"theme",1}}));
-        QVERIFY(send({{"op","pet"},{"slot",1},{"kind",3},{"before",0}}));
-        QTRY_VERIFY(!trip(1).isEmpty());
-        // Wake the rabbit with a ball, then let it react to the growing crowd.
+        QVERIFY(send({{"op","place"},{"item",QVariantList{3,4,100,2,0,0}}}));
         QVERIFY(send({{"op","place"},{"item",QVariantList{11,4,101,2,0,0}}}));
+        QVERIFY(send({{"op","pet"},{"slot",1},{"kind",3},{"before",0}}));
+        QTRY_COMPARE(rabbit().value(4).toInt(),163);
         QVERIFY(send({{"op","lure"},{"x",11},{"y",4}}));
-        QTRY_COMPARE(trip(1).value(3).toInt(),2);
+        QTRY_COMPARE(rabbit().value(3).toInt(),2);
         join(guest);join(late);
-        QTRY_VERIFY_WITH_TIMEOUT(trip(1).last().toInt()>=1200,15500);
+        QTRY_VERIFY_WITH_TIMEOUT(rabbit().last().toInt()>=1200,15500);
         // An animal crossing a private threshold must not disclose its route.
         QTRY_VERIFY(late.channel.office()["trips"].toList().value(1).toList().isEmpty());
         const auto garden=host.channel.office()["rooms"].toList().last().toMap()["id"].toString();
@@ -2494,7 +2520,7 @@ private slots:
         const auto id=host.channel.ownId(), peer=guest.channel.ownId();
         QVERIFY(host.channel.decide(peer,true));
         for(auto* d:{&host,&guest}) {
-            QVERIFY(d->join(host.channel));QTRY_VERIFY(!d->channel.office().isEmpty());
+            QVERIFY(d->join(host.channel));QVERIFY(d->waitForOfficePresence());
         }
         auto send=[&](QVariantMap action){return host.channel.officeAction(id,action);};
         auto rooms=[&] {return guest.channel.office()["rooms"].toList();};
@@ -2541,7 +2567,7 @@ private slots:
             Device host(dir.filePath("host"),"Host",key);
             QVERIFY(host.session.setSupporterEnabled(true));
             QVERIFY(host.listenWithUdp());
-            QVERIFY(host.join(host.channel));QTRY_VERIFY(!host.channel.office().isEmpty());
+            QVERIFY(host.join(host.channel));QVERIFY(host.waitForOfficePresence());
             const auto trips=[&]{return host.channel.office()["trips"].toList();};
             QList<int> speeds;
             for(int i=0;i<5;++i) {
@@ -2866,22 +2892,29 @@ private slots:
         QVERIFY(guest.channel.officeAction(first,{{"op","move"},{"room",0},{"x",4},{"y",0}}));
         QTRY_COMPARE(position().value("x",-1).toInt(),4);
         QTRY_COMPARE(position().value("y",-1).toInt(),0);
+        // The layout arrives before the guest's roster entry. Wait for both,
+        // then check the first actual landing without polling for a better one.
+        const auto arrived=[&](const QString& host) {
+            const auto view=guest.channel.office();
+            return view["host"]==host && view["people"].toMap().contains(who);
+        };
         const QVariantMap cross{{"op","cross"},{"doorId",entrance},{"to",second},{"address",endpoint(b)}};
         QVERIFY(guest.channel.officeAction(first,cross));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),second);
+        QTRY_VERIFY(arrived(second));
         QCOMPARE(position().value("x",-1).toInt(),4);
         QCOMPARE(position().value("y",-1).toInt(),0);
         QVERIFY(a.channel.officeAction(first,{{"op","shift"},{"room",0},{"side",0},{"door",6},{"to",second},{"doorId",entrance}}));
         QTRY_COMPARE(doors(a).first().toList().at(3).toInt(),6);
         QVERIFY(guest.channel.officeAction(second,{{"op","cross"},{"doorId",back},{"to",first},{"address",endpoint(a)}}));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),first);
+        QTRY_VERIFY(arrived(first));
         QCOMPARE(position().value("x",-1).toInt(),6);
+        QCOMPARE(position().value("y",-1).toInt(),0);
         QVERIFY(guest.channel.officeAction(first,cross));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),second);
+        QTRY_VERIFY(arrived(second));
         QVERIFY(a.channel.officeAction(first,{{"op","unlink"},{"room",0},{"doorId",entrance},{"to",second}}));
         QTRY_COMPARE(doors(a).size(),1);
         QVERIFY(guest.channel.officeAction(second,{{"op","return"}}));
-        QTRY_COMPARE(guest.channel.office()["host"].toString(),first);
+        QTRY_VERIFY(arrived(first));
         QVERIFY(position().value("y",-1).toInt()>0); // No shortcut through the other entrance.
 #endif
     }
@@ -4832,6 +4865,56 @@ private slots:
             QVERIFY(!guest.channel.gameAction("join", {{"id", id}, {"round", 1}}));
         }
         QVERIFY(host.channel.canStartGame());
+    }
+
+    void gameEntryDuringAnotherGuestsDeparture_data() {
+        QTest::addColumn<bool>("invited");
+        QTest::addColumn<bool>("leave");
+        QTest::newRow("start") << false << false;
+        QTest::newRow("join") << true << false;
+        QTest::newRow("leave-before-delivery") << false << true;
+    }
+
+    void gameEntryDuringAnotherGuestsDeparture() {
+        QFETCH(bool, invited);
+        QFETCH(bool, leave);
+        QTemporaryDir dir;
+        Device host(dir.filePath("host"), "Host"), guest(dir.filePath("guest"), "Guest"),
+            departing(dir.filePath("departing"), "Departing");
+        QVERIFY(host.listenWithUdp());
+        const auto room = host.channel.ownId();
+        for (auto* device : {&guest, &departing}) QVERIFY(host.channel.decide(device->channel.ownId(), true));
+        QVERIFY(host.joinAndWait(host.channel));
+        DelayedLink link(host.channel.port());
+        QVERIFY(guest.channel.join(room, QHostAddress(QHostAddress::LocalHost).toString(), link.port()));
+        QVERIFY(departing.joinAndWait(host.channel));
+        QTRY_COMPARE(host.channel.participants().size(), 3);
+        QTRY_VERIFY(guest.channel.canStartGame() && host.channel.canStartGame());
+        QVariantMap selection{{"id", ""}, {"round", 0}};
+        if (invited) {
+            QVERIFY(host.channel.gameAction("start", selection));
+            QTRY_COMPARE(guest.channel.games().size(), 1);
+            const auto invite = firstGame(guest.channel);
+            selection = {{"id", invite["id"]}, {"round", invite["round"]}};
+        }
+        // Keep the command in flight while the room's membership changes.
+        link.holdUpstream = true;
+        QVERIFY(guest.channel.gameAction(invited ? "join" : "start", selection));
+        QVERIFY(!guest.channel.canStartGame());
+        if (leave) QVERIFY(guest.channel.leave());
+        QVERIFY(departing.channel.closeChat(room));
+        QTRY_COMPARE(host.channel.hostClients().size(), 2);
+        link.releaseHeld();
+        if (leave) {
+            QTRY_COMPARE(host.channel.participants().size(), 1);
+            QVERIFY(host.channel.games().isEmpty());
+            return;
+        }
+        QTRY_COMPARE(guest.channel.currentGame()["phase"].toString(), invited ? "preparing" : "waiting");
+        QTRY_COMPARE(host.channel.games().size(), 1);
+        QTRY_COMPARE(firstGame(host.channel)["players"].toList().size(), invited ? 2 : 1);
+        QCOMPARE(firstGame(host.channel)["id"], guest.channel.currentGame()["id"]);
+        QVERIFY(guest.channel.chatError().isEmpty());
     }
 
     void gameDisconnectForfeitsAndRestartHasNoStoredGame() {
@@ -9718,17 +9801,23 @@ private slots:
         const auto warmup = voicePacket();
         QTimer speaker;
         speaker.setInterval(20);
-        connect(&speaker, &QTimer::timeout, &source.channel, [&] { QVERIFY(source.channel.sendAudio(warmup)); });
+        int probes = 0;
+        connect(&speaker, &QTimer::timeout, &source.channel, [&] {
+            QVERIFY(source.channel.sendAudio(warmup));
+            ++probes;
+        });
         const auto& datagrams = delaySender ? link.microphoneDatagrams : link.audioDatagrams;
+        QSignalSpy delivered(&listener.channel, &LocalChannel::audioReceived);
         speaker.start();
-        QTRY_VERIFY(datagrams > 5);
+        QVERIFY(waitForEvents([&] { return datagrams > 5; }));
         speaker.stop();
+        QVERIFY(waitForEvents([&] { return delivered.size() == probes; }));
         QVERIFY(source.session.setMuted(true));
         QTRY_VERIFY(participant(listener.channel, id).value("muted").toBool());
         QList<QByteArray> heard, sent;
         connect(&listener.channel, &LocalChannel::audioReceived, &listener.channel,
                 [&](const QString& who, const QByteArray& packet) {
-            if (who != id || packet == warmup) return;
+            if (who != id) return;
             QVERIFY(ready());
             heard.append(packet);
         });
@@ -9754,24 +9843,46 @@ private slots:
         link.releaseHeld();
         QVERIFY(waitForEvents(&listener.channel, &LocalChannel::participantsChanged, ready));
         const auto acknowledged = cadence.elapsed();
-        if (expired) sent.clear();
+        const auto expected = expired ? QList<QByteArray>{} : sent;
         {
             // Keep the failure evidence without recording identities or speech.
             const auto report = qScopeGuard([&] {
-                if (heard == sent) return;
+                if (heard == expected) return;
                 QList<int> order;
                 for (const auto& frame : heard) order.append(sent.indexOf(frame));
                 qInfo() << "Unmute release/ready ms, proxy RTP packets, received frame indices:"
                         << released << acknowledged << datagrams - first << order;
             });
-            QTRY_COMPARE(heard.size(), sent.size());
-            QCOMPARE(heard, sent);
+            QTRY_COMPARE(heard.size(), expected.size());
+            QCOMPARE(heard, expected);
         }
+        if (expired) {
+            // A stalled listener may switch bitrate before the next word. Make
+            // that transition explicit and keep listening for any late replay.
+            link.udpDelay = 400;
+            QVERIFY(waitForEvents([&] { return listener.channel.receiveAudioBitrate() < 128; }, 7000));
+            link.udpDelay = 0;
+            QVERIFY(heard.isEmpty());
+        }
+        // The relay can re-encode fresh probes. Count every send and delivery
+        // instead of filtering on byte equality with the source encoder.
         const auto before = datagrams;
+        probes = 0;
         speaker.start();
-        QTRY_VERIFY(datagrams > before + 3);
+        QVERIFY(waitForEvents([&] { return datagrams > before + 3; }));
         speaker.stop();
-        QCOMPARE(heard, sent);
+        QVERIFY(waitForEvents([&] { return heard.size() >= expected.size() + probes; }));
+        QCOMPARE(heard.size(), expected.size() + probes);
+        for (auto i = expected.size(); i < heard.size(); ++i) {
+            const auto& packet = heard.at(i);
+            QVERIFY(!sent.contains(packet));
+            if (packet == warmup) continue;
+            const auto rate = listener.channel.receiveAudioBitrate();
+            QVERIFY(rate < 128);
+            QCOMPARE(packet.size(), rate * 1000 / 8 / 50);
+            QCOMPARE(opus_packet_get_nb_samples(reinterpret_cast<const unsigned char*>(packet.constData()),
+                                                int(packet.size()), 48000), 960);
+        }
     }
     void voiceUsesUdpWhileReliableTrafficIsDelayedThenFallsBackAndRecovers() {
         QTemporaryDir dir;
@@ -13441,17 +13552,19 @@ private slots:
             const auto now = sustained.elapsed();
             if (callbacksDelayed(now)) return;
             advancePlayback(now);
-            // Match AudioModel's 80 ms sink and 10 ms replenishment. The sink
-            // consumes time even while this event loop is stalled. Refill at
-            // most one 20 ms block, and keep underruns in the measured result.
-            if (queuedUntilMs - now > 60) return;
-            queuedUntilMs = std::max(queuedUntilMs, now) + 20;
-            ++renderedFrames;
+            // Charge underruns before replenishing the same 80 ms device
+            // buffer as AudioEngine. Count only blocks actually rendered.
+            const auto freeMs = 80 - std::max<qint64>(0, queuedUntilMs - now);
+            const int blocks = squad::VoiceMixer::playbackBlocks(freeMs, 20);
             QElapsedTimer work; work.start();
-            for (size_t i = 0; i < playback.size(); ++i) {
-                const auto samples = playback[i].render(48000, sustained.elapsed());
-                if (std::any_of(samples.begin(), samples.end(), [](float sample) { return std::abs(sample) > 0.005f; }))
-                    ++audibleFrames[i];
+            for (int block = 0; block < blocks; ++block) {
+                for (size_t i = 0; i < playback.size(); ++i) {
+                    const auto samples = playback[i].render(48000, sustained.elapsed());
+                    if (std::any_of(samples.begin(), samples.end(), [](float sample) { return std::abs(sample) > 0.005f; }))
+                        ++audibleFrames[i];
+                }
+                queuedUntilMs = std::max(queuedUntilMs, now) + 20;
+                ++renderedFrames;
             }
             maxRenderUs = std::max(maxRenderUs, work.nsecsElapsed() / 1000);
         });

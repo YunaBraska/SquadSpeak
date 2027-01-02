@@ -370,7 +370,7 @@ bool LocalChannel::canJoinGame() const {
     if (!c || !chatReady() || !c->accepted || !c->voice || c->id != joinedHostId_ || c->external() || !c->privatePeer.isEmpty()
         || !c->capabilities.contains("channel-games")) return false;
     const auto active = currentGame();
-    return pendingGameRequest_.isEmpty() && (active.isEmpty() || active.value("phase") == "finished" || active.value("phase") == "cancelled");
+    return c->pendingGameEntry.isEmpty() && (active.isEmpty() || active.value("phase") == "finished" || active.value("phase") == "cancelled");
 }
 
 bool LocalChannel::gameAction(const QString& action, const QVariantMap& selection, const QString& host, const QString& identity) {
@@ -410,11 +410,11 @@ bool LocalChannel::gameAction(const QString& action, const QVariantMap& selectio
         !c->capabilities.contains(Arcade::protocols().value(selection.value("game").toString()))) return false;
     auto command = QJsonObject::fromVariantMap(selection);
     command.insert("kind", "game"); command.insert("action", action);
-    if (action == "start" || action == "join") {
+    const bool entering = action == "start" || action == "join";
+    if (entering) {
         const auto active = currentGame();
-        if (!pendingGameRequest_.isEmpty() || (!active.isEmpty() && active.value("phase") != "finished" && active.value("phase") != "cancelled")) return false;
-        pendingGameHost_ = c->id; pendingGameRequest_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        command.insert("request", pendingGameRequest_);
+        if (!c->pendingGameEntry.isEmpty() || (!active.isEmpty() && active.value("phase") != "finished" && active.value("phase") != "cancelled")) return false;
+        command.insert("request", QUuid::createUuid().toString(QUuid::WithoutBraces));
     }
     c->chatError.clear();
     const auto op = command.value("input").toObject().value("op").toString();
@@ -486,8 +486,9 @@ bool LocalChannel::gameAction(const QString& action, const QVariantMap& selectio
             return false;
         }
     }
+    if (entering) c->pendingGameEntry = command;
     if (sendChatCommand(*c, command)) return true;
-    if (pendingGameHost_ == c->id) { pendingGameHost_.clear(); pendingGameRequest_.clear(); }
+    if (entering) c->pendingGameEntry = {};
     return false;
 }
 

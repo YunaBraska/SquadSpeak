@@ -402,6 +402,7 @@ ArcadeBoard {
                 opacity:root.ready?1:0
                 terrainId:root.card[0];mask:root.direction
                 Pawn {
+                    objectName:"funkenPreviewGuard"
                     readonly property var foot:Art.guardFoot[root.preview.guard]||Art.guardFoot[1]
                     visible:!!root.preview.guard;seat:root.seat;width:parent.width*.43
                     x:parent.width*foot.x/100-width/2

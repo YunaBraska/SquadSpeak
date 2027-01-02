@@ -57,6 +57,22 @@ std::vector<float> stereoTone(double left, double right, int frames = 960) {
 class MixerTests final : public QObject {
     Q_OBJECT
 private slots:
+    void delayedOutputCallbacksKeepTheDeviceFedWithoutOverfilling() {
+        // A 10 ms output timer can wake only every 30 ms on a busy desktop.
+        // Consume real PCM from the mixer on each simulated device wakeup.
+        squad::VoiceMixer mixer;
+        constexpr int block = 960, capacity = 4 * block;
+        int buffered = capacity;
+        for (int now = 30; now <= 900; now += 30) {
+            buffered -= 30 * 48;
+            QVERIFY2(buffered >= 0, "Output device ran out of queued PCM");
+            const int count = squad::VoiceMixer::playbackBlocks(capacity - buffered, block);
+            for (int i = 0; i < count; ++i)
+                buffered += int(mixer.render(48000, now).size());
+            QVERIFY(buffered <= capacity);
+        }
+    }
+
     void variableOpusPacketsPreserveEveryDecodedSample_data() {
         QTest::addColumn<int>("channels"); QTest::addColumn<int>("samples");
         for (int channels : {1, 2}) for (int samples : {120, 240, 480, 960, 1920, 2880})

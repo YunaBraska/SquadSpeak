@@ -38,9 +38,17 @@ void SpeechOutput::stop() {
     impl_->state.reset();
 }
 
+// The inventory worker and the speech engine can ask for the default at
+// the same time. Serialize just the Apple settings lookup, never playback.
+static AVSpeechSynthesisVoice* currentSystemVoice() {
+    static std::mutex lookup;
+    std::lock_guard lock(lookup);
+    return [AVSpeechSynthesisVoice voiceWithLanguage:nil];
+}
+
 QVariantList SpeechOutput::voices() {
     QVariantList result;
-    auto* systemVoice = [AVSpeechSynthesisVoice voiceWithLanguage:nil];
+    auto* systemVoice = currentSystemVoice();
     for (AVSpeechSynthesisVoice* voice in AVSpeechSynthesisVoice.speechVoices) {
         bool novelty = false, personal = false;
         if (@available(macOS 14.0, iOS 17.0, *)) {
@@ -61,7 +69,7 @@ bool SpeechOutput::start(const QString& text, int sampleRate, const QString& voi
     if (voice.isEmpty() || voice == "system") {
         // Resolve the API's current default on each utterance. Apple may return
         // a substitute when the user's Siri voice is unavailable to this app.
-        selected = [AVSpeechSynthesisVoice voiceWithLanguage:nil];
+        selected = currentSystemVoice();
     } else {
         auto* identifier = voice.toNSString();
         for (AVSpeechSynthesisVoice* installed in AVSpeechSynthesisVoice.speechVoices) {

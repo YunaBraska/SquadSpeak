@@ -528,6 +528,7 @@ private:
         QVariantList notices;
         QJsonArray games;
         QString gameId;
+        QJsonObject pendingGameEntry;
         // Only discrete inputs wait for acknowledgement. Continuous controls use the latest sample.
         QList<QJsonObject> plays;
         QJsonObject pendingMotion;
@@ -914,7 +915,6 @@ private:
     void endGames(const QString& identity, const QString& reason);
     void refreshComputerTimer();
     void playComputers();
-    QString pendingGameHost_, pendingGameRequest_;
     QVariantMap detachedGame_;
     QHash<QString, ChannelGame> hostGames_;
     QHash<QString, qint64> computerDue_;

@@ -314,8 +314,11 @@ Item {
         onTriggered: {
             if (root.targetSequence) chatLayout.ensurePolished()
             messageColumn.forceLayout()
-            if (!root.targetSequence && (root.initialPage || root.followEnd)) history.scrollTo(history.contentHeight - history.height)
-            else if (root.anchorSequence !== 0) {
+            // A pending resize must not cancel a scroll that the reader already started.
+            const scrolling = history.moving || history.ScrollBar.vertical.pressed
+            if (!scrolling && !root.targetSequence && (root.initialPage || root.followEnd))
+                history.scrollTo(history.contentHeight - history.height)
+            else if (!scrolling && root.anchorSequence !== 0) {
                 for (let i = 0; i < visibleMessages.count; ++i) if (visibleMessages.get(i).message.sequence === root.anchorSequence) {
                     history.scrollTo(messageRows.itemAt(i).y + root.anchorOffset)
                     break

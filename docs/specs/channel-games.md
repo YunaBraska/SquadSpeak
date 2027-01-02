@@ -70,9 +70,12 @@ Victory and defeat show both avatars, remaining pieces and captured pieces.
 Games reuse authenticated encrypted channel transport and its access rules. There
 is no game server, database or account. The channel host remains authoritative,
 while the participant who creates a game is its owner. Secret setup and pending
-choices must stay private. Clients serialize admission requests. The host rejects
-simultaneous participation and stale turn actions, so neither can add a player or
-advance a turn twice. Direct Elements does not resume after disconnect.
+choices must stay private. Clients serialize admission requests. If room membership
+changes the chat key before the host acknowledges a start or join, the client
+resends the pending request with the same ID. Leaving voice or disconnecting
+clears it. The host rejects simultaneous participation and stale turn actions,
+so neither can add a player or advance a turn twice. Direct Elements does not
+resume after disconnect.
 
 Only active games remain on the host. Results are sent once to participants and
 removed from host memory. Clients retain current invitations and at most one

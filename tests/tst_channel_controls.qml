@@ -3583,8 +3583,15 @@ TestCase {
         verify(host.act("play",{input:{op:"build",kind:5,cell:mill}}))
         tryVerify(()=>host.game.data.sites.some(b=>b[0]===mill && b[4]===0) &&
             host.game.data.gold>=32 && host.game.data.wood>=35,22000)
-        mouseClick(child("frontier_site_"+mill))
-        tryVerify(()=>!!child("frontier_research")?.enabled)
+        const building=child("frontier_site_"+mill)
+        verifyClickTarget(building)
+        const worker=child("frontierWorker_"+host.game.data.miners)
+        // Use the unloading side of the mill, away from the adjacent tree marker.
+        const x=building.width*.34, y=building.height*.7
+        tryVerify(()=>worker.visible && worker.opacity>.5 && worker.contains(building.mapToItem(worker,x,y)),
+                  7000,"The woodcutter must be unloading on the sawmill tile")
+        mouseClick(building,x,y)
+        tryVerify(()=>!!child("frontier_research")?.enabled,5000,"Unloading must leave the sawmill's research accessible")
         clickAfterLayout(child("frontier_research"))
         tryVerify(()=>host.game.data.sites.some(b=>b[0]===mill && b[4]===3),3000,"Sawmill starts research")
         tryVerify(()=>!!host.game.data.boats,13000,"The village can launch from explored shores")
@@ -6223,8 +6230,7 @@ TestCase {
             tryVerify(()=>channel.chatReady && remoteChannel.chatReady && channel.joined && remoteChannel.joined)
             verify(fixtures.bindAudioToChannel());verify(fixtures.bindShowcaseAudioToChannel())
             view.chatExpanded=true
-            let studio=visualChild(view.contentItem,"studio")
-            tryVerify(()=>!!studio?.visible)
+            let studio=activeOffice(0)
             const id=remoteChannel.ownId
             // The chat handshake can finish before the first office snapshot.
             tryVerify(()=>!!remoteChannel.office.people?.[id] && !!channel.office.people?.[channel.ownId])
@@ -6288,8 +6294,7 @@ TestCase {
             options.close()
             details.close()
             arcadeSpeech.stop()
-            tryVerify(()=>!!visualChild(view.contentItem,"studio")?.visible)
-            studio=visualChild(view.contentItem,"studio")
+            studio=activeOffice(0)
             tryVerify(()=>!!face())
             tryCompare(face(),"speaking",false)
             // A final packet can still be in flight after the speaker fades.
@@ -6537,7 +6542,7 @@ TestCase {
         clickAfterLayout(get("studioDone"))
         tryVerify(()=>!studio.build && !dock.visible)
     }
-    function useGardenItem(kind,window=view) {
+    function useGardenItem(kind,window=view,tile=null) {
         window.requestActivate()
         tryCompare(window,"active",true)
         if(window.panelOpen) {
@@ -6552,9 +6557,16 @@ TestCase {
         const scene=visualChild(studio,"studioScene")
         tryVerify(()=>studio.overview && Math.abs(scene.scale-studio.fit)<.01)
         verify(waitForFrame(window.contentItem))
-        const button=()=>visualChild(studio,"studioUse_"+studio.room.items.findIndex(v=>v[2]===kind))
-        tryVerify(()=>!!button()?.visible && button().enabled)
-        clickAfterLayout(button())
+        const matches=v=>v?.[2]===kind && (!tile || (v[0]===tile.x && v[1]===tile.y))
+        const button=()=>visualChild(studio,"studioUse_"+studio.room.items.findIndex(matches))
+        tryVerify(()=>!!button()?.visible && button().enabled && matches(button().itemSpec))
+        const target=button()
+        verifyClickTarget(target)
+        // The scene also draws partially clipped objects. Click a centre inside the room.
+        const p=target.mapToItem(studio,target.width/2,target.height/2)
+        verify(p.x>=0 && p.x<studio.frameWidth && p.y>=0 && p.y<studio.frameHeight,
+               target.objectName+" at "+p+" in "+studio.frameWidth+"x"+studio.frameHeight)
+        mouseClick(target)
     }
     function openGardenArcade() {
         useGardenItem(36)
@@ -7714,8 +7726,10 @@ TestCase {
         view.requestActivate()
         verify(waitForPolish(view))
         verify(waitForFrame(view.contentItem))
-        tryVerify(()=>view.active && studio.entered && studio.arrival===1 &&
-                      Math.abs(scene.scale-studio.zoom)<.001 && !scene.arriving)
+        // A remaining scale change below .001 can still round the floor to
+        // the adjacent pixel. Finish the zoom before measuring pointer drift.
+        tryVerify(()=>view.active && studio.entered && studio.arrival===1 && scene.scale===studio.zoom)
+        waitForStudioArrival(studio)
         const x=scene.x
         mouseMove(studio,studio.width*.88,studio.height*.2)
         tryVerify(()=>studio.drift>.32,1200)
@@ -7791,16 +7805,20 @@ TestCase {
             for(let i=0;i<5;i++)keySequence(StandardKey.ZoomIn)
             tryVerify(()=>studio.zoom>2)
             const ground=figure.mapToItem(actor,37,86)
-            move(channel,10,5)
             const guestName=child("studioNameplate_"+remoteChannel.ownId)
-            let largestOffset=0,poses=new Set(),captured=false,faceClear=false
+            move(channel,10,5)
+            let largestOffset=0,poses=new Set(),crossed=false,obscured=false,captured=false
             tryVerify(()=>{
                 if(figure.phase>=0) {
                     const contact=figure.mapToItem(actor,37,86)
                     largestOffset=Math.max(largestOffset,Math.hypot(contact.x-ground.x,contact.y-ground.y))
                     poses.add(figure.phase)
-                    if(Math.abs(actor.x-guest.x)<28 && guestName.opacity<.25 && !guestName.enabled)faceClear=true
-                    if(!captured && actor.x>350 && actor.x<510 && Math.cos(figure.phase)>.85) {
+                    // Observe the actual crossing before a screenshot can stall the next frame.
+                    if(Math.abs(actor.x-guest.x)<28) {
+                        crossed=true
+                        if(guestName.opacity>=.25 || guestName.enabled)obscured=true
+                    }
+                    if(crossed && !captured && Math.cos(figure.phase)>.85) {
                         captured=true
                         if(imageDirectory.length)verify(fixtures.saveWindow(view,imageDirectory+"/studio-walking-zoom.png"))
                     }
@@ -7808,7 +7826,8 @@ TestCase {
                 return actor.x===630
             },3500)
             verify(poses.size>=4)
-            verify(faceClear,"A nameplate must not cover or intercept clicks on a passing face")
+            verify(crossed,"The local player passes directly behind the guest")
+            verify(!obscured,"A nameplate must not cover or intercept clicks on a passing face")
             tryVerify(()=>guestName.enabled && guestName.opacity===1)
             verify(largestOffset<.15,"Walking must not lift or rotate the entire figure off its ground contact")
             verify(actor.z<guest.z,"Residents farther back must appear behind nearer residents")
@@ -8397,13 +8416,17 @@ TestCase {
         if(!studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
         tryVerify(()=>Math.abs(child("studioScene").scale-studio.fit)<.01)
         press("studio_pets")
-        const start=channel.officeNow()
         for(let i=0;i<8;i++) {
-            // Stay inside the host's five layout changes per second.
-            if(i===4)tryVerify(()=>channel.officeNow()-start>1100)
+            // A slow click can start a new five-edit window midway through the
+            // first batch. Count from the last confirmed edit, not the first click.
+            if(i===4) {
+                const confirmed=channel.officeNow()
+                tryVerify(()=>channel.officeNow()-confirmed>=1000)
+            }
             press("studioPetSlot_"+i)
+            tryCompare(child("studioPetSlot_"+i),"picked",true)
             press("studioPick_"+(i+1))
-            tryVerify(()=>studio.office.pets[i]===i+1)
+            tryVerify(()=>studio.office.pets[i]===i+1,5000,"Host confirms pet slot "+i)
         }
         if(imageDirectory.length) {
             verify(waitForFrame(view.contentItem))
@@ -8592,12 +8615,8 @@ TestCase {
         const restore=preserveTiles(studio,[[7,1,0]])
         try {
             verify(channel.officeAction(host,{op:"place",room:0,item:[7,1,51,3,0,0]}))
-            const target=()=>child("studioUse_"+studio.room.items.findIndex(v=>v[0]===7 && v[1]===1 && v[2]===51))
-            tryVerify(()=>!!target())
-            if(!target().visible && !studio.overview)keyClick(Qt.Key_0,Qt.ControlModifier)
-            tryVerify(()=>!!target()?.visible && Math.abs(child("studioScene").scale-studio.zoom)<.01)
-            mouseClick(target())
-            tryVerify(()=>!!child("studioPaper")?.visible)
+            useGardenItem(51,view,Qt.point(7,1))
+            tryVerify(()=>!!child("studioPaper")?.visible,5000,"Open the placed whiteboard after walking to it")
             check(child)
         } finally {restore()}
     }
@@ -9125,8 +9144,11 @@ TestCase {
             if(lastMinute===studio.minutes)++duplicates
             lastMinute=studio.minutes
         }
-        // Let the room's weather fade in. Keep both samples inside its three-hour period.
-        tryVerify(()=>studio.weather===studio.climate[2] && studio.rainOpacity===1)
+        // Opacity is also 1 before the first tick of a weather transition.
+        // Count only frames after the destination sky has actually appeared.
+        waitForStudioArrival(studio)
+        tryVerify(()=>studio.skyCondition===studio.climate[2] && studio.rainOpacity===1)
+        verify(waitForFrame(view.contentItem))
         sky.painted.connect(painted)
         try {
             const minute=Math.floor(studio.stamp/60000)
@@ -11943,14 +11965,18 @@ TestCase {
                 if(k>=0 && field.preview.allowed===3) {
                     const proposal=visualChild(field,"funkenPreview")
                     tryVerify(()=>viewportShowsTile(field.camera,proposal))
-                    const landmark=()=>fixtures.renderedColor(proposal,proposal.width*.24,proposal.height*.25)
-                    verify(waitForFrame(view.contentItem))
-                    const before=landmark()
+                    const pawn=visualChild(proposal,"funkenPreviewGuard")
+                    function guardBounds() {
+                        verify(waitForFrame(view.contentItem))
+                        verify(pawn.visible && pawn.width>0 && pawn.height>0 && viewportShowsTile(proposal,pawn))
+                        return pawn.mapToItem(proposal,Qt.rect(0,0,pawn.width,pawn.height))
+                    }
+                    // Changing districts also changes the highlight above the tile.
+                    // Check the full visible guard against the landmark in the upper left.
+                    verify(guardBounds().y>=proposal.height/3,"The route guard must stay below the landmark")
                     press("funkenGuard_2")
                     compare(field.preview.guard,2)
-                    verify(waitForFrame(view.contentItem))
-                    const after=landmark()
-                    verify(Math.abs(before.r-after.r)+Math.abs(before.b-after.b)<.14,
+                    verify(guardBounds().x>=proposal.width/2,
                            "A guard on a village or a farm must leave the landmark visible")
                     const rotate=visualChild(field,"funkenRotate")
                     if(rotate.visible && rotate.enabled) {
@@ -14853,7 +14879,7 @@ TestCase {
         verify(channel.manageRoom(channel.ownId,"grant:games",remoteChannel.ownId))
         shot(view,"draw-replay")
         clickAfterLayout(hostControl("arcadeLaunch"))
-        tryVerify(()=>!!hostControl("secret_0")?.visible && guest.playing,8000)
+        tryVerify(()=>!!hostControl("secret_0")?.visible && guest.game.phase==="playing",8000)
         for(const pane of [host,guest]) {
             compare(pane.players.map(p=>p.score),[0,0])
             compare(pane.game.data.strokes.length,0)
@@ -15138,18 +15164,29 @@ TestCase {
         info.close()
     }
 
+    function acceptRoomInvitation(gameId) {
+        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
+        controllerView.show()
+        tryCompare(remoteChannel,"joined",true)
+        tryCompare(remoteChannel,"chatReady",true)
+        tryCompare(remoteChannel,"joinedHostId",channel.ownId)
+        controllerView.chatExpanded=true
+        const remotePanel=findChild(controllerView,"chatPanel")
+        let join
+        tryVerify(()=>{
+            const card=visualChild(remotePanel,"gameCard_"+gameId)
+            join=card && visualChild(card,"gameJoin")
+            return join && join.visible && join.enabled
+        },5000,"Missing enabled invitation in the guest chat")
+        verify(fixtures.pressAccessible(join))
+    }
     function startSketchWithGuest(mode) {
         openHostedChat(remoteChannel.ownId)
         verify(channel.gameAction("start",{id:"",round:0,game:"draw",capacity:2,teams:2}))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
         verify(host.act("resize",{mode:mode}))
-        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
-        controllerView.show(); controllerView.chatExpanded=true
-        const remotePanel=findChild(controllerView,"chatPanel")
-        let card
-        tryVerify(()=>{card=findChild(remotePanel,"gameCard_"+host.game.id);return card && card.visible})
-        verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
+        acceptRoomInvitation(host.game.id)
         tryVerify(()=>guest.visible && host.players.length===2 && host.game.mode===mode)
         verify(host.act("launch"))
         tryVerify(()=>guest.game.phase==="playing")
@@ -15522,12 +15559,7 @@ TestCase {
         verify(channel.gameAction("start",Object.assign({id:"",round:0},options)))
         const host=findChild(view,"gamePane"), guest=findChild(controllerView,"gamePane")
         tryVerify(()=>host.visible && host.game.phase==="waiting")
-        verify(remoteChannel.join(channel.ownId,"127.0.0.1",channel.servicePort))
-        controllerView.show(); controllerView.chatExpanded=true
-        const remotePanel=findChild(controllerView,"chatPanel")
-        let card
-        tryVerify(()=>{card=findChild(remotePanel,"gameCard_"+host.game.id);return card && card.visible})
-        verify(fixtures.pressAccessible(findChild(card,"gameJoin")))
+        acceptRoomInvitation(host.game.id)
         tryVerify(()=>guest.visible && guest.players.length===2 && host.players.length===2)
         return {host,guest}
     }
@@ -16335,12 +16367,14 @@ TestCase {
         const row=child("arcadeRank_"+seat)
         clickAfterLayout(rank)
         // The rank jump animates contentY without setting Flickable.moving.
-        tryVerify(function rankJumpFinished() {
+        function rankInView() {
             const y=row.mapToItem(table,0,0).y
             const centered=y<=table.height/2 && y+row.height>table.height/2
-            return table.contentY>0 && (table.atYEnd || (centered && table.contentY%row.height===0))
-        })
-        const pos=table.contentY
+            return y>=0 && y+row.height<=table.height && table.contentY>0 &&
+                   (table.atYEnd || (centered && table.contentY%row.height===0))
+        }
+        tryVerify(rankInView)
+        const pos=table.contentY, height=table.height
         const buildings=()=>child("arcadeStat_0_2")
         verify(buildings().Accessible.name.startsWith("Buildings "),buildings().Accessible.name)
         const key=child("arcadeMetricKey")
@@ -16363,7 +16397,16 @@ TestCase {
         }
         keyClick(Qt.Key_Escape)
         tryCompare(legend,"visible",false)
-        compare(table.contentY,pos)
+        tryVerify(rankInView)
+        if(table.height===height)compare(table.contentY,pos)
+        if(!view.touchControls) {
+            resizeGameWindow(320,581)
+            tryVerify(rankInView)
+            mouseWheel(table,table.width/2,table.height/2,0,1200)
+            tryVerify(()=>table.atYBeginning && !table.moving)
+            resizeGameWindow(320,680)
+            verify(table.atYBeginning,"Manual scrolling must release the personal rank")
+        }
         key.forceActiveFocus(Qt.TabFocusReason)
         keyClick(Qt.Key_Space)
         tryCompare(legend,"opened",true)
@@ -19019,12 +19062,17 @@ TestCase {
         keyPress(Qt.Key_Space)
         try {
             tryVerify(()=>me()[0]!==spawn && me()[11]>0)
-            clickAfterLayout(child("gameInfo"))
+            const info=child("gameInfo")
+            verifyClickTarget(info)
+            const before=host.game.round
+            mouseClick(info)
             tryCompare(guide,"opened",true)
             verify(!child("board_neon").item.activeFocus)
-            // The local client can still receive a step sent before the guide opened.
-            const opening=host.game, shots=me()[11]
-            tryVerify(()=>host.game!==opening)
+            // A simulation tick also replaces the view. Only accepted inputs
+            // advance this player's serial. Check movement from the first
+            // acknowledgement, before a stale walk could expire by itself.
+            const shots=me()[11]
+            tryVerify(()=>host.game.round>before,2000,"Host acknowledges the change of input")
             const position=me().slice(0,2), remaining=host.game.data.seconds
             tryVerify(()=>host.game.data.seconds<=remaining-2,3000)
             compare(me().slice(0,2),position,"Stop walking behind the guide")
@@ -21092,6 +21140,53 @@ TestCase {
                 verify(fixtures.saveWindow(view,imageDirectory+"/arcade-wave-"+data.tag+".png"))
             }
             if(data.targetCapacity===12) {
+                const warnings=()=>[0,1,2,3].filter(i=>visualChild(pane.contentItem,"forestContact_"+i)?.visible)
+                if(viewport.enlarged) press(overview)
+                tryVerify(()=>!viewport.enlarged && warnings().length===0,1500,"The full map needs no offscreen pointers")
+                // A centered zoom can leave every surviving runner visible. Zoom
+                // away from a live approach before collecting portrait screenshots.
+                const position=m=>map.mapToItem(viewport,
+                    cellX(m.cell)+(cellX(m.next)-cellX(m.cell))*m.part/10,
+                    cellY(m.cell)+(cellY(m.next)-cellY(m.cell))*m.part/10)
+                const cropped=m=>!viewport.contains(position(m))
+                tryVerify(()=>pane.game.data.mobs.length>0)
+                const runner=position(pane.game.data.mobs[0])
+                const x=viewport.width*(runner.x < viewport.width/2 ? .9 : .1)
+                const y=viewport.height*(runner.y < viewport.height/2 ? .9 : .1)
+                for(let i=0;i<2;++i)mouseWheel(viewport,x,y,0,360)
+                tryVerify(()=>pane.game.data.mobs.some(cropped) && warnings().length>0,2000,
+                          "The cropped battlefield indicates approaching groups")
+                const crests=[]
+                for(let team=0;team<4;++team) {
+                    const panel=visualChild(pane.contentItem,"forestTeam_"+team)
+                    const crest=visualChild(panel,"forestBanner_"+team)
+                    verify(crest?.visible && !crests.includes(crest.text),"Distinguish each gate without colour")
+                    crests.push(crest.text)
+                }
+                const marked=new Set()
+                for(const edge of warnings()) {
+                    const notice=visualChild(pane.contentItem,"forestContact_"+edge)
+                    let shown=0
+                    for(let team=0;team<4;++team) {
+                        const flag=visualChild(notice,"forestBanner_"+team)
+                        if(!flag?.visible)continue
+                        compare(flag.text,crests[team])
+                        compare(flag.color,Info.color(team))
+                        verify(notice.Accessible.name.includes(Info.teamName(pane.game.id,team)))
+                        marked.add(team)
+                        ++shown
+                    }
+                    verify(shown>0,"Every edge warning identifies at least one team")
+                }
+                // At this early stage the contacts are still on their own approaches.
+                for(const m of pane.game.data.mobs.filter(cropped))
+                    verify(marked.has(Math.floor(m.path/2)),"A cropped approach lost its team marker")
+                if(imageDirectory.length) {
+                    verify(waitForFrame(view.contentItem))
+                    verify(fixtures.saveWindow(view,imageDirectory+"/forest-contacts"+data.tag.slice("forest-twelve".length)+".png"))
+                }
+                press(overview)
+                tryVerify(()=>warnings().length===0)
                 const portraits=[]
                 for(let i=0;i<12;++i) {
                     const face=visualChild(pane.contentItem,"arcadeAvatar_"+i)
@@ -21120,47 +21215,6 @@ TestCase {
                     verify(waitForFrame(view.contentItem))
                     verify(fixtures.saveWindow(view,imageDirectory+"/focus-"+data.tag+".png"))
                 }
-                const warnings=()=>[0,1,2,3].filter(i=>visualChild(pane.contentItem,"forestContact_"+i)?.visible)
-                if(viewport.enlarged) press(overview)
-                tryVerify(()=>!viewport.enlarged && warnings().length===0,1500,"The full map needs no offscreen pointers")
-                mouseWheel(viewport,viewport.width/2,viewport.height/2,0,840)
-                tryVerify(()=>warnings().length>0,2000,"The cropped battlefield indicates approaching groups")
-                const crests=[]
-                for(let team=0;team<4;++team) {
-                    const panel=visualChild(pane.contentItem,"forestTeam_"+team)
-                    const crest=visualChild(panel,"forestBanner_"+team)
-                    verify(crest?.visible && !crests.includes(crest.text),"Distinguish each gate without colour")
-                    crests.push(crest.text)
-                }
-                const marked=new Set()
-                for(const edge of warnings()) {
-                    const notice=visualChild(pane.contentItem,"forestContact_"+edge)
-                    let shown=0
-                    for(let team=0;team<4;++team) {
-                        const flag=visualChild(notice,"forestBanner_"+team)
-                        if(!flag?.visible)continue
-                        compare(flag.text,crests[team])
-                        compare(flag.color,Info.color(team))
-                        verify(notice.Accessible.name.includes(Info.teamName(pane.game.id,team)))
-                        marked.add(team)
-                        ++shown
-                    }
-                    verify(shown>0,"Every edge warning identifies at least one team")
-                }
-                // At this early stage the contacts are still on their own approaches.
-                for(const m of pane.game.data.mobs) {
-                    const pos=map.mapToItem(viewport,
-                        cellX(m.cell)+(cellX(m.next)-cellX(m.cell))*m.part/10,
-                        cellY(m.cell)+(cellY(m.next)-cellY(m.cell))*m.part/10)
-                    if(!viewport.contains(pos))
-                        verify(marked.has(Math.floor(m.path/2)),"A cropped approach lost its team marker")
-                }
-                if(imageDirectory.length) {
-                    verify(waitForFrame(view.contentItem))
-                    verify(fixtures.saveWindow(view,imageDirectory+"/forest-contacts"+data.tag.slice("forest-twelve".length)+".png"))
-                }
-                press(overview)
-                tryVerify(()=>warnings().length===0)
             }
             if(rotate)orientChat(false)
         }
@@ -24843,16 +24897,19 @@ TestCase {
         menu.open(); tryCompare(menu, "opened", true)
         openRoomSection("devicePreferences")
         reveal(item)
-        mouseClick(item)
+        clickAfterLayout(item)
         tryVerify(function() { return channel.savedChannels.some(function(h) { return h.id === channel.ownId && h.autoJoin }) })
-        menu.open(); tryCompare(menu, "opened", true)
+        // Rebinding the room after saving can schedule another layout.
+        tryCompare(item, "checked", true)
         view.requestActivate()
         tryCompare(view, "active", true)
         item.forceActiveFocus()
-        tryCompare(item, "activeFocus", true)
-        keyClick(Qt.Key_Space)
+        verify(waitForFrame(item))
+        tryCompare(view, "activeFocusItem", item)
+        keyPress(Qt.Key_Space)
+        try { compare(item.pressed, true) } finally { keyRelease(Qt.Key_Space) }
+        tryCompare(item, "checked", false)
         tryVerify(function() { return channel.savedChannels.some(function(h) { return h.id === channel.ownId && !h.autoJoin }) })
-        menu.open(); tryCompare(menu, "opened", true)
         verify(fixtures.pressAccessible(item))
         tryVerify(function() { return channel.savedChannels.some(function(h) { return h.id === channel.ownId && h.autoJoin }) })
         verify(fixtures.toggleAccessible(item))
@@ -26742,7 +26799,7 @@ TestCase {
         }
         systemRow.message = originalEvent
         const row = index => findChild(history, "messageRow_" + channel.messages[initialCount+index].sequence)
-        let own = row(0)
+        const own = row(0)
         let other = row(1)
         verify(own && other)
         history.scrollTo(other.y)
@@ -26777,20 +26834,19 @@ TestCase {
         }
         inspect.close()
         tryCompare(inspect, "visible", false)
-        // A room overlay can unload the history. Wait for the restored
-        // scroll anchor before inspecting either message.
-        tryVerify(()=>!panel.updating && !!row(0) && !!row(1))
-        verify(waitForFrame(panel))
-        verifyLayout(view)
-        own = row(0)
-        other = row(1)
-        function inspectPortrait(item, sender) {
+        function inspectPortrait(index, sender) {
+            // Closing the member panel can schedule a final resize on the next frame.
+            verify(waitForFrame(panel))
+            verifyLayout(view)
+            tryVerify(()=>!panel.updating && !history.moving && !!row(index))
+            const item = row(index)
             history.scrollTo(item.y)
-            tryVerify(()=>fixtures.portraitHasDetail(findChild(item,"messageAvatar_"+sender),false),
+            tryVerify(()=>item.inViewport && fixtures.portraitHasDetail(findChild(item,"messageAvatar_"+sender),false),
                       5000,"Message portrait is rendered after returning to chat")
+            return item
         }
-        inspectPortrait(own, channel.ownId)
-        inspectPortrait(other, remoteChannel.ownId)
+        inspectPortrait(0, channel.ownId)
+        other = inspectPortrait(1, remoteChannel.ownId)
         if (imageDirectory.length > 0) {
             waitForRendering(panel)
             verify(fixtures.saveWindow(view, imageDirectory + "/channel-chat.png"))
@@ -27306,9 +27362,11 @@ TestCase {
             // this shared history with the mouse before its first wheel event.
             mouseClick(history,history.width/2,history.height/2)
             const outerY = outer.contentY, bottom = history.contentY
+            // A pending resize must not cancel a wheel gesture to read an earlier message.
+            if (data.tag === "desktop-live") view.height -= 48
             mouseWheel(history, history.width / 2, history.height / 2, 0, 120)
-            tryVerify(function() { return history.contentY < bottom - 1 })
-            tryCompare(history, "moving", false)
+            if (data.tag === "desktop-live") verify(waitForFrame(panel))
+            tryVerify(()=>!panel.updating && !history.moving && !history.atYEnd && history.contentY < bottom - 1)
             const above = history.contentY
             mouseWheel(history, history.width / 2, history.height / 2, 0, -120)
             tryVerify(function() { return history.contentY > above + 1 })

@@ -137,6 +137,10 @@ if(qt_runtime_modules)
             list(APPEND module_cmake_args "-DFFMPEG_DIR=${qt_prefix}"
                 -DFEATURE_pipewire=ON -DFEATURE_pipewire_screencapture=ON
                 -DFEATURE_pulseaudio=ON -DFEATURE_ffmpeg=ON)
+        elseif(APPLE OR WIN32)
+            # Bound cold desktop builds without changing optimizations or
+            # bundling the files Qt excludes from its own unity build.
+            list(APPEND module_cmake_args -DQT_UNITY_BUILD=ON -DQT_UNITY_BUILD_BATCH_SIZE=8)
         endif()
         set(module_build "${CMAKE_CURRENT_BINARY_DIR}/qt-${module}")
         set(libdir "${module_build}/${qt_runtime_libdir}")
@@ -164,6 +168,8 @@ if(qt_runtime_modules)
                 "-DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}"
                 "-DCMAKE_C_FLAGS=${CMAKE_C_FLAGS}" "-DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}"
                 "-DCMAKE_SHARED_LINKER_FLAGS=${CMAKE_SHARED_LINKER_FLAGS}"
+                "-DCMAKE_C_FLAGS_RELWITHDEBINFO=${CMAKE_C_FLAGS_RELWITHDEBINFO}"
+                "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=${CMAKE_CXX_FLAGS_RELWITHDEBINFO}"
                 "-DCMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES}"
                 "-DCMAKE_OSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
             BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR> --target ${component} --parallel 4

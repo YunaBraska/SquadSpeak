@@ -5,13 +5,13 @@ update_seed=${UPDATE_PRIVATE_KEY:-${MACOS_UPDATE_PRIVATE_KEY:-}}
 unset UPDATE_PRIVATE_KEY MACOS_UPDATE_PRIVATE_KEY
 
 test "$#" -ge 2 && test "$#" -le 3 || {
-    printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [tools|prepare|build|test|package|all]\n' >&2; exit 2;
+    printf 'Usage: sh tests/macos-ci.sh QT_PREFIX|auto BUILD_DIRECTORY [tools|prepare|build|test|test-core|test-ui|package|all]\n' >&2; exit 2;
 }
 phase=${3:-all}
 SQUADSPEAK_VERSION=${SQUADSPEAK_VERSION:-${VERSION:-}}
 if test -n "$SQUADSPEAK_VERSION"; then export SQUADSPEAK_VERSION; else unset SQUADSPEAK_VERSION; fi
 update_public=${UPDATE_PUBLIC_KEY:-${MACOS_UPDATE_PUBLIC_KEY:-}}
-case "$phase" in tools|prepare|build|test|package|all) ;; *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;; esac
+case "$phase" in tools|prepare|build|test|test-core|test-ui|package|all) ;; *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;; esac
 qt_prefix=$1
 mkdir -p "$2"
 build_root=$(cd "$2" && pwd)
@@ -165,10 +165,15 @@ cmake -S "$source_root" -B "$build_root/app" -G Ninja \
 cmake --build "$build_root/app" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-3}"
 if command -v ccache >/dev/null 2>&1; then ccache --show-stats; fi
 fi
-if test "$phase" = test || test "$phase" = all; then
+case "$phase" in test|test-core|test-ui|all)
 result=0
 run_ctest() {
-    if test -n "${SQUADSPEAK_CTEST_EXCLUDE:-}"; then
+    if test "$phase" = test-ui; then
+        mkdir -p "$build_root/app/smoke"
+        set -- -R '^channel_controls$'
+    elif test "$phase" = test-core; then
+        set -- -E "${SQUADSPEAK_CTEST_EXCLUDE:+${SQUADSPEAK_CTEST_EXCLUDE}|}^channel_controls$"
+    elif test -n "${SQUADSPEAK_CTEST_EXCLUDE:-}"; then
         set -- -E "$SQUADSPEAK_CTEST_EXCLUDE"
     fi
     # Hosted runners own their audio session. Local test runs stay device-free.
@@ -191,6 +196,9 @@ PY
 cp "$build_root/app/Testing/Temporary/LastTest.log" "$build_root/artifacts/test-details.log"
 if test -d "$build_root/app/smoke"; then cp -R "$build_root/app/smoke" "$build_root/artifacts/"; fi
 test "$result" -eq 0
+if test "$phase" = test-ui; then
+    exec python3 "$source_root/tests/check_contracts.py" "$build_root/artifacts/test-details.log"
+fi
 # Keep native memory checks in the same test phase.
 # Exclude only two Apple-owned startup allocations. Codec and application
 # allocations remain checked, including VideoToolbox's dropped-frame path.
@@ -214,7 +222,15 @@ if test "$architecture" = x86_64; then
 fi
 python3 "$source_root/tests/check_contracts.py" "$build_root/artifacts/test-details.log"
 test "$result" -eq 0
+if test "$phase" = test-core; then
+    # Preserve executable permissions and framework symlinks between Intel runners.
+    tar -cf "$build_root/artifacts/intel-ui.tar" -C "$build_root" \
+        app/CTestTestfile.cmake app/channel_contract_discovered.cmake app/controls_tests \
+        app/squad_image_worker app/qt-qml/lib/QtQml.framework app/ffmpeg/lib \
+        app/audio-processing/lib dependencies/prefix/lib
 fi
+;;
+esac
 if test "$phase" = package || test "$phase" = all; then
 # File providers can re-add Finder metadata between cleanup and codesign.
 # Stage signed bundles outside synced workspaces; keep only archives/reports.

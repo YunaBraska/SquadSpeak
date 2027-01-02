@@ -171,8 +171,12 @@ jobs:
             mode: release
           - runner: ubuntu-24.04
             mode: store
+          # Cold instrumented builds plus the serial UI suite exceed the
+          # shared 90 minute job budget. Both partitions are required.
           - runner: ubuntu-24.04
-            mode: sanitizers
+            mode: sanitizers-core
+          - runner: ubuntu-24.04
+            mode: sanitizers-ui
     uses: YunaBraska/YunaBraska/.github/workflows/wc_cpp_linux_build.yml@be8080521a4cfcd959bd57cd264d47155b4a995f
     with:
       ref: ${{ needs.prepare.outputs.commit_sha }}
@@ -199,8 +203,8 @@ jobs:
         trap 'sudo chown -R "$(id -u):$(id -g)" build/native-cache' EXIT
         set --
         case "$BUILD_MODE" in
-          release|sanitizers) set -- --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined ;;
-          store) ;;
+          release|sanitizers-core) set -- --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined ;;
+          store|sanitizers-ui) ;;
           *) printf 'Invalid Linux build mode: %s\n' "$BUILD_MODE" >&2; exit 1 ;;
         esac
         docker run --rm --init "$@" --env SQUADSPEAK_VERSION="$VERSION" \
@@ -209,7 +213,10 @@ jobs:
           --mount "type=bind,src=$PWD/build/ci,dst=/output" \
           --mount "type=bind,src=$PWD/build/native-cache,dst=/tmp/squadspeak-ci-build" \
           --mount "type=bind,src=$PWD/build/compiler-cache,dst=/compiler-cache" squadspeak-ci "$BUILD_MODE"
-      integration_command: sh tests/discovery-network.sh build/ci
+      integration_command: |
+        if test "$BUILD_MODE" != sanitizers-ui; then
+          sh tests/discovery-network.sh build/ci
+        fi
       package_command: |
         set -eu
         if test "$BUILD_MODE" = release; then
@@ -254,7 +261,9 @@ jobs:
         # capacity for those process-heavy scale tests.
         export SQUAD_SOAK_CLIENTS=32 SQUAD_SOAK_SPEAKERS=2 SQUAD_SOAK_PACING=delivery
         export SQUADSPEAK_CTEST_EXCLUDE='^(channel_contract_mediaAdmissionExceeds64AcrossOwnedChannels|channel_contract_sixtyFourClientsHaveOneConsistentRosterAndAudioFanout|channel_contract_sixtyFourVideoViewersKeepIndependentQualityAndVoice)$'
-        sh tests/macos-ci.sh auto build/macos-ci test
+        phase=test
+        if test "$RUNNER_ARCH" = X64; then phase=test-core; fi
+        sh tests/macos-ci.sh auto build/macos-ci "$phase"
       package_command: SQUADSPEAK_PREFLIGHT=${{ needs.prepare.outputs.release_mode == 'preflight' }} sh tests/macos-ci.sh auto build/macos-ci package
       cache_inputs: '["tests/macos-ci.sh", "cmake/Dependencies.cmake", "cmake/AudioProcessing.cmake", "cmake/Media.cmake", "cmake/Updates.cmake", "cmake/audio-processing-echo.patch", "cmake/qt-qml-*.patch", "cmake/source_archives.json", "src/teamspeak_bridge/Cargo.lock", "rust-toolchain.toml", "cmake/TeamSpeak.cmake"]'
       cache_paths: |
@@ -286,6 +295,38 @@ jobs:
       MACOS_NOTARY_KEY_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_KEY_ID || '' }}
       MACOS_NOTARY_ISSUER_ID: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_NOTARY_ISSUER_ID || '' }}
       UPDATE_PRIVATE_KEY: ${{ needs.prepare.outputs.sign_macos == 'true' && secrets.MACOS_UPDATE_PRIVATE_KEY || '' }}
+
+  macos-ui:
+    name: "🍎 Intel UI"
+    needs: [prepare, macos]
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - name: "📥 Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.prepare.outputs.commit_sha }}
+          persist-credentials: false
+      - name: "📦 Restore Intel test binaries"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: macos-X64
+          path: ${{ runner.temp }}/intel-controls
+      - name: "🧪 Run Intel UI contracts"
+        shell: sh
+        run: |
+          set -eu
+          sh tests/macos-ci.sh auto build/macos-ci prepare
+          tar -xf "$RUNNER_TEMP/intel-controls/intel-ui.tar" -C build/macos-ci
+          sh tests/macos-ci.sh auto build/macos-ci test-ui
+      - name: "📋 Preserve Intel UI reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: macos-X64-ui
+          path: build/macos-ci/artifacts
+          if-no-files-found: error
+          retention-days: 7
 
   windows:
     name: "🪟 ${{ inputs.windows_store_version && 'Store' || 'Desktop' }}"

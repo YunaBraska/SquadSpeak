@@ -4,6 +4,9 @@ qt_add_executable(squadspeak MACOSX_BUNDLE ../src/main.cpp ../src/scene_batch.cp
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     set_source_files_properties(../src/main.cpp PROPERTIES LANGUAGE OBJCXX)
     target_link_libraries(squadspeak PRIVATE "-framework AppKit")
+    # The generated QML units all parse the same engine declarations.
+    # Do not inject C++ headers into the Objective-C++ entry point.
+    target_precompile_headers(squadspeak PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<QtQml/QQmlEngine$<ANGLE-R>>")
 endif()
 set_target_properties(squadspeak PROPERTIES LINKER_LANGUAGE CXX)
 set(squad_qml_files Theme.qml PanelWindow.qml PanelDialog.qml TextToolTip.qml ActionButton.qml MenuAction.qml EntryField.qml ChoiceBox.qml OptionCheck.qml Glyph.qml ProviderIcon.qml AudioSettings.qml Channels.qml Studio.qml StudioButton.qml StudioPickerRow.qml StudioBuilder.qml StudioPets.qml StudioArt.js SceneCanvas.qml SceneMotion.qml ChatPanel.qml GameCard.qml GamePane.qml GameHelp.qml GameExample.qml GameBoard.qml ArcadeInfo.js ArcadeFunkenArt.js ArcadeScenery.js ArcadeAvatar.qml ArcadeIdentity.qml ArcadeBoard.qml ArcadeKey.qml CardFrame.qml ArcadeToken.qml ArcadeBurst.qml StrategyUnit.qml ArcadeFigure.qml ArcadeFigures.js UnitHealth.qml ElementsBoard.qml ArcadeViewport.qml ArcadeLandscape.qml TreasureTable.qml ArcadePane.qml ArcadeResults.qml ArcadePicker.qml ArcadeBanner.qml ArcadeCorners.qml CloudBoard.qml FrontierBoard.qml FrontierArt.js FrontierTerrain.js StormBoard.qml StormScenery.js EchoBoard.qml FunkenBoard.qml ConvoyBoard.qml ConvoyArt.js EchoPuzzle.qml IslandScenery.js IslandBoard.qml ForestBoard.qml CrystalHealth.qml LootBoard.qml LootCard.qml TrailBoard.qml NeonBoard.qml PulseArt.js BlackoutArt.js ArenaArt.js RelicBoard.qml SketchPaper.qml PartyBoard.qml ElementsIcon.qml VoiceAvatar.qml AvatarAtlas.js SettingSlider.qml SettingToggle.qml SpectrumView.qml ScreenPanel.qml)

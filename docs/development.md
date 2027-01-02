@@ -228,9 +228,14 @@ the two heavy offline audio suites reserves two slots, allowing them to overlap
 without four competing encoders. They process recorded PCM with virtual audio
 time and write separate reports. Intel macOS retains exclusive execution for
 both because concurrent encoding increased their runtime on the hosted runner.
-Native loopback capture, video timing, UI and
-load checks run alone. Desktop fixtures, including tray and startup checks,
-share a resource lock. On macOS, a passing startup suite over 30 seconds or
+A cold Intel build and all tests can exceed the 135-minute build job. Hosted
+Intel runs `test-core` there and runs `test-ui` on a second Intel runner using
+the same binaries and CTest inventory from the build report. Both jobs must
+pass. Local `test` and Apple silicon still run the complete suite in one job.
+Native loopback capture, video timing and load checks run alone. Windows
+reserves two slots for the native UI suite so independent non-UI contracts
+can overlap it. The startup watchdog runs alone. Desktop fixtures, including
+tray and UI checks, share a resource lock. On macOS, a passing startup suite over 30 seconds or
 tray suite over 60 seconds produces a warning. A missing signal, a hung child
 process or a failed assertion still fails the test.
 Windows also caches its installed OpenSSL/Opus/libsamplerate prefix, keyed by
@@ -283,6 +288,8 @@ not the existence of this script.
 The Linux runtime image and Snap packages with bundled Qt use the native libraries in `cmake/linux-runtime.txt`. Linux release builds run `snap/prepare.sh` against the new archive before the installed application tests. The separate Snap workflow installs a published release.
 
 For Linux, `tests/linux.Dockerfile`, `tests/linux-qt.sh` and `tests/linux-ci.sh` define the same isolated dependency, virtual-audio and Secret Service environment used by CI. Run `release`, `store` or `sanitizers`; mount the checkout read-only at `/source` and a writable artifact directory at `/output`. Release and sanitizer capture tests additionally need Docker's `--device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined` for the real desktop portal's private document mount. The default Docker AppArmor profile denies that mount even with the device and capability. Use a disposable Linux runner; Store and runtime-only package checks do not require these privileges. `tests/discovery-network.sh` additionally exercises independent network namespaces.
+
+A local `sanitizers` run covers all contracts. Hosted Linux splits the same run between `sanitizers-core` (all CTest entries except `channel_controls`, plus capture and discovery) and `sanitizers-ui` (the complete Qt Quick room and game suite, repeated chat checks and the missing microphone case). Both jobs are required. The UI job needs no portal mount privileges.
 
 Linux uses the official Qt 6.12.1 ARM64 or x86_64 SDK and the FFmpeg 9.0.2 runtime supplied by Qt. `tests/linux-qt.sh` installs the SDK and generates matching native FFmpeg headers from the checksum-pinned source in `cmake/source_archives.json`. The CMake SDK prefix is `<output>/sdk`. The package includes the Qt libraries, QML imports, X11/Wayland and XDG portal plugins, QSQLITE, FFmpeg and ICU. OpenSSL, Opus, libsamplerate, PulseAudio, PipeWire, fonts and other native system libraries come from Ubuntu. Screen capture on Wayland uses the compositor's ScreenCast portal.
 
@@ -915,14 +922,26 @@ through automatic signing without paid Developer Program enrollment. Reuse it
 for both test copies. Creating the identity may require account authentication
 and a one-time approval. Reuse its private key and keep the bundle identifiers, install paths and data profiles stable across builds. Do not provision a new certificate for each build or test copy. Never commit private keys. Developer ID signing, notarization and store accounts are separate distribution work. Store builds exclude external Supporter purchasing and activation. No signing credentials belong in this repository.
 
+On Windows, initialize WinRT on the thread using speech, including when the
+audio engine moves from the UI to its worker. A single background queue owns
+synthesis and stream reads within the same 35-second deadline. Stopping a
+notice detaches it from the mixer immediately. Queued work holds only a weak
+reference. An in-flight result cannot reach a replacement notice. The audio
+tests interrupt speech immediately and after 5 or 20 ms, then check the next
+notice in memory without an output device.
+
 Local language experiments require Xcode 26 or newer to build. The reusable
 macOS workflow selects its installed toolchain through `xcode_version` (26.3 by default). Their Apple APIs
 are weak-linked, so the basic app still targets macOS 14.4. The experimental path
 runs only where Apple reports local speech support on macOS 26 or newer.
 `local_language_contract` tests bounded processing, cancellation, Markdown and
 persistence without OS downloads. `native_language_contract` checks the real
-framework boundary without installing models. To exercise recognition through
-translated speech, run
+framework boundary without installing models. On macOS it uses the Cocoa event
+loop to exercise foreground voice refresh while the first inventory is pending.
+The Swift translation bridge reports language capabilities. SpeechOutput owns
+the voice inventory and system voice lookup. Qt drains inventory jobs at
+shutdown before the process releases its speech resources. To exercise
+recognition through translated speech, run
 `build/native-release-sdk/native_language_tests.app/Contents/MacOS/native_language_tests prepareAndTranslateInstalledModels`.
 The first run offers Apple's model downloads. Later runs reuse those shared
 models and need neither microphone capture nor audible playback.

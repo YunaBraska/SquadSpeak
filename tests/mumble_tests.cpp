@@ -461,10 +461,41 @@ private slots:
         QVERIFY2(client.channel.status().isEmpty(), qPrintable(client.channel.status()));
         QVERIFY(admin.send(9, number(1, session) + number(6, 1)));
         QTRY_VERIFY(client.channel.status().contains("Speaking is not allowed"));
+        // The server must see local unmute even while its own restriction still applies.
+        QVERIFY(client.session.setMuted(false));
+        QTRY_VERIFY(!admin.users.value(session).value(9, true).toBool());
+        QVERIFY(admin.users.value(session).value(6).toBool());
+        QVERIFY(client.channel.status().contains("Speaking is not allowed"));
+        QVERIFY(!client.channel.sendAudio(opusFrame(960, 440)));
+        QVERIFY(client.session.setMuted(true));
+        QTRY_VERIFY(admin.users.value(session).value(9).toBool());
         QVERIFY(admin.send(9, number(1, session) + number(6, 0)));
         QTRY_VERIFY(client.channel.status().isEmpty());
         QVERIFY(client.session.muted());
         QVERIFY(!client.channel.sendAudio(opusFrame(960, 440)));
+        QVERIFY(client.channel.leave());
+    }
+    void localMuteDoesNotEditARegisteredMumbleProfile() {
+        QTemporaryDir directory; QVERIFY(directory.isValid());
+        Peer client(directory.filePath("account"), "Account", TlsIdentity::create());
+        QVERIFY(client.session.setAvatar("courier"));
+        QVERIFY(client.channel.addMumble(endpoint, password));
+        QTRY_VERIFY(client.channel.joined());
+        quint32 session = 0;
+        QTRY_VERIFY((session = admin.sessionNamed("Account")) != 0);
+        // An unregistered guest advertises an avatar in a session-only comment.
+        QTRY_VERIFY(admin.users.value(session).value(14).toByteArray().contains("courier"));
+        QVERIFY(admin.send(9, number(1, session) + number(4, 0)));
+        QTRY_VERIFY(admin.users.value(session).value(4).toUInt() > 0);
+        QVERIFY(admin.send(9, number(1, session) + bytes(14, "")));
+        QTRY_VERIFY(admin.users.value(session).value(14).toByteArray().isEmpty());
+        // Wait for the client to receive the account and comment changes in wire order.
+        QVERIFY(admin.sendChannelText(admin.channels.value("Lounge"), "Registered"));
+        QTRY_VERIFY(!client.channel.messages().isEmpty());
+        QVERIFY(client.session.setAvatar("coral-diver"));
+        QVERIFY(client.session.setMuted(true));
+        QTRY_VERIFY(admin.users.value(session).value(9).toBool());
+        QVERIFY(admin.users.value(session).value(14).toByteArray().isEmpty());
         QVERIFY(client.channel.leave());
     }
     void changedServerKeyFailsBeforeAuthentication() {

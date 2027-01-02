@@ -38,10 +38,10 @@ inline bool listenWithReservedUdp(QTcpServer& server, QUdpSocket& udp, QString* 
     return false;
 }
 
-inline bool listenTestChannel(LocalChannel& channel, quint16 firstPort = 0) {
-    if (channel.port()) return channel.listen(QHostAddress::LocalHost);
+// Keep the reservation alive for a real TLS-only link, or release it
+// before joining to allow UDP on the same port.
+inline bool listenWithReservedUdp(LocalChannel& channel, QUdpSocket& udp, quint16 firstPort = 0) {
     QTcpServer tcp;
-    QUdpSocket udp;
     QString error;
     if (!listenWithReservedUdp(tcp, udp, &error, firstPort)) {
         qWarning() << error;
@@ -50,6 +50,12 @@ inline bool listenTestChannel(LocalChannel& channel, quint16 firstPort = 0) {
     const auto port = tcp.serverPort();
     tcp.close();
     return channel.listen(QHostAddress::LocalHost, port);
+}
+
+inline bool listenTestChannel(LocalChannel& channel, quint16 firstPort = 0) {
+    if (channel.port()) return channel.listen(QHostAddress::LocalHost);
+    QUdpSocket udp;
+    return listenWithReservedUdp(channel, udp, firstPort);
 }
 
 // A previous room can leave the process-wide sender in its five-second

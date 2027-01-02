@@ -12,7 +12,7 @@
 #ifdef Q_OS_DARWIN
 #include <QFuture>
 #include <QPromise>
-#include <dispatch/dispatch.h>
+#include <QThreadPool>
 #endif
 #include <algorithm>
 #include <cmath>
@@ -86,10 +86,11 @@ LocalLanguage::LocalLanguage(QString settingsFile, QObject* parent, std::functio
 #endif
     if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance()))
         connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive) { refresh(); refreshVoices(); }
+            if (state == Qt::ApplicationActive) refresh();
         });
 #ifdef Q_OS_DARWIN
-    refreshVoices();
+    // A model released before its first event needs no system inventory.
+    QTimer::singleShot(0, this, &LocalLanguage::refresh);
 #else
     voices_ = SpeechOutput::voices();
 #endif
@@ -153,7 +154,7 @@ QVariantMap LocalLanguage::member(const QString& id) const {
     const auto source = members_.value(id);
     QVariantMap result{{"source", source}, {"target", target}};
     if (settings.value("voice").toBool() && (source.isEmpty() || QLocale(source).language() != QLocale(target).language())) {
-        if (!source.isEmpty()) result.insert("voice", SpeechOutput::preferredVoice(voices_, target).value("id"));
+        if (!source.isEmpty()) result.insert("voice", SpeechOutput::preferredVoice(voices(), target).value("id"));
         if (result.value("voice").toString().isEmpty())
             result.insert("status", tr("Original audio") + ". " + tr("Local language processing is unavailable."));
     }
@@ -186,11 +187,6 @@ void LocalLanguage::setAppLanguage(const QString& language) {
     cancelPreparation(); offeredPreparations_.clear(); clearResults(); restartMembers();
 }
 void LocalLanguage::refresh() {
-#if defined(SQUAD_LOCAL_LANGUAGE_NATIVE)
-    squad_language_refresh(native_);
-#endif
-}
-void LocalLanguage::refreshVoices() {
     const auto update = [this](const QVariantList& voices) {
         if (voices == voices_) return;
         voices_ = voices;
@@ -210,8 +206,9 @@ void LocalLanguage::refreshVoices() {
         fetchingVoices_ = false;
         update(voices);
     });
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        request->addResult(SpeechOutput::voices());
+    // Qt drains its pool before process-wide speech and framework teardown.
+    QThreadPool::globalInstance()->start([request] {
+        if (!request->isCanceled()) request->addResult(SpeechOutput::voices());
         request->finish();
     });
 #else
@@ -343,7 +340,7 @@ void LocalLanguage::next(qint64 request) {
 }
 void LocalLanguage::event(qint64 request, const QJsonObject& event) {
     const auto kind = event.value("kind").toString();
-    if (kind == "voicesChanged") { refreshVoices(); return; }
+    if (kind == "voicesChanged") { refresh(); return; }
     if (kind == "capabilities") {
         const bool changed = available() != event.value("available").toBool() || speechAvailable() != event.value("speechAvailable").toBool();
         capabilities_ = event;

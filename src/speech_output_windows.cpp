@@ -1,14 +1,16 @@
 #include "speech_output.hpp"
 
+#include <QApplicationStatic>
 #include <QByteArray>
 #include <QElapsedTimer>
+#include <QThreadPool>
 #include <QtEndian>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <mutex>
 #include <samplerate.h>
-#include <functional>
 #include <vector>
 
 #include <roapi.h>
@@ -18,21 +20,41 @@
 #include <winrt/Windows.Storage.Streams.h>
 
 using winrt::Windows::Foundation::AsyncStatus;
-using winrt::Windows::Media::SpeechSynthesis::SpeechSynthesisStream;
+using winrt::Windows::Media::SpeechSynthesis::VoiceInformation;
 using winrt::Windows::Media::SpeechSynthesis::SpeechSynthesizer;
 using winrt::Windows::Storage::Streams::DataReader;
 
 namespace {
-struct Apartment {
-    const HRESULT result = RoInitialize(RO_INIT_SINGLETHREADED);
-    ~Apartment() { if (SUCCEEDED(result)) RoUninitialize(); }
-    [[nodiscard]] bool usable() const { return SUCCEEDED(result) || result == RPC_E_CHANGED_MODE; }
+// One queue for the app. A slow voice must not occupy the general Qt pool
+// or block playback, and native teardown must finish before the next notice.
+class SpeechQueue final : public QThreadPool {
+public:
+    SpeechQueue() {
+        setMaxThreadCount(1);
+        moveToThread(nullptr); // First use may be on the audio thread.
+    }
 };
+Q_APPLICATION_STATIC(SpeechQueue, speechQueue)
+
+// AudioEngine moves from the GUI thread to the playback worker. Initialize
+// WinRT on the thread that actually uses it, once for that thread's lifetime.
+bool speechRuntimeReady() {
+    struct Apartment {
+        HRESULT result = RoInitialize(RO_INIT_MULTITHREADED);
+        Apartment() {
+            if (result == RPC_E_CHANGED_MODE) result = RoInitialize(RO_INIT_SINGLETHREADED);
+        }
+        ~Apartment() { if (SUCCEEDED(result)) RoUninitialize(); }
+    };
+    thread_local const Apartment apartment;
+    return SUCCEEDED(apartment.result);
+}
 }
 
 struct SpeechOutput::Impl {
-    Apartment apartment;
     struct State {
+        VoiceInformation voice{nullptr};
+        QString text;
         std::mutex mutex;
         std::vector<float> samples;
         size_t offset = 0;
@@ -41,16 +63,14 @@ struct SpeechOutput::Impl {
         bool stopped = false;
         bool failed = false;
         QElapsedTimer deadline;
-        std::function<void()> cancel;
     };
-    SpeechSynthesizer synthesizer{nullptr};
     std::shared_ptr<State> state;
 };
 
 namespace {
 constexpr qsizetype maxEncodedBytes = 8 * 1024 * 1024;
+constexpr qint64 speechTimeoutMs = 35000;
 constexpr size_t maxOutputSeconds = 30;
-
 
 template <typename State>
 void fail(const std::shared_ptr<State>& state) {
@@ -62,7 +82,7 @@ void fail(const std::shared_ptr<State>& state) {
 template <typename State>
 bool cancelled(const std::shared_ptr<State>& state) {
     std::lock_guard lock(state->mutex);
-    return state->stopped || state->deadline.elapsed() >= 35000;
+    return state->stopped || state->deadline.elapsed() >= speechTimeoutMs;
 }
 
 template <typename State>
@@ -117,35 +137,35 @@ bool decode(const QByteArray& encoded, const std::shared_ptr<State>& state) {
     return true;
 }
 
+template <typename State, typename Operation>
+bool finishedBeforeDeadline(const std::shared_ptr<State>& state, const Operation& operation) {
+    const auto remaining = speechTimeoutMs - state->deadline.elapsed();
+    return remaining > 0 && operation.wait_for(std::chrono::milliseconds(remaining)) == AsyncStatus::Completed;
+}
+
 template <typename State>
-void readStream(const SpeechSynthesisStream& stream, const std::shared_ptr<State>& state) {
-    if (cancelled(state)) return;
-    const auto size = stream.Size();
-    if (!size || size > maxEncodedBytes) { fail(state); return; }
-    DataReader reader(stream.GetInputStreamAt(0));
-    auto operation = reader.LoadAsync(uint32_t(size));
-    {
-        std::lock_guard lock(state->mutex);
-        if (state->stopped) { operation.Cancel(); return; }
-        state->cancel = [operation] { operation.Cancel(); };
-    }
-    operation.Completed([reader, size, state](auto completed, AsyncStatus status) {
-        {
-            std::lock_guard lock(state->mutex);
-            state->cancel = {};
-        }
+void synthesize(const std::shared_ptr<State>& state) {
+    // The synthesizer and reader are created, read and released on the same MTA worker.
+    // No application callback can become the last owner of a running synthesizer.
+    if (!speechRuntimeReady()) { fail(state); return; }
+    try {
+        SpeechSynthesizer synthesizer;
+        if (state->voice) synthesizer.Voice(state->voice);
+        const auto synthesis = synthesizer.SynthesizeTextToStreamAsync(state->text.toStdWString());
+        if (!finishedBeforeDeadline(state, synthesis)) { fail(state); return; }
+        const auto stream = synthesis.GetResults();
         if (cancelled(state)) return;
-        try {
-            if (status != AsyncStatus::Completed || completed.GetResults() != size) {
-                fail(state); return;
-            }
-            QByteArray encoded(qsizetype(size), Qt::Uninitialized);
-            auto* bytes = reinterpret_cast<uint8_t*>(encoded.data());
-            reader.ReadBytes(winrt::array_view<uint8_t>(bytes, bytes + size));
-            reader.Close();
-            if (!decode(encoded, state)) fail(state);
-        } catch (const winrt::hresult_error&) { fail(state); }
-    });
+        const auto size = stream.Size();
+        if (!size || size > maxEncodedBytes) { fail(state); return; }
+        DataReader reader(stream.GetInputStreamAt(0));
+        const auto read = reader.LoadAsync(uint32_t(size));
+        if (!finishedBeforeDeadline(state, read) || read.GetResults() != size) { fail(state); return; }
+        if (cancelled(state)) return;
+        QByteArray encoded(qsizetype(size), Qt::Uninitialized);
+        auto* bytes = reinterpret_cast<uint8_t*>(encoded.data());
+        reader.ReadBytes(winrt::array_view<uint8_t>(bytes, bytes + size));
+        if (!decode(encoded, state)) fail(state);
+    } catch (const winrt::hresult_error&) { fail(state); }
 }
 }
 
@@ -153,25 +173,18 @@ SpeechOutput::SpeechOutput() : impl_(std::make_unique<Impl>()) {}
 SpeechOutput::~SpeechOutput() { stop(); }
 
 void SpeechOutput::stop() {
-    if (!impl_->state) return;
-    std::function<void()> cancel;
-    {
-        std::lock_guard lock(impl_->state->mutex);
-        impl_->state->stopped = true;
-        impl_->state->samples.clear();
-        cancel = std::move(impl_->state->cancel);
-    }
-    // Cancellation and cleanup may race a completed native operation.
-    try { if (cancel) cancel(); } catch (const winrt::hresult_error&) {}
-    try { if (impl_->synthesizer) impl_->synthesizer.Close(); } catch (const winrt::hresult_error&) {}
-    impl_->synthesizer = nullptr;
-    impl_->state.reset();
+    const auto state = std::move(impl_->state);
+    if (!state) return;
+    // Detach immediately. WinRT can finish asynchronously, but neither a
+    // pending read nor a late PCM block may reach the next notice.
+    std::lock_guard lock(state->mutex);
+    state->stopped = true;
+    state->samples.clear();
 }
 
 QVariantList SpeechOutput::voices() {
     QVariantList result;
-    Apartment apartment;
-    if (!apartment.usable()) return result;
+    if (!speechRuntimeReady()) return result;
     try {
         const auto defaultId = SpeechSynthesizer::DefaultVoice().Id();
         for (const auto& voice : SpeechSynthesizer::AllVoices())
@@ -186,39 +199,25 @@ QVariantList SpeechOutput::voices() {
 
 bool SpeechOutput::start(const QString& text, int sampleRate, const QString& voice) {
     if (text.trimmed().isEmpty() || text.size() > 400 || sampleRate < 8000 || sampleRate > 192000) return false;
-    if (!impl_->apartment.usable()) return false;
+    if (!speechRuntimeReady()) return false;
     try {
-        auto selected = SpeechSynthesizer::DefaultVoice();
+        VoiceInformation selected{nullptr};
         if (!voice.isEmpty() && voice != "system") {
-            selected = nullptr;
             for (const auto& candidate : SpeechSynthesizer::AllVoices())
                 if (candidate.Id() == voice.toStdWString()) { selected = candidate; break; }
             if (!selected) return false;
         }
         stop();
         auto state = std::make_shared<Impl::State>();
+        state->voice = std::move(selected);
+        state->text = text;
         state->rate = sampleRate; state->deadline.start();
         impl_->state = state;
-        impl_->synthesizer = SpeechSynthesizer();
-        impl_->synthesizer.Voice(selected);
-        auto operation = impl_->synthesizer.SynthesizeTextToStreamAsync(text.toStdWString());
-        {
-            std::lock_guard lock(state->mutex);
-            state->cancel = [operation]() mutable { operation.Cancel(); };
-        }
-        operation.Completed(
-            [state](auto operation, AsyncStatus status) {
-                {
-                    std::lock_guard lock(state->mutex);
-                    state->cancel = {};
-                }
-                if (cancelled(state)) return;
-                if (status != AsyncStatus::Completed) { fail(state); return; }
-                try {
-                    auto stream = operation.GetResults();
-                    readStream(stream, state);
-                } catch (const winrt::hresult_error&) { fail(state); }
-            });
+        // Replacing a queued notice releases its text and voice immediately.
+        speechQueue->start([pending = std::weak_ptr(state)] {
+            if (const auto current = pending.lock(); current && !cancelled(current))
+                synthesize(current);
+        });
         return true;
     } catch (const winrt::hresult_error&) { stop(); return false; }
 }
@@ -226,14 +225,14 @@ bool SpeechOutput::start(const QString& text, int sampleRate, const QString& voi
 bool SpeechOutput::active() const {
     if (!impl_->state) return false;
     std::lock_guard lock(impl_->state->mutex);
-    return !impl_->state->stopped && impl_->state->deadline.elapsed() < 35000
+    return !impl_->state->stopped && impl_->state->deadline.elapsed() < speechTimeoutMs
         && (!impl_->state->done || impl_->state->offset < impl_->state->samples.size());
 }
 
 bool SpeechOutput::failed() const {
     if (!impl_->state) return false;
     std::lock_guard lock(impl_->state->mutex);
-    return impl_->state->failed || (!impl_->state->done && impl_->state->deadline.elapsed() >= 35000);
+    return impl_->state->failed || (!impl_->state->done && impl_->state->deadline.elapsed() >= speechTimeoutMs);
 }
 
 bool SpeechOutput::mix(std::span<float> output, double gain, int channels) {

@@ -352,9 +352,10 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
             // The home station can already be live before the first roster.
             // Publish its source before chatReady observers can start playback.
             if (listening != listeningAtHome()) emit participantsChanged();
-            // Receipts precede the room update on this ordered connection. Only
-            // the unacknowledged head can have crossed it and been discarded.
-            if (rotated && !c.plays.isEmpty() && !sendChatCommand(c, c.plays.first()))
+            // Receipts precede the key update on this ordered connection.
+            // Only unacknowledged commands can have crossed it and been discarded.
+            if (rotated && ((!c.pendingGameEntry.isEmpty() && !sendChatCommand(c, c.pendingGameEntry))
+                            || (!c.plays.isEmpty() && !sendChatCommand(c, c.plays.first()))))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Message could not be sent."));
             c.messageLifetimeDays = days;
             emit hostsChanged();
@@ -402,8 +403,8 @@ bool LocalChannel::applyChat(Client& c, QJsonObject payload, bool keyMessage) {
                            payload.value("invitation").toBool()))
                 throw std::runtime_error(QT_TRANSLATE_NOOP("LocalChannel", "Invalid game state."));
             c.chatError = payload.value("error").toString().left(256);
-            if (c.id == pendingGameHost_ && payload.value("request").toString() == pendingGameRequest_) {
-                pendingGameHost_.clear(); pendingGameRequest_.clear();
+            if (!c.pendingGameEntry.isEmpty() && payload.value("request") == c.pendingGameEntry.value("request")) {
+                c.pendingGameEntry = {};
                 // A competing join may have filled the last seat since the invitation was drawn.
                 const int capacity = update.value("capacity").toInt();
                 if (!c.chatError.isEmpty() && update.value("phase") == "waiting" && capacity > 0

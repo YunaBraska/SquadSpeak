@@ -15,6 +15,7 @@
 #include <QTextDocument>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 
 // Client-local language preferences and bounded Apple processing. Nothing here
@@ -43,7 +44,8 @@ public:
     [[nodiscard]] QVariantMap preparation() const { return preparation_; }
     [[nodiscard]] bool busy() const { return translations_.size() >= 4; }
     [[nodiscard]] QVariantList languages() const { return capabilities_.value("languages").toArray().toVariantList(); }
-    [[nodiscard]] QVariantList voices() const { return voices_; }
+    [[nodiscard]] QVariantList voices() const { return voices_.value_or(QVariantList{}); }
+    [[nodiscard]] bool hasVoiceInventory() const { return voices_.has_value(); }
     [[nodiscard]] int revision() const { return revision_; }
     [[nodiscard]] QString error() const { return error_; }
     Q_INVOKABLE QVariantMap member(const QString& id) const;
@@ -53,7 +55,6 @@ public:
     void setAppLanguage(const QString& language);
     Q_INVOKABLE bool acceptPreparation();
     Q_INVOKABLE void refresh();
-    void refreshVoices();
     Q_INVOKABLE bool openSettings(bool speech = false);
     Q_INVOKABLE void cancelPreparation();
     Q_INVOKABLE bool prepareTranslation(const QString& key);
@@ -103,7 +104,8 @@ private:
     void notify();
     QString settingsFile_, error_, channel_;
     std::function<qint64()> wallClock_;
-    QVariantList voices_;
+    // A completed empty inventory is different from a pending first lookup.
+    std::optional<QVariantList> voices_;
 #ifdef Q_OS_DARWIN
     bool fetchingVoices_ = false;
 #endif
