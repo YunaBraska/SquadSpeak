@@ -923,9 +923,12 @@ for both test copies. Creating the identity may require account authentication
 and a one-time approval. Reuse its private key and keep the bundle identifiers, install paths and data profiles stable across builds. Do not provision a new certificate for each build or test copy. Never commit private keys. Developer ID signing, notarization and store accounts are separate distribution work. Store builds exclude external Supporter purchasing and activation. No signing credentials belong in this repository.
 
 On Windows, initialize WinRT on the thread using speech, including when the
-audio engine moves from the UI to its worker. Stopping a notice detaches it
-from the mixer immediately. Outstanding synthesis or reads can complete, but
-their callbacks discard stopped results. The audio tests read PCM in memory.
+audio engine moves from the UI to its worker. A single background queue owns
+synthesis and stream reads within the same 35-second deadline. Stopping a
+notice detaches it from the mixer immediately. Queued work holds only a weak
+reference. An in-flight result cannot reach a replacement notice. The audio
+tests interrupt speech immediately and after 5 or 20 ms, then check the next
+notice in memory without an output device.
 
 Local language experiments require Xcode 26 or newer to build. The reusable
 macOS workflow selects its installed toolchain through `xcode_version` (26.3 by default). Their Apple APIs

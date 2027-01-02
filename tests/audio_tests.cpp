@@ -335,13 +335,22 @@ private slots:
         QVERIFY(completed);
     }
 
+    void cancellingNativeSpeechLeavesTheNextNoticePlayable_data() {
+        QTest::addColumn<int>("interruptAfterMs");
+        QTest::newRow("immediate") << 0;
+        QTest::newRow("after-5ms") << 5;
+        QTest::newRow("after-20ms") << 20;
+    }
+
     void cancellingNativeSpeechLeavesTheNextNoticePlayable() {
+        QFETCH(int, interruptAfterMs);
         SpeechOutput next;
         std::vector<float> samples(960);
         for (int i = 0; i < 12; ++i) {
             SpeechOutput transient;
             QVERIFY(transient.start("This message is cancelled when its owner leaves the room.", 48000));
             QVERIFY(next.start("This notice is replaced before playback.", 44100));
+            if (interruptAfterMs) QTest::qWait(interruptAfterMs);
             next.stop();
             QVERIFY(!next.active());
             QVERIFY(!next.mix(samples, 1));
