@@ -104,6 +104,12 @@ struct Device final {
     bool joinAndWait(LocalChannel& host) {
         return waitForMediaAdmission() && join(host) && waitForVoiceJoin(channel, host.ownId());
     }
+    bool waitForOfficePresence() {
+        // The layout arrives before our own avatar and its build permission.
+        return waitForEvents(&channel, &LocalChannel::officeChanged, [&] {
+            return channel.office()["people"].toMap().contains(channel.ownId());
+        });
+    }
     bool listenWithUdp(quint16 firstPort = 0) {
         return listenTestChannel(channel, firstPort);
     }
@@ -1868,7 +1874,7 @@ private slots:
             QVERIFY(host.channel.decide(peer,true));
             for(auto* d:{&host,&guest}) {
                 QVERIFY2(d->joinAndWait(host.channel), qPrintable(d->channel.status()));
-                QVERIFY(waitForEvents(&d->channel, &LocalChannel::officeChanged, [&] { return !d->channel.office().isEmpty(); }));
+                QVERIFY(d->waitForOfficePresence());
             }
             const auto set=[&](Device& d,int index,int kind,int before=0) {
                 return d.channel.officeAction(id,{{"op","pet"},{"room",0},{"slot",index},{"kind",kind},{"before",before}});
@@ -2013,7 +2019,7 @@ private slots:
             QVERIFY(host.channel.decide(d->channel.ownId(),true));
             if(d==&late)continue;
             QVERIFY(d->join(host.channel));
-            QTRY_VERIFY(!d->channel.office().isEmpty());
+            QVERIFY(d->waitForOfficePresence());
         }
         const auto send=[&](Device& d,QVariantMap a) {a.insert("room",0);return d.channel.officeAction(id,a);};
         QVERIFY(send(host,{{"op","place"},{"item",QVariantList{3,4,100,2,0,0}}}));
@@ -2067,7 +2073,7 @@ private slots:
         QVERIFY(host.channel.decide(guest.channel.ownId(),true));
         for(auto* d:{&host,&guest}) {
             QVERIFY(d->join(host.channel));
-            QTRY_VERIFY(!d->channel.office().isEmpty());
+            QVERIFY(d->waitForOfficePresence());
         }
         const auto send=[&](QVariantMap a) {a.insert("room",0);return host.channel.officeAction(id,a);};
         const auto trip=[](Device& d){return d.channel.office()["trips"].toList().value(0).toList();};
@@ -2098,7 +2104,7 @@ private slots:
         if (SQUADSPEAK_STORE_BUILD) QSKIP("Requires a supporter host");
         QVERIFY(host.session.setSupporterEnabled(true));
         QVERIFY(host.join(host.channel));
-        QTRY_VERIFY(!host.channel.office().isEmpty());
+        QVERIFY(host.waitForOfficePresence());
         const auto id=host.channel.ownId();
         const auto dog=[&]{return host.channel.office()["trips"].toList().value(0).toList();};
         QVERIFY(host.channel.officeAction(id,{{"op","place"},{"room",0},{"item",QVariantList{3,4,100,2,0,0}}}));
@@ -2122,7 +2128,7 @@ private slots:
         auto join=[&](Device& d) {
             QVERIFY(host.channel.decide(d.channel.ownId(),true));
             QVERIFY(d.join(host.channel));
-            QTRY_VERIFY(!d.channel.office().isEmpty());
+            QVERIFY(d.waitForOfficePresence());
         };
         join(host);
         auto send=[&](QVariantMap a) {a.insert("room",0);return host.channel.officeAction(id,a);};
@@ -2509,7 +2515,7 @@ private slots:
         const auto id=host.channel.ownId(), peer=guest.channel.ownId();
         QVERIFY(host.channel.decide(peer,true));
         for(auto* d:{&host,&guest}) {
-            QVERIFY(d->join(host.channel));QTRY_VERIFY(!d->channel.office().isEmpty());
+            QVERIFY(d->join(host.channel));QVERIFY(d->waitForOfficePresence());
         }
         auto send=[&](QVariantMap action){return host.channel.officeAction(id,action);};
         auto rooms=[&] {return guest.channel.office()["rooms"].toList();};
@@ -2556,7 +2562,7 @@ private slots:
             Device host(dir.filePath("host"),"Host",key);
             QVERIFY(host.session.setSupporterEnabled(true));
             QVERIFY(host.listenWithUdp());
-            QVERIFY(host.join(host.channel));QTRY_VERIFY(!host.channel.office().isEmpty());
+            QVERIFY(host.join(host.channel));QVERIFY(host.waitForOfficePresence());
             const auto trips=[&]{return host.channel.office()["trips"].toList();};
             QList<int> speeds;
             for(int i=0;i<5;++i) {
