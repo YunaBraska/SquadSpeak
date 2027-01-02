@@ -26799,7 +26799,7 @@ TestCase {
         }
         systemRow.message = originalEvent
         const row = index => findChild(history, "messageRow_" + channel.messages[initialCount+index].sequence)
-        let own = row(0)
+        const own = row(0)
         let other = row(1)
         verify(own && other)
         history.scrollTo(other.y)
@@ -26834,20 +26834,19 @@ TestCase {
         }
         inspect.close()
         tryCompare(inspect, "visible", false)
-        // A room overlay can unload the history. Wait for the restored
-        // scroll anchor before inspecting either message.
-        tryVerify(()=>!panel.updating && !!row(0) && !!row(1))
-        verify(waitForFrame(panel))
-        verifyLayout(view)
-        own = row(0)
-        other = row(1)
-        function inspectPortrait(item, sender) {
+        function inspectPortrait(index, sender) {
+            // Closing the member panel can schedule a final resize on the next frame.
+            verify(waitForFrame(panel))
+            verifyLayout(view)
+            tryVerify(()=>!panel.updating && !history.moving && !!row(index))
+            const item = row(index)
             history.scrollTo(item.y)
-            tryVerify(()=>fixtures.portraitHasDetail(findChild(item,"messageAvatar_"+sender),false),
+            tryVerify(()=>item.inViewport && fixtures.portraitHasDetail(findChild(item,"messageAvatar_"+sender),false),
                       5000,"Message portrait is rendered after returning to chat")
+            return item
         }
-        inspectPortrait(own, channel.ownId)
-        inspectPortrait(other, remoteChannel.ownId)
+        inspectPortrait(0, channel.ownId)
+        other = inspectPortrait(1, remoteChannel.ownId)
         if (imageDirectory.length > 0) {
             waitForRendering(panel)
             verify(fixtures.saveWindow(view, imageDirectory + "/channel-chat.png"))
@@ -27363,9 +27362,11 @@ TestCase {
             // this shared history with the mouse before its first wheel event.
             mouseClick(history,history.width/2,history.height/2)
             const outerY = outer.contentY, bottom = history.contentY
+            // A pending resize must not cancel a wheel gesture to read an earlier message.
+            if (data.tag === "desktop-live") view.height -= 48
             mouseWheel(history, history.width / 2, history.height / 2, 0, 120)
-            tryVerify(function() { return history.contentY < bottom - 1 })
-            tryCompare(history, "moving", false)
+            if (data.tag === "desktop-live") verify(waitForFrame(panel))
+            tryVerify(()=>!panel.updating && !history.moving && !history.atYEnd && history.contentY < bottom - 1)
             const above = history.contentY
             mouseWheel(history, history.width / 2, history.height / 2, 0, -120)
             tryVerify(function() { return history.contentY > above + 1 })
