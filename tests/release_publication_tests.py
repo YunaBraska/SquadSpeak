@@ -596,6 +596,22 @@ sys.exit(9)
                 warnings = [line for line in result.stdout.splitlines() if line.startswith("::warning::")]
                 self.assertEqual(warnings, ["::warning::process_deadline took 30.01s (expected at most 30s)"])
 
+    def test_linux_build_and_tests_share_inputs_but_only_capture_needs_fuse(self):
+        docker = self.root / "bin/docker"
+        docker.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+        docker.chmod(0o700)
+        for mode in ("release", "store", "sanitizers-core", "sanitizers-ui"):
+            for phase in ("build", "test"):
+                with self.subTest(mode=mode, phase=phase):
+                    result = subprocess.run(["sh", self.repo / "tests/linux-ci.sh", phase], cwd=self.root,
+                        env={"PATH": f"{docker.parent}:{os.environ['PATH']}", "BUILD_MODE": mode, "VERSION": "2027.1.1"},
+                        capture_output=True, text=True, check=True)
+                    args = result.stdout.splitlines()
+                    self.assertEqual(args[-2:], ["squadspeak-ci", mode])
+                    self.assertIn(f"CI_PHASE={phase}", args)
+                    self.assertIn(f"type=bind,src={self.root.resolve()}/build/native-cache,dst=/tmp/squadspeak-ci-build", args)
+                    self.assertEqual("/dev/fuse" in args, phase == "test" and mode in ("release", "sanitizers-core"))
+
     def test_discovery_uses_the_image_built_by_the_linux_workflow(self):
         workflow = (self.repo / ".github/workflows/verify.yml").read_text()
         image = re.search(r"^\s+image: (\S+)$", workflow, re.MULTILINE).group(1)

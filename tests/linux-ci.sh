@@ -1,6 +1,27 @@
 #!/bin/sh
-# Runs inside the disposable Linux CI container with read-only source files.
+# CI mounts one build tree across two containers. Direct container calls still run both phases.
 set -eu
+
+case ${1:-} in
+    build|test)
+        phase=$1
+        set --
+        case "$BUILD_MODE" in
+            release|sanitizers-core)
+                if test "$phase" = test; then
+                    set -- --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined
+                fi ;;
+            store|sanitizers-ui) ;;
+            *) printf 'Invalid Linux build mode: %s\n' "$BUILD_MODE" >&2; exit 1 ;;
+        esac
+        exec docker run --rm --init "$@" --env CI_PHASE="$phase" --env SQUADSPEAK_VERSION="$VERSION" \
+            --env CARGO_HOME=/tmp/squadspeak-ci-build/cargo-cache --env CCACHE_DIR=/compiler-cache --env CCACHE_MAXSIZE=500M \
+            --mount "type=bind,src=$PWD,dst=/source,readonly" \
+            --mount "type=bind,src=$PWD/build/ci,dst=/output" \
+            --mount "type=bind,src=$PWD/build/native-cache,dst=/tmp/squadspeak-ci-build" \
+            --mount "type=bind,src=$PWD/build/compiler-cache,dst=/compiler-cache" squadspeak-ci "$BUILD_MODE"
+        ;;
+esac
 
 mode=${1:-release}
 partition=all
@@ -105,6 +126,21 @@ esac
 
 test -f /source/CMakeLists.txt
 test -d /output
+if test "${CI_PHASE:-all}" != test; then
+    dpkg-query -W > /output/packages.txt
+    ccache --zero-stats
+    cmake -S /source -B /tmp/squadspeak-ci-build -G Ninja -DBUILD_TESTING=ON -DSQUADSPEAK_MUMBLE_E2E=ON \
+        -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "$@"
+    if test "$partition" = ui; then
+        # channel_tests emits the inventory that CTest loads before filtering.
+        cmake --build /tmp/squadspeak-ci-build --parallel 4 --target controls_tests channel_tests
+    else
+        cmake --build /tmp/squadspeak-ci-build --parallel 4
+        cp /tmp/squadspeak-ci-build/discovery_network_probe /output/
+    fi
+    ccache --show-stats
+    if test "${CI_PHASE:-all}" = build; then exit 0; fi
+fi
 if test "$mode" = sanitizers; then
     "$CXX" -g -fsanitize=address /source/tests/fontconfig_lsan_probe.cpp \
         $(pkg-config --cflags --libs fontconfig) -o /tmp/fontconfig-lsan-probe
@@ -133,18 +169,6 @@ pactl set-default-source ci_microphone
 export SQUADSPEAK_TEST_INPUT=present SQUADSPEAK_CAPTURE_DIAGNOSTICS=1
 trap 'pulseaudio --kill' EXIT
 
-dpkg-query -W > /output/packages.txt
-ccache --zero-stats
-cmake -S /source -B /tmp/squadspeak-ci-build -G Ninja -DBUILD_TESTING=ON -DSQUADSPEAK_MUMBLE_E2E=ON \
-    -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "$@"
-if test "$partition" = ui; then
-    # channel_tests emits the inventory that CTest loads before filtering.
-    cmake --build /tmp/squadspeak-ci-build --parallel 4 --target controls_tests channel_tests
-else
-    cmake --build /tmp/squadspeak-ci-build --parallel 4
-    cp /tmp/squadspeak-ci-build/discovery_network_probe /output/
-fi
-ccache --show-stats
 # Each repetition starts a fresh X server, window manager and capture producer.
 if test "$mode" != store && test "$partition" != ui; then
     ctest --parallel "${CTEST_PARALLEL_LEVEL:-4}" --test-dir /tmp/squadspeak-ci-build --output-on-failure --no-tests=error \
@@ -221,36 +245,14 @@ while test -z "${WAYLAND_DISPLAY:-}"; do
     sleep 1
 done
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+# Wait for ownership without activating a competing portal.
 /usr/libexec/xdg-document-portal > "$reports/document-portal.log" 2>&1 & documents=$!
-attempt=0
-until dbus-send --session --print-reply --reply-timeout=1000 --dest=org.freedesktop.DBus \
-    /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.freedesktop.portal.Documents | grep -q 'boolean true'; do
-    attempt=$((attempt + 1))
-    test "$attempt" -lt 10 || { cat "$reports/document-portal.log"; exit 1; }
-    kill -0 "$documents"
-    sleep 1
-done
+gdbus wait --session --timeout 10 org.freedesktop.portal.Documents || { cat "$reports/document-portal.log"; exit 1; }
 /usr/libexec/xdg-desktop-portal-wlr --loglevel=DEBUG > "$reports/portal-wlr.log" 2>&1 & backend=$!
-# Do not let the desktop portal activate a second wlr process while the
-# explicitly launched backend is still acquiring its D-Bus name.
-attempt=0
-until dbus-send --session --print-reply --reply-timeout=1000 --dest=org.freedesktop.DBus \
-    /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.freedesktop.impl.portal.desktop.wlr | grep -q 'boolean true'; do
-    attempt=$((attempt + 1))
-    test "$attempt" -lt 10 || { cat "$reports/portal-wlr.log"; exit 1; }
-    kill -0 "$backend"
-    sleep 1
-done
+gdbus wait --session --timeout 10 org.freedesktop.impl.portal.desktop.wlr || { cat "$reports/portal-wlr.log"; exit 1; }
 /usr/libexec/xdg-desktop-portal --verbose > "$reports/portal.log" 2>&1 & portal=$!
-attempt=0
-# Checking the name does not activate a competing portal during startup.
-until dbus-send --session --print-reply --reply-timeout=1000 --dest=org.freedesktop.DBus \
-    /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.freedesktop.portal.Desktop | grep -q 'boolean true'; do
-    attempt=$((attempt + 1))
-    test "$attempt" -lt 10 || { cat "$reports/portal.log" "$reports/portal-wlr.log"; exit 1; }
-    kill -0 "$portal" "$backend" "$compositor"
-    sleep 1
-done
+gdbus wait --session --timeout 10 org.freedesktop.portal.Desktop || { cat "$reports/portal.log" "$reports/portal-wlr.log"; exit 1; }
+kill -0 "$documents" "$backend" "$portal" "$compositor"
 dbus-send --session --print-reply --reply-timeout=1000 --dest=org.freedesktop.portal.Desktop \
     /org/freedesktop/portal/desktop org.freedesktop.DBus.Properties.Get \
     string:org.freedesktop.portal.ScreenCast string:version > "$reports/portal-ready.log" 2>&1
