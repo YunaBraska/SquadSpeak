@@ -209,8 +209,9 @@ fn merge_user(id: u32, message: &msgs::UserState, previous: Option<&Value>) -> U
     } else {
         old["_serverDeaf"].as_bool().unwrap_or(false)
     };
+    let registered = message.has_user_id() || old["_registered"] == true;
     UserUpdate {
-        value: json!({"id":id.to_string(),"uid":hash,"name":name,"channel":channel,"inputMuted":self_mute||server_mute||suppress,"outputMuted":self_deaf||server_deaf,"metadata":comment,"_selfMute":self_mute,"_serverMute":server_mute,"_suppress":suppress,"_selfDeaf":self_deaf,"_serverDeaf":server_deaf}),
+        value: json!({"id":id.to_string(),"uid":hash,"_registered":registered,"name":name,"channel":channel,"inputMuted":self_mute||server_mute||suppress,"outputMuted":self_deaf||server_deaf,"metadata":comment,"_selfMute":self_mute,"_serverMute":server_mute,"_suppress":suppress,"_selfDeaf":self_deaf,"_serverDeaf":server_deaf}),
         channel,
         previous_channel,
     }
@@ -324,6 +325,7 @@ fn run(
         let mut seq=0u64;
         let overhead=if address.is_ipv4(){44}else{64};
         let mut packet_limit=SEND_PACKET_LIMIT;
+        let mut comment_limit = 100;
         let started=Instant::now();
         let mut ping=tokio::time::interval(Duration::from_secs(15));
         let mut udp_ping=tokio::time::interval(Duration::from_secs(1));
@@ -523,19 +525,28 @@ fn run(
                                 }
                                 "presence" => {
                                     let mut m = msgs::UserState::new();
-                                    if let Some(n) = value["name"].as_str() {
-                                        m.set_name(n.into());
-                                    }
+                                    // Mumble accepts the name at authentication only. Including it
+                                    // in UserState rejects the entire update, even for an unchanged name.
                                     if let Some(v) = value["inputMuted"].as_bool() {
                                         m.set_self_mute(v);
                                     }
                                     if let Some(v) = value["outputMuted"].as_bool() {
                                         m.set_self_deaf(v);
                                     }
-                                    if let Some(comment) = value["metadata"].as_str().filter(|s| s.len() <= 100) {
-                                        m.set_comment(comment.into());
+                                    let result = send_control!(framed, m.into());
+                                    // A rejected profile must never discard a microphone change.
+                                    // Registered users' comments are persistent account data.
+                                    if matches!(result, Ok(Ok(()))) {
+                                        if let Some(comment) = value["metadata"].as_str().filter(|s| {
+                                            s.len() <= comment_limit && users.get(&own).is_some_and(|u|
+                                                u["_registered"] == false && u["metadata"] != *s)
+                                        }) {
+                                            let mut profile = msgs::UserState::new();
+                                            profile.set_comment(comment.into());
+                                            let _ = send_control!(framed, profile.into());
+                                        }
                                     }
-                                    send_control!(framed, m.into())
+                                    result
                                 }
                                 _ => {
                                     emit(
@@ -630,6 +641,9 @@ fn run(
                                 }
                             }
                             ControlPacket::ServerConfig(m) => {
+                                if m.has_message_length() {
+                                    comment_limit = (m.message_length() as usize).min(100);
+                                }
                                 if m.has_max_bandwidth() {
                                     packet_limit = (m.max_bandwidth() as usize / 400)
                                         .saturating_sub(overhead)
