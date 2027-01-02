@@ -13,6 +13,7 @@
 #include <QtEndian>
 #include <QCryptographicHash>
 #include <QTemporaryDir>
+#include <algorithm>
 #include <cmath>
 #include <QDir>
 #include <limits>
@@ -303,6 +304,31 @@ private slots:
         // invalidate it without requiring a Qt event loop or a playback device.
         { SpeechOutput transient; QVERIFY(transient.start("Cancelled message", 48000)); }
     }
+
+#ifdef Q_OS_WIN
+    void cancellingNativeSpeechLeavesTheNextNoticePlayable() {
+        SpeechOutput next;
+        std::vector<float> samples(960);
+        for (int i = 0; i < 12; ++i) {
+            SpeechOutput transient;
+            QVERIFY(transient.start("This message is cancelled when its owner leaves the room.", 48000));
+            QVERIFY(next.start("This notice is replaced before playback.", 44100));
+            next.stop();
+            QVERIFY(!next.active());
+            QVERIFY(!next.mix(samples, 1));
+        }
+        QVERIFY(next.start("Ready", 48000));
+        bool heard = false;
+        QTRY_VERIFY_WITH_TIMEOUT(([&] {
+            std::fill(samples.begin(), samples.end(), 0);
+            if (next.mix(samples, 1))
+                heard |= std::any_of(samples.begin(), samples.end(), [](float v) { return std::abs(v) > 0.001f; });
+            return !next.active();
+        })(), 15000);
+        QVERIFY(!next.failed());
+        QVERIFY(heard);
+    }
+#endif
 
     void legacyMasterLevelsMigrateOnceToIndependentOutputGains() {
         QTemporaryDir directory;

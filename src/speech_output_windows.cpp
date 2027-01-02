@@ -33,6 +33,9 @@ struct Apartment {
 struct SpeechOutput::Impl {
     Apartment apartment;
     struct State {
+        // Cancel only requests cancellation. Keep the native voice alive until
+        // the last synthesis or stream callback releases this utterance.
+        SpeechSynthesizer synthesizer;
         std::mutex mutex;
         std::vector<float> samples;
         size_t offset = 0;
@@ -43,7 +46,6 @@ struct SpeechOutput::Impl {
         QElapsedTimer deadline;
         std::function<void()> cancel;
     };
-    SpeechSynthesizer synthesizer{nullptr};
     std::shared_ptr<State> state;
 };
 
@@ -125,8 +127,12 @@ void readStream(const SpeechSynthesisStream& stream, const std::shared_ptr<State
     DataReader reader(stream.GetInputStreamAt(0));
     auto operation = reader.LoadAsync(uint32_t(size));
     {
-        std::lock_guard lock(state->mutex);
-        if (state->stopped) { operation.Cancel(); return; }
+        std::unique_lock lock(state->mutex);
+        if (state->stopped) {
+            lock.unlock();
+            operation.Cancel();
+            return;
+        }
         state->cancel = [operation] { operation.Cancel(); };
     }
     operation.Completed([reader, size, state](auto completed, AsyncStatus status) {
@@ -153,19 +159,17 @@ SpeechOutput::SpeechOutput() : impl_(std::make_unique<Impl>()) {}
 SpeechOutput::~SpeechOutput() { stop(); }
 
 void SpeechOutput::stop() {
-    if (!impl_->state) return;
+    const auto state = std::move(impl_->state);
+    if (!state) return;
     std::function<void()> cancel;
     {
-        std::lock_guard lock(impl_->state->mutex);
-        impl_->state->stopped = true;
-        impl_->state->samples.clear();
-        cancel = std::move(impl_->state->cancel);
+        std::lock_guard lock(state->mutex);
+        state->stopped = true;
+        state->samples.clear();
+        cancel = std::move(state->cancel);
     }
-    // Cancellation and cleanup may race a completed native operation.
+    // A native callback can run synchronously inside Cancel.
     try { if (cancel) cancel(); } catch (const winrt::hresult_error&) {}
-    try { if (impl_->synthesizer) impl_->synthesizer.Close(); } catch (const winrt::hresult_error&) {}
-    impl_->synthesizer = nullptr;
-    impl_->state.reset();
 }
 
 QVariantList SpeechOutput::voices() {
@@ -199,9 +203,8 @@ bool SpeechOutput::start(const QString& text, int sampleRate, const QString& voi
         auto state = std::make_shared<Impl::State>();
         state->rate = sampleRate; state->deadline.start();
         impl_->state = state;
-        impl_->synthesizer = SpeechSynthesizer();
-        impl_->synthesizer.Voice(selected);
-        auto operation = impl_->synthesizer.SynthesizeTextToStreamAsync(text.toStdWString());
+        state->synthesizer.Voice(selected);
+        auto operation = state->synthesizer.SynthesizeTextToStreamAsync(text.toStdWString());
         {
             std::lock_guard lock(state->mutex);
             state->cancel = [operation]() mutable { operation.Cancel(); };
