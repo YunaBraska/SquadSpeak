@@ -14879,7 +14879,7 @@ TestCase {
         verify(channel.manageRoom(channel.ownId,"grant:games",remoteChannel.ownId))
         shot(view,"draw-replay")
         clickAfterLayout(hostControl("arcadeLaunch"))
-        tryVerify(()=>!!hostControl("secret_0")?.visible && guest.playing,8000)
+        tryVerify(()=>!!hostControl("secret_0")?.visible && guest.game.phase==="playing",8000)
         for(const pane of [host,guest]) {
             compare(pane.players.map(p=>p.score),[0,0])
             compare(pane.game.data.strokes.length,0)
