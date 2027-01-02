@@ -107,7 +107,17 @@ AudioModel::AudioModel(const QString& settingsFile, QObject* parent) try
         }
     });
     connect(&language_, &LocalLanguage::changed, this, &AudioModel::syncLanguage);
-    connect(&language_, &LocalLanguage::capabilitiesChanged, this, [this] { setAppLanguage(botLanguage_); });
+    connect(&language_, &LocalLanguage::capabilitiesChanged, this, [this] {
+        const bool unresolved = botVoice_.isEmpty();
+        setAppLanguage(botLanguage_);
+        if (!unresolved || !language_.hasVoiceInventory() || notifications_.empty()) return;
+        if (!canRequestSpeech()) { cancelBotMessages(); return; }
+        if (notifications_.front().text.isEmpty()) return;
+        const auto voice = botVoice_.value("id").toString();
+        QMetaObject::invokeMethod(engine_, [engine=engine_, token=noticeToken_, voice] {
+            engine->resolveVoice(token, voice);
+        }, Qt::QueuedConnection);
+    });
     setAppLanguage("en");
     connect(&devices_, &QMediaDevices::audioInputsChanged, this, &AudioModel::refreshDevices);
     connect(&devices_, &QMediaDevices::audioOutputsChanged, this, &AudioModel::refreshDevices);
@@ -481,7 +491,7 @@ bool AudioModel::playEvent(const QString& kind, const QString& text, const QStri
     if (!eventAudioEnabled()) return false;
     // The visible room owns transit cues. Preserve explicitly enabled spoken
     // announcements and all membership events outside a room transition.
-    if (!botSpeechReady() && ((roomVisible_ && (kind=="memberJoin" || kind=="memberLeave")) ||
+    if (!canRequestSpeech() && ((roomVisible_ && (kind=="memberJoin" || kind=="memberLeave")) ||
         (roomTransfer_ && (kind=="join" || kind=="leave")))) return false;
     QString sound;
     if (kind == "join" || kind == "memberJoin" || kind == "start" || kind == "accepted") sound = "office-door";
@@ -529,7 +539,7 @@ bool AudioModel::playSound(const QString& sound, double volume, const QString& k
         else ++it;
     }
     if (notifications_.size() >= 64) return false;
-    auto plain = botSpeechReady() && !testActive() ? text.simplified() : QString{};
+    auto plain = canRequestSpeech() && !testActive() ? text.simplified() : QString{};
     if (plain.size() > 400) {
         plain.truncate(397);
         if (plain.back().isHighSurrogate()) plain.chop(1);
@@ -620,7 +630,8 @@ void AudioModel::setAppLanguage(const QString& language) {
     language_.setAppLanguage(language);
     const auto voice = SpeechOutput::preferredVoice(language_.voices(), language == "en" ? "en-GB" : language, botVoiceId_);
     if (botLanguage_ == language && botVoice_ == voice) return;
-    cancelBotMessages();
+    // Resolving the first voice must not cancel the announcement that needs it.
+    if (botLanguage_ != language || !botVoice_.isEmpty()) cancelBotMessages();
     botLanguage_ = language;
     botVoice_ = voice;
     emit profileChanged();
@@ -642,7 +653,7 @@ bool AudioModel::setBotVoice(const QString& id) {
 }
 
 bool AudioModel::readBotMessage(const QString& text) {
-    if (!botSpeechReady() || !eventAudioEnabled() || testActive()
+    if (!canRequestSpeech() || !eventAudioEnabled() || testActive()
             || text.trimmed().isEmpty()) return false;
     return playEvent("announcement", text);
 }

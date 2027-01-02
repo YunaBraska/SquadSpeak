@@ -65,6 +65,20 @@ Item {
         function cleanup() {
             fixtures.cancelNotifications()
         }
+        function test_firstSpokenNoticeSurvivesColdVoiceDiscovery() {
+            const result = fixtures.firstSpokenNotice(false)
+            compare(result.phases, audio.speechAvailable ? ["tone", "speech", "finished"] : ["tone", "finished"])
+            verify(result.finished)
+            compare(result.heard, audio.speechAvailable, "Only supported speech reaches the mixer")
+            compare(result.status, "")
+        }
+        function test_disablingSpeechDuringDiscoveryKeepsOnlyTheCue() {
+            const result = fixtures.firstSpokenNotice(true)
+            compare(result.phases, ["tone", "finished"])
+            verify(result.finished)
+            verify(!result.heard)
+            compare(result.status, "")
+        }
         function test_notificationsAndGameAudioUseTheVoiceOutputWithoutWindowEvents() {
             verify(fixtures.cuesThroughSharedAudioOutput())
         }

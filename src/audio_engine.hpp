@@ -58,6 +58,9 @@ public:
     void setFilter(squad::VoiceMixer::PlaybackFilter filter) { filter_ = std::move(filter); }
     void monitorOutput(bool retry = false);
     void notify(quint64 token, const Notice& notice, const QString& voice);
+    void resolveVoice(quint64 token, const QString& voice) {
+        if (token == noticeToken_ && phase_ == Phase::Tone && voice_.isEmpty()) voice_ = voice;
+    }
     void stopCue();
     void interruptCue() { urgent_ = true; stopCue(); }
     void cancel(bool speechOnly);

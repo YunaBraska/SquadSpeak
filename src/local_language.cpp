@@ -154,7 +154,7 @@ QVariantMap LocalLanguage::member(const QString& id) const {
     const auto source = members_.value(id);
     QVariantMap result{{"source", source}, {"target", target}};
     if (settings.value("voice").toBool() && (source.isEmpty() || QLocale(source).language() != QLocale(target).language())) {
-        if (!source.isEmpty()) result.insert("voice", SpeechOutput::preferredVoice(voices_, target).value("id"));
+        if (!source.isEmpty()) result.insert("voice", SpeechOutput::preferredVoice(voices(), target).value("id"));
         if (result.value("voice").toString().isEmpty())
             result.insert("status", tr("Original audio") + ". " + tr("Local language processing is unavailable."));
     }

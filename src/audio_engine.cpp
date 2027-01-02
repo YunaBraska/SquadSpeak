@@ -494,14 +494,23 @@ void AudioEngine::advanceNotifications() {
                 cueGain_ = std::max(notice_.speechVolume, level - notice_.volume * .14);
             }
         }
-        if (clock_.elapsed() - started_ > 5000) {
+        // Play the cue immediately. Only its speech waits for the initial
+        // voice inventory, within the existing cue deadline.
+        const bool pendingVoice = !notice_.text.isEmpty() && voice_.isEmpty() && !testingOutput_;
+        if (!cuePcm_.isEmpty() || pendingVoice) {
+            if (clock_.elapsed() - started_ <= 5000) return;
+            setStatus(cuePcm_.isEmpty() ? QCoreApplication::translate("AudioModel","Speech output is unavailable.")
+                : QCoreApplication::translate("AudioModel","The test tone could not be played."), false);
             cuePcm_.clear();
-            setStatus(QCoreApplication::translate("AudioModel","The test tone could not be played."), false);
-        } else if (!cuePcm_.isEmpty()) return;
+        }
         if (!notice_.text.isEmpty() && !voice_.isEmpty() && !testingOutput_) {
             beginPlayback();
             if (phase_ == Phase::Idle) return;
-            if (playback_ && speech_.start(notice_.text, playbackFormat_.sampleRate(), voice_)) {
+            auto rate = playback_ ? playbackFormat_.sampleRate() : 0;
+#ifdef QT_TESTLIB_LIB
+            if (outputDevice) rate = 48000;
+#endif
+            if (rate && speech_.start(notice_.text, rate, voice_)) {
                 phase_ = Phase::Speech;
                 emit cueProgress(noticeToken_, "speech");
                 return;

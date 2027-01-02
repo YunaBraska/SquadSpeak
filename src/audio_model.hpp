@@ -163,7 +163,9 @@ public:
     [[nodiscard]] QVariantMap botVoice() const { return botVoice_; }
     [[nodiscard]] QString botVoiceId() const { return botVoiceId_; }
     Q_INVOKABLE bool setBotVoice(const QString& id);
-    [[nodiscard]] bool botSpeechReady() const { return readBotMessages() && !botVoice_.isEmpty(); }
+    [[nodiscard]] bool canRequestSpeech() const {
+        return readBotMessages() && (!language_.hasVoiceInventory() || !botVoice_.isEmpty());
+    }
     void setAppLanguage(const QString& language);
     Q_INVOKABLE bool setNotificationVolume(double value);
     Q_INVOKABLE bool setReadBotMessages(bool enabled);
