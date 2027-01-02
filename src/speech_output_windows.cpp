@@ -8,7 +8,6 @@
 #include <memory>
 #include <mutex>
 #include <samplerate.h>
-#include <functional>
 #include <vector>
 
 #include <roapi.h>
@@ -23,18 +22,24 @@ using winrt::Windows::Media::SpeechSynthesis::SpeechSynthesizer;
 using winrt::Windows::Storage::Streams::DataReader;
 
 namespace {
-struct Apartment {
-    const HRESULT result = RoInitialize(RO_INIT_SINGLETHREADED);
-    ~Apartment() { if (SUCCEEDED(result)) RoUninitialize(); }
-    [[nodiscard]] bool usable() const { return SUCCEEDED(result) || result == RPC_E_CHANGED_MODE; }
-};
+// AudioEngine moves from the GUI thread to the playback worker. Initialize
+// WinRT on the thread that actually uses it, once for that thread's lifetime.
+bool speechRuntimeReady() {
+    struct Apartment {
+        HRESULT result = RoInitialize(RO_INIT_MULTITHREADED);
+        Apartment() {
+            if (result == RPC_E_CHANGED_MODE) result = RoInitialize(RO_INIT_SINGLETHREADED);
+        }
+        ~Apartment() { if (SUCCEEDED(result)) RoUninitialize(); }
+    };
+    thread_local const Apartment apartment;
+    return SUCCEEDED(apartment.result);
+}
 }
 
 struct SpeechOutput::Impl {
-    Apartment apartment;
     struct State {
-        // Cancel only requests cancellation. Keep the native voice alive until
-        // the last synthesis or stream callback releases this utterance.
+        // Pending operations retain only this utterance, never its audio engine.
         SpeechSynthesizer synthesizer;
         std::mutex mutex;
         std::vector<float> samples;
@@ -44,7 +49,6 @@ struct SpeechOutput::Impl {
         bool stopped = false;
         bool failed = false;
         QElapsedTimer deadline;
-        std::function<void()> cancel;
     };
     std::shared_ptr<State> state;
 };
@@ -52,7 +56,6 @@ struct SpeechOutput::Impl {
 namespace {
 constexpr qsizetype maxEncodedBytes = 8 * 1024 * 1024;
 constexpr size_t maxOutputSeconds = 30;
-
 
 template <typename State>
 void fail(const std::shared_ptr<State>& state) {
@@ -126,20 +129,7 @@ void readStream(const SpeechSynthesisStream& stream, const std::shared_ptr<State
     if (!size || size > maxEncodedBytes) { fail(state); return; }
     DataReader reader(stream.GetInputStreamAt(0));
     auto operation = reader.LoadAsync(uint32_t(size));
-    {
-        std::unique_lock lock(state->mutex);
-        if (state->stopped) {
-            lock.unlock();
-            operation.Cancel();
-            return;
-        }
-        state->cancel = [operation] { operation.Cancel(); };
-    }
     operation.Completed([reader, size, state](auto completed, AsyncStatus status) {
-        {
-            std::lock_guard lock(state->mutex);
-            state->cancel = {};
-        }
         if (cancelled(state)) return;
         try {
             if (status != AsyncStatus::Completed || completed.GetResults() != size) {
@@ -161,21 +151,16 @@ SpeechOutput::~SpeechOutput() { stop(); }
 void SpeechOutput::stop() {
     const auto state = std::move(impl_->state);
     if (!state) return;
-    std::function<void()> cancel;
-    {
-        std::lock_guard lock(state->mutex);
-        state->stopped = true;
-        state->samples.clear();
-        cancel = std::move(state->cancel);
-    }
-    // A native callback can run synchronously inside Cancel.
-    try { if (cancel) cancel(); } catch (const winrt::hresult_error&) {}
+    // Detach immediately. WinRT can finish asynchronously, but neither a
+    // pending read nor a late PCM block may reach the next notice.
+    std::lock_guard lock(state->mutex);
+    state->stopped = true;
+    state->samples.clear();
 }
 
 QVariantList SpeechOutput::voices() {
     QVariantList result;
-    Apartment apartment;
-    if (!apartment.usable()) return result;
+    if (!speechRuntimeReady()) return result;
     try {
         const auto defaultId = SpeechSynthesizer::DefaultVoice().Id();
         for (const auto& voice : SpeechSynthesizer::AllVoices())
@@ -190,7 +175,7 @@ QVariantList SpeechOutput::voices() {
 
 bool SpeechOutput::start(const QString& text, int sampleRate, const QString& voice) {
     if (text.trimmed().isEmpty() || text.size() > 400 || sampleRate < 8000 || sampleRate > 192000) return false;
-    if (!impl_->apartment.usable()) return false;
+    if (!speechRuntimeReady()) return false;
     try {
         auto selected = SpeechSynthesizer::DefaultVoice();
         if (!voice.isEmpty() && voice != "system") {
@@ -205,16 +190,8 @@ bool SpeechOutput::start(const QString& text, int sampleRate, const QString& voi
         impl_->state = state;
         state->synthesizer.Voice(selected);
         auto operation = state->synthesizer.SynthesizeTextToStreamAsync(text.toStdWString());
-        {
-            std::lock_guard lock(state->mutex);
-            state->cancel = [operation]() mutable { operation.Cancel(); };
-        }
         operation.Completed(
             [state](auto operation, AsyncStatus status) {
-                {
-                    std::lock_guard lock(state->mutex);
-                    state->cancel = {};
-                }
                 if (cancelled(state)) return;
                 if (status != AsyncStatus::Completed) { fail(state); return; }
                 try {

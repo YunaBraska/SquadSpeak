@@ -8,6 +8,10 @@
 #include <CoreFoundation/CFRunLoop.h>
 #elif defined(Q_OS_WIN)
 #include <objbase.h>
+#include <array>
+#include <thread>
+#include <QElapsedTimer>
+#include <QThread>
 #endif
 #include <QtTest>
 #include <QtEndian>
@@ -306,6 +310,31 @@ private slots:
     }
 
 #ifdef Q_OS_WIN
+    void speechFollowsTheAudioWorker() {
+        // AudioModel constructs the engine on the GUI thread, then hands it
+        // over to the audio worker for playback and destruction.
+        bool started = false, heard = false, completed = false;
+        std::thread worker([&, speech = std::make_unique<SpeechOutput>()] {
+            started = speech->start("Ready", 48000);
+            if (!started) return;
+            QElapsedTimer timer;
+            timer.start();
+            std::array<float, 960> pcm{};
+            while (speech->active() && timer.elapsed() < 15000) {
+                pcm.fill(0);
+                if (speech->mix(pcm, 1))
+                    heard |= std::any_of(pcm.begin(), pcm.end(), [](float v) { return std::abs(v) > 0.001f; });
+                else
+                    QThread::msleep(5);
+            }
+            completed = !speech->active() && !speech->failed();
+        });
+        worker.join();
+        QVERIFY(started);
+        QVERIFY(heard);
+        QVERIFY(completed);
+    }
+
     void cancellingNativeSpeechLeavesTheNextNoticePlayable() {
         SpeechOutput next;
         std::vector<float> samples(960);
