@@ -111,7 +111,6 @@ private final class LanguageBridge {
   private var preparationRequest: Int64?
   private var preparationCompletion: ((String?) -> Void)?
   private var preparationTask: Task<Void, Never>?
-  private var capabilityState: [String: Any] = ["kind": "capabilities", "available": false, "speechAvailable": false]
   private var voiceObserver: NSObjectProtocol?
 
   init(callback: LanguageCallback?, context: UnsafeMutableRawPointer?) {
@@ -124,7 +123,6 @@ private final class LanguageBridge {
         // Apple's inventory may post while holding its own synthesis lock.
         // Query it only after the notification has returned to its sender.
         DispatchQueue.main.async { [weak self] in
-          self?.refresh()
           self?.emit(0, ["kind": "voicesChanged"])
         }
       }
@@ -187,17 +185,6 @@ private final class LanguageBridge {
     return UnsafePointer(capabilitiesCString!)
   }
 
-  func refresh() {
-    guard alive else { return }
-    let voice = AVSpeechSynthesisVoice(language: nil)
-    let current = ["id": voice?.identifier ?? "", "name": voice?.name ?? "",
-                   "language": voice?.language ?? AVSpeechSynthesisVoice.currentLanguageCode()]
-    guard current != capabilityState["systemVoice"] as? [String: String] else { return }
-    capabilityState["systemVoice"] = current
-    lastCapabilities = json(capabilityState)
-    emit(0, capabilityState)
-  }
-
   private func refreshCapabilities() {
     guard #available(macOS 15.0, iOS 18.0, *) else { return }
     Task { @MainActor [weak self] in
@@ -218,12 +205,9 @@ private final class LanguageBridge {
         error = ""
 #endif
       }
-      let voice = AVSpeechSynthesisVoice(language: nil)
       let event: [String: Any] = ["kind": "capabilities", "available": available, "speechAvailable": speechAvailable,
-                                   "systemVoice": ["id": voice?.identifier ?? "", "name": voice?.name ?? "", "language": voice?.language ?? AVSpeechSynthesisVoice.currentLanguageCode()],
                                    "languages": languages, "speechLanguages": speechLanguages,
                                    "error": error]
-      self.capabilityState = event
       self.lastCapabilities = json(event)
       self.emit(0, event)
     }
@@ -565,12 +549,6 @@ public func squad_language_destroy(_ handle: UnsafeMutableRawPointer?) {
 public func squad_language_capabilities(_ handle: UnsafeMutableRawPointer?) -> UnsafePointer<CChar>? {
   guard let handle else { return nil }
   return Unmanaged<LanguageBridge>.fromOpaque(handle).takeUnretainedValue().capabilities()
-}
-
-@_cdecl("squad_language_refresh")
-public func squad_language_refresh(_ handle: UnsafeMutableRawPointer?) {
-  guard let handle else { return }
-  Unmanaged<LanguageBridge>.fromOpaque(handle).takeUnretainedValue().refresh()
 }
 
 @_cdecl("squad_language_prepare")

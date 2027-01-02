@@ -544,9 +544,12 @@ if(BUILD_TESTING)
             MACOSX_BUNDLE_BUNDLE_NAME "SquadSpeak Language Tests")
         if(NOT SQUADSPEAK_IOS)
             add_test(NAME native_language_contract COMMAND native_language_tests
-                nativeCapabilitiesAndSameLanguageTranslation nativePendingCallbacksDoNotOutliveTheirOwner)
+                nativeVoiceRefreshWaitsForTheInventory nativeCapabilitiesAndSameLanguageTranslation
+                nativePendingCallbacksDoNotOutliveTheirOwner)
+            # Swift main-actor callbacks require the native macOS event loop.
             set_tests_properties(native_language_contract PROPERTIES
-                TIMEOUT 45 LABELS "native" RESOURCE_LOCK desktop)
+                TIMEOUT 45 LABELS "native" RESOURCE_LOCK desktop
+                ENVIRONMENT "QT_QPA_PLATFORM=cocoa;QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1")
         endif()
     endif()
     qt_add_executable(audio_tests tests/audio_tests.cpp)

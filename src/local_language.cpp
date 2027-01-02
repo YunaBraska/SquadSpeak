@@ -86,10 +86,10 @@ LocalLanguage::LocalLanguage(QString settingsFile, QObject* parent, std::functio
 #endif
     if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance()))
         connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive) { refresh(); refreshVoices(); }
+            if (state == Qt::ApplicationActive) refresh();
         });
 #ifdef Q_OS_DARWIN
-    refreshVoices();
+    refresh();
 #else
     voices_ = SpeechOutput::voices();
 #endif
@@ -186,11 +186,6 @@ void LocalLanguage::setAppLanguage(const QString& language) {
     cancelPreparation(); offeredPreparations_.clear(); clearResults(); restartMembers();
 }
 void LocalLanguage::refresh() {
-#if defined(SQUAD_LOCAL_LANGUAGE_NATIVE)
-    squad_language_refresh(native_);
-#endif
-}
-void LocalLanguage::refreshVoices() {
     const auto update = [this](const QVariantList& voices) {
         if (voices == voices_) return;
         voices_ = voices;
@@ -343,7 +338,7 @@ void LocalLanguage::next(qint64 request) {
 }
 void LocalLanguage::event(qint64 request, const QJsonObject& event) {
     const auto kind = event.value("kind").toString();
-    if (kind == "voicesChanged") { refreshVoices(); return; }
+    if (kind == "voicesChanged") { refresh(); return; }
     if (kind == "capabilities") {
         const bool changed = available() != event.value("available").toBool() || speechAvailable() != event.value("speechAvailable").toBool();
         capabilities_ = event;

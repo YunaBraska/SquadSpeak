@@ -928,7 +928,10 @@ are weak-linked, so the basic app still targets macOS 14.4. The experimental pat
 runs only where Apple reports local speech support on macOS 26 or newer.
 `local_language_contract` tests bounded processing, cancellation, Markdown and
 persistence without OS downloads. `native_language_contract` checks the real
-framework boundary without installing models. To exercise recognition through
+framework boundary without installing models. On macOS it uses the Cocoa event
+loop to exercise foreground voice refresh while the first inventory is pending.
+The Swift translation bridge reports language capabilities. SpeechOutput owns
+the voice inventory and system voice lookup. To exercise recognition through
 translated speech, run
 `build/native-release-sdk/native_language_tests.app/Contents/MacOS/native_language_tests prepareAndTranslateInstalledModels`.
 The first run offers Apple's model downloads. Later runs reuse those shared

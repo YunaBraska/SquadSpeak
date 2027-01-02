@@ -53,7 +53,6 @@ public:
     void setAppLanguage(const QString& language);
     Q_INVOKABLE bool acceptPreparation();
     Q_INVOKABLE void refresh();
-    void refreshVoices();
     Q_INVOKABLE bool openSettings(bool speech = false);
     Q_INVOKABLE void cancelPreparation();
     Q_INVOKABLE bool prepareTranslation(const QString& key);

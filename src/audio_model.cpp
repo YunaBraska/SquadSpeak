@@ -609,7 +609,7 @@ bool AudioModel::setReadBotMessages(bool enabled) {
     try {
         profiles_.saveReadBotMessages(output_.id(), enabled);
         readBotMessages_ = enabled;
-        if (enabled) language_.refreshVoices();
+        if (enabled) language_.refresh();
         cancelBotMessages();
         emit profileChanged();
         return true;
